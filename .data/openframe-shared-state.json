@@ -1,0 +1,1800 @@
+{
+  "catalogRevision": 5,
+  "sharedCatalog": [
+    {
+      "id": "hp4u-tt26676489",
+      "title": "The Madness",
+      "year": "2024",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt26676489",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/series/tt26676489?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt26676489",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt26676489",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt26676489",
+          "sourceUrl": "https://hdplay4u.tv/series/tt26676489",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/lASJAqmKLt5xkr3sZZGQUOK5l2e.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "After a media pundit stumbles upon a dead body deep in the Poconos woods, he finds himself framed for the murder of a notorious white supremacist.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-endless-oc-map",
+      "title": "Complete Endless OC MAP",
+      "year": "2021",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-480-endless-oc-map",
+          "label": "Direct MP4 · 480p",
+          "embedUrl": "https://archive.org/download/endless-oc-map/endless%20oc%20map.ia.mp4",
+          "sourceUrl": "https://archive.org/details/endless-oc-map",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "480p"
+        },
+        {
+          "id": "srv-ia-mp4-638-endless-oc-map",
+          "label": "Direct MP4 · 480p",
+          "embedUrl": "https://archive.org/download/endless-oc-map/endless%20oc%20map.mp4",
+          "sourceUrl": "https://archive.org/details/endless-oc-map",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "480p"
+        },
+        {
+          "id": "srv-ia-endless-oc-map",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/endless-oc-map",
+          "sourceUrl": "https://archive.org/details/endless-oc-map",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-480-endless-oc-map",
+          "label": "Download 480p (MP4)",
+          "quality": "480p",
+          "format": "MP4",
+          "url": "https://archive.org/download/endless-oc-map/endless%20oc%20map.ia.mp4",
+          "license": "Open Cinema Archive"
+        },
+        {
+          "id": "dl-ia-638-endless-oc-map",
+          "label": "Download 480p (MP4)",
+          "quality": "480p",
+          "format": "MP4",
+          "url": "https://archive.org/download/endless-oc-map/endless%20oc%20map.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/endless-oc-map",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "I just want to say, thank to all that participated in this MAP, and that it turned out great! I least this time I hadn't procrastinated 6 months to put this thing together XD. Anyw",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt28106741",
+      "title": "IC 814: The Kandahar Hijack",
+      "year": "2024",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Bollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt28106741",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/series/tt28106741?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt28106741",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt28106741",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt28106741",
+          "sourceUrl": "https://hdplay4u.tv/series/tt28106741",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/u8b8sdWzzvAIKjTBGh9aCio6hU6.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "When IC 814 gets hijacked on its way to Delhi, hundreds of lives are at stake as the country faces its longest and most alarming aviation crisis.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-como-reclutar-a-la-union-de-guerrilla-en-guns-mod-siyah-akrep-survivalcraft-2",
+      "title": "Como reclutar a la Unión de Guerrilla en Guns Mod & Siyah Akrep Survivalcraft 2 MOD",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-como-reclutar-a-la-union-de-guer",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/como-reclutar-a-la-union-de-guerrilla-en-guns-mod-siyah-akrep-survivalcraft-2/Como%20reclutar%20a%20la%20Uni%C3%B3n%20de%20Guerrilla%20en%20Guns%20Mod%20%26%20Siyah%20Akrep%20Survivalcraft%202%20MOD.mp4",
+          "sourceUrl": "https://archive.org/details/como-reclutar-a-la-union-de-guerrilla-en-guns-mod-siyah-akrep-survivalcraft-2",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-como-reclutar-a-la-union-de-guerrilla-en-",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/como-reclutar-a-la-union-de-guerrilla-en-guns-mod-siyah-akrep-survivalcraft-2",
+          "sourceUrl": "https://archive.org/details/como-reclutar-a-la-union-de-guerrilla-en-guns-mod-siyah-akrep-survivalcraft-2",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-como-reclutar-a-la-union-de-guerrilla",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/como-reclutar-a-la-union-de-guerrilla-en-guns-mod-siyah-akrep-survivalcraft-2/Como%20reclutar%20a%20la%20Uni%C3%B3n%20de%20Guerrilla%20en%20Guns%20Mod%20%26%20Siyah%20Akrep%20Survivalcraft%202%20MOD.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/como-reclutar-a-la-union-de-guerrilla-en-guns-mod-siyah-akrep-survivalcraft-2",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "PARTE 1: https://www.youtube.com/watch?v=Ua_NBUBt9Pk Musicas usadas en este video: Touhou 2 - Music #11 - Mima's Theme ~ Complete Darkness Rocket Knight Adventures Music - Stage 1.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt5622316",
+      "title": "The Chosen",
+      "year": "2021",
+      "category": "Series",
+      "duration": "1h 00m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt5622316",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt5622316?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt5622316",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt5622316",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt5622316",
+          "sourceUrl": "https://hdplay4u.tv/series/tt5622316",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/nr0r7YTn1l84KLG1iCSO5ofHTvO.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The life of Christ through the eyes of those who encountered him.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ytdowncom-you-tube-media-0-qm-8rj-0-mu-u-free-747-400-for-x-plane-12-how-good",
+      "title": "FREE 747-400 for X-Plane 12: How Good Can It Be?",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-ytdowncom-you-tube-media-0-qm-8r",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/ytdown.com-you-tube-media-0-qm-8rj-0-mu-u-free-747-400-for-x-plane-12-how-good-can-it-be-001-1080p/YTDown.com_YouTube_Media_0QM-8rj0MuU_FREE-747-400-for-X-Plane-12-How-Good-Can-It-Be_001_1080p.mp4",
+          "sourceUrl": "https://archive.org/details/ytdown.com-you-tube-media-0-qm-8rj-0-mu-u-free-747-400-for-x-plane-12-how-good-can-it-be-001-1080p",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-ytdowncom-you-tube-media-0-qm-8rj-0-mu-u-",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/ytdown.com-you-tube-media-0-qm-8rj-0-mu-u-free-747-400-for-x-plane-12-how-good-can-it-be-001-1080p",
+          "sourceUrl": "https://archive.org/details/ytdown.com-you-tube-media-0-qm-8rj-0-mu-u-free-747-400-for-x-plane-12-how-good-can-it-be-001-1080p",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-ytdowncom-you-tube-media-0-qm-8rj-0-m",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/ytdown.com-you-tube-media-0-qm-8rj-0-mu-u-free-747-400-for-x-plane-12-how-good-can-it-be-001-1080p/YTDown.com_YouTube_Media_0QM-8rj0MuU_FREE-747-400-for-X-Plane-12-How-Good-Can-It-Be_001_1080p.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/ytdown.com-you-tube-media-0-qm-8rj-0-mu-u-free-747-400-for-x-plane-12-how-good-can-it-be-001-1080p",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "A FREE Boeing 747-400 for X-Plane 12—but how good can it be? We’re flying the 747-400 Ultimate Modification to test its cockpit workflow, handling and automation, and find out what",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt23037654",
+      "title": "Khakee: The Bihar Chapter",
+      "year": "2022",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Bollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt23037654",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/series/tt23037654?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt23037654",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt23037654",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt23037654",
+          "sourceUrl": "https://hdplay4u.tv/series/tt23037654",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/xvr3WrwAQMlcb00OZEos9nLekTE.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "As a righteous cop pursues a merciless criminal in Bihar, he finds himself navigating a deadly chase and a moral battle mired in corruption.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-the-lion-king-1994-bhhh-clip-0-subtitled",
+      "title": "The Lion King 1994 Bhhh Clip 0 Subtitled",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-the-lion-king-1994-bhhh-clip-0-subtitled",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/the-lion-king-1994-bhhh-clip-0-subtitled",
+          "sourceUrl": "https://archive.org/details/the-lion-king-1994-bhhh-clip-0-subtitled",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/the-lion-king-1994-bhhh-clip-0-subtitled",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Gggggg",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt34569030",
+      "title": "Khakee: The Bengal Chapter",
+      "year": "2025",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Bollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt34569030",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE, BN",
+          "embedUrl": "https://hdplay4u.tv/series/tt34569030?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt34569030",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt34569030",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt34569030",
+          "sourceUrl": "https://hdplay4u.tv/series/tt34569030",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/bkjwVqKmQdXqzXAGsuiWIBEjE88.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "When upright cop Arjun Maitra takes on Kolkata's feared don Bagha and his henchmen, he must battle a broken system and navigate bloody gang wars.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-halalweb-breaking-down-doubt-7fcde138",
+      "title": "تفتيت الشبهة / Breaking Down Doubt | Halalweb",
+      "year": "2020",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-halalweb-breaking-down-doubt-7fcde138",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/halalweb-breaking-down-doubt-7fcde138",
+          "sourceUrl": "https://archive.org/details/halalweb-breaking-down-doubt-7fcde138",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/halalweb-breaking-down-doubt-7fcde138",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "تفتيت الشبهة / Breaking Down Doubt - a short video reminder. A reminder about Breaking and Doubt. Halalweb also brings you the Qutba lecture library, Hadith a Day with a daily auth",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt30460310",
+      "title": "Spider-Noir",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt30460310",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE, ML",
+          "embedUrl": "https://hdplay4u.tv/series/tt30460310?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt30460310",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt30460310",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt30460310",
+          "sourceUrl": "https://hdplay4u.tv/series/tt30460310",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/oD8WSVqz84ZRfelkr7JPeJwR9Iv.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Spider-Noir — Watch full web series in 1080p (EN, HI, TA, TE, ML, KN audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt36304003",
+      "title": "72 HOURS",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "1h 45m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt36304003",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt36304003",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt36304003",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt36304003",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt36304003?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt36304003",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/9Bu1PW2R1XayqRqnl0aDOgMcrdS.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "To save his career, a 40-year-old ad exec joins a crew of twentysomethings for a wild Miami bachelor party after they mistakenly add him to a group chat.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-br-4zz-3rs-b-00b-3y-3s-cordinaci-0n-720",
+      "title": "Brazzers Boob 3y 3s Cordinaci 0n ( 720)",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-br-4zz-3rs-b-00b-3y-3s-cordinaci-0n-720",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/br-4zz-3rs-b-00b-3y-3s-cordinaci-0n-720",
+          "sourceUrl": "https://archive.org/details/br-4zz-3rs-b-00b-3y-3s-cordinaci-0n-720",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/br-4zz-3rs-b-00b-3y-3s-cordinaci-0n-720",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Brazzers",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt33083436",
+      "title": "Ananthan Kaadu",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt33083436",
+          "label": "Server 1 · Full Movie 1080p (HI, TA, TE, ML)",
+          "embedUrl": "https://hdplay4u.tv/tt33083436",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt33083436",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt33083436",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt33083436?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt33083436",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/a8Ut1fkbqvolWfEIl8Voa1oUsDG.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Ananthan Kaadu — Watch full movie in 1080p (HI, TA, TE, ML audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt0119217",
+      "title": "Good Will Hunting",
+      "year": "1997",
+      "category": "Hindi Dub",
+      "duration": "2h 07m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt0119217",
+          "label": "Server 1 · Full Movie 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/tt0119217",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0119217",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt0119217",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt0119217?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0119217",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/z2FnLKpFi1HPO7BEJxdkv6hpJSU.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Will Hunting is a headstrong, working-class genius who is failing the lessons of life. After one too many run-ins with the law, Will's last chance is a psychology professor, who might be the only man who can reach him.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-bearcrocodilelettuce-youtube-7e01nMB1M2k",
+      "title": "Discussing FoFCon AFTERMATH! DC and the trip in general! 2026-12-14 23:03",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-bearcrocodilelettuce-youtube-7e01nMB1M2k",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/bearcrocodilelettuce-youtube-7e01nMB1M2k",
+          "sourceUrl": "https://archive.org/details/bearcrocodilelettuce-youtube-7e01nMB1M2k",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/bearcrocodilelettuce-youtube-7e01nMB1M2k",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "PATREON IS RIGHT HERE GO TO IT GIVE ME SUPPORT THERE: https://www.patreon.com/WhickTV Proud member of the Liberal Action Network! https://liberalaction.net/ Working with the Take B",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt26766517",
+      "title": "Brown",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt26766517",
+          "label": "Server 1 · Full Series 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt26766517?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt26766517",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt26766517",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt26766517",
+          "sourceUrl": "https://hdplay4u.tv/series/tt26766517",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/nRXe63wEpuoujZIQ4uMWI0VgmV2.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Brown — Watch full web series in 1080p (HI audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt1312171",
+      "title": "The Umbrella Academy",
+      "year": "2024",
+      "category": "Series",
+      "duration": "S01-S04",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt1312171",
+          "label": "Server 1 · Full Series 1080p (EN, HI, JA)",
+          "embedUrl": "https://hdplay4u.tv/series/tt1312171?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt1312171",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt1312171",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt1312171",
+          "sourceUrl": "https://hdplay4u.tv/series/tt1312171",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/qhcwrnnCnN8NE1N6XXKHFmveJR9.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Reunited by their father's death, estranged siblings with extraordinary powers uncover shocking family secrets — and a looming threat to humanity.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-its-cold-outside-complete-christmas-map",
+      "title": "⛄️ It’s Cold Outside ⛄️ Complete Christmas MAP",
+      "year": "2021",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-its-cold-outside-complete-christmas-map",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/its-cold-outside-complete-christmas-map",
+          "sourceUrl": "https://archive.org/details/its-cold-outside-complete-christmas-map",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/its-cold-outside-complete-christmas-map",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Gather one, gather all! I’ve created from a MAP call, a MAP so jolly, it’ll make you want to bring out your holly! ⛄️⛄️⛄️ During times of misery and strife, these animators brought",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt13470278",
+      "title": "Sehari",
+      "year": "2022",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt13470278",
+          "label": "Server 1 · Full Movie 1080p (HI, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt13470278",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt13470278",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt13470278",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt13470278?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt13470278",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/e6oQ0L7LTh2xJ7Ag94XVmJduWDv.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Sehari — Watch full movie in 1080p (HI, TE audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt26767508",
+      "title": "The Frog",
+      "year": "2024",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Korean · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt26767508",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, KO)",
+          "embedUrl": "https://hdplay4u.tv/series/tt26767508?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt26767508",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt26767508",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt26767508",
+          "sourceUrl": "https://hdplay4u.tv/series/tt26767508",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/uMl2TzRs1LzTR9jyRNHnf5keqMV.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "One tranquil summer, a mysterious woman checks into a vacation rental — triggering events that disrupt the lives of the owner and those around him.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-want-you-gone-frank-sinatra-big-band-swing-version-the-8-bit-big-band",
+      "title": "Want You Gone - Frank Sinatra Big Band Swing Version (The 8-Bit Big Band)",
+      "year": "2020",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-want-you-gone-frank-sinatra-big-band-swin",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/want-you-gone-frank-sinatra-big-band-swing-version-the-8-bit-big-band",
+          "sourceUrl": "https://archive.org/details/want-you-gone-frank-sinatra-big-band-swing-version-the-8-bit-big-band",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/want-you-gone-frank-sinatra-big-band-swing-version-the-8-bit-big-band",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "OUR MOST REQUESTED VIDEO HAS FINALLY COME! We're back with another incredible piece from the Portal series, here's \"Want You Gone\" totally reimagined in the style of Frank Sinatra'",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt34773311",
+      "title": "Gram Chikitsalay",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt34773311",
+          "label": "Server 1 · Full Series 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt34773311?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt34773311",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt34773311",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt34773311",
+          "sourceUrl": "https://hdplay4u.tv/series/tt34773311",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/8skEAMrP1U7iQuHt3ce8V48dp5w.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Gram Chikitsalay — Watch full web series in 1080p (HI audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt26773401",
+      "title": "The Trunk",
+      "year": "2024",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Korean · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt26773401",
+          "label": "Server 1 · Full Series 1080p (EN, HI, KO)",
+          "embedUrl": "https://hdplay4u.tv/series/tt26773401?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt26773401",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt26773401",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt26773401",
+          "sourceUrl": "https://hdplay4u.tv/series/tt26773401",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/d4RSgEVbISGhgPpxfZQg5chpAZ9.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "A secret marriage service is uncovered when a trunk washes up on the shore, revealing the strange marriage between a couple in the thick of it all.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt12004706",
+      "title": "Panchayat",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt12004706",
+          "label": "Server 1 · Full Series 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt12004706?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt12004706",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt12004706",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt12004706",
+          "sourceUrl": "https://hdplay4u.tv/series/tt12004706",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/8ivTX5q2otqXvH815BcOhxVkTPW.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Panchayat — Watch full web series in 1080p (HI audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt7767422",
+      "title": "Sex Education",
+      "year": "2020",
+      "category": "Series",
+      "duration": "S01-S02 EP01",
+      "channel": "British · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt7767422",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/series/tt7767422?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt7767422",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt7767422",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt7767422",
+          "sourceUrl": "https://hdplay4u.tv/series/tt7767422",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/bc3bmTdnoKcRuO9xdQKgAbB7Y9Z.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Inexperienced Otis channels his sex therapist mom when he teams up with rebellious Maeve to set up an underground sex therapy clinic at school.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-salseo_astriiof_20261215_013846",
+      "title": "astriiof - directo - clip 29 - 2026-12-15 005655",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1280-salseo_astriiof_20261215_013846",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/salseo_astriiof_20261215_013846/astrii_of_1797296215_clip_archive.mp4",
+          "sourceUrl": "https://archive.org/details/salseo_astriiof_20261215_013846",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-salseo_astriiof_20261215_013846",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/salseo_astriiof_20261215_013846",
+          "sourceUrl": "https://archive.org/details/salseo_astriiof_20261215_013846",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1280-salseo_astriiof_20261215_013846",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/salseo_astriiof_20261215_013846/astrii_of_1797296215_clip_archive.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/salseo_astriiof_20261215_013846",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Clip 29 del directo de usuario astriiof Fecha 2026-12-15T005655 Duracion aproximada 60 segundos Grabacion automatica del sistema de vigilancia de Discord",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "dm-xc5gbdq",
+      "title": "Bachchhan Paandey (2026) New Hindi Movie Online",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "1:47:59",
+      "channel": "CinePulse Auto Cinema",
+      "servers": [
+        {
+          "id": "srv-dm-hls-xc5gbdq",
+          "label": "Direct Stream · Auto HD",
+          "embedUrl": "/api/stream/dm-hls/xc5gbdq.m3u8",
+          "sourceUrl": "https://www.dailymotion.com/video/xc5gbdq",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://s1.dmcdn.net/v/hotAU1h88ouM-FDWz/x360",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Bachchhan Paandey (2026) New Hindi Movie Online — Auto-uploaded latest stream.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt5753856",
+      "title": "Dark",
+      "year": "2017",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt5753856",
+          "label": "Server 1 · Full Series 1080p (EN, HI, DE)",
+          "embedUrl": "https://hdplay4u.tv/series/tt5753856?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt5753856",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt5753856",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt5753856",
+          "sourceUrl": "https://hdplay4u.tv/series/tt5753856",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/mTNtzdhe4KNuySkTwTY1rHoniEz.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dark — Watch full web series in 1080p (EN, HI, DE audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt0167261",
+      "title": "The Lord of the Rings: The Two Towers",
+      "year": "2002",
+      "category": "Hindi Dub",
+      "duration": "2h 59m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt0167261",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA)",
+          "embedUrl": "https://hdplay4u.tv/tt0167261",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0167261",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt0167261",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt0167261?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0167261",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/5VTN0pR8gcqV3EPUHHfMGnJYN9L.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Frodo Baggins and the other members of the Fellowship continue on their sacred quest to destroy the One Ring--but on separate paths. Their destinies lie at two towers - Orthanc Tower in Isengard, where the corrupt wizard Saruman awaits, and Sauron's fortress at Barad-dur, deep within the dark lands of Mordor.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-refuse-to-be-offended-t-b-joshua",
+      "title": "REFUSE TO BE OFFENDED T. B. JOSHUA",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-720-refuse-to-be-offended-t-b-joshua",
+          "label": "Direct MP4 · 720p",
+          "embedUrl": "https://archive.org/download/refuse-to-be-offended-t.-b.-joshua/REFUSE%20TO%20BE%20OFFENDED%20-%20T.B.%20JOSHUA.mp4",
+          "sourceUrl": "https://archive.org/details/refuse-to-be-offended-t.-b.-joshua",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "720p"
+        },
+        {
+          "id": "srv-ia-refuse-to-be-offended-t-b-joshua",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/refuse-to-be-offended-t.-b.-joshua",
+          "sourceUrl": "https://archive.org/details/refuse-to-be-offended-t.-b.-joshua",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-720-refuse-to-be-offended-t-b-joshua",
+          "label": "Download 720p (MP4)",
+          "quality": "720p",
+          "format": "MP4",
+          "url": "https://archive.org/download/refuse-to-be-offended-t.-b.-joshua/REFUSE%20TO%20BE%20OFFENDED%20-%20T.B.%20JOSHUA.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/refuse-to-be-offended-t.-b.-joshua",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "TB Joshua sermon",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "dm-xc5fh1q",
+      "title": "Nagabandham (2026) New Release South Hindi Dubbed Full Movie l Best 2026 South Hindi Movie [Full Movie] [Full Movie]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "1:44:52",
+      "channel": "CinePulse Auto Cinema",
+      "servers": [
+        {
+          "id": "srv-dm-hls-xc5fh1q",
+          "label": "Direct Stream · Auto HD",
+          "embedUrl": "/api/stream/dm-hls/xc5fh1q.m3u8",
+          "sourceUrl": "https://www.dailymotion.com/video/xc5fh1q",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://s1.dmcdn.net/v/hojaE1h86JwLVT49q/x360",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Nagabandham (2026) New Release South Hindi Dubbed Full Movie l Best 2026 South Hindi Movie [Full Movie] [Full Movie] — Auto-uploaded latest stream.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt37433759",
+      "title": "Trinity",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt37433759",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/series/tt37433759?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt37433759",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt37433759",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt37433759",
+          "sourceUrl": "https://hdplay4u.tv/series/tt37433759",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/d5n8wccPZ9UVr4Qx8SpYvXCER4R.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Trinity — Watch full web series in 1080p (EN, HI, TA, TE audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt0167260",
+      "title": "The Lord of the Rings: The Return of the King",
+      "year": "2003",
+      "category": "Hindi Dub",
+      "duration": "3h 21m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt0167260",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt0167260",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0167260",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt0167260",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt0167260?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0167260",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "As armies mass for a final battle that will decide the fate of the world--and powerful, ancient forces of Light and Dark compete to determine the outcome--one member of the Fellowship of the Ring is revealed as the noble heir to the throne of the Kings of Men. Yet, the sole hope for triumph over evil lies with a brave hobbit, Frodo, who, accompanied by his loyal friend Sam and the hideous, wretched Gollum, ventures deep into the very dark heart of Mordor on his seemingly impossible quest to dest",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-salseo_dragumbra_20261215_013541",
+      "title": "dragumbra - directo - clip 5 - 2026-12-15 005329",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1280-salseo_dragumbra_20261215_013541",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/salseo_dragumbra_20261215_013541/dragumbra_1797296009_clip_archive.mp4",
+          "sourceUrl": "https://archive.org/details/salseo_dragumbra_20261215_013541",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-salseo_dragumbra_20261215_013541",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/salseo_dragumbra_20261215_013541",
+          "sourceUrl": "https://archive.org/details/salseo_dragumbra_20261215_013541",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1280-salseo_dragumbra_20261215_013541",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/salseo_dragumbra_20261215_013541/dragumbra_1797296009_clip_archive.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/salseo_dragumbra_20261215_013541",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Clip 5 del directo de usuario dragumbra Fecha 2026-12-15T005329 Duracion aproximada 60 segundos Grabacion automatica del sistema de vigilancia de Discord",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "dm-xc5ebyu",
+      "title": "Pati Patni Aur Woh Do 2026 Hindi Movie [Full Movie]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "1:48:34",
+      "channel": "CinePulse Auto Cinema",
+      "servers": [
+        {
+          "id": "srv-dm-hls-xc5ebyu",
+          "label": "Direct Stream · Auto HD",
+          "embedUrl": "/api/stream/dm-hls/xc5ebyu.m3u8",
+          "sourceUrl": "https://www.dailymotion.com/video/xc5ebyu",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://s2.dmcdn.net/v/hoWaM1h84FQvPVQ8X/x360",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Pati Patni Aur Woh Do 2026 Hindi Movie [Full Movie] — Auto-uploaded latest stream.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt28756872",
+      "title": "Jo Bachay Hain Sang Samait Lo",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt28756872",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt28756872?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt28756872",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt28756872",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt28756872",
+          "sourceUrl": "https://hdplay4u.tv/series/tt28756872",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/yXkFw3wMBGV9rQeAVSJ2KMxOtQN.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Jo Bachay Hain Sang Samait Lo — Watch full web series in 1080p (EN, HI audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt0120737",
+      "title": "The Lord of the Rings: The Fellowship of the Ring",
+      "year": "2001",
+      "category": "Hindi Dub",
+      "duration": "2h 59m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt0120737",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt0120737",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0120737",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt0120737",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt0120737?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0120737",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Young hobbit Frodo Baggins, after inheriting a mysterious ring from his uncle Bilbo, must leave his home in order to keep it from falling into the hands of its evil creator. Along the way, a fellowship is formed to protect the ringbearer and make sure that the ring arrives at its final destination: Mt. Doom, the only place where it can be destroyed.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-24_20261215",
+      "title": "24",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-24_20261215",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/24_20261215/1.mp4",
+          "sourceUrl": "https://archive.org/details/24_20261215",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-24_20261215",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/24_20261215",
+          "sourceUrl": "https://archive.org/details/24_20261215",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-24_20261215",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/24_20261215/1.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/24_20261215",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "0569795430423013",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt40415766",
+      "title": "Dalimb",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt40415766",
+          "label": "Server 1 · Full Movie 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/tt40415766",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt40415766",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt40415766",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt40415766?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt40415766",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/8C2UXllAuBTcantXuKG7pObrvtn.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dalimb — Watch full movie in 1080p (HI audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt7134908",
+      "title": "Elite",
+      "year": "2018",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Other · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt7134908",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/series/tt7134908?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt7134908",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt7134908",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt7134908",
+          "sourceUrl": "https://hdplay4u.tv/series/tt7134908",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/3NTAbAiao4JLzFQw6YxP1YZppM8.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "When three working class kids enroll in the most exclusive school in Spain, the clash between the wealthy and the poor students leads to tragedy.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-super-mario-world-ending-theme-big-band-broadway-version-the-8-bit-big-band",
+      "title": "Super Mario World Ending Theme - Big Band/Broadway Version (The 8-Bit Big Band)",
+      "year": "2020",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-360-super-mario-world-ending-theme-bi",
+          "label": "Direct MP4 · 360p",
+          "embedUrl": "https://archive.org/download/super-mario-world-ending-theme-big-band-broadway-version-the-8-bit-big-band/Super%20Mario%20World%20Ending%20Theme%20-%20Big%20BandBroadway%20Version%20(The%208-Bit%20Big%20Band).mp4",
+          "sourceUrl": "https://archive.org/details/super-mario-world-ending-theme-big-band-broadway-version-the-8-bit-big-band",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "360p"
+        },
+        {
+          "id": "srv-ia-super-mario-world-ending-theme-big-band-b",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/super-mario-world-ending-theme-big-band-broadway-version-the-8-bit-big-band",
+          "sourceUrl": "https://archive.org/details/super-mario-world-ending-theme-big-band-broadway-version-the-8-bit-big-band",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-360-super-mario-world-ending-theme-big-ban",
+          "label": "Download 360p (MP4)",
+          "quality": "360p",
+          "format": "MP4",
+          "url": "https://archive.org/download/super-mario-world-ending-theme-big-band-broadway-version-the-8-bit-big-band/Super%20Mario%20World%20Ending%20Theme%20-%20Big%20BandBroadway%20Version%20(The%208-Bit%20Big%20Band).mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/super-mario-world-ending-theme-big-band-broadway-version-the-8-bit-big-band",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "One of my all time favorite video game music classics, here's the \"Ending Theme\" from the Super Nintendo entry into the Mario's series Super Mario World! The arranging in this piec",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt1281973",
+      "title": "Bigg Boss",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt1281973",
+          "label": "Server 1 · Full Series 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt1281973?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt1281973",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt1281973",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt1281973",
+          "sourceUrl": "https://hdplay4u.tv/series/tt1281973",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/AspHixRhWg5q8sOER7BoZ3U6xsn.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Bigg Boss — Watch full web series in 1080p (HI audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt6173990",
+      "title": "Gold",
+      "year": "2018",
+      "category": "Hindi Dub",
+      "duration": "2h 50m",
+      "channel": "Bollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt6173990",
+          "label": "Server 1 · Full Movie 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/tt6173990",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt6173990",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt6173990",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt6173990?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt6173990",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/xCcdW6nHRcrKWraErYV5g3tut7Q.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Set in 1948, the historic story of India's first Olympic medal post their independence.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-dreamworks-animation-skg-trailer-movie-logos-1998-present_202612",
+      "title": "DreamWorks Animation SKG - Trailer Movie Logos (1998-Present)",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-dreamworks-animation-skg-trailer",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/dreamworks-animation-skg-trailer-movie-logos-1998-present_202612/DreamWorks%20Animation%20SKG%20-%20Trailer%20Movie%20Logos%20(1998-Present)/No.%201%20-%20Antz%20-%20Trailer%20(1998).mp4",
+          "sourceUrl": "https://archive.org/details/dreamworks-animation-skg-trailer-movie-logos-1998-present_202612",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-dreamworks-animation-skg-trailer-movie-lo",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/dreamworks-animation-skg-trailer-movie-logos-1998-present_202612",
+          "sourceUrl": "https://archive.org/details/dreamworks-animation-skg-trailer-movie-logos-1998-present_202612",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-dreamworks-animation-skg-trailer-movi",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/dreamworks-animation-skg-trailer-movie-logos-1998-present_202612/DreamWorks%20Animation%20SKG%20-%20Trailer%20Movie%20Logos%20(1998-Present)/No.%201%20-%20Antz%20-%20Trailer%20(1998).mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/dreamworks-animation-skg-trailer-movie-logos-1998-present_202612",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "1998-2000",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt37180305",
+      "title": "Friends Sex and Games",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt37180305",
+          "label": "Server 1 · Full Series 1080p (EN, HI, DE)",
+          "embedUrl": "https://hdplay4u.tv/series/tt37180305?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt37180305",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt37180305",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt37180305",
+          "sourceUrl": "https://hdplay4u.tv/series/tt37180305",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/zijeb3WqqTIYJm3mmp1sb0uNGUj.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Friends Sex and Games — Watch full web series in 1080p (EN, HI, DE audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt22352854",
+      "title": "Gyeongseong Creature",
+      "year": "2024",
+      "category": "Series",
+      "duration": "S01-S02",
+      "channel": "Korean · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt22352854",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE, JA",
+          "embedUrl": "https://hdplay4u.tv/series/tt22352854?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt22352854",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt22352854",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt22352854",
+          "sourceUrl": "https://hdplay4u.tv/series/tt22352854",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/5wliFAD8Pjjj0YYSmupqjOldnWt.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Gyeongseong, 1945. In Seoul's grim era under colonial rule, an entrepreneur and a sleuth fight for survival and face a monster born out of human greed.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-bbc-four-9th-december-2026",
+      "title": "BBC FOUR - 9th December 2026",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-360-bbc-four-9th-december-2026",
+          "label": "Direct MP4 · 360p",
+          "embedUrl": "https://archive.org/download/bbc-four-9th-december-2026/BBC%20FOUR_2026-12-09-2000_The%20Two%20Ronnies'%20Old-Fashioned%20Christmas%20Mystery%5B1%5D.mp4",
+          "sourceUrl": "https://archive.org/details/bbc-four-9th-december-2026",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "360p"
+        },
+        {
+          "id": "srv-ia-bbc-four-9th-december-2026",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/bbc-four-9th-december-2026",
+          "sourceUrl": "https://archive.org/details/bbc-four-9th-december-2026",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-360-bbc-four-9th-december-2026",
+          "label": "Download 360p (MP4)",
+          "quality": "360p",
+          "format": "MP4",
+          "url": "https://archive.org/download/bbc-four-9th-december-2026/BBC%20FOUR_2026-12-09-2000_The%20Two%20Ronnies'%20Old-Fashioned%20Christmas%20Mystery%5B1%5D.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/bbc-four-9th-december-2026",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "BBC FOUR - 9th December 2026",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    }
+  ],
+  "deletedSharedIds": [
+    "test-cloud-1"
+  ],
+  "adConfig": {
+    "enabled": false,
+    "bannerEnabled": false,
+    "bannerTitle": "Sponsored Partner",
+    "bannerText": "Featured promotion — managed from Admin Panel.",
+    "bannerCtaText": "Visit Now",
+    "preRollEnabled": false,
+    "preRollTitle": "Sponsored Pre-Roll",
+    "preRollSkipSec": 5,
+    "footerAdEnabled": false,
+    "footerAdText": "Sponsored Partner Link",
+    "updatedAt": 1797046984774
+  },
+  "domainConfig": {
+    "updatedAt": 1797151519100
+  },
+  "autoIngest": {
+    "enabled": true,
+    "intervalMinutes": 15,
+    "lastRunAt": 1797298977904,
+    "lastAddedCount": 24,
+    "totalAutoUploaded": 48,
+    "lastSourceSummary": "HDPlay(69) · Vega(25) · FilmyFly(24) · Archive(16) · Stream(4)"
+  },
+  "appRelease": {
+    "version": "3.2.42",
+    "buildNumber": 42,
+    "title": "New GitHub Update Ready",
+    "notes": "Fresh build synced from by7484040420-cell/Ai (1fda040). Tap Update to apply immediately.",
+    "webAppUrl": "https://example.com",
+    "otaManifestUrl": "https://raw.githubusercontent.com/by7484040420-cell/Ai/ota-dist/ota-manifest.json",
+    "githubRepo": "by7484040420-cell/Ai",
+    "githubBranch": "main",
+    "commitSha": "16ecf78",
+    "distHash": "16ecf78206b34c4e",
+    "forceUpdate": true,
+    "updatedAt": 1797298968706
+  }
+}

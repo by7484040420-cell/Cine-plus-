@@ -1,0 +1,800 @@
+import type { AppReleaseInfo } from '../types/video.ts';
+
+export const DEFAULT_CLOUD_API_ORIGIN =
+  'https://ais-pre-3ju74tt4n3me5ok7hb7bjh-110169053172.asia-east1.run.app';
+const LEGACY_CLOUD_API_ORIGIN =
+  'https://ais-pre-jdj7y2gsh3rumyeasmujlr-110169053172.asia-east1.run.app';
+export const GITHUB_OTA_FALLBACK_MANIFEST =
+  'https://raw.githubusercontent.com/by7484040420-cell/Ai/ota-dist/ota-manifest.json';
+
+const BACKEND_ORIGIN_STORAGE_KEY = 'openframe_backend_url_v1';
+const SHARED_DOMAIN_STORAGE_KEY = 'openframe_shared_domain_v1';
+const CLOUDINARY_CFG_STORAGE_KEY = 'openframe_cloudinary_v1';
+const DATA_SAVER_STORAGE_KEY = 'openframe_data_saver_v1';
+const API_CACHE_PREFIX = 'openframe_api_cache_v1:';
+const APPLIED_DIST_HASH_KEY = 'openframe_applied_dist_hash_v1';
+
+export type DataSaverMode = 'auto' | 'on' | 'off';
+
+export interface CloudinaryUnsignedConfig {
+  cloudName: string;
+  uploadPreset: string;
+}
+
+export function getSavedCloudinaryConfig(): CloudinaryUnsignedConfig {
+  try {
+    const raw = localStorage.getItem(CLOUDINARY_CFG_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<CloudinaryUnsignedConfig>;
+      return {
+        cloudName: typeof parsed.cloudName === 'string' ? parsed.cloudName.trim() : '',
+        uploadPreset: typeof parsed.uploadPreset === 'string' ? parsed.uploadPreset.trim() : '',
+      };
+    }
+  } catch {
+    // Ignore storage read failure
+  }
+  return { cloudName: '', uploadPreset: '' };
+}
+
+export function setSavedCloudinaryConfig(cfg: CloudinaryUnsignedConfig): void {
+  try {
+    localStorage.setItem(
+      CLOUDINARY_CFG_STORAGE_KEY,
+      JSON.stringify({
+        cloudName: cfg.cloudName.trim(),
+        uploadPreset: cfg.uploadPreset.trim(),
+      })
+    );
+  } catch {
+    // Ignore storage write failure
+  }
+}
+
+export function normalizeDomainToOrigin(rawInput: string): string {
+  const trimmed = rawInput.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withProto);
+    if (!parsed.hostname || !parsed.hostname.includes('.')) return '';
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+    return `${parsed.protocol}//${parsed.host}`;
+  } catch {
+    return '';
+  }
+}
+
+export function getSharedCustomDomain(): string {
+  try {
+    return localStorage.getItem(SHARED_DOMAIN_STORAGE_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function setSharedCustomDomain(url: string): void {
+  try {
+    const clean = normalizeDomainToOrigin(url);
+    if (clean) {
+      localStorage.setItem(SHARED_DOMAIN_STORAGE_KEY, clean);
+    } else {
+      localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage write failure
+  }
+}
+
+export function getSavedBackendOrigin(): string {
+  try {
+    return localStorage.getItem(BACKEND_ORIGIN_STORAGE_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function setSavedBackendOrigin(url: string): void {
+  try {
+    const clean = normalizeDomainToOrigin(url);
+    if (clean) {
+      localStorage.setItem(BACKEND_ORIGIN_STORAGE_KEY, clean);
+    } else {
+      localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage write failure
+  }
+}
+
+export function isNativeCapacitorApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
+    .Capacitor;
+  if (cap?.isNativePlatform?.()) return true;
+  return window.location.protocol === 'capacitor:';
+}
+
+export function getBackendOrigin(): string {
+  try {
+    const saved = localStorage.getItem(BACKEND_ORIGIN_STORAGE_KEY)?.trim();
+    if (saved && /^https?:\/\//i.test(saved)) {
+      const clean = saved.replace(/\/+$/, '');
+      if (clean !== LEGACY_CLOUD_API_ORIGIN) {
+        return clean;
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  const envOrigin = (import.meta as unknown as { env?: { VITE_API_BASE_URL?: string } })?.env
+    ?.VITE_API_BASE_URL;
+  if (envOrigin && /^https?:\/\//i.test(envOrigin)) {
+    return envOrigin.replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
+    const host = window.location.hostname.toLowerCase();
+    // Never treat Capacitor's local https://localhost asset origin as the API server
+    if (!isNativeCapacitorApp() || (host !== 'localhost' && host !== '127.0.0.1')) {
+      return window.location.origin;
+    }
+  }
+  return DEFAULT_CLOUD_API_ORIGIN;
+}
+
+export function apiUrl(path: string): string {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  if (isNativeCapacitorApp()) {
+    return `${getBackendOrigin()}${cleanPath}`;
+  }
+  return cleanPath;
+}
+
+export function resolveMediaUrl(url: string): string {
+  if (!url) return url;
+  if (isNativeCapacitorApp()) {
+    const localBase = getNativeLocalStreamBaseUrl();
+    if (localBase) {
+      if (url.startsWith('/api/stream/dm-hls/')) {
+        return `${localBase}/dm-hls/${url.slice('/api/stream/dm-hls/'.length)}`;
+      }
+      if (url.startsWith('/api/stream/proxy?')) {
+        return `${localBase}/proxy?${url.slice('/api/stream/proxy?'.length)}`;
+      }
+    }
+    if (url.startsWith('/api/')) {
+      return `${getBackendOrigin()}${url}`;
+    }
+  }
+  return url;
+}
+
+export function wsUrl(path: string): string {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  if (isNativeCapacitorApp()) {
+    const origin = getBackendOrigin();
+    if (origin) {
+      return `${origin.replace(/^http/i, 'ws')}${cleanPath}`;
+    }
+  }
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${protocol}//${window.location.host}${cleanPath}`;
+}
+
+export function getInviteBaseOrigin(): string {
+  const custom = getSavedBackendOrigin() || getSharedCustomDomain();
+  if (custom && /^https?:\/\//i.test(custom)) {
+    return custom;
+  }
+  if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
+    return window.location.origin;
+  }
+  return getBackendOrigin() || 'https://localhost:3000';
+}
+
+const prewarmedKeys = new Set<string>();
+export function prewarmStreamForVideo(
+  servers?: Array<{ embedUrl?: string; sourceUrl?: string; kind?: string }>
+): void {
+  if (!servers || servers.length === 0 || typeof window === 'undefined') return;
+  for (const srv of servers.slice(0, 2)) {
+    const target = (srv?.embedUrl || srv?.sourceUrl || '').trim();
+    if (!target) continue;
+    if (
+      !target.startsWith('/api/vegamovies/stream') &&
+      !target.startsWith('/api/filmyfly/stream') &&
+      !target.startsWith('/api/stream/dm-hls/') &&
+      !/archive\.org|dailymotion\.com|dai\.ly|\.(mp4|m3u8|webm)(\?|$)/i.test(target)
+    ) {
+      continue;
+    }
+    if (prewarmedKeys.has(target)) continue;
+    if (prewarmedKeys.size > 240) prewarmedKeys.clear();
+    prewarmedKeys.add(target);
+    try {
+      void fetch(apiUrl(`/api/stream/prewarm?url=${encodeURIComponent(target)}`), {
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // Ignore prewarm network failure
+    }
+  }
+}
+
+export function buildInviteUrl(params: Record<string, string | undefined>): string {
+  const base = getInviteBaseOrigin();
+  const url = new URL('/', base);
+  for (const [k, v] of Object.entries(params)) {
+    if (typeof v === 'string' && v.trim()) {
+      url.searchParams.set(k, v.trim());
+    }
+  }
+  return url.toString();
+}
+
+export function parseAppInviteLink(rawInput: string): {
+  partyCode?: string;
+  connectUserId?: string;
+  connectName?: string;
+} | null {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(
+      trimmed.startsWith('?') ? `${getInviteBaseOrigin()}/${trimmed}` : trimmed,
+      getInviteBaseOrigin()
+    );
+    const party = parsed.searchParams.get('party')?.trim();
+    const connect = parsed.searchParams.get('connect')?.trim();
+    const connectName = parsed.searchParams.get('name')?.trim();
+    if (party && party.length >= 4) {
+      const cleanParty = party.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      if (cleanParty.length >= 4) return { partyCode: cleanParty };
+    }
+    if (connect && connect.length >= 3 && connect.length <= 64) {
+      return {
+        connectUserId: connect,
+        connectName: connectName ? connectName.slice(0, 28) : undefined,
+      };
+    }
+  } catch {
+    // Allow direct room code or friend ID entry too
+  }
+  const digitsOnly = trimmed.replace(/\D/g, '');
+  if (digitsOnly.length === 6 && digitsOnly === trimmed.replace(/[\s-]+/g, '')) {
+    return { partyCode: digitsOnly };
+  }
+  if (/^[A-Z0-9]{4,12}$/i.test(trimmed) && !trimmed.startsWith('of-')) {
+    return { partyCode: trimmed.toUpperCase() };
+  }
+  if (/^of-[a-z0-9-]+$/i.test(trimmed)) {
+    return { connectUserId: trimmed };
+  }
+  return null;
+}
+
+export async function applyWebRtcBitrateCap(
+  pc: RTCPeerConnection,
+  lowData: boolean
+): Promise<void> {
+  try {
+    const audioMaxBps = lowData ? 24_000 : 40_000;
+    const videoMaxBps = lowData ? 160_000 : 420_000;
+    for (const sender of pc.getSenders()) {
+      const kind = sender.track?.kind;
+      if (!kind || typeof sender.getParameters !== 'function' || typeof sender.setParameters !== 'function') {
+        continue;
+      }
+      const params = sender.getParameters();
+      if (!params.encodings || params.encodings.length === 0) {
+        params.encodings = [{}];
+      }
+      if (kind === 'audio') {
+        params.encodings[0].maxBitrate = audioMaxBps;
+      } else if (kind === 'video') {
+        params.encodings[0].maxBitrate = videoMaxBps;
+        if (lowData) {
+          params.encodings[0].scaleResolutionDownBy = 1.5;
+        }
+      }
+      await sender.setParameters(params).catch(() => {});
+    }
+  } catch {
+    // Ignore unsupported browser RTCRtpSender parameter adjustments
+  }
+}
+
+export async function copyTextSafe(text: string): Promise<boolean> {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback for restricted iframes / WebViews
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    textarea.style.pointerEvents = 'none';
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export function getSavedDataSaverMode(): DataSaverMode {
+  try {
+    const v = localStorage.getItem(DATA_SAVER_STORAGE_KEY);
+    if (v === 'on' || v === 'off' || v === 'auto') return v;
+  } catch {
+    // Ignore storage failure
+  }
+  return 'auto';
+}
+
+export function setSavedDataSaverMode(mode: DataSaverMode): void {
+  try {
+    localStorage.setItem(DATA_SAVER_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage failure
+  }
+}
+
+export function detectSlowNetwork(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const conn = (
+    navigator as unknown as {
+      connection?: { saveData?: boolean; effectiveType?: string; downlink?: number };
+    }
+  ).connection;
+  if (!conn) return false;
+  if (conn.saveData) return true;
+  if (conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g') {
+    return true;
+  }
+  if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 0.6) {
+    return true;
+  }
+  return false;
+}
+
+export function isEffectiveDataSaver(mode: DataSaverMode): boolean {
+  if (mode === 'on') return true;
+  if (mode === 'off') return false;
+  return detectSlowNetwork();
+}
+
+export function optimizePosterUrl(url: string | undefined, dataSaver: boolean): string | undefined {
+  if (!url || !dataSaver) return url;
+  // Use YouTube lightweight mqdefault (320x180, ~65% less data than hqdefault/maxresdefault)
+  if (url.includes('i.ytimg.com/vi/')) {
+    return url.replace(/\/(maxresdefault|sddefault|hqdefault)\.jpg/i, '/mqdefault.jpg');
+  }
+  return url;
+}
+
+export function optimizeEmbedUrl(url: string, dataSaver: boolean): string {
+  if (!url || !dataSaver) return url;
+  try {
+    const parsed = new URL(url, window.location.origin);
+    if (
+      parsed.hostname.includes('youtube-nocookie.com') ||
+      parsed.hostname.includes('youtube.com')
+    ) {
+      if (!parsed.searchParams.has('vq')) {
+        parsed.searchParams.set('vq', 'small');
+      }
+      return parsed.toString();
+    }
+    if (parsed.hostname.includes('dailymotion.com')) {
+      if (!parsed.searchParams.has('quality')) {
+        parsed.searchParams.set('quality', '360');
+      }
+      return parsed.toString();
+    }
+  } catch {
+    return url;
+  }
+  return url;
+}
+
+export function readApiCache<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(`${API_CACHE_PREFIX}${key}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt?: number; data?: T };
+    if (!parsed || typeof parsed.savedAt !== 'number' || !parsed.data) return null;
+    // Retain up to 48 hours for offline / slow-net instant startup
+    if (Date.now() - parsed.savedAt > 48 * 60 * 60 * 1000) return null;
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+export function writeApiCache<T>(key: string, data: T): void {
+  try {
+    localStorage.setItem(
+      `${API_CACHE_PREFIX}${key}`,
+      JSON.stringify({ savedAt: Date.now(), data })
+    );
+  } catch {
+    // Ignore quota limits
+  }
+}
+
+const DESKTOP_MODE_STORAGE_KEY = 'openframe_desktop_mode_v3';
+
+interface OpenFrameNativeBridge {
+  setImmersiveMode?: (enabled: boolean) => void;
+  setDesktopMode?: (enabled: boolean) => void;
+  hasYoutubeEngine?: () => boolean;
+  supportsOtaBundle?: () => boolean;
+  getOtaBuildNumber?: () => number;
+  getOtaVersion?: () => string;
+  downloadAndApplyOta?: (manifestUrl: string, targetBuild: number, targetVersion: string) => void;
+  getLocalStreamBaseUrl?: () => string;
+  openYoutubePlayer?: (
+    videoId: string,
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    viewportWidth: number,
+    viewportHeight: number,
+    isFullDisplay: boolean,
+    fillCover: boolean
+  ) => void;
+  updateYoutubeBounds?: (
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    viewportWidth: number,
+    viewportHeight: number,
+    visible: boolean,
+    isFullDisplay: boolean,
+    fillCover: boolean
+  ) => void;
+  closeYoutubePlayer?: () => void;
+  openYoutubeLogin?: () => void;
+  openFullYoutubeBackup?: (queryOrVideoId: string) => void;
+  launchExternalYoutubeApp?: (videoId: string) => void;
+}
+
+function getNativeBridge(): OpenFrameNativeBridge | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return (window as unknown as { OpenFrameNative?: OpenFrameNativeBridge }).OpenFrameNative;
+}
+
+export function getNativeLocalStreamBaseUrl(): string {
+  try {
+    return getNativeBridge()?.getLocalStreamBaseUrl?.()?.trim() || '';
+  } catch {
+    return '';
+  }
+}
+
+export function hasNativeYoutubeEngine(): boolean {
+  try {
+    return Boolean(getNativeBridge()?.hasYoutubeEngine?.());
+  } catch {
+    return false;
+  }
+}
+
+export function hasNativeOtaEngine(): boolean {
+  try {
+    return Boolean(getNativeBridge()?.supportsOtaBundle?.());
+  } catch {
+    return false;
+  }
+}
+
+export function getNativeOtaBuildNumber(): number {
+  try {
+    const raw = Number(getNativeBridge()?.getOtaBuildNumber?.() ?? 0);
+    return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function getInstalledBuildNumber(): number {
+  return Math.max(OPENFRAME_BUILD_NUMBER, getNativeOtaBuildNumber());
+}
+
+export function triggerNativeOtaUpdate(
+  release: AppReleaseInfo,
+  onProgress?: (percent: number, status: string) => void
+): Promise<{ ok: boolean; message: string }> {
+  const bridge = getNativeBridge();
+  if (!bridge?.supportsOtaBundle?.() || !bridge.downloadAndApplyOta) {
+    return Promise.resolve({ ok: false, message: 'Native OTA engine unavailable' });
+  }
+
+  const rawCandidates = [
+    apiUrl('/api/ota/manifest'),
+    `${DEFAULT_CLOUD_API_ORIGIN}/api/ota/manifest`,
+    release.otaManifestUrl?.trim() || '',
+    GITHUB_OTA_FALLBACK_MANIFEST,
+  ].filter(Boolean);
+  const manifestCandidates = Array.from(new Set(rawCandidates));
+
+  const runOnce = (manifestUrl: string): Promise<{ ok: boolean; message: string }> =>
+    new Promise((resolve) => {
+      const win = window as unknown as {
+        __openframeOtaProgress?: (pct: number, status: string) => void;
+        __openframeOtaResult?: (ok: boolean, msg: string) => void;
+      };
+      const cleanup = () => {
+        delete win.__openframeOtaProgress;
+        delete win.__openframeOtaResult;
+      };
+      const timer = window.setTimeout(() => {
+        cleanup();
+        resolve({ ok: false, message: 'Update timed out. Check connection and try again.' });
+      }, 90000);
+
+      win.__openframeOtaProgress = (pct: number, status: string) => {
+        onProgress?.(pct, status);
+      };
+      win.__openframeOtaResult = (ok: boolean, msg: string) => {
+        window.clearTimeout(timer);
+        cleanup();
+        resolve({ ok, message: msg });
+      };
+      try {
+        bridge.downloadAndApplyOta?.(manifestUrl, release.buildNumber, release.version);
+      } catch (err) {
+        window.clearTimeout(timer);
+        cleanup();
+        resolve({ ok: false, message: err instanceof Error ? err.message : 'OTA failed' });
+      }
+    });
+
+  return (async () => {
+    let lastRes: { ok: boolean; message: string } = {
+      ok: false,
+      message: 'Update failed',
+    };
+    for (let i = 0; i < manifestCandidates.length; i++) {
+      if (i > 0) {
+        onProgress?.(10, 'Trying backup CinePulse update mirror...');
+      }
+      lastRes = await runOnce(manifestCandidates[i]);
+      if (lastRes.ok) return lastRes;
+    }
+    return lastRes;
+  })();
+}
+
+export function openNativeYoutubePlayer(params: {
+  videoId: string;
+  rect: DOMRect;
+  isFullDisplay: boolean;
+  fillCover: boolean;
+}): void {
+  try {
+    getNativeBridge()?.openYoutubePlayer?.(
+      params.videoId,
+      params.rect.left,
+      params.rect.top,
+      params.rect.width,
+      params.rect.height,
+      window.innerWidth || document.documentElement.clientWidth || 1080,
+      window.innerHeight || document.documentElement.clientHeight || 720,
+      params.isFullDisplay,
+      params.fillCover
+    );
+  } catch {
+    // Ignore when running outside native APK
+  }
+}
+
+export function updateNativeYoutubeBounds(params: {
+  rect: DOMRect;
+  visible: boolean;
+  isFullDisplay: boolean;
+  fillCover: boolean;
+}): void {
+  try {
+    getNativeBridge()?.updateYoutubeBounds?.(
+      params.rect.left,
+      params.rect.top,
+      params.rect.width,
+      params.rect.height,
+      window.innerWidth || document.documentElement.clientWidth || 1080,
+      window.innerHeight || document.documentElement.clientHeight || 720,
+      params.visible,
+      params.isFullDisplay,
+      params.fillCover
+    );
+  } catch {
+    // Ignore when running outside native APK
+  }
+}
+
+export function closeNativeYoutubePlayer(): void {
+  try {
+    getNativeBridge()?.closeYoutubePlayer?.();
+  } catch {
+    // Ignore when running outside native APK
+  }
+}
+
+export function openNativeYoutubeLogin(): void {
+  try {
+    getNativeBridge()?.openYoutubeLogin?.();
+  } catch {
+    // Ignore when running outside native APK
+  }
+}
+
+export function openNativeYoutubeBackup(queryOrVideoId = ''): void {
+  try {
+    const bridge = getNativeBridge();
+    if (bridge?.openFullYoutubeBackup) {
+      bridge.openFullYoutubeBackup(queryOrVideoId);
+      return;
+    }
+  } catch {
+    // Fall through
+  }
+  const clean = queryOrVideoId.trim();
+  const url = /^[a-zA-Z0-9_-]{11}$/.test(clean)
+    ? `https://m.youtube.com/watch?v=${encodeURIComponent(clean)}`
+    : clean
+    ? `https://m.youtube.com/results?search_query=${encodeURIComponent(clean)}`
+    : 'https://m.youtube.com/';
+  window.location.href = url;
+}
+
+export function launchNativeYoutubeApp(videoId: string): void {
+  try {
+    getNativeBridge()?.launchExternalYoutubeApp?.(videoId);
+  } catch {
+    // Ignore when running outside native APK
+  }
+}
+
+export function setNativeImmersiveMode(enabled: boolean): void {
+  try {
+    getNativeBridge()?.setImmersiveMode?.(enabled);
+  } catch {
+    // Ignore bridge unavailability on web
+  }
+}
+
+export function getSavedDesktopMode(): boolean {
+  try {
+    const saved = localStorage.getItem(DESKTOP_MODE_STORAGE_KEY);
+    if (saved === '0' || saved === 'false') return false;
+    if (saved === '1' || saved === 'true') return true;
+  } catch {
+    // Ignore storage read failure
+  }
+  // Desktop widescreen layout by default
+  return true;
+}
+
+export function setSavedDesktopMode(enabled: boolean): void {
+  try {
+    localStorage.setItem(DESKTOP_MODE_STORAGE_KEY, enabled ? '1' : '0');
+  } catch {
+    // Ignore storage failure
+  }
+}
+
+export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay?: boolean }): void {
+  if (typeof document === 'undefined') return;
+  const { desktopMode } = options;
+
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (meta) {
+    // Keep viewport width strictly constant even during Full Display so toggling Full Display never causes mobile reflow/hangs
+    const nextContent = desktopMode
+      ? 'width=768, viewport-fit=cover'
+      : 'width=device-width, initial-scale=1.0, viewport-fit=cover';
+    if (meta.content !== nextContent) {
+      meta.content = nextContent;
+    }
+  }
+
+  try {
+    getNativeBridge()?.setDesktopMode?.(desktopMode);
+  } catch {
+    // Ignore bridge unavailability on web
+  }
+}
+
+export const OPENFRAME_APP_VERSION = '3.2.0';
+export const OPENFRAME_BUILD_NUMBER = 31;
+const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
+
+export function getSeenAppBuild(): number {
+  try {
+    const raw = Number(localStorage.getItem(SEEN_BUILD_STORAGE_KEY) || '0');
+    return Math.max(OPENFRAME_BUILD_NUMBER, Number.isFinite(raw) ? raw : 0);
+  } catch {
+    return OPENFRAME_BUILD_NUMBER;
+  }
+}
+
+export function setSeenAppBuild(buildNumber: number): void {
+  try {
+    localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(OPENFRAME_BUILD_NUMBER, buildNumber)));
+  } catch {
+    // Ignore storage error
+  }
+}
+
+export function getAppliedDistHash(): string {
+  try {
+    return localStorage.getItem(APPLIED_DIST_HASH_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAppliedDistHash(hash: string): void {
+  try {
+    const clean = hash.trim();
+    if (clean) {
+      localStorage.setItem(APPLIED_DIST_HASH_KEY, clean);
+    }
+  } catch {
+    // Ignore storage error
+  }
+}
+
+export function clearCatalogApiCaches(): void {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(API_CACHE_PREFIX)) keys.push(k);
+    }
+    for (const k of keys) localStorage.removeItem(k);
+  } catch {
+    // Ignore storage clear errors
+  }
+}
+
+export async function applyAppUpdateReload(): Promise<void> {
+  clearCatalogApiCaches();
+  try {
+    const win = window as unknown as { __openframeApplySwUpdate?: () => Promise<void> | void };
+    if (win.__openframeApplySwUpdate) {
+      await win.__openframeApplySwUpdate();
+      return;
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.update().catch(() => {})));
+    }
+    if ('caches' in window) {
+      const names = await caches.keys();
+      await Promise.all(
+        names
+          .filter((n) => n.includes('openframe') || n.includes('workbox'))
+          .map((n) => caches.delete(n).catch(() => false))
+      );
+    }
+  } catch {
+    // Proceed cleanly to reload
+  }
+  window.location.reload();
+}
+
+

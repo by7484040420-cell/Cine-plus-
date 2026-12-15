@@ -1,0 +1,12626 @@
+import express, { type Request, type Response } from 'express';
+import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
+import fs from 'node:fs';
+import http from 'node:http';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { GoogleGenAI, LiveServerMessage, Modality, Type } from '@google/genai';
+import { WebSocketServer, type WebSocket } from 'ws';
+import { deduplicateCinemaItems } from './src/utils/movieDedupe.ts';
+
+const PARTY_UPLOAD_DIR = path.join(os.tmpdir(), 'openframe-party-media');
+const MAX_PARTY_UPLOAD_BYTES = 180 * 1024 * 1024;
+const ytSearchCache = new Map<string, { expiresAt: number; payload: { items: unknown[]; page: number; hasMore: boolean } }>();
+const ottShelvesCache = new Map<string, { expiresAt: number; payload: Record<string, unknown[]> }>();
+const archiveMoviesCache = new Map<
+  string,
+  { expiresAt: number; payload: { items: unknown[]; numFound: number; page: number; hasMore: boolean } }
+>();
+
+const BLOCKED_ADULT_RE =
+  /\b(ullu|kooku|altbalaji|uncut|18\+|adult\s*film|hot\s*affair|sexy\s*scene|romance\s*uncut|bold\s*web\s*series|softcore|erotic)\b/i;
+
+function ensurePartyUploadDir() {
+  if (!fs.existsSync(PARTY_UPLOAD_DIR)) {
+    fs.mkdirSync(PARTY_UPLOAD_DIR, { recursive: true });
+  }
+}
+
+function pruneOldPartyUploads() {
+  try {
+    ensurePartyUploadDir();
+    const entries = fs
+      .readdirSync(PARTY_UPLOAD_DIR)
+      .map((name) => {
+        const full = path.join(PARTY_UPLOAD_DIR, name);
+        const stat = fs.statSync(full);
+        return { name, full, mtimeMs: stat.mtimeMs };
+      })
+      .sort((a, b) => b.mtimeMs - a.mtimeMs);
+
+    const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+    for (let i = 0; i < entries.length; i++) {
+      if (i >= 15 || entries[i].mtimeMs < cutoff) {
+        fs.unlinkSync(entries[i].full);
+      }
+    }
+  } catch {
+    // Ignore cleanup errors
+  }
+}
+
+function parseDurationSeconds(label: string): number {
+  const parts = label.split(':').map((n) => Number(n));
+  if (parts.some((n) => !Number.isFinite(n))) return 0;
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return 0;
+}
+
+function formatClockDuration(secondsInput: number): string {
+  const totalSec = Math.max(0, Math.floor(Number(secondsInput) || 0));
+  if (!totalSec) return 'HD';
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  return hrs > 0
+    ? `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+    : `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
+function sanitizeExternalTitle(rawTitle: string): string {
+  const cleaned = rawTitle
+    .replace(/#[\p{L}\p{N}_-]+/gu, ' ')
+    .replace(/@[\p{L}\p{N}._-]+/gu, ' ')
+    .replace(
+      /\s*[|•·\-–—]\s*(goldmines[^|]*|t-series[^|]*|saregama[^|]*|tips\s*official[^|]*|zee\s*music[^|]*|aaj\s*tak[^|]*|abp\s*news[^|]*|ndtv[^|]*|india\s*tv[^|]*|news18[^|]*|republic[^|]*|zee\s*news[^|]*|wion[^|]*|cnn[^|]*|bbc[^|]*|sony\s*tv[^|]*|sony\s*sab[^|]*|set\s*india[^|]*|colors\s*tv[^|]*|dangal\s*tv[^|]*|star\s*plus[^|]*|zee\s*tv[^|]*|sony\s*liv[^|]*|hotstar[^|]*|netflix[^|]*|adwise[^|]*|eagle[^|]*|aadishakti[^|]*|wave\s*music[^|]*|youtube[^|]*|dailymotion[^|]*)$/i,
+      ''
+    )
+    .replace(
+      /\b(goldmines|t-series|aadishakti\s*films?|aaj\s*tak|abp\s*news|ndtv|india\s*tv|zee\s*news|news18|republic\s*bharat|colors\s*tv|sony\s*tv|set\s*india|sony\s*sab|dangal\s*tv|sony\s*liv|youtube|dailymotion)\b/gi,
+      ''
+    )
+    .replace(/\s*\|\s*$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return cleaned.length >= 4 ? cleaned : rawTitle.replace(/\s{2,}/g, ' ').trim();
+}
+
+interface YoutubeCandidate {
+  videoId: string;
+  title: string;
+  channel: string;
+  durationLabel: string;
+  isLive: boolean;
+}
+
+async function fetchYoutubeQueryCandidates(
+  query: string,
+  minSeconds: number,
+  options?: { liveOnly?: boolean; allowAnyDuration?: boolean }
+): Promise<YoutubeCandidate[]> {
+  const searchUrl = options?.liveOnly
+    ? `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=EgJAAQ%253D%253D`
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+
+  try {
+    const ytRes = await fetch(searchUrl, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9,hi;q=0.8',
+        Cookie:
+          'SOCS=CAESHAgBEhJnd3NfMjAyMzA4MTAtMF9SQzIaAmVuIAEaBgiA_LyaBg; CONSENT=YES+cb.20210328-17-p0.en+FX+678',
+      },
+      signal: AbortSignal.timeout(8500),
+    });
+    if (!ytRes.ok) return [];
+    const html = await ytRes.text();
+    const match = html.match(/var ytInitialData = (\{.*?\});<\/script>/);
+    if (!match) return [];
+    const data = JSON.parse(match[1]) as {
+      contents?: {
+        twoColumnSearchResultsRenderer?: {
+          primaryContents?: {
+            sectionListRenderer?: {
+              contents?: Array<{
+                itemSectionRenderer?: {
+                  contents?: Array<{
+                    videoRenderer?: {
+                      videoId?: string;
+                      title?: { runs?: Array<{ text?: string }> };
+                      ownerText?: { runs?: Array<{ text?: string }> };
+                      lengthText?: { simpleText?: string };
+                      badges?: Array<{ metadataBadgeRenderer?: { style?: string; label?: string } }>;
+                    };
+                  }>;
+                };
+              }>;
+            };
+          };
+        };
+      };
+    };
+    const contents =
+      data?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer
+        ?.contents?.[0]?.itemSectionRenderer?.contents ?? [];
+
+    return contents
+      .map((entry) => entry.videoRenderer)
+      .filter((v): v is NonNullable<typeof v> => Boolean(v?.videoId))
+      .map((v) => {
+        const lenText = (v.lengthText?.simpleText ?? '').trim();
+        const hasLiveBadge =
+          !lenText &&
+          Array.isArray(v.badges) &&
+          v.badges.some((b) =>
+            /LIVE/i.test(b?.metadataBadgeRenderer?.style ?? b?.metadataBadgeRenderer?.label ?? '')
+          );
+        const isLive = Boolean(options?.liveOnly || hasLiveBadge);
+        return {
+          videoId: v.videoId!,
+          title: sanitizeExternalTitle(v.title?.runs?.map((r) => r.text ?? '').join('') ?? ''),
+          channel: 'OpenFrame Broadcast',
+          durationLabel: isLive ? 'LIVE' : lenText || 'HD',
+          isLive,
+        };
+      })
+      .filter((v) => {
+        if (!/^[a-zA-Z0-9_-]{11}$/.test(v.videoId) || v.title.length < 4) return false;
+        if (BLOCKED_ADULT_RE.test(v.title)) return false;
+        if (options?.liveOnly) return true;
+        if (options?.allowAnyDuration) return v.isLive || parseDurationSeconds(v.durationLabel) >= minSeconds;
+        return parseDurationSeconds(v.durationLabel) >= minSeconds;
+      });
+  } catch {
+    return [];
+  }
+}
+
+function rewriteM3u8Manifest(manifestText: string, baseUrl: string): string {
+  const toProxyUrl = (rawRef: string): string => {
+    try {
+      const abs = new URL(rawRef.trim(), baseUrl);
+      if (abs.protocol !== 'https:' && abs.protocol !== 'http:') return rawRef;
+      return `/api/stream/proxy?url=${encodeURIComponent(abs.toString())}`;
+    } catch {
+      return rawRef;
+    }
+  };
+
+  return manifestText
+    .split(/\r?\n/)
+    .map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return line;
+      if (trimmed.startsWith('#')) {
+        return line.replace(/URI="([^"]+)"/gi, (_m, uri: string) => `URI="${toProxyUrl(uri)}"`);
+      }
+      return toProxyUrl(trimmed);
+    })
+    .join('\n');
+}
+
+const DM_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+const dmHlsCache = new Map<string, { masterUrl: string; cookieHeader: string; expiresAt: number }>();
+
+async function fetchDailymotionHlsData(
+  dmId: string,
+  forceFresh = false
+): Promise<{ masterUrl: string; cookieHeader: string } | null> {
+  if (!/^[a-zA-Z0-9]+$/.test(dmId)) return null;
+  if (!forceFresh) {
+    const cached = dmHlsCache.get(dmId);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { masterUrl: cached.masterUrl, cookieHeader: cached.cookieHeader };
+    }
+  } else {
+    dmHlsCache.delete(dmId);
+  }
+  try {
+    const metaRes = await fetch(`https://www.dailymotion.com/player/metadata/video/${dmId}`, {
+      headers: {
+        'User-Agent': DM_UA,
+        Accept: 'application/json, text/plain, */*',
+        'Accept-Language': 'en-US,en;q=0.9',
+        Referer: 'https://www.dailymotion.com/',
+        Origin: 'https://www.dailymotion.com',
+        Connection: 'close',
+      },
+      signal: AbortSignal.timeout(6500),
+    });
+    if (!metaRes.ok) return null;
+    const setCookies =
+      typeof (metaRes.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie === 'function'
+        ? (metaRes.headers as unknown as { getSetCookie: () => string[] }).getSetCookie()
+        : [];
+    const cookieHeader = setCookies
+      .map((c) => c.split(';')[0]?.trim())
+      .filter(Boolean)
+      .join('; ');
+    const meta = (await metaRes.json()) as {
+      error?: unknown;
+      qualities?: Record<string, Array<{ type?: string; url?: string }>>;
+    };
+    if (meta.error) return null;
+    let masterUrl = meta.qualities?.auto?.[0]?.url ?? '';
+    if (!masterUrl || !/^https:\/\//i.test(masterUrl)) {
+      masterUrl = '';
+      for (const q of Object.values(meta.qualities ?? {})) {
+        const candidate = q?.find((item) => item?.url && /^https:\/\//i.test(item.url));
+        if (candidate?.url) {
+          masterUrl = candidate.url;
+          break;
+        }
+      }
+    }
+    if (!masterUrl) return null;
+    dmHlsCache.set(dmId, { masterUrl, cookieHeader, expiresAt: Date.now() + 90 * 1000 });
+    return { masterUrl, cookieHeader };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchDailymotionHlsUrl(dmId: string): Promise<string | null> {
+  const data = await fetchDailymotionHlsData(dmId);
+  return data?.masterUrl ?? null;
+}
+
+async function fetchVerifiedDailymotionHlsManifest(
+  dmId: string,
+  forceFresh = false
+): Promise<{ text: string; finalUrl: string } | null> {
+  const hlsData = await fetchDailymotionHlsData(dmId, forceFresh);
+  if (!hlsData) return null;
+  const reqHeaders: Record<string, string> = {
+    'User-Agent': DM_UA,
+    Accept: 'application/x-mpegURL, application/vnd.apple.mpegurl, */*',
+    Referer: 'https://www.dailymotion.com/',
+    Origin: 'https://www.dailymotion.com',
+    Connection: 'close',
+  };
+  if (hlsData.cookieHeader) {
+    reqHeaders.Cookie = hlsData.cookieHeader;
+  }
+  const upstream = await safeExternalFetch(hlsData.masterUrl, {
+    headers: reqHeaders,
+    signal: AbortSignal.timeout(7000),
+  });
+  if (!upstream.ok) return null;
+  const text = await upstream.text();
+  if (!text.includes('#EXTM3U')) return null;
+  return { text, finalUrl: upstream.url || hlsData.masterUrl };
+}
+
+async function fetchDailymotionFallbackItems(
+  query: string,
+  category: string,
+  channel: string,
+  minSec: number,
+  page = 1,
+  limit = 20,
+  verifyHls = false
+) {
+  try {
+    const dmUrl = `https://api.dailymotion.com/videos?search=${encodeURIComponent(
+      query
+    )}&fields=id,title,duration,thumbnail_360_url,allow_embed&sort=relevance&limit=${limit}&page=${page}`;
+    const res = await fetch(dmUrl, { signal: AbortSignal.timeout(7000) });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      list?: Array<{
+        id?: string;
+        title?: string;
+        duration?: number;
+        thumbnail_360_url?: string;
+        allow_embed?: boolean;
+      }>;
+    };
+    const filtered = (data.list ?? []).filter(
+      (d) =>
+        typeof d.id === 'string' &&
+        typeof d.title === 'string' &&
+        d.allow_embed !== false &&
+        (d.duration ?? 0) >= minSec &&
+        !BLOCKED_ADULT_RE.test(d.title)
+    );
+
+    let readyList = filtered;
+    if (verifyHls && filtered.length > 0) {
+      const checked = await Promise.all(
+        filtered.slice(0, 14).map(async (d) => ({
+          d,
+          ok: Boolean(await fetchDailymotionHlsUrl(d.id!)),
+        }))
+      );
+      readyList = checked.filter((x) => x.ok).map((x) => x.d);
+      if (readyList.length === 0) readyList = filtered.slice(0, 6);
+    }
+
+    return readyList.map((d) => {
+      const id = d.id!;
+      const cleanTitle = sanitizeExternalTitle(d.title!);
+      return {
+        id: `dm-${id}`,
+        title: cleanTitle,
+        year: 'HD',
+        category,
+        duration: formatClockDuration(d.duration ?? 0),
+        channel,
+        servers: [
+          {
+            id: `srv-dm-hls-${id}`,
+            label: 'Direct Stream · No Block',
+            embedUrl: `/api/stream/dm-hls/${encodeURIComponent(id)}.m3u8`,
+            sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(id)}`,
+            sourceHost: 'openframe-direct',
+            kind: 'video' as const,
+            quality: 'HD',
+          },
+          {
+            id: `srv-dm-${id}`,
+            label: 'Backup Server · Mirror HD',
+            embedUrl: `https://www.dailymotion.com/embed/video/${encodeURIComponent(
+              id
+            )}?autoplay=0&ui-logo=0&queue-enable=false&sharing-enable=false&ui-start-screen-info=false`,
+            sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(id)}`,
+            sourceHost: 'stream-hd',
+            kind: 'iframe' as const,
+            quality: 'HD',
+          },
+        ],
+        downloads: [],
+        posterUrl: d.thumbnail_360_url || undefined,
+        fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+        description: `${cleanTitle} — Ad-free stream inside OpenFrame.`,
+        addedAt: new Date().toISOString().slice(0, 10),
+        published: true,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function fetchMultiQueryDirectHlsItems(
+  queries: string[],
+  category: string,
+  channel: string,
+  minSec: number,
+  page = 1,
+  targetCount = 20
+) {
+  try {
+    const batches = await Promise.all(
+      queries.map(async (q) => {
+        const dmUrl = `https://api.dailymotion.com/videos?search=${encodeURIComponent(
+          q
+        )}&fields=id,title,duration,thumbnail_360_url,allow_embed&sort=relevance&limit=15&page=${page}`;
+        const res = await fetch(dmUrl, { signal: AbortSignal.timeout(7000) });
+        if (!res.ok) return [];
+        const data = (await res.json()) as {
+          list?: Array<{
+            id?: string;
+            title?: string;
+            duration?: number;
+            thumbnail_360_url?: string;
+            allow_embed?: boolean;
+          }>;
+        };
+        return (data.list ?? []).filter(
+          (d) =>
+            typeof d.id === 'string' &&
+            typeof d.title === 'string' &&
+            d.allow_embed !== false &&
+            (d.duration ?? 0) >= minSec &&
+            !BLOCKED_ADULT_RE.test(d.title)
+        );
+      })
+    );
+
+    const dedup = new Map<
+      string,
+      { id: string; title: string; duration: number; thumbnail_360_url?: string }
+    >();
+    for (const list of batches) {
+      for (const d of list) {
+        if (d.id && !dedup.has(d.id)) {
+          dedup.set(d.id, {
+            id: d.id,
+            title: d.title!,
+            duration: d.duration ?? 0,
+            thumbnail_360_url: d.thumbnail_360_url,
+          });
+        }
+      }
+    }
+
+    const junkClipRe =
+      category === 'TV Shows'
+        ? /\b(samsung|galaxy|carryminati|ai\s*video|short\s*film|review|promo|teaser|telugu|tamil|malayalam|kannada|marathi|reaction|eviction\s*interview|gossip)\b/i
+        : /$^/;
+
+    const candidates = Array.from(dedup.values())
+      .filter((d) => !junkClipRe.test(d.title))
+      .slice(0, Math.min(28, targetCount + 6));
+
+    // Verify in gentle batches of 4 so upstream CDN never throttles burst metadata probes
+    const verified: Array<{ id: string; title: string; duration: number; thumbnail_360_url?: string }> = [];
+    for (let i = 0; i < candidates.length && verified.length < targetCount; i += 4) {
+      const slice = candidates.slice(i, i + 4);
+      const checked = await Promise.all(
+        slice.map(async (d) => ({
+          d,
+          ok: Boolean(await fetchDailymotionHlsData(d.id)),
+        }))
+      );
+      for (const entry of checked) {
+        if (entry.ok) verified.push(entry.d);
+      }
+    }
+
+    return verified.slice(0, targetCount).map((d) => {
+      const cleanTitle = sanitizeExternalTitle(d.title);
+      return {
+        id: `dm-${d.id}`,
+        title: cleanTitle,
+        year: 'HD',
+        category,
+        duration: formatClockDuration(d.duration),
+        channel,
+        servers: [
+          {
+            id: `srv-dm-hls-${d.id}`,
+            label: 'Direct Stream · No Block',
+            embedUrl: `/api/stream/dm-hls/${encodeURIComponent(d.id)}.m3u8`,
+            sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(d.id)}`,
+            sourceHost: 'openframe-direct',
+            kind: 'video' as const,
+            quality: 'HD',
+          },
+          {
+            id: `srv-dm-${d.id}`,
+            label: 'Backup Server · Mirror HD',
+            embedUrl: `https://www.dailymotion.com/embed/video/${encodeURIComponent(
+              d.id
+            )}?autoplay=0&ui-logo=0&queue-enable=false&sharing-enable=false&ui-start-screen-info=false`,
+            sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(d.id)}`,
+            sourceHost: 'stream-hd',
+            kind: 'iframe' as const,
+            quality: 'HD',
+          },
+        ],
+        downloads: [],
+        posterUrl: d.thumbnail_360_url || undefined,
+        fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+        description: `${cleanTitle} — Direct zero-iframe stream inside OpenFrame.`,
+        addedAt: new Date().toISOString().slice(0, 10),
+        published: true,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+interface WorldTvIndexedChannel {
+  channelId: string;
+  name: string;
+  country: string;
+  categories: string[];
+  languages: string[];
+  streamUrl: string;
+  quality?: string;
+  logoUrl?: string;
+  score: number;
+}
+
+let worldTvIndexCache: { expiresAt: number; channels: WorldTvIndexedChannel[] } | null = null;
+let worldTvIndexPromise: Promise<WorldTvIndexedChannel[]> | null = null;
+
+async function getWorldTvCatalog(): Promise<WorldTvIndexedChannel[]> {
+  if (worldTvIndexCache && worldTvIndexCache.expiresAt > Date.now()) {
+    return worldTvIndexCache.channels;
+  }
+  if (!worldTvIndexPromise) {
+    worldTvIndexPromise = (async () => {
+      const [channelsRes, streamsRes, logosRes] = await Promise.all([
+        fetch('https://iptv-org.github.io/api/channels.json', { signal: AbortSignal.timeout(12000) }),
+        fetch('https://iptv-org.github.io/api/streams.json', { signal: AbortSignal.timeout(12000) }),
+        fetch('https://iptv-org.github.io/api/logos.json', { signal: AbortSignal.timeout(12000) }).catch(() => null),
+      ]);
+      if (!channelsRes.ok || !streamsRes.ok) {
+        return worldTvIndexCache?.channels ?? [];
+      }
+
+      const channels = (await channelsRes.json()) as Array<{
+        id?: string;
+        name?: string;
+        country?: string;
+        categories?: string[];
+        languages?: string[];
+        is_nsfw?: boolean;
+        closed?: string | null;
+      }>;
+      const streams = (await streamsRes.json()) as Array<{
+        channel?: string | null;
+        url?: string;
+        quality?: string | null;
+      }>;
+      const logos =
+        logosRes && logosRes.ok
+          ? ((await logosRes.json()) as Array<{ channel?: string; url?: string }>)
+          : [];
+
+      const logoMap = new Map<string, string>();
+      for (const l of logos) {
+        if (l.channel && l.url && /^https:\/\//i.test(l.url) && !logoMap.has(l.channel)) {
+          logoMap.set(l.channel, l.url);
+        }
+      }
+
+      const streamByChannel = new Map<string, { url: string; quality?: string }>();
+      for (const s of streams) {
+        if (!s.channel || !s.url) continue;
+        if (!/^https?:\/\/.+\.m3u8/i.test(s.url) && !/^https?:\/\//i.test(s.url)) continue;
+        if (/localhost|\.local|\.internal/i.test(s.url)) continue;
+        const existing = streamByChannel.get(s.channel);
+        const isHttps = s.url.startsWith('https://');
+        if (!existing || (!existing.url.startsWith('https://') && isHttps)) {
+          streamByChannel.set(s.channel, {
+            url: s.url,
+            quality: s.quality || undefined,
+          });
+        }
+      }
+
+      const priorityLangs = new Set(['hin', 'bho', 'pan', 'ben', 'tam', 'tel', 'mar', 'guj', 'eng']);
+      const priorityCats = new Set(['movies', 'entertainment', 'music', 'sports', 'news', 'comedy', 'kids', 'animation']);
+
+      const indexed: WorldTvIndexedChannel[] = [];
+      for (const ch of channels) {
+        if (!ch.id || !ch.name || ch.is_nsfw || ch.closed) continue;
+        const cats = Array.isArray(ch.categories) ? ch.categories.map((c) => c.toLowerCase()) : [];
+        if (cats.some((c) => c === 'xxx' || c === 'adult' || c === 'erotic')) continue;
+        if (BLOCKED_ADULT_RE.test(ch.name)) continue;
+
+        const stream = streamByChannel.get(ch.id);
+        if (!stream) continue;
+
+        const langs = Array.isArray(ch.languages) ? ch.languages.map((l) => l.toLowerCase()) : [];
+        const country = (ch.country || '').toUpperCase();
+        const logoUrl = logoMap.get(ch.id);
+
+        let score = 0;
+        if (country === 'IN') score += 100;
+        else if (country === 'US' || country === 'GB' || country === 'CA') score += 35;
+        if (langs.some((l) => l === 'hin' || l === 'bho')) score += 80;
+        else if (langs.some((l) => priorityLangs.has(l))) score += 30;
+        if (cats.some((c) => priorityCats.has(c))) score += 25;
+        if (stream.url.startsWith('https://')) score += 20;
+        if (logoUrl) score += 10;
+
+        indexed.push({
+          channelId: ch.id,
+          name: ch.name.trim(),
+          country,
+          categories: cats,
+          languages: langs,
+          streamUrl: stream.url,
+          quality: stream.quality,
+          logoUrl,
+          score,
+        });
+      }
+
+      indexed.sort((a, b) => b.score - a.score);
+      worldTvIndexCache = {
+        expiresAt: Date.now() + 30 * 60 * 1000,
+        channels: indexed,
+      };
+      return indexed;
+    })().finally(() => {
+      worldTvIndexPromise = null;
+    });
+  }
+  return worldTvIndexPromise;
+}
+
+async function probeWorldTvStream(streamUrl: string): Promise<boolean> {
+  try {
+    const res = await safeExternalFetch(streamUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0 Safari/537.36',
+      },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return false;
+    const text = (await res.text()).slice(0, 1200);
+    return text.includes('#EXTM3U');
+  } catch {
+    return false;
+  }
+}
+
+function mapWorldTvCategoryToOpenFrame(cats: string[]):
+  | 'Live Cricket'
+  | 'Live News'
+  | 'TV Shows'
+  | 'Hindi Dub'
+  | 'Hindi Songs'
+  | 'Animation' {
+  if (cats.includes('news') || cats.includes('business')) return 'Live News';
+  if (cats.includes('sports')) return 'Live Cricket';
+  if (cats.includes('music')) return 'Hindi Songs';
+  if (cats.includes('kids') || cats.includes('animation')) return 'Animation';
+  if (cats.includes('movies')) return 'Hindi Dub';
+  return 'TV Shows';
+}
+
+async function fetchVerifiedWorldTvItems(
+  cat: string,
+  userQuery = '',
+  page = 1,
+  limit = 20
+) {
+  const catalog = await getWorldTvCatalog();
+  const qLower = userQuery.trim().toLowerCase();
+  const cLower = cat.trim().toLowerCase();
+
+  const matching = catalog.filter((ch) => {
+    if (qLower) {
+      const hay = `${ch.name} ${ch.country} ${ch.categories.join(' ')} ${ch.languages.join(' ')}`.toLowerCase();
+      if (!hay.includes(qLower)) return false;
+    }
+    if (cLower === 'all') {
+      return ch.categories.some((c) =>
+        ['movies', 'entertainment', 'music', 'sports', 'news', 'comedy', 'kids', 'animation', 'series'].includes(c)
+      );
+    }
+    if (cLower === 'movies') return ch.categories.includes('movies');
+    if (cLower === 'entertainment') {
+      return ch.categories.some((c) => ['entertainment', 'series', 'general', 'family', 'classic'].includes(c));
+    }
+    if (cLower === 'music') return ch.categories.includes('music');
+    if (cLower === 'sports') return ch.categories.includes('sports');
+    if (cLower === 'news') return ch.categories.some((c) => c === 'news' || c === 'business');
+    if (cLower === 'comedy') return ch.categories.includes('comedy') || /comedy|laugh|mast/i.test(ch.name);
+    if (cLower === 'kids') return ch.categories.some((c) => c === 'kids' || c === 'animation');
+    return true;
+  });
+
+  const batchWindow = Math.max(limit * 2, 34);
+  const startIdx = (page - 1) * batchWindow;
+  const slice = matching.slice(startIdx, startIdx + batchWindow);
+
+  const probed = await Promise.all(
+    slice.map(async (ch) => ({
+      ch,
+      ok: await probeWorldTvStream(ch.streamUrl),
+    }))
+  );
+
+  const verified = probed.filter((p) => p.ok).map((p) => p.ch).slice(0, limit);
+  const items = verified.map((ch) => {
+    const safeId = ch.channelId.replace(/[^a-zA-Z0-9_-]/g, '-');
+    const cleanName = sanitizeExternalTitle(ch.name);
+    const mappedCat = mapWorldTvCategoryToOpenFrame(ch.categories);
+    const countryLabel = ch.country === 'IN' ? 'INDIA LIVE TV' : `${ch.country || 'WORLD'} LIVE TV`;
+    return {
+      id: `worldtv-${safeId}`,
+      title: `${cleanName} · Live 24x7 TV`,
+      year: countryLabel,
+      category: mappedCat,
+      duration: 'LIVE',
+      channel: 'OpenFrame Live TV',
+      servers: [
+        {
+          id: `srv-worldtv-${safeId}`,
+          label: 'Direct Live TV · No Iframe',
+          embedUrl: `/api/stream/proxy?url=${encodeURIComponent(ch.streamUrl)}`,
+          sourceUrl: ch.streamUrl,
+          sourceHost: 'openframe-direct',
+          kind: 'video' as const,
+          quality: ch.quality || 'LIVE',
+        },
+      ],
+      downloads: [],
+      posterUrl: ch.logoUrl,
+      fallbackGradient:
+        mappedCat === 'Live Cricket'
+          ? 'from-emerald-950/70 via-zinc-900 to-zinc-950'
+          : mappedCat === 'Live News'
+          ? 'from-rose-950/70 via-zinc-900 to-zinc-950'
+          : mappedCat === 'Hindi Songs'
+          ? 'from-amber-950/70 via-zinc-900 to-zinc-950'
+          : 'from-indigo-950/70 via-zinc-900 to-zinc-950',
+      description: `${cleanName} free-to-air live television channel streaming directly in OpenFrame without YouTube or iframes.`,
+      addedAt: new Date().toISOString().slice(0, 10),
+      published: true,
+    };
+  });
+
+  return {
+    items,
+    totalMatches: matching.length,
+    hasMore: startIdx + batchWindow < matching.length && items.length > 0 && page < 15,
+  };
+}
+
+type LiveCricketTvItem = {
+  id: string;
+  title: string;
+  year: string;
+  category: 'Live Cricket';
+  duration: string;
+  channel: string;
+  servers: Array<{
+    id: string;
+    label: string;
+    embedUrl: string;
+    sourceUrl: string;
+    sourceHost: string;
+    kind: 'video';
+    quality: string;
+  }>;
+  downloads: [];
+  posterUrl?: string;
+  fallbackGradient: string;
+  description: string;
+  addedAt: string;
+  published: boolean;
+};
+
+let liveCricketTvCache: { expiresAt: number; items: LiveCricketTvItem[] } | null = null;
+let liveCricketTvInflight: Promise<LiveCricketTvItem[]> | null = null;
+
+async function fetchVerifiedLiveCricketTvItems(): Promise<LiveCricketTvItem[]> {
+  if (liveCricketTvCache && liveCricketTvCache.expiresAt > Date.now()) {
+    return liveCricketTvCache.items;
+  }
+  if (liveCricketTvInflight) return liveCricketTvInflight;
+
+  liveCricketTvInflight = (async () => {
+    const curatedSeeds: Array<{ id: string; name: string; url: string; logo?: string; quality: string }> = [
+      {
+        id: 'willow-sports-hd',
+        name: 'Willow Sports Live Cricket TV',
+        url: 'https://d36r8jifhgsk5j.cloudfront.net/Willow_TV.m3u8',
+        logo: 'https://provider-static.plex.tv/epg/cms/production/acf3d1d8-c53e-49ca-86e9-0d9410b106b4/Willow_Sports_dark_Background_1500_1000_color.png',
+        quality: '1080p LIVE',
+      },
+      {
+        id: 'cricket-gold-hd',
+        name: 'Cricket Gold 24x7 Match Stream',
+        url: 'https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/b2048bb8-1686-4432-aa50-647245383e0c/manifest.m3u8',
+        logo: 'https://resources.cricket-australia.pulselive.com/cricket-australia/photo/2025/07/25/836eddae-4329-4542-ad17-dcd37e9d951a/Cricket-Gold-1920x1080_noBG.png',
+        quality: '1080p LIVE',
+      },
+      {
+        id: 'dd-sports-live',
+        name: 'DD Sports India Live Cricket TV',
+        url: 'https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/b17adfe543354fdd8d189b110617cddd/index.m3u8',
+        logo: 'https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540',
+        quality: '1080p LIVE',
+      },
+      {
+        id: 'dd-sports-hd-alt',
+        name: 'DD Sports HD Live Feed 2',
+        url: 'https://cdn.pishow.tv/ott/live/1161/master.m3u8',
+        logo: 'https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540',
+        quality: '1080p LIVE',
+      },
+      {
+        id: 'trace-sport-stars',
+        name: 'Trace Sport Stars Live HD',
+        url: 'https://lightning-tracesport-samsungau.amagi.tv/playlist.m3u8',
+        quality: '1080p LIVE',
+      },
+      {
+        id: 'unbeaten-sports-hd',
+        name: 'Unbeaten Live Sports Network',
+        url: 'https://d1t5afz6qed3xk.cloudfront.net/Unbeaten.m3u8',
+        quality: '1080p LIVE',
+      },
+    ];
+
+    const byUrl = new Map<string, { id: string; name: string; url: string; logo?: string; quality: string }>();
+    for (const s of curatedSeeds) byUrl.set(s.url, s);
+
+    try {
+      const m3uSources = [
+        'https://iptv-org.github.io/iptv/categories/sports.m3u',
+        'https://iptv-org.github.io/iptv/countries/in.m3u',
+        'https://iptv-org.github.io/iptv/countries/pk.m3u',
+        'https://iptv-org.github.io/iptv/countries/bd.m3u',
+      ];
+      const texts = await Promise.all(
+        m3uSources.map((src) =>
+          fetch(src, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(5000) })
+            .then((r) => (r.ok ? r.text() : ''))
+            .catch(() => '')
+        )
+      );
+      for (const m3u of texts) {
+        if (!m3u) continue;
+        const lines = m3u.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          if (!lines[i].startsWith('#EXTINF')) continue;
+          const info = lines[i];
+          const url = (lines[i + 1] || '').trim();
+          if (!url.startsWith('https://') || byUrl.has(url)) continue;
+          const rawName = (info.split(',').pop() || '').trim();
+          if (
+            !/cricket|willow|dd\s*sport|ptv\s*sport|a\s*sport|geo\s*super|t\s*sport|ten\s*sport|star\s*sport|sony\s*sport|sony\s*ten|fancode|icc/i.test(
+              rawName
+            )
+          ) {
+            continue;
+          }
+          const logo = info.match(/tvg-logo="([^"]+)"/)?.[1];
+          const slug = rawName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 48);
+          byUrl.set(url, {
+            id: `cric-iptv-${slug || byUrl.size}`,
+            name: sanitizeExternalTitle(rawName),
+            url,
+            logo: logo && logo.startsWith('http') ? logo : undefined,
+            quality: /1080|hd/i.test(rawName) ? '1080p LIVE' : 'HD LIVE',
+          });
+        }
+      }
+    } catch {
+      // Proceed with curated verified feeds
+    }
+
+    const candidates = Array.from(byUrl.values()).slice(0, 18);
+    const probed = await Promise.all(
+      candidates.map(async (ch) => ({
+        ch,
+        ok: await probeWorldTvStream(ch.url),
+      }))
+    );
+
+    const verified = probed.filter((p) => p.ok).map((p) => p.ch);
+    const finalList = (verified.length > 0 ? verified : curatedSeeds.slice(0, 4)).map((ch) => ({
+      id: `livecric-${ch.id}`,
+      title: `${ch.name} · 24x7 Live`,
+      year: '24x7',
+      category: 'Live Cricket' as const,
+      duration: 'LIVE',
+      channel: 'Hotstar Sports & Live TV',
+      servers: [
+        {
+          id: `srv-cric-direct-${ch.id}`,
+          label: 'Direct HLS Live · Fast Stream',
+          embedUrl: ch.url,
+          sourceUrl: ch.url,
+          sourceHost: 'openframe-direct',
+          kind: 'video' as const,
+          quality: ch.quality,
+        },
+        {
+          id: `srv-cric-proxy-${ch.id}`,
+          label: 'Backup Relay · Live TV',
+          embedUrl: `/api/stream/proxy?url=${encodeURIComponent(ch.url)}`,
+          sourceUrl: ch.url,
+          sourceHost: 'openframe-direct',
+          kind: 'video' as const,
+          quality: 'LIVE',
+        },
+      ],
+      downloads: [] as [],
+      posterUrl: ch.logo,
+      fallbackGradient: 'from-emerald-950/75 via-zinc-900 to-zinc-950',
+      description: `${ch.name} — 24x7 Free Live Cricket & Sports TV HLS broadcast without login.`,
+      addedAt: new Date().toISOString().slice(0, 10),
+      published: true,
+    }));
+
+    liveCricketTvCache = { expiresAt: Date.now() + 15 * 60 * 1000, items: finalList };
+    return finalList;
+  })();
+
+  try {
+    return await liveCricketTvInflight;
+  } finally {
+    liveCricketTvInflight = null;
+  }
+}
+
+async function fetchOpenTubeDirectItems(
+  query: string,
+  category: string,
+  channel: string,
+  minSec = 300,
+  limit = 6
+) {
+  try {
+    const sepiaRes = await fetch(
+      `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(
+        query
+      )}&count=${Math.min(12, limit + 4)}&nsfw=false&durationMin=${minSec}&sort=-views`,
+      { signal: AbortSignal.timeout(6000) }
+    );
+    if (!sepiaRes.ok) return [];
+    const data = (await sepiaRes.json()) as {
+      data?: Array<{
+        uuid?: string;
+        name?: string;
+        description?: string;
+        duration?: number;
+        publishedAt?: string;
+        previewPath?: string;
+        thumbnailPath?: string;
+        embedPath?: string;
+        account?: { host?: string };
+      }>;
+    };
+    const queryTokens = query
+      .toLowerCase()
+      .split(/\s+/)
+      .map((w) => w.trim())
+      .filter((w) => w.length >= 3 && !['hindi', 'full', 'show', 'video', 'movie', 'episode'].includes(w));
+
+    const candidates = (data.data ?? []).filter((v) => {
+      if (!v.uuid || !v.name || !v.account?.host) return false;
+      if (BLOCKED_ADULT_RE.test(v.name) || !/^[a-z0-9.-]+$/i.test(v.account.host)) return false;
+      if (queryTokens.length > 0) {
+        const hayTitle = v.name.toLowerCase();
+        const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const matchedCount = queryTokens.filter((tok) =>
+          new RegExp(`\\b${escapeRe(tok)}\\b`, 'i').test(hayTitle)
+        ).length;
+        if (queryTokens.length >= 2 && matchedCount < 2) return false;
+        if (queryTokens.length === 1 && matchedCount < 1) return false;
+      }
+      return true;
+    });
+    const enriched = await Promise.all(
+      candidates.slice(0, limit).map(async (v) => {
+        const host = v.account!.host!;
+        const uuid = v.uuid!;
+        const info = await fetchPeerTubeMetadataAndDirectStreams(host, uuid).catch(() => null);
+        if (!info || info.directServers.length === 0) return null;
+        const cleanTitle = sanitizeExternalTitle(v.name!);
+        const thumb = v.previewPath || v.thumbnailPath || '';
+        const posterUrl = thumb
+          ? `https://${host}${thumb.startsWith('/') ? '' : '/'}${thumb}`
+          : info.posterUrl;
+        return {
+          id: `pt-${uuid}`,
+          title: cleanTitle,
+          year: typeof v.publishedAt === 'string' && /^\d{4}/.test(v.publishedAt) ? v.publishedAt.slice(0, 4) : 'OpenTube',
+          category,
+          duration: formatClockDuration(v.duration ?? 0),
+          channel,
+          servers: info.directServers.slice(0, 2),
+          downloads: [],
+          posterUrl,
+          fallbackGradient: 'from-emerald-950/60 via-zinc-900 to-zinc-950',
+          description: `${cleanTitle} — Direct OpenTube stream (No Iframe).`,
+          addedAt: new Date().toISOString().slice(0, 10),
+          published: true,
+        };
+      })
+    );
+    return enriched.filter((x): x is NonNullable<typeof x> => x !== null);
+  } catch {
+    return [];
+  }
+}
+
+function getCategoryFallbackDirectQuery(category: string, title = ''): string {
+  const lower = `${category} ${title}`.toLowerCase();
+  if (/bigg?\s*boss/i.test(lower)) return 'bigg boss hindi episode';
+  if (/kapil|gulati|tkss/i.test(lower)) return 'kapil sharma show comedy';
+  if (/\bcid\b|crime\s*patrol/i.test(lower)) return 'cid crime patrol hindi episode';
+  if (/taarak\s*mehta/i.test(lower)) return 'taarak mehta ka ooltah chashmah';
+  if (lower.includes('tv')) return 'kapil sharma bigg boss hindi full';
+  if (lower.includes('song') || lower.includes('bhojpuri')) {
+    return lower.includes('bhojpuri') ? 'bhojpuri hit video song' : 'hindi hit video song';
+  }
+  if (lower.includes('sci-fi') || lower.includes('hollywood')) {
+    return 'hollywood hindi dubbed full movie';
+  }
+  if (lower.includes('series')) return 'hindi web series episode';
+  if (lower.includes('anim')) return 'hindi dubbed anime cartoon movie';
+  return 'hindi dubbed full movie';
+}
+
+async function verifyEmbeddableCandidates(candidates: YoutubeCandidate[]) {
+  const settled = await Promise.all(
+    candidates.map(async (c) => {
+      try {
+        const oe = await fetch(
+          `https://www.youtube.com/oembed?url=${encodeURIComponent(
+            `https://www.youtube.com/watch?v=${c.videoId}`
+          )}&format=json`
+        );
+        if (!oe.ok) return null;
+        return c;
+      } catch {
+        return null;
+      }
+    })
+  );
+  return settled.filter((x): x is YoutubeCandidate => x !== null);
+}
+
+function isBlockedIpAddress(ip: string): boolean {
+  const clean = ip.replace(/^::ffff:/i, '');
+  if (net.isIPv4(clean)) {
+    const parts = clean.split('.').map(Number);
+    if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return true;
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (net.isIPv6(clean)) {
+    const lower = clean.toLowerCase();
+    return (
+      lower === '::' ||
+      lower === '::1' ||
+      lower.startsWith('fe80:') ||
+      lower.startsWith('fc') ||
+      lower.startsWith('fd') ||
+      lower.startsWith('ff')
+    );
+  }
+  return true;
+}
+
+async function assertSafeExternalUrl(rawUrl: string): Promise<URL> {
+  const parsed = new URL(rawUrl.trim());
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('Only HTTP/HTTPS stream URLs are allowed.');
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (
+    !host ||
+    host === 'localhost' ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host === 'metadata.google.internal'
+  ) {
+    throw new Error('Local or internal hostnames are not permitted.');
+  }
+  if (net.isIP(host)) {
+    if (isBlockedIpAddress(host)) {
+      throw new Error('Private IP addresses are not permitted.');
+    }
+    return parsed;
+  }
+  const records = await dns.lookup(host, { all: true });
+  if (!records || records.length === 0) {
+    throw new Error('Could not resolve stream host.');
+  }
+  for (const rec of records) {
+    if (isBlockedIpAddress(rec.address)) {
+      throw new Error('Stream host resolved to a restricted network address.');
+    }
+  }
+  return parsed;
+}
+
+async function safeExternalFetch(rawUrl: string, init?: RequestInit, maxRedirects = 3): Promise<globalThis.Response> {
+  let current = await assertSafeExternalUrl(rawUrl);
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const resp = await fetch(current.toString(), {
+      ...init,
+      redirect: 'manual',
+    });
+    if (resp.status >= 300 && resp.status < 400) {
+      const loc = resp.headers.get('location');
+      if (!loc) return resp;
+      current = await assertSafeExternalUrl(new URL(loc, current).toString());
+      continue;
+    }
+    return resp;
+  }
+  throw new Error('Too many redirects while resolving stream URL.');
+}
+
+function extractYoutubeIdFromUrl(rawUrl: string): string {
+  const m = rawUrl.match(
+    /(?:(?:www\.|m\.|music\.)?youtube\.com|youtube-nocookie\.com|youtu\.be)\/(?:embed\/|watch\?v=|shorts\/|live\/)?([a-zA-Z0-9_-]{11})/i
+  );
+  return m?.[1] ?? '';
+}
+
+function extractDailymotionIdFromUrl(rawUrl: string): string {
+  const m = rawUrl.match(/(?:dailymotion\.com\/(?:embed\/)?video\/|dai\.ly\/)([a-zA-Z0-9]+)/i);
+  return m?.[1] ?? '';
+}
+
+function extractPeerTubeTarget(rawUrl: string): { host: string; id: string } | null {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    const host = parsed.hostname.toLowerCase();
+    if (!host || /(?:youtube|youtu\.be|dailymotion|dai\.ly|vimeo|archive\.org)/i.test(host)) {
+      return null;
+    }
+    const watchMatch = parsed.pathname.match(/^\/videos\/(?:watch|embed)\/([a-zA-Z0-9-]{8,64})/i);
+    if (watchMatch?.[1]) return { host, id: watchMatch[1] };
+    const shortMatch = parsed.pathname.match(/^\/w\/([a-zA-Z0-9]{10,40})/i);
+    if (shortMatch?.[1]) return { host, id: shortMatch[1] };
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+interface ResolvedStreamServer {
+  id: string;
+  label: string;
+  embedUrl: string;
+  sourceUrl: string;
+  sourceHost: string;
+  kind: 'video' | 'iframe';
+  quality?: string;
+}
+
+async function fetchPeerTubeMetadataAndDirectStreams(
+  host: string,
+  videoId: string
+): Promise<{
+  title: string;
+  posterUrl?: string;
+  duration: string;
+  directServers: ResolvedStreamServer[];
+} | null> {
+  try {
+    const apiEndpoint = `https://${host}/api/v1/videos/${encodeURIComponent(videoId)}`;
+    const ptRes = await safeExternalFetch(apiEndpoint, {
+      headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' },
+    });
+    if (!ptRes.ok) return null;
+    const data = (await ptRes.json()) as {
+      name?: string;
+      uuid?: string;
+      duration?: number;
+      thumbnailPath?: string;
+      previewPath?: string;
+      files?: Array<{ fileUrl?: string; resolution?: { label?: string; id?: number } }>;
+      streamingPlaylists?: Array<{
+        playlistUrl?: string;
+        files?: Array<{ fileUrl?: string; resolution?: { label?: string; id?: number } }>;
+      }>;
+    };
+
+    const directServers: ResolvedStreamServer[] = [];
+    const seenUrls = new Set<string>();
+    const addVerifiedVideo = async (rawFileUrl: string, label: string, quality: string, suffix: string) => {
+      if (!rawFileUrl || seenUrls.has(rawFileUrl)) return;
+      try {
+        const verified = await assertSafeExternalUrl(rawFileUrl);
+        seenUrls.add(verified.toString());
+        directServers.push({
+          id: `srv-pt-${suffix}-${videoId.slice(0, 12)}`,
+          label,
+          embedUrl: verified.toString(),
+          sourceUrl: `https://${host}/videos/watch/${encodeURIComponent(videoId)}`,
+          sourceHost: verified.hostname,
+          kind: 'video',
+          quality,
+        });
+      } catch {
+        // Ignore unsafe URL
+      }
+    };
+
+    for (const pl of data.streamingPlaylists ?? []) {
+      if (pl.playlistUrl) {
+        await addVerifiedVideo(pl.playlistUrl, 'Direct HLS Stream (Adaptive)', 'HLS', `hls-${directServers.length}`);
+      }
+      const plFiles = [...(pl.files ?? [])].sort(
+        (a, b) => (b.resolution?.id ?? 0) - (a.resolution?.id ?? 0)
+      );
+      for (const f of plFiles.slice(0, 2)) {
+        if (f.fileUrl) {
+          const q = f.resolution?.label || 'HD';
+          await addVerifiedVideo(f.fileUrl, `Direct MP4 · ${q}`, q, `mp4-${directServers.length}`);
+        }
+      }
+    }
+
+    const rootFiles = [...(data.files ?? [])].sort(
+      (a, b) => (b.resolution?.id ?? 0) - (a.resolution?.id ?? 0)
+    );
+    for (const f of rootFiles.slice(0, 2)) {
+      if (f.fileUrl) {
+        const q = f.resolution?.label || 'HD';
+        await addVerifiedVideo(f.fileUrl, `Direct MP4 · ${q}`, q, `raw-${directServers.length}`);
+      }
+    }
+
+    const thumbPath = data.previewPath || data.thumbnailPath || '';
+    const posterUrl = thumbPath ? `https://${host}${thumbPath.startsWith('/') ? '' : '/'}${thumbPath}` : undefined;
+
+    return {
+      title: sanitizeExternalTitle(data.name || 'OpenTube Stream'),
+      posterUrl,
+      duration: formatClockDuration(data.duration ?? 0),
+      directServers,
+    };
+  } catch {
+    return null;
+  }
+}
+
+const NOISE_TITLE_WORDS = new Set([
+  'full',
+  'movie',
+  'movies',
+  'official',
+  'video',
+  'song',
+  'songs',
+  'hindi',
+  'dubbed',
+  'hd',
+  '4k',
+  '1080p',
+  '720p',
+  'new',
+  'latest',
+  'jukebox',
+  'live',
+  'stream',
+  'series',
+  'web',
+  'season',
+  'episode',
+  'episodes',
+  'complete',
+  'south',
+  'bollywood',
+  'hollywood',
+  'indian',
+  'film',
+]);
+
+function extractRelatedKeywords(title: string): string {
+  const words = sanitizeExternalTitle(title)
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 3 && !NOISE_TITLE_WORDS.has(w.toLowerCase()));
+  return words.slice(0, 4).join(' ');
+}
+
+const PORT = Number(process.env.PORT) || 3000;
+const DEMO_VIDEO_SOURCE_URL = 'https://media.w3.org/2010/05/sintel/trailer.mp4';
+
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  httpOptions: {
+    headers: {
+      'User-Agent': 'aistudio-build',
+    },
+  },
+});
+
+const ttsAi = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  apiVersion: 'v1beta',
+  httpOptions: {
+    headers: {
+      'User-Agent': 'aistudio-build',
+    },
+  },
+});
+
+const liveAi = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  apiVersion: 'v1beta',
+  httpOptions: {
+    headers: {
+      'User-Agent': 'aistudio-build',
+    },
+  },
+});
+
+const ALLOWED_VOICES = new Set(['Puck', 'Charon', 'Kore', 'Fenrir', 'Zephyr']);
+const LANGUAGE_LABELS: Record<string, string> = {
+  hi: 'natural spoken conversational Hindi (Devanagari script)',
+  ta: 'natural spoken conversational Tamil',
+  te: 'natural spoken conversational Telugu',
+  bn: 'natural spoken conversational Bengali',
+  mr: 'natural spoken conversational Marathi (Devanagari script)',
+  es: 'natural spoken conversational Spanish',
+  fr: 'natural spoken conversational French',
+};
+
+let cachedDemoVideoBuffer: Buffer | null = null;
+let demoVideoFetchPromise: Promise<Buffer> | null = null;
+
+async function getDemoVideoBuffer(): Promise<Buffer> {
+  if (cachedDemoVideoBuffer) return cachedDemoVideoBuffer;
+  if (!demoVideoFetchPromise) {
+    demoVideoFetchPromise = (async () => {
+      const res = await fetch(DEMO_VIDEO_SOURCE_URL);
+      if (!res.ok) {
+        throw new Error(`Failed to fetch demo English video (${res.status}).`);
+      }
+      const arr = await res.arrayBuffer();
+      const buf = Buffer.from(arr);
+      cachedDemoVideoBuffer = buf;
+      return buf;
+    })().finally(() => {
+      demoVideoFetchPromise = null;
+    });
+  }
+  return demoVideoFetchPromise;
+}
+
+function getErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  return 'Unexpected server error while calling API.';
+}
+
+function stripHtmlTags(raw: string): string {
+  return raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function mapGenreToCategory(genres: string[]): 'Sci-Fi' | 'Animation' | 'Documentary' | 'Series' | 'Classic' | 'Custom' {
+  const joined = genres.join(' ').toLowerCase();
+  if (joined.includes('animation') || joined.includes('anime')) return 'Animation';
+  if (joined.includes('documentary')) return 'Documentary';
+  if (joined.includes('sci-fi') || joined.includes('science fiction') || joined.includes('fantasy')) {
+    return 'Sci-Fi';
+  }
+  if (joined.includes('classic') || joined.includes('horror') || joined.includes('drama')) {
+    return 'Classic';
+  }
+  return 'Custom';
+}
+
+function normalizeLookupQuery(raw: string): string {
+  const imdbMatch = raw.match(/\b(tt\d{5,})\b/i);
+  if (imdbMatch && (raw.includes('http://') || raw.includes('https://') || raw.includes('imdb.com') || raw.includes('omdbapi.com'))) {
+    return imdbMatch[1].toLowerCase();
+  }
+  return raw;
+}
+
+function toHttpsUrl(url?: string): string | undefined {
+  if (!url || url === 'N/A') return undefined;
+  const trimmed = url.trim();
+  if (trimmed.startsWith('https://')) return trimmed;
+  if (trimmed.startsWith('http://')) return `https://${trimmed.slice(7)}`;
+  return undefined;
+}
+
+async function lookupOmdb(query: string, apiKey: string) {
+  const isImdbId = /^tt\d{5,}$/i.test(query);
+  const url = isImdbId
+    ? `https://www.omdbapi.com/?apikey=${encodeURIComponent(apiKey)}&i=${encodeURIComponent(query)}&plot=short`
+    : `https://www.omdbapi.com/?apikey=${encodeURIComponent(apiKey)}&t=${encodeURIComponent(query)}&plot=short`;
+
+  const res = await fetch(url);
+  if (!res.ok) return [];
+  const data = (await res.json()) as {
+    Response?: string;
+    Title?: string;
+    Year?: string;
+    imdbID?: string;
+    imdbRating?: string;
+    Runtime?: string;
+    Director?: string;
+    Actors?: string;
+    Genre?: string;
+    Plot?: string;
+    Poster?: string;
+    Type?: string;
+  };
+  if (data.Response !== 'True' || !data.Title) return [];
+
+  const genres = (data.Genre ?? '').split(',').map((g) => g.trim());
+  const category =
+    data.Type === 'series' ? 'Series' : mapGenreToCategory(genres);
+
+  return [
+    {
+      source: 'OMDb (IMDb)' as const,
+      title: data.Title,
+      year: (data.Year ?? '2024').slice(0, 4),
+      imdbId: data.imdbID,
+      rating: data.imdbRating && data.imdbRating !== 'N/A' ? data.imdbRating : undefined,
+      duration: data.Runtime && data.Runtime !== 'N/A' ? data.Runtime : 'Feature',
+      director: data.Director && data.Director !== 'N/A' ? data.Director : undefined,
+      cast: data.Actors && data.Actors !== 'N/A' ? data.Actors : undefined,
+      category,
+      description: data.Plot && data.Plot !== 'N/A' ? data.Plot : '',
+      posterUrl: toHttpsUrl(data.Poster),
+      suggestedServers: [],
+      suggestedDownloads: [],
+    },
+  ];
+}
+
+async function lookupTmdb(query: string, apiKey: string) {
+  const res = await fetch(
+    `https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(apiKey)}&query=${encodeURIComponent(query)}`
+  );
+  if (!res.ok) return [];
+  const data = (await res.json()) as {
+    results?: Array<{
+      id: number;
+      media_type?: string;
+      title?: string;
+      name?: string;
+      release_date?: string;
+      first_air_date?: string;
+      vote_average?: number;
+      overview?: string;
+      backdrop_path?: string | null;
+      poster_path?: string | null;
+    }>;
+  };
+  const items = (data.results ?? [])
+    .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
+    .slice(0, 4);
+
+  return items.map((r) => ({
+    source: 'TMDb' as const,
+    title: r.title || r.name || 'Untitled',
+    year: (r.release_date || r.first_air_date || '2024').slice(0, 4),
+    rating: typeof r.vote_average === 'number' && r.vote_average > 0 ? r.vote_average.toFixed(1) : undefined,
+    duration: r.media_type === 'tv' ? 'Series' : 'Feature',
+    category: r.media_type === 'tv' ? ('Series' as const) : ('Custom' as const),
+    description: r.overview ?? '',
+    posterUrl: r.backdrop_path
+      ? `https://image.tmdb.org/t/p/w780${r.backdrop_path}`
+      : r.poster_path
+      ? `https://image.tmdb.org/t/p/w500${r.poster_path}`
+      : undefined,
+    suggestedServers: [],
+    suggestedDownloads: [],
+  }));
+}
+
+async function lookupTvMaze(query: string) {
+  const isImdbId = /^tt\d{5,}$/i.test(query);
+  const endpoint = isImdbId
+    ? `https://api.tvmaze.com/lookup/shows?imdb=${encodeURIComponent(query)}`
+    : `https://api.tvmaze.com/search/shows?q=${encodeURIComponent(query)}`;
+
+  const res = await fetch(endpoint);
+  if (!res.ok) return [];
+
+  if (isImdbId) {
+    const show = (await res.json()) as {
+      name?: string;
+      premiered?: string;
+      runtime?: number;
+      averageRuntime?: number;
+      genres?: string[];
+      summary?: string;
+      rating?: { average?: number };
+      externals?: { imdb?: string };
+      image?: { medium?: string; original?: string };
+    };
+    if (!show?.name) return [];
+    return [
+      {
+        source: 'TVmaze (IMDb)' as const,
+        title: show.name,
+        year: (show.premiered ?? '2024').slice(0, 4),
+        imdbId: show.externals?.imdb ?? query,
+        rating:
+          typeof show.rating?.average === 'number' ? show.rating.average.toFixed(1) : undefined,
+        duration: `${show.runtime ?? show.averageRuntime ?? 45}m`,
+        category: 'Series' as const,
+        description: show.summary ? stripHtmlTags(show.summary) : '',
+        posterUrl: toHttpsUrl(show.image?.original || show.image?.medium),
+        suggestedServers: [],
+        suggestedDownloads: [],
+      },
+    ];
+  }
+
+  const list = (await res.json()) as Array<{
+    show?: {
+      name?: string;
+      premiered?: string;
+      runtime?: number;
+      averageRuntime?: number;
+      genres?: string[];
+      summary?: string;
+      rating?: { average?: number };
+      externals?: { imdb?: string };
+      image?: { medium?: string; original?: string };
+    };
+  }>;
+
+  return list.slice(0, 3).flatMap((entry) => {
+    const show = entry.show;
+    if (!show?.name) return [];
+    return [
+      {
+        source: 'TVmaze (IMDb)' as const,
+        title: show.name,
+        year: (show.premiered ?? '2024').slice(0, 4),
+        imdbId: show.externals?.imdb,
+        rating:
+          typeof show.rating?.average === 'number' ? show.rating.average.toFixed(1) : undefined,
+        duration: `${show.runtime ?? show.averageRuntime ?? 45}m`,
+        category: 'Series' as const,
+        description: show.summary ? stripHtmlTags(show.summary) : '',
+        posterUrl: toHttpsUrl(show.image?.original || show.image?.medium),
+        suggestedServers: [],
+        suggestedDownloads: [],
+      },
+    ];
+  });
+}
+
+type ArchiveDirectMediaResult = {
+  mp4File?: string;
+  fastMp4File?: string;
+  hdMp4File?: string;
+  srtFile?: string;
+  qualities?: Array<{ label: string; quality: string; file: string; rank: number }>;
+};
+const archiveDirectMediaCache = new Map<string, { expiresAt: number; value: ArchiveDirectMediaResult }>();
+const archiveDirectMediaInflight = new Map<string, Promise<ArchiveDirectMediaResult>>();
+
+async function fetchArchiveDirectMedia(identifier: string): Promise<ArchiveDirectMediaResult> {
+  const cached = archiveDirectMediaCache.get(identifier);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+  const inflight = archiveDirectMediaInflight.get(identifier);
+  if (inflight) return inflight;
+
+  const task = (async (): Promise<ArchiveDirectMediaResult> => {
+    try {
+      const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(identifier)}/files`, {
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!res.ok) return {};
+      const data = (await res.json()) as {
+        result?: Array<{ name?: string; size?: string; height?: string; format?: string }>;
+      };
+      const files = data.result ?? [];
+
+      const mp4Candidates = files.filter((f) => typeof f.name === 'string' && /\.(mp4|webm|m4v)$/i.test(f.name));
+      const qualityMap = new Map<number, { label: string; quality: string; file: string; rank: number }>();
+      for (const f of mp4Candidates) {
+        const name = f.name!;
+        const h = Number(f.height);
+        const hint = `${name} ${f.format || ''}`.toLowerCase();
+        let rank = Number.isFinite(h) && h > 0 ? h : 0;
+        if (!rank) {
+          if (/2160|4k/.test(hint)) rank = 2160;
+          else if (/1080/.test(hint)) rank = 1080;
+          else if (/720/.test(hint)) rank = 720;
+          else if (/480/.test(hint)) rank = 480;
+          else if (/360|512kb/.test(hint)) rank = 360;
+          else if (/240/.test(hint)) rank = 240;
+          else rank = /\.ia\.mp4$/i.test(name) ? 480 : 720;
+        }
+        const quality =
+          rank >= 2160 ? '4K' : rank >= 1080 ? '1080p' : rank >= 720 ? '720p' : rank >= 480 ? '480p' : `${rank}p`;
+        const existing = qualityMap.get(rank);
+        if (!existing || (!/\.ia\.mp4$/i.test(name) && /\.ia\.mp4$/i.test(existing.file))) {
+          qualityMap.set(rank, {
+            label: `Direct MP4 · ${quality}`,
+            quality,
+            file: name,
+            rank,
+          });
+        }
+      }
+
+      const sortedQualities = Array.from(qualityMap.values()).sort((a, b) => a.rank - b.rank);
+      const fastMp4 = sortedQualities.find((q) => q.rank <= 480) ?? sortedQualities[0];
+      const hdMp4 = [...sortedQualities].reverse().find((q) => q.rank >= 720) ?? sortedQualities[sortedQualities.length - 1];
+      const preferredMp4 =
+        mp4Candidates.find((f) => /720p|480p|512kb/i.test(f.name!)) ?? mp4Candidates[0];
+
+      const srtCandidates = files.filter((f) => typeof f.name === 'string' && /\.(srt|vtt)$/i.test(f.name));
+      const preferredSrt =
+        srtCandidates.find((f) => /\.en\.|\.eng\.|asr/i.test(f.name!)) ?? srtCandidates[0];
+
+      const result: ArchiveDirectMediaResult = {
+        mp4File: preferredMp4?.name ?? hdMp4?.file ?? fastMp4?.file,
+        fastMp4File: fastMp4?.file,
+        hdMp4File: hdMp4?.file,
+        srtFile: preferredSrt?.name,
+        qualities: sortedQualities,
+      };
+      if (archiveDirectMediaCache.size > 2500) {
+        archiveDirectMediaCache.clear();
+      }
+      archiveDirectMediaCache.set(identifier, {
+        expiresAt: Date.now() + 30 * 60 * 1000,
+        value: result,
+      });
+      return result;
+    } catch {
+      return {};
+    } finally {
+      archiveDirectMediaInflight.delete(identifier);
+    }
+  })();
+
+  archiveDirectMediaInflight.set(identifier, task);
+  return task;
+}
+
+async function lookupInternetArchive(query: string) {
+  const searchUrl = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(
+    `${query} AND mediatype:movies`
+  )}&fl[]=identifier,title,year,description,runtime&rows=4&output=json`;
+  const res = await fetch(searchUrl);
+  if (!res.ok) return [];
+  const data = (await res.json()) as {
+    response?: {
+      docs?: Array<{
+        identifier?: string;
+        title?: string;
+        year?: string | number;
+        description?: string | string[];
+        runtime?: string;
+      }>;
+    };
+  };
+
+  const docs = (data.response?.docs ?? []).filter((d) => d.identifier && d.title);
+  const enriched = await Promise.all(
+    docs.map(async (d) => {
+      const id = d.identifier!;
+      const media = await fetchArchiveDirectMedia(id);
+      const descRaw = Array.isArray(d.description) ? d.description.join(' ') : d.description ?? '';
+
+      const servers: Array<{
+        id: string;
+        label: string;
+        embedUrl: string;
+        sourceUrl: string;
+        sourceHost: string;
+        kind: 'iframe' | 'video';
+        quality: string;
+      }> = [];
+
+      if (media.mp4File) {
+        const mp4Url = `https://archive.org/download/${encodeURIComponent(id)}/${media.mp4File
+          .split('/')
+          .map(encodeURIComponent)
+          .join('/')}`;
+        servers.push({
+          id: `srv-ia-mp4-${id}`,
+          label: 'Server 1 · Direct MP4 (Dub-Ready)',
+          embedUrl: mp4Url,
+          sourceUrl: `https://archive.org/details/${encodeURIComponent(id)}`,
+          sourceHost: 'archive.org',
+          kind: 'video',
+          quality: 'MP4',
+        });
+      }
+
+      servers.push({
+        id: `srv-ia-${id}`,
+        label: media.mp4File ? 'Server 2 · Archive Embed' : 'Server 1 · Archive Embed',
+        embedUrl: `https://archive.org/embed/${encodeURIComponent(id)}`,
+        sourceUrl: `https://archive.org/details/${encodeURIComponent(id)}`,
+        sourceHost: 'archive.org',
+        kind: 'iframe',
+        quality: 'SD/HD',
+      });
+
+      const srtUrl = media.srtFile
+        ? `https://archive.org/download/${encodeURIComponent(id)}/${media.srtFile
+            .split('/')
+            .map(encodeURIComponent)
+            .join('/')}`
+        : undefined;
+
+      return {
+        source: 'Internet Archive' as const,
+        title: String(d.title),
+        year: d.year ? String(d.year).slice(0, 4) : 'Public',
+        duration: d.runtime ? String(d.runtime) : 'Open Film',
+        category: 'Classic' as const,
+        description: stripHtmlTags(descRaw).slice(0, 320),
+        srtUrl,
+        suggestedServers: servers,
+        suggestedDownloads: [
+          {
+            id: `dl-ia-${id}`,
+            label: 'Archive.org Files Page',
+            quality: 'Original',
+            format: 'MP4 / WebM',
+            url: `https://archive.org/details/${encodeURIComponent(id)}`,
+            license: 'Public Domain / Open License',
+          },
+        ],
+      };
+    })
+  );
+
+  return enriched;
+}
+
+async function startServer() {
+  const app = express();
+  app.use(express.json({ limit: '24mb' }));
+
+  // Allow Capacitor Android APK (https://localhost / capacitor://localhost) and browser access to /api/*
+  app.use('/api', (req: Request, res: Response, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range, Authorization');
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
+  app.get('/api/dub/status', (_req: Request, res: Response) => {
+    res.json({
+      geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      omdbConfigured: Boolean(process.env.OMDB_API_KEY),
+      tmdbConfigured: Boolean(process.env.TMDB_API_KEY),
+    });
+  });
+
+  // Official Movie/Series Metadata Importer (OMDb/TMDb when configured + TVmaze IMDb + Internet Archive Public Domain)
+  app.get('/api/metadata/lookup', async (req: Request, res: Response) => {
+    const rawInput = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const rawQ = normalizeLookupQuery(rawInput);
+    if (!rawQ || rawInput.length > 260) {
+      res.status(400).json({ error: 'Enter a movie/series title or IMDb ID (e.g. tt3896198).' });
+      return;
+    }
+
+    try {
+      const omdbKey = process.env.OMDB_API_KEY;
+      const tmdbKey = process.env.TMDB_API_KEY;
+
+      const tasks: Promise<unknown[]>[] = [
+        lookupTvMaze(rawQ).catch(() => []),
+        lookupInternetArchive(rawQ).catch(() => []),
+      ];
+      if (omdbKey) {
+        tasks.unshift(lookupOmdb(rawQ, omdbKey).catch(() => []));
+      }
+      if (tmdbKey) {
+        tasks.unshift(lookupTmdb(rawQ, tmdbKey).catch(() => []));
+      }
+
+      const settled = await Promise.all(tasks);
+      const results = settled.flat();
+
+      res.json({
+        query: rawQ,
+        omdbConfigured: Boolean(omdbKey),
+        tmdbConfigured: Boolean(tmdbKey),
+        results,
+      });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Safe proxy for Archive.org .srt/.vtt subtitle files (enables direct dubbing on public-domain Archive films)
+  app.get('/api/dub/archive-srt', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    let parsed: URL;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {
+      res.status(400).json({ error: 'Invalid subtitle URL.' });
+      return;
+    }
+    if (
+      parsed.protocol !== 'https:' ||
+      parsed.hostname !== 'archive.org' ||
+      !parsed.pathname.startsWith('/download/')
+    ) {
+      res.status(403).json({ error: 'Only archive.org/download/ subtitle files are permitted.' });
+      return;
+    }
+
+    try {
+      const upstream = await fetch(parsed.toString());
+      if (!upstream.ok) {
+        res.status(upstream.status).json({ error: 'Could not fetch subtitle track from Archive.org.' });
+        return;
+      }
+      const text = await upstream.text();
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.send(text);
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Batch Lip-Timed Subtitle Cue Translator (uses Gemini for strict duration/syllable matching if configured, else MyMemory)
+  app.post('/api/dub/translate-cues', async (req: Request, res: Response) => {
+    const targetLang =
+      typeof req.body?.targetLang === 'string' && LANGUAGE_LABELS[req.body.targetLang]
+        ? req.body.targetLang
+        : 'hi';
+    const rawCues: unknown[] = Array.isArray(req.body?.cues) ? req.body.cues : [];
+    const cues: Array<{ text: string; durationSec?: number }> = rawCues
+      .slice(0, 45)
+      .filter(
+        (c): c is { text: string; durationSec?: number } =>
+          Boolean(c && typeof (c as { text?: unknown }).text === 'string')
+      );
+
+    if (cues.length === 0) {
+      res.status(400).json({ error: 'No subtitle lines provided.' });
+      return;
+    }
+
+    if (process.env.GEMINI_API_KEY) {
+      try {
+        const promptLines = cues
+          .map(
+            (c, idx) =>
+              `${idx}: (${Math.max(1, Number(c.durationSec) || 3).toFixed(1)}s) ${c.text}`
+          )
+          .join('\n');
+
+        const response = await ai.models.generateContent({
+          model: 'gemini-3-flash-preview',
+          contents: [
+            `Translate each numbered movie subtitle line into ${LANGUAGE_LABELS[targetLang]}. CRITICAL FOR LIP-SYNC DUBBING: Keep each translated line concise so its spoken syllable duration naturally fits inside the indicated seconds in parentheses. Return JSON only.\n\n${promptLines}`,
+          ],
+          config: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                translations: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
+              },
+              required: ['translations'],
+            },
+          },
+        });
+
+        const parsed = JSON.parse(response.text || '{}') as { translations?: string[] };
+        if (Array.isArray(parsed.translations) && parsed.translations.length === cues.length) {
+          res.json({ translations: parsed.translations, provider: 'gemini-lip-sync' });
+          return;
+        }
+      } catch {
+        // Fall through to MyMemory zero-key translation below
+      }
+    }
+
+    try {
+      const translations = await Promise.all(
+        cues.map(async (c) => {
+          const mmRes = await fetch(
+            `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+              c.text.slice(0, 450)
+            )}&langpair=en|${encodeURIComponent(targetLang)}`
+          );
+          if (!mmRes.ok) return c.text;
+          const mmJson = (await mmRes.json()) as {
+            responseData?: { translatedText?: string };
+          };
+          return mmJson.responseData?.translatedText || c.text;
+        })
+      );
+      res.json({ translations, provider: 'mymemory' });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Same-origin English open-movie demo video (supports Range requests for mobile & Safari <video>)
+  app.get('/api/dub/demo-video.mp4', async (req: Request, res: Response) => {
+    try {
+      const videoBuffer = await getDemoVideoBuffer();
+      const total = videoBuffer.length;
+      const rangeHeader = req.headers.range;
+
+      res.setHeader('Content-Type', 'video/mp4');
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+
+      if (rangeHeader) {
+        const match = rangeHeader.match(/bytes=(\d+)-(\d*)/);
+        if (match) {
+          const start = Number(match[1]);
+          const end = match[2] ? Math.min(total - 1, Number(match[2])) : total - 1;
+          if (start >= total || start > end) {
+            res.status(416).setHeader('Content-Range', `bytes */${total}`).end();
+            return;
+          }
+          res.status(206);
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+          res.setHeader('Content-Length', String(end - start + 1));
+          res.end(videoBuffer.subarray(start, end + 1));
+          return;
+        }
+      }
+
+      res.setHeader('Content-Length', String(total));
+      res.end(videoBuffer);
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Upload a video file from phone/PC for synced Watch Party playback
+  app.post('/api/party/upload', (req: Request, res: Response) => {
+    ensurePartyUploadDir();
+    pruneOldPartyUploads();
+
+    const contentType = String(req.headers['content-type'] ?? 'video/mp4').toLowerCase();
+    if (
+      !contentType.startsWith('video/') &&
+      !contentType.startsWith('application/octet-stream')
+    ) {
+      res.status(400).json({ error: 'Only MP4, WebM, or MOV video files are supported.' });
+      return;
+    }
+
+    const rawName = typeof req.query.filename === 'string' ? req.query.filename : 'movie.mp4';
+    const ext = contentType.includes('webm') || /\.webm$/i.test(rawName) ? '.webm' : '.mp4';
+    const safeFileId = `${crypto.randomUUID()}${ext}`;
+    const destPath = path.join(PARTY_UPLOAD_DIR, safeFileId);
+    const writeStream = fs.createWriteStream(destPath);
+
+    let totalBytes = 0;
+    let aborted = false;
+
+    const cleanup = () => {
+      try {
+        writeStream.destroy();
+        if (fs.existsSync(destPath)) fs.unlinkSync(destPath);
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+
+    req.on('data', (chunk: Buffer) => {
+      if (aborted) return;
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_PARTY_UPLOAD_BYTES) {
+        aborted = true;
+        cleanup();
+        res.status(413).json({ error: 'Video exceeds 180 MB upload limit for Watch Party.' });
+        req.destroy();
+      }
+    });
+
+    req.on('aborted', cleanup);
+    writeStream.on('error', () => {
+      if (!aborted) {
+        aborted = true;
+        cleanup();
+        if (!res.headersSent) {
+          res.status(500).json({ error: 'Failed to store uploaded video.' });
+        }
+      }
+    });
+
+    req.pipe(writeStream);
+    writeStream.on('finish', () => {
+      if (aborted) return;
+      const cleanTitle =
+        rawName
+          .replace(/\.[a-z0-9]{2,5}$/i, '')
+          .replace(/[_-]+/g, ' ')
+          .trim()
+          .slice(0, 60) || 'Uploaded Watch Party Video';
+      res.json({
+        ok: true,
+        url: `/api/party/media/${safeFileId}`,
+        title: cleanTitle,
+        sizeBytes: totalBytes,
+      });
+    });
+  });
+
+  // Stream uploaded Watch Party video with HTTP Range support (seeking & iOS/Android compatible)
+  app.get('/api/party/media/:filename', (req: Request, res: Response) => {
+    const filename = String(req.params.filename ?? '');
+    if (!/^[a-f0-9-]+\.(mp4|webm)$/i.test(filename)) {
+      res.status(400).json({ error: 'Invalid media ID.' });
+      return;
+    }
+
+    const filePath = path.join(PARTY_UPLOAD_DIR, filename);
+    if (!fs.existsSync(filePath)) {
+      res.status(404).json({ error: 'Uploaded video expired or not found.' });
+      return;
+    }
+
+    const stat = fs.statSync(filePath);
+    const total = stat.size;
+    const mime = filename.endsWith('.webm') ? 'video/webm' : 'video/mp4';
+    const rangeHeader = req.headers.range;
+
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+
+    if (rangeHeader) {
+      const match = rangeHeader.match(/bytes=(\d+)-(\d*)/);
+      if (match) {
+        const start = Number(match[1]);
+        const end = match[2] ? Math.min(total - 1, Number(match[2])) : total - 1;
+        if (start >= total || start > end) {
+          res.status(416).setHeader('Content-Range', `bytes */${total}`).end();
+          return;
+        }
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+        res.setHeader('Content-Length', String(end - start + 1));
+        fs.createReadStream(filePath, { start, end }).pipe(res);
+        return;
+      }
+    }
+
+    res.setHeader('Content-Length', String(total));
+    fs.createReadStream(filePath).pipe(res);
+  });
+
+  // Upload any video directly to External Free Fast S3 Cloud (Filebin.net S3 CDN) and play seamlessly in OpenFrame
+  const MAX_CLOUD_VIDEO_UPLOAD_BYTES = 200 * 1024 * 1024;
+  app.post('/api/videos/external-upload', async (req: Request, res: Response) => {
+    const contentType = String(req.headers['content-type'] ?? 'video/mp4').toLowerCase();
+    if (
+      !contentType.startsWith('video/') &&
+      !contentType.startsWith('application/octet-stream')
+    ) {
+      res.status(400).json({ error: 'Only MP4, WebM, or MOV video files are supported.' });
+      return;
+    }
+
+    const rawName = typeof req.query.filename === 'string' ? req.query.filename : 'video.mp4';
+    const ext = contentType.includes('webm') || /\.webm$/i.test(rawName) ? '.webm' : '.mp4';
+    const cleanSlug =
+      rawName
+        .replace(/\.[a-z0-9]{2,5}$/i, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 48) || 'openframe-video';
+    const safeFilename = `${cleanSlug}${ext}`;
+    const tempPath = path.join(os.tmpdir(), `of-cloud-${crypto.randomUUID()}${ext}`);
+    const writeStream = fs.createWriteStream(tempPath);
+
+    let totalBytes = 0;
+    let aborted = false;
+
+    const cleanupTemp = () => {
+      try {
+        writeStream.destroy();
+        if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+
+    req.on('data', (chunk: Buffer) => {
+      if (aborted) return;
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_CLOUD_VIDEO_UPLOAD_BYTES) {
+        aborted = true;
+        cleanupTemp();
+        if (!res.headersSent) {
+          res.status(413).json({ error: 'Video exceeds 200 MB free cloud upload limit.' });
+        }
+        req.destroy();
+      }
+    });
+
+    req.on('aborted', cleanupTemp);
+
+    await new Promise<void>((resolve, reject) => {
+      writeStream.on('error', reject);
+      writeStream.on('finish', resolve);
+      req.pipe(writeStream);
+    }).catch(() => {
+      aborted = true;
+    });
+
+    if (aborted || totalBytes === 0) {
+      cleanupTemp();
+      if (!res.headersSent) {
+        res.status(400).json({ error: 'Empty or interrupted video upload.' });
+      }
+      return;
+    }
+
+    try {
+      const binId = `of-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
+      const targetUrl = `https://filebin.net/${binId}/${encodeURIComponent(safeFilename)}`;
+      const streamNode = fs.createReadStream(tempPath);
+      const { Readable } = await import('node:stream');
+      const webBody = Readable.toWeb(streamNode) as unknown as BodyInit;
+
+      const upRes = await fetch(targetUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': ext === '.webm' ? 'video/webm' : 'video/mp4',
+          'Content-Length': String(totalBytes),
+          cid: 'openframe',
+        },
+        body: webBody,
+        // @ts-expect-error Node 22 fetch supports duplex streaming
+        duplex: 'half',
+        signal: AbortSignal.timeout(120000),
+      });
+
+      if (!upRes.ok) {
+        // Fallback cleanly to local relay cache if external CDN rejected upload
+        ensurePartyUploadDir();
+        pruneOldPartyUploads();
+        const localFileId = `${crypto.randomUUID()}${ext}`;
+        const localDest = path.join(PARTY_UPLOAD_DIR, localFileId);
+        fs.copyFileSync(tempPath, localDest);
+        cleanupTemp();
+        const fallbackTitle = cleanSlug.replace(/[-_]+/g, ' ').trim() || 'Uploaded Video';
+        res.json({
+          ok: true,
+          hostName: 'OpenFrame Media Relay',
+          streamUrl: `/api/party/media/${localFileId}`,
+          externalUrl: `/api/party/media/${localFileId}`,
+          title: fallbackTitle,
+          sizeBytes: totalBytes,
+        });
+        return;
+      }
+
+      cleanupTemp();
+      const proxiedStreamUrl = `/api/stream/proxy?url=${encodeURIComponent(targetUrl)}`;
+      const cleanTitle = cleanSlug.replace(/[-_]+/g, ' ').trim() || 'Uploaded Cloud Video';
+      res.json({
+        ok: true,
+        hostName: 'External Cloud S3 CDN',
+        streamUrl: proxiedStreamUrl,
+        externalUrl: targetUrl,
+        title: cleanTitle,
+        sizeBytes: totalBytes,
+      });
+    } catch {
+      cleanupTemp();
+      if (!res.headersSent) {
+        res.status(502).json({ error: 'External cloud upload server timed out — please retry.' });
+      }
+    }
+  });
+
+  // Live Cricket & IPL Match Center (Real-time international, domestic & IPL live scores + scorecards)
+  const cricketCenterCache = new Map<string, { expiresAt: number; payload: unknown }>();
+  app.get('/api/cricket/live-center', async (_req: Request, res: Response) => {
+    const cached = cricketCenterCache.get('scoreboard');
+    res.setHeader('Cache-Control', 'public, max-age=25');
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ...(cached.payload as Record<string, unknown>), cached: true });
+      return;
+    }
+
+    try {
+      const [espnRes, rssRes] = await Promise.all([
+        fetch('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=cricket', {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+          signal: AbortSignal.timeout(5500),
+        }).catch(() => null),
+        fetch('https://static.cricinfo.com/rss/livescores.xml', {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+          signal: AbortSignal.timeout(4500),
+        }).catch(() => null),
+      ]);
+
+      interface LiveCricketMatchCard {
+        id: string;
+        leagueId: string;
+        leagueName: string;
+        shortName: string;
+        name: string;
+        status: 'live' | 'upcoming' | 'result';
+        statusDetail: string;
+        summary: string;
+        isIpl: boolean;
+        competitors: Array<{
+          name: string;
+          abbreviation: string;
+          score: string;
+          logo?: string;
+        }>;
+      }
+
+      const matches: LiveCricketMatchCard[] = [];
+      if (espnRes && espnRes.ok) {
+        const data = (await espnRes.json()) as {
+          sports?: Array<{
+            leagues?: Array<{
+              id?: string;
+              name?: string;
+              events?: Array<{
+                id?: string;
+                shortName?: string;
+                name?: string;
+                status?: string;
+                summary?: string;
+                fullStatus?: { type?: { state?: string; detail?: string; description?: string } };
+                competitors?: Array<{
+                  displayName?: string;
+                  abbreviation?: string;
+                  score?: string;
+                  logo?: string;
+                }>;
+              }>;
+            }>;
+          }>;
+        };
+
+        for (const league of data.sports?.[0]?.leagues ?? []) {
+          const leagueId = String(league.id ?? '');
+          const leagueName = String(league.name ?? 'International Cricket');
+          for (const ev of league.events ?? []) {
+            if (!ev.id) continue;
+            const stateRaw = String(ev.fullStatus?.type?.state ?? ev.status ?? '').toLowerCase();
+            const status: 'live' | 'upcoming' | 'result' =
+              stateRaw === 'in' ? 'live' : stateRaw === 'post' ? 'result' : 'upcoming';
+            const statusDetail =
+              ev.fullStatus?.type?.detail ||
+              ev.fullStatus?.type?.description ||
+              (status === 'live' ? 'Live Now' : 'Scheduled');
+            const summary = String(ev.summary ?? statusDetail);
+            const hay = `${leagueName} ${ev.name ?? ''} ${ev.shortName ?? ''}`.toLowerCase();
+            const isIpl = /\b(ipl|indian premier league|wpl|women's premier league)\b/i.test(hay);
+
+            matches.push({
+              id: String(ev.id),
+              leagueId,
+              leagueName,
+              shortName: String(ev.shortName || ev.name || 'Match'),
+              name: String(ev.name || ev.shortName || 'Cricket Match'),
+              status,
+              statusDetail,
+              summary,
+              isIpl,
+              competitors: (ev.competitors ?? []).slice(0, 2).map((c) => ({
+                name: String(c.displayName || c.abbreviation || 'Team'),
+                abbreviation: String(c.abbreviation || c.displayName || 'TM'),
+                score: String(c.score || '').trim(),
+                logo: typeof c.logo === 'string' && c.logo.startsWith('http') ? c.logo : undefined,
+              })),
+            });
+          }
+        }
+      }
+
+      // Sort IPL & India live matches to top
+      matches.sort((a, b) => {
+        const rank = (m: LiveCricketMatchCard) =>
+          (m.isIpl ? 100 : 0) +
+          (m.status === 'live' ? 50 : m.status === 'upcoming' ? 10 : 0) +
+          (/india|ind/i.test(`${m.leagueName} ${m.shortName}`) ? 25 : 0);
+        return rank(b) - rank(a);
+      });
+
+      const rssTicker: string[] = [];
+      if (rssRes && rssRes.ok) {
+        const xml = await rssRes.text();
+        const titleMatches = Array.from(xml.matchAll(/<item>[\s\S]*?<title>([^<]+)<\/title>/gi));
+        for (const m of titleMatches.slice(0, 12)) {
+          const clean = m[1].trim().replace(/\s+/g, ' ');
+          if (clean) rssTicker.push(clean);
+        }
+      }
+
+      const payload = {
+        matches: matches.slice(0, 18),
+        ticker: rssTicker,
+        updatedAt: Date.now(),
+      };
+      cricketCenterCache.set('scoreboard', { expiresAt: Date.now() + 25 * 1000, payload });
+      res.json({ ...payload, cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  app.get('/api/cricket/match', async (req: Request, res: Response) => {
+    const leagueId = typeof req.query.leagueId === 'string' ? req.query.leagueId.replace(/[^0-9]/g, '') : '';
+    const eventId = typeof req.query.eventId === 'string' ? req.query.eventId.replace(/[^0-9]/g, '') : '';
+    if (!leagueId || !eventId) {
+      res.status(400).json({ error: 'Missing leagueId or eventId.' });
+      return;
+    }
+
+    const cacheKey = `match:${leagueId}:${eventId}`;
+    const cached = cricketCenterCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=20');
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json(cached.payload);
+      return;
+    }
+
+    try {
+      const sumRes = await fetch(
+        `https://site.web.api.espn.com/apis/site/v2/sports/cricket/${leagueId}/summary?event=${eventId}`,
+        { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(6000) }
+      );
+      if (!sumRes.ok) {
+        res.status(sumRes.status).json({ error: 'Unable to load match scorecard.' });
+        return;
+      }
+      const data = (await sumRes.json()) as {
+        header?: {
+          competitions?: Array<{
+            status?: { summary?: string; session?: string; type?: { detail?: string } };
+            competitors?: Array<{
+              team?: { displayName?: string; abbreviation?: string };
+              score?: string;
+              linescores?: Array<{ runs?: number; wickets?: number; overs?: number }>;
+            }>;
+          }>;
+        };
+        gameInfo?: { venue?: { fullName?: string; city?: string } };
+        notes?: Array<{ text?: string }>;
+        matchcards?: Array<{
+          headline?: string;
+          teamName?: string;
+          playerDetails?: Array<{
+            playerName?: string;
+            runsScored?: string;
+            ballsFaced?: string;
+            fours?: string;
+            sixes?: string;
+            strikeRate?: string;
+            dismissal?: string;
+            overs?: string;
+            wickets?: string;
+            conceded?: string;
+            economyRate?: string;
+          }>;
+        }>;
+      };
+
+      const comp = data.header?.competitions?.[0];
+      const payload = {
+        statusDetail: comp?.status?.type?.detail || comp?.status?.summary || '',
+        session: comp?.status?.session || '',
+        venue: data.gameInfo?.venue?.fullName || '',
+        note: data.notes?.[0]?.text || '',
+        competitors: (comp?.competitors ?? []).map((c) => ({
+          name: c.team?.displayName || c.team?.abbreviation || 'Team',
+          abbreviation: c.team?.abbreviation || '',
+          score: c.score || '',
+        })),
+        matchcards: (data.matchcards ?? []).slice(0, 6).map((card) => ({
+          headline: card.headline || card.teamName || 'Innings',
+          players: (card.playerDetails ?? []).slice(0, 11).map((p) => ({
+            name: p.playerName || 'Player',
+            runs: p.runsScored,
+            balls: p.ballsFaced,
+            fours: p.fours,
+            sixes: p.sixes,
+            sr: p.strikeRate,
+            dismissal: p.dismissal,
+            overs: p.overs,
+            wickets: p.wickets,
+            conceded: p.conceded,
+            econ: p.economyRate,
+          })),
+        })),
+      };
+      cricketCenterCache.set(cacheKey, { expiresAt: Date.now() + 20 * 1000, payload });
+      res.json(payload);
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  interface HdPlay4uApiItem {
+    id?: number;
+    title?: string;
+    imdb_id?: string;
+    imdb?: string;
+    key?: string;
+    year?: string | number;
+    runtime?: string;
+    overview?: string;
+    poster?: string;
+    poster_sm?: string;
+    poster_url?: string;
+    backdrop?: string;
+    media_type?: string;
+    watch?: string;
+    quality?: string;
+    age_rating?: string;
+    langs?: string[];
+    genre_names?: string[];
+    industry_names?: string[];
+    series_badge?: string;
+  }
+
+  const hdPlayCache = new Map<string, { expiresAt: number; payload: { items: unknown[]; hasMore: boolean; pages: number } }>();
+
+  function mapHdPlayItemToVideo(raw: HdPlay4uApiItem, forcedCategory?: string) {
+    const watchSlug = String(raw.watch || '').replace(/^\/(?:watch|series)\//i, '').trim().toLowerCase();
+    const rawKey = String(raw.imdb_id || raw.imdb || raw.key || watchSlug || '').trim().toLowerCase();
+    const rawTitle = String(raw.title || '').trim();
+    if (!/^(?:tt\d{6,10}|tmdb-(?:tv|movie)-\d+)$/.test(rawKey) || !rawTitle) return null;
+    if (BLOCKED_ADULT_RE.test(rawTitle) || BLOCKED_ADULT_RE.test(String(raw.overview || ''))) return null;
+
+    const isSeries = raw.media_type === 'series' || String(raw.watch || '').startsWith('/series/') || rawKey.startsWith('tmdb-tv-');
+    const genres = Array.isArray(raw.genre_names) ? raw.genre_names.map((g) => g.toLowerCase()) : [];
+    const category =
+      forcedCategory ||
+      (isSeries
+        ? 'Series'
+        : genres.includes('animation')
+        ? 'Animation'
+        : genres.some((g) => g.includes('sci-fi') || g.includes('science fiction'))
+        ? 'Sci-Fi'
+        : 'Hindi Dub');
+
+    const langs = Array.isArray(raw.langs) && raw.langs.length > 0 ? raw.langs.slice(0, 6).join(', ').toUpperCase() : 'HI';
+    const quality = raw.quality || '1080p';
+    const embedUrl = isSeries
+      ? `https://hdplay4u.tv/series/${rawKey}?embed=1`
+      : `https://hdplay4u.tv/${rawKey}`;
+    const watchUrl = isSeries
+      ? `https://hdplay4u.tv/series/${rawKey}`
+      : `https://hdplay4u.tv/watch/${rawKey}`;
+    const industryLabel = Array.isArray(raw.industry_names) && raw.industry_names[0]
+      ? raw.industry_names[0]
+      : 'HD Cinema';
+
+    return {
+      id: `hp4u-${rawKey}`,
+      title: rawTitle,
+      year: raw.year ? String(raw.year) : '2026',
+      category,
+      duration: raw.runtime || (isSeries ? raw.series_badge || 'Full Series' : 'Full Movie'),
+      channel: `${industryLabel} · ${quality}`,
+      servers: [
+        {
+          id: `srv-hp4u-${rawKey}`,
+          label: `Server 1 · Full ${isSeries ? 'Series' : 'Movie'} ${quality} (${langs})`,
+          embedUrl,
+          sourceUrl: watchUrl,
+          sourceHost: 'hdplay4u.tv',
+          kind: 'iframe' as const,
+          quality,
+        },
+        {
+          id: `srv-hp4u-alt-${rawKey}`,
+          label: 'Server 2 · Mirror Player',
+          embedUrl: isSeries ? `https://hdplay4u.tv/${rawKey}` : `https://hdplay4u.tv/watch/${rawKey}?embed=1`,
+          sourceUrl: watchUrl,
+          sourceHost: 'hdplay4u.tv',
+          kind: 'iframe' as const,
+          quality,
+        },
+      ],
+      downloads: [],
+      posterUrl: raw.poster || raw.poster_sm || raw.poster_url || raw.backdrop || undefined,
+      fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+      description:
+        (raw.overview && raw.overview.trim()) ||
+        `${rawTitle} — Watch full ${isSeries ? 'web series' : 'movie'} in ${quality} (${langs} audio).`,
+      addedAt: new Date().toISOString().slice(0, 10),
+      published: true,
+    };
+  }
+
+  async function fetchHdPlay4uHomeHighlights(forcedCategory?: string) {
+    const cacheKey = `hp4u:home:${forcedCategory || 'auto'}`;
+    const cached = hdPlayCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.payload.items as NonNullable<ReturnType<typeof mapHdPlayItemToVideo>>[];
+    }
+    try {
+      const res = await fetch('https://hdplay4u.tv/', {
+        headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!res.ok) return [];
+      const html = await res.text();
+      const items: NonNullable<ReturnType<typeof mapHdPlayItemToVideo>>[] = [];
+      const seen = new Set<string>();
+      const cardRe = /data-title="([^"]+)"[\s\S]{0,600}?<a[^>]+class="poster-link"[^>]+href="\/(watch|series)\/(tt\d{6,10}|tmdb-(?:tv|movie)-\d+)"[\s\S]{0,600}?<img[^>]+src="([^"]+)"/gi;
+      const chunks = html.split(/class="poster-card\b/i);
+      for (const chunk of chunks.slice(1)) {
+        const titleMatch = chunk.match(/data-title="([^"]+)"/i);
+        const linkMatch = chunk.match(/href="\/(watch|series)\/(tt\d{6,10}|tmdb-(?:tv|movie)-\d+)"/i);
+        const imgMatch = chunk.match(/<img[^>]+src="([^"]+)"/i);
+        const yearMatch = chunk.match(/data-year="([^"]+)"/i);
+        const qualMatch = chunk.match(/data-quality="([^"]+)"/i);
+        const langsMatch = chunk.match(/data-langs="([^"]+)"/i);
+        const genresMatch = chunk.match(/data-genres="([^"]+)"/i);
+        if (!titleMatch?.[1] || !linkMatch?.[1] || !linkMatch?.[2]) continue;
+        const keyId = linkMatch[2].toLowerCase();
+        if (seen.has(keyId)) continue;
+        seen.add(keyId);
+        const mapped = mapHdPlayItemToVideo(
+          {
+            key: keyId,
+            title: decodeHtmlEntities(titleMatch[1]),
+            media_type: linkMatch[1].toLowerCase() === 'series' ? 'series' : 'movie',
+            watch: `/${linkMatch[1].toLowerCase()}/${keyId}`,
+            year: yearMatch?.[1] || '2026',
+            quality: qualMatch?.[1] || '1080p',
+            langs: langsMatch?.[1] ? langsMatch[1].split(',').map((s) => s.trim()) : ['hi'],
+            genre_names: genresMatch?.[1] ? genresMatch[1].split(',').map((s) => s.trim()) : [],
+            poster: imgMatch?.[1]?.replace('/w342/', '/w500/') || undefined,
+          },
+          forcedCategory
+        );
+        if (mapped) items.push(mapped);
+      }
+      if (items.length === 0) {
+        let m: RegExpExecArray | null;
+        while ((m = cardRe.exec(html)) !== null) {
+          const keyId = m[3].toLowerCase();
+          if (seen.has(keyId)) continue;
+          seen.add(keyId);
+          const mapped = mapHdPlayItemToVideo(
+            {
+              key: keyId,
+              title: decodeHtmlEntities(m[1]),
+              media_type: m[2].toLowerCase() === 'series' ? 'series' : 'movie',
+              watch: `/${m[2].toLowerCase()}/${keyId}`,
+              poster: m[4].replace('/w342/', '/w500/'),
+            },
+            forcedCategory
+          );
+          if (mapped) items.push(mapped);
+        }
+      }
+      hdPlayCache.set(cacheKey, { expiresAt: Date.now() + 10 * 60 * 1000, payload: { items, hasMore: false, pages: 1 } });
+      return items;
+    } catch {
+      return [];
+    }
+  }
+
+  interface HdPlayIndexedEntry {
+    item: NonNullable<ReturnType<typeof mapHdPlayItemToVideo>>;
+    isSeries: boolean;
+    industries: string[];
+    genres: string[];
+    langs: string[];
+    tags: string[];
+  }
+
+  let hdPlayMasterCache: { expiresAt: number; entries: HdPlayIndexedEntry[] } | null = null;
+  let hdPlayMasterInflight: Promise<HdPlayIndexedEntry[]> | null = null;
+
+  async function queryHdPlay4uRawApi(
+    paramsObj: Record<string, string>
+  ): Promise<{ rawItems: HdPlay4uApiItem[]; pages: number }> {
+    const params = new URLSearchParams(paramsObj);
+    const apiRes = await fetch(`https://hdplay4u.tv/api/search.php?${params.toString()}`, {
+      headers: {
+        'User-Agent': DM_UA,
+        Accept: 'application/json',
+        Referer: 'https://hdplay4u.tv/',
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!apiRes.ok) return { rawItems: [], pages: 1 };
+    const data = (await apiRes.json()) as { items?: HdPlay4uApiItem[]; pages?: number };
+    return {
+      rawItems: Array.isArray(data.items) ? data.items : [],
+      pages: Number(data.pages) || 1,
+    };
+  }
+
+  async function queryHdPlay4uSearchApi(
+    paramsObj: Record<string, string>,
+    forcedCategory?: string
+  ): Promise<{ items: NonNullable<ReturnType<typeof mapHdPlayItemToVideo>>[]; pages: number }> {
+    const { rawItems, pages } = await queryHdPlay4uRawApi(paramsObj);
+    const mapped = rawItems
+      .map((it) => mapHdPlayItemToVideo(it, forcedCategory))
+      .filter((it): it is NonNullable<typeof it> => Boolean(it));
+    return { items: mapped, pages };
+  }
+
+  async function getHdPlay4uMasterIndex(): Promise<HdPlayIndexedEntry[]> {
+    if (hdPlayMasterCache && hdPlayMasterCache.expiresAt > Date.now()) {
+      return hdPlayMasterCache.entries;
+    }
+    if (hdPlayMasterInflight) return hdPlayMasterInflight;
+
+    hdPlayMasterInflight = (async () => {
+      const byId = new Map<string, HdPlayIndexedEntry>();
+      const ingestRaw = (rawList: HdPlay4uApiItem[]) => {
+        for (const raw of rawList) {
+          const item = mapHdPlayItemToVideo(raw);
+          if (!item || byId.has(item.id)) continue;
+          const isSeries =
+            item.category === 'Series' ||
+            raw.media_type === 'series' ||
+            String(raw.watch || '').startsWith('/series/');
+          byId.set(item.id, {
+            item,
+            isSeries,
+            industries: Array.isArray(raw.industry_names)
+              ? raw.industry_names.map((s) => s.toLowerCase())
+              : [],
+            genres: Array.isArray(raw.genre_names)
+              ? raw.genre_names.map((s) => s.toLowerCase())
+              : [],
+            langs: Array.isArray(raw.langs) ? raw.langs.map((s) => s.toLowerCase()) : [],
+            tags: [],
+          });
+        }
+      };
+
+      const fetchAllPagesForFilter = async (baseParams: Record<string, string>, maxPagesCap: number) => {
+        const first = await queryHdPlay4uRawApi({ ...baseParams, page: '1' }).catch(() => ({
+          rawItems: [],
+          pages: 1,
+        }));
+        ingestRaw(first.rawItems);
+        const totalP = Math.min(maxPagesCap, Math.max(1, first.pages));
+        const pageNums: number[] = [];
+        for (let p = 2; p <= totalP; p++) pageNums.push(p);
+        for (let i = 0; i < pageNums.length; i += 8) {
+          const batch = pageNums.slice(i, i + 8);
+          const settled = await Promise.all(
+            batch.map((p) =>
+              queryHdPlay4uRawApi({ ...baseParams, page: String(p) }).catch(() => ({
+                rawItems: [],
+                pages: 1,
+              }))
+            )
+          );
+          for (const res of settled) ingestRaw(res.rawItems);
+        }
+      };
+
+      await Promise.all([
+        fetchAllPagesForFilter({ lang: 'hi' }, 32),
+        fetchAllPagesForFilter({ type: 'movie' }, 25),
+        fetchAllPagesForFilter({ type: 'series' }, 12),
+      ]);
+
+      const entries = Array.from(byId.values());
+      if (entries.length > 0) {
+        hdPlayMasterCache = { expiresAt: Date.now() + 20 * 60 * 1000, entries };
+      }
+      return entries;
+    })();
+
+    try {
+      return await hdPlayMasterInflight;
+    } finally {
+      hdPlayMasterInflight = null;
+    }
+  }
+
+  function matchesHdPlayCategory(entry: HdPlayIndexedEntry, cat: string): boolean {
+    if (!cat || cat === 'all') return true;
+    const hay = `${entry.item.title} ${entry.item.description} ${entry.industries.join(' ')} ${entry.genres.join(' ')}`.toLowerCase();
+    switch (cat) {
+      case 'webseries':
+        return entry.isSeries;
+      case 'bollywood':
+        return entry.industries.some((i) => i.includes('bollywood')) || /\bbollywood\b/.test(hay);
+      case 'hollywood':
+        return entry.industries.some((i) => i.includes('hollywood')) || /\bhollywood\b/.test(hay);
+      case 'south':
+        return (
+          entry.industries.some((i) => /tollywood|kollywood|mollywood|sandalwood|south/i.test(i)) ||
+          /\b(south|telugu|tamil|malayalam|kannada)\b/.test(hay)
+        );
+      case 'action':
+        return entry.genres.some((g) => g.includes('action'));
+      case 'thriller':
+        return entry.genres.some((g) => g.includes('thriller') || g.includes('crime') || g.includes('mystery'));
+      case 'comedy':
+        return entry.genres.some((g) => g.includes('comedy'));
+      case 'horror':
+        return entry.genres.some((g) => g.includes('horror'));
+      case 'anime':
+        return entry.genres.some((g) => g.includes('animation') || g.includes('anime'));
+      case 'punjabi':
+        return entry.langs.includes('pa') || /\bpunjabi\b/.test(hay);
+      case 'bhojpuri_movies':
+        return entry.langs.includes('bho') || /\bbhojpuri\b/.test(hay);
+      case 'ott_hits':
+        return true;
+      default:
+        return true;
+    }
+  }
+
+  async function fetchHdPlay4uCatalog(opts: {
+    q?: string;
+    cat?: string;
+    letter?: string;
+    year?: string;
+    page?: number;
+    forcedCategory?: string;
+  }): Promise<{
+    items: ReturnType<typeof mapHdPlayItemToVideo> extends (infer T) | null ? NonNullable<T>[] : never[];
+    hasMore: boolean;
+    pages: number;
+    totalCount?: number;
+  }> {
+    const q = (opts.q ?? '').trim();
+    const cat = (opts.cat ?? 'all').trim().toLowerCase();
+    const letter = (opts.letter ?? 'ALL').trim().toUpperCase();
+    const year = (opts.year ?? 'ALL').trim();
+    const page = Math.max(1, Math.min(60, Number(opts.page) || 1));
+
+    const cacheKey = `hp4u:v4:${cat}:${letter}:${year}:${page}:${q.toLowerCase()}`;
+    const cached = hdPlayCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.payload as {
+        items: ReturnType<typeof mapHdPlayItemToVideo> extends (infer T) | null ? NonNullable<T>[] : never[];
+        hasMore: boolean;
+        pages: number;
+        totalCount?: number;
+      };
+    }
+
+    try {
+      let merged: NonNullable<ReturnType<typeof mapHdPlayItemToVideo>>[] = [];
+      let totalPages = 1;
+      let totalCount = 0;
+
+      if (letter !== 'ALL' || (year && year !== 'ALL')) {
+        const [master, liveSearch, netflixRes, hotstarRes] = await Promise.all([
+          getHdPlay4uMasterIndex(),
+          q || (letter !== 'ALL' && letter !== '0-9' && page === 1)
+            ? queryHdPlay4uSearchApi({ q: q || letter, page: '1' }, opts.forcedCategory).catch(() => ({
+                items: [],
+                pages: 1,
+              }))
+            : Promise.resolve({ items: [], pages: 1 }),
+          cat === 'netflix'
+            ? queryHdPlay4uSearchApi({ tag: 'netflix', page: String(Math.min(page, 12)) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 }))
+            : Promise.resolve({ items: [], pages: 1 }),
+          cat === 'hotstar' || cat === 'jiohotstar' || cat === 'ott_hits'
+            ? queryHdPlay4uSearchApi({ tag: 'jiohotstar', page: String(Math.min(page, 9)) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 }))
+            : Promise.resolve({ items: [], pages: 1 }),
+        ]);
+
+        const qLower = q.toLowerCase();
+        const filteredMaster = master
+          .filter((e) => matchesHdPlayCategory(e, cat))
+          .filter((e) => matchesAZLetter(e.item.title, letter))
+          .filter((e) => matchesYearFilter(e.item.year, e.item.title, year))
+          .filter((e) => !qLower || `${e.item.title} ${e.item.description}`.toLowerCase().includes(qLower))
+          .map((e) => (opts.forcedCategory ? { ...e.item, category: opts.forcedCategory } : e.item));
+
+        const seen = new Set<string>();
+        const combined: NonNullable<ReturnType<typeof mapHdPlayItemToVideo>>[] = [];
+        for (const it of [
+          ...netflixRes.items,
+          ...hotstarRes.items,
+          ...filteredMaster,
+          ...liveSearch.items,
+        ]) {
+          if (!matchesAZLetter(it.title, letter)) continue;
+          if (!matchesYearFilter(it.year, it.title, year)) continue;
+          if (qLower && !`${it.title} ${it.description}`.toLowerCase().includes(qLower)) continue;
+          if (!seen.has(it.id)) {
+            seen.add(it.id);
+            combined.push(it);
+          }
+        }
+        if (letter !== 'ALL') {
+          combined.sort((a, b) => a.title.localeCompare(b.title));
+        } else {
+          combined.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+        }
+        totalCount = combined.length;
+        const pageSize = 24;
+        totalPages = Math.max(1, Math.ceil(combined.length / pageSize));
+        merged = combined.slice((page - 1) * pageSize, page * pageSize);
+      } else if (q) {
+        const [res, master] = await Promise.all([
+          queryHdPlay4uSearchApi({ q, page: String(page) }, opts.forcedCategory),
+          page === 1 ? getHdPlay4uMasterIndex().catch(() => []) : Promise.resolve([]),
+        ]);
+        const qLower = q.toLowerCase();
+        const extra = master
+          .filter((e) => matchesHdPlayCategory(e, cat))
+          .filter((e) => `${e.item.title} ${e.item.description}`.toLowerCase().includes(qLower))
+          .map((e) => (opts.forcedCategory ? { ...e.item, category: opts.forcedCategory } : e.item));
+        const seen = new Set<string>();
+        for (const it of [...res.items, ...extra]) {
+          if (!seen.has(it.id)) {
+            seen.add(it.id);
+            merged.push(it);
+          }
+        }
+        totalPages = Math.max(res.pages, Math.ceil(merged.length / 24));
+        totalCount = merged.length;
+      } else if (cat === 'all') {
+        const [homeItems, hiRes, movieRes] = await Promise.all([
+          page === 1 ? fetchHdPlay4uHomeHighlights(opts.forcedCategory) : Promise.resolve([]),
+          queryHdPlay4uSearchApi({ lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ type: 'movie', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+        ]);
+        const seen = new Set<string>();
+        for (const it of [...homeItems, ...movieRes.items, ...hiRes.items]) {
+          if (!seen.has(it.id)) {
+            seen.add(it.id);
+            merged.push(it);
+          }
+        }
+        totalPages = Math.max(hiRes.pages, movieRes.pages);
+        totalCount = Math.max(hdPlayMasterCache?.entries.length ?? 0, totalPages * 24);
+      } else if (cat === 'netflix') {
+        const netRes = await queryHdPlay4uSearchApi({ tag: 'netflix', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 }));
+        merged = netRes.items;
+        totalPages = netRes.pages;
+        totalCount = totalPages * 24;
+      } else if (cat === 'south') {
+        const [tagRes, tollyRes] = await Promise.all([
+          queryHdPlay4uSearchApi({ tag: 'south', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ industry: 'tollywood', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+        ]);
+        const seen = new Set<string>();
+        for (const it of [...tagRes.items, ...tollyRes.items]) {
+          if (!seen.has(it.id)) {
+            seen.add(it.id);
+            merged.push(it);
+          }
+        }
+        totalPages = Math.max(tagRes.pages, tollyRes.pages);
+      } else if (cat === 'ott_hits' || cat === 'hotstar' || cat === 'jiohotstar') {
+        const [jioRes, netRes, primeRes] = await Promise.all([
+          queryHdPlay4uSearchApi({ tag: 'jiohotstar', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ tag: 'netflix', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ tag: 'prime-video', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+        ]);
+        const seen = new Set<string>();
+        for (const it of [...jioRes.items, ...netRes.items, ...primeRes.items]) {
+          if (!seen.has(it.id)) {
+            seen.add(it.id);
+            merged.push(it);
+          }
+        }
+        totalPages = Math.max(jioRes.pages, netRes.pages, primeRes.pages);
+      } else {
+        const filterParams: Record<string, string> = { page: String(page) };
+        switch (cat) {
+          case 'bollywood':
+            filterParams.industry = 'bollywood';
+            break;
+          case 'hollywood':
+            filterParams.industry = 'hollywood';
+            break;
+          case 'webseries':
+            filterParams.type = 'series';
+            break;
+          case 'action':
+            filterParams.genre = 'action';
+            break;
+          case 'thriller':
+            filterParams.genre = 'thriller';
+            break;
+          case 'comedy':
+            filterParams.genre = 'comedy';
+            break;
+          case 'horror':
+            filterParams.genre = 'horror';
+            break;
+          case 'anime':
+            filterParams.genre = 'animation';
+            break;
+          case 'punjabi':
+            filterParams.lang = 'pa';
+            break;
+          case 'bhojpuri_movies':
+            filterParams.lang = 'bho';
+            break;
+          default:
+            filterParams.lang = 'hi';
+            break;
+        }
+        const res = await queryHdPlay4uSearchApi(filterParams, opts.forcedCategory);
+        merged = res.items;
+        totalPages = res.pages;
+      }
+
+      const payload = {
+        items: merged,
+        hasMore: page < totalPages && merged.length > 0,
+        pages: totalPages,
+        totalCount,
+      };
+      hdPlayCache.set(cacheKey, { expiresAt: Date.now() + 10 * 60 * 1000, payload });
+      return payload;
+    } catch {
+      return { items: [], hasMore: false, pages: 1, totalCount: 0 };
+    }
+  }
+
+  app.get('/api/hdplay/catalog', async (req: Request, res: Response) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    const letter = typeof req.query.letter === 'string' ? req.query.letter.trim().toUpperCase() : 'ALL';
+    const year = typeof req.query.year === 'string' ? req.query.year.trim() : 'ALL';
+    const page = Math.max(1, Math.min(60, Number(req.query.page) || 1));
+    const result = await fetchHdPlay4uCatalog({ q, cat, letter, year, page });
+    res.json({
+      items: result.items,
+      page,
+      hasMore: result.hasMore,
+      pages: result.pages,
+      totalCount: result.totalCount ?? result.items.length,
+    });
+  });
+
+  // ============================================================================
+  // VegaMovies Dynamic Rotating-Domain Auto-Resolver, Scraper & Fast Streamer
+  // ============================================================================
+  const VEGA_STATIC_CANDIDATES = [
+    'https://vegamovies29.co.in',
+    'https://vegamovies28.co.in',
+    'https://vegamovies30.co.in',
+    'https://vegamovies31.co.in',
+    'https://vegamovies32.co.in',
+    'https://vegamovies33.co.in',
+    'https://vegamovies34.co.in',
+    'https://vegamovies35.co.in',
+    'https://vegamovies.nl',
+    'https://vegamovies.dad',
+    'https://vegamovies.to',
+    'https://vegamovies.rs',
+  ];
+  let cachedVegaOrigin: { origin: string; expiresAt: number } | null = null;
+  let vegaOriginInflight: Promise<string> | null = null;
+  const vegaCatalogCache = new Map<string, { expiresAt: number; payload: { items: unknown[]; hasMore: boolean; domain: string } }>();
+  const vegaPostCache = new Map<
+    string,
+    {
+      expiresAt: number;
+      data: {
+        title: string;
+        year: string;
+        posterUrl?: string;
+        imdbId?: string;
+        description: string;
+        isSeries: boolean;
+        nexdriveLinks: Array<{ label: string; url: string }>;
+        hdPlayEmbed?: { embedUrl: string; sourceUrl: string };
+      };
+    }
+  >();
+  const vegaStreamUrlCache = new Map<string, { url: string; filename?: string; expiresAt: number }>();
+  const vegaStreamInflight = new Map<string, Promise<{ url: string; qualityLabel: string } | null>>();
+  const vegaNexdriveCache = new Map<string, { links: Array<{ label: string; url: string }>; expiresAt: number }>();
+  let customStreamMirrorOrigin = '';
+  let customAppOrigin = '';
+
+  function decodeHtmlEntities(input: string): string {
+    return input
+      .replace(/&#038;|&amp;/g, '&')
+      .replace(/&#8211;|&ndash;/g, '-')
+      .replace(/&#8217;|&#039;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function buildVegaCandidateOrigins(): string[] {
+    const out = new Set<string>();
+    if (customStreamMirrorOrigin) out.add(customStreamMirrorOrigin);
+    if (cachedVegaOrigin?.origin) out.add(cachedVegaOrigin.origin);
+    for (const c of VEGA_STATIC_CANDIDATES) out.add(c);
+    // Also probe forward numbered domains if current origin uses vegamovies<N>.co.in
+    const currentOrigin = cachedVegaOrigin?.origin ?? '';
+    const m = currentOrigin.match(/vegamovies(\d+)\.([a-z.]+)$/i);
+    if (m) {
+      const baseNum = Number(m[1]);
+      const tld = m[2];
+      for (let d = baseNum + 1; d <= baseNum + 5; d++) {
+        out.add(`https://vegamovies${d}.${tld}`);
+      }
+    }
+    return Array.from(out);
+  }
+
+  function looksLikeVegaHtml(html: string): boolean {
+    return /post-item|entry-title|vegamovies|uploads\/posts\/covers|IndStreamPlayer/i.test(html);
+  }
+
+  async function resolveActiveVegaDomain(forceRefresh = false): Promise<string> {
+    if (!forceRefresh && cachedVegaOrigin && cachedVegaOrigin.expiresAt > Date.now()) {
+      return cachedVegaOrigin.origin;
+    }
+    if (vegaOriginInflight && !forceRefresh) {
+      return vegaOriginInflight;
+    }
+    vegaOriginInflight = (async () => {
+      const candidates = buildVegaCandidateOrigins();
+      for (const candidate of candidates) {
+        try {
+          const resp = await safeExternalFetch(candidate, {
+            headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+            signal: AbortSignal.timeout(4500),
+          }, 4);
+          if (!resp.ok) continue;
+          const html = (await resp.text()).slice(0, 120000);
+          if (!looksLikeVegaHtml(html)) continue;
+          const finalOrigin = new URL(resp.url || candidate).origin;
+          // Also check canonical/rss link inside HTML in case it points to an updated mirror domain
+          const canonMatch = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["'](https?:\/\/[^"']+)["']/i);
+          let chosenOrigin = finalOrigin;
+          if (canonMatch?.[1]) {
+            try {
+              const canonUrl = new URL(canonMatch[1]);
+              if (/vegamovies/i.test(canonUrl.hostname)) {
+                chosenOrigin = canonUrl.origin;
+              }
+            } catch {
+              // Keep finalOrigin
+            }
+          }
+          cachedVegaOrigin = { origin: chosenOrigin, expiresAt: Date.now() + 15 * 60 * 1000 };
+          return chosenOrigin;
+        } catch {
+          // Try next candidate
+        }
+      }
+      const fallback = cachedVegaOrigin?.origin ?? 'https://vegamovies29.co.in';
+      cachedVegaOrigin = { origin: fallback, expiresAt: Date.now() + 2 * 60 * 1000 };
+      return fallback;
+    })();
+    try {
+      return await vegaOriginInflight;
+    } finally {
+      vegaOriginInflight = null;
+    }
+  }
+
+  function normalizeVegaPath(rawPathOrUrl: string): string {
+    const trimmed = rawPathOrUrl.trim();
+    if (!trimmed) return '/';
+    if (/^https?:\/\//i.test(trimmed)) {
+      try {
+        const parsed = new URL(trimmed);
+        return `${parsed.pathname}${parsed.search}` || '/';
+      } catch {
+        return '/';
+      }
+    }
+    return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  }
+
+  function cleanVegaDisplayTitle(rawTitle: string): string {
+    const decoded = decodeHtmlEntities(rawTitle);
+    return sanitizeExternalTitle(
+      decoded
+        .replace(/\b(720p|480p|1080p|2160p|4k|x264|x265|10bit|hevc|web-?dl|webrip|hdrip|hdtc|bluray|dvdrip|brrip|esubs|hc-esubs|all episodes|ep-\d+\s*added)\b/gi, ' ')
+        .replace(/\s*[-–|]+\s*(?=[-–|\[]|$)/g, ' ')
+        .replace(/\s{2,}/g, ' ')
+        .replace(/\s*[-–|]+\s*$/g, '')
+        .trim()
+    );
+  }
+
+  function inferVegaCategory(rawTitle: string, forcedCategory?: string): string {
+    if (forcedCategory) return forcedCategory;
+    const t = rawTitle.toLowerCase();
+    if (/season\s*\d+|s\d{1,2}\b|all\s*episodes|ep-\d+|web\s*series/i.test(t)) return 'Series';
+    if (/anime|animated|cartoon|animation/i.test(t)) return 'Animation';
+    if (/sci-?fi|marvel|avengers|hollywood/i.test(t)) return 'Sci-Fi';
+    return 'Hindi Dub';
+  }
+
+  function parseVegaArticlesFromHtml(html: string, origin: string, forcedCategory?: string) {
+    const items: Array<{
+      id: string;
+      title: string;
+      year: string;
+      category: string;
+      duration: string;
+      channel: string;
+      servers: Array<{
+        id: string;
+        label: string;
+        embedUrl: string;
+        sourceUrl: string;
+        sourceHost: string;
+        kind: 'video' | 'iframe';
+        quality: string;
+      }>;
+      downloads: Array<{ label: string; url: string; quality?: string }>;
+      posterUrl?: string;
+      fallbackGradient: string;
+      description: string;
+      addedAt: string;
+      published: boolean;
+    }> = [];
+    const seenIds = new Set<string>();
+    const articleRe = /<article\b[^>]*class="[^"]*post-item[^"]*"[^>]*>([\s\S]*?)<\/article>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = articleRe.exec(html)) !== null) {
+      const block = m[1];
+      const hrefMatch =
+        block.match(/<a[^>]+data-post-id="(\d+)"[^>]+href="([^"]+)"[^>]*title="([^"]+)"/i) ||
+        block.match(/<a[^>]+href="([^"]+)"[^>]*title="([^"]+)"/i);
+      if (!hrefMatch) continue;
+      const postId = hrefMatch.length === 4 ? hrefMatch[1] : '';
+      const rawHref = hrefMatch.length === 4 ? hrefMatch[2] : hrefMatch[1];
+      const rawTitle = decodeHtmlEntities(hrefMatch.length === 4 ? hrefMatch[3] : hrefMatch[2]);
+      if (!rawHref || !rawTitle || BLOCKED_ADULT_RE.test(rawTitle)) continue;
+
+      const postPath = normalizeVegaPath(rawHref);
+      const idNumMatch = postPath.match(/\/(\d+)-/);
+      const stableId = `vega-${postId || idNumMatch?.[1] || Buffer.from(postPath).toString('base64url').slice(0, 12)}`;
+      if (seenIds.has(stableId)) continue;
+      seenIds.add(stableId);
+
+      const badgeMatch = block.match(/<span[^>]*class="[^"]*video-label[^"]*"[^>]*>([^<]+)<\/span>/i);
+      const qualityBadge = decodeHtmlEntities(badgeMatch?.[1] ?? 'HD') || 'HD';
+      const imgMatch =
+        block.match(/<img[^>]+(?:data-src|src)="([^"]+)"/i) ||
+        block.match(/<img[^>]+src='([^']+)'/i);
+      const rawImg = imgMatch?.[1]?.trim() || '';
+      const posterPath = rawImg ? normalizeVegaPath(rawImg) : '';
+      const posterUrl = posterPath
+        ? `/api/vega/poster?path=${encodeURIComponent(posterPath)}`
+        : undefined;
+
+      const yearMatch = rawTitle.match(/\b(19\d\d|20[0-2]\d)\b/);
+      const year = yearMatch?.[1] ?? '2026';
+      const cleanTitle = cleanVegaDisplayTitle(rawTitle) || rawTitle;
+      const category = inferVegaCategory(rawTitle, forcedCategory);
+      const sourceUrl = new URL(postPath, origin).toString();
+      const streamUrl = `/api/vegamovies/stream?path=${encodeURIComponent(postPath)}`;
+
+      items.push({
+        id: stableId,
+        title: cleanTitle,
+        year,
+        category,
+        duration: category === 'Series' ? 'Full Series' : 'Full Movie',
+        channel: `Cinema HD · ${qualityBadge}`,
+        servers: [
+          {
+            id: `srv-vega-${stableId}`,
+            label: `Server 1 · Direct HD (${qualityBadge})`,
+            embedUrl: streamUrl,
+            sourceUrl,
+            sourceHost: 'vegamovies',
+            kind: 'video',
+            quality: qualityBadge,
+          },
+        ],
+        downloads: [],
+        posterUrl,
+        fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+        description: `${decodeHtmlEntities(rawTitle)} — Watch full ${category === 'Series' ? 'series' : 'movie'} directly in CinePulse.`,
+        addedAt: new Date().toISOString().slice(0, 10),
+        published: true,
+      });
+    }
+    return items;
+  }
+
+  let vegaMasterCache: { expiresAt: number; items: ReturnType<typeof parseVegaArticlesFromHtml>; domain: string } | null = null;
+  let vegaMasterInflight: Promise<{ items: ReturnType<typeof parseVegaArticlesFromHtml>; domain: string }> | null = null;
+
+  async function getVegaMasterIndex(): Promise<{ items: ReturnType<typeof parseVegaArticlesFromHtml>; domain: string }> {
+    if (vegaMasterCache && vegaMasterCache.expiresAt > Date.now()) {
+      return { items: vegaMasterCache.items, domain: vegaMasterCache.domain };
+    }
+    if (vegaMasterInflight) return vegaMasterInflight;
+
+    vegaMasterInflight = (async () => {
+      const origin = await resolveActiveVegaDomain();
+      const targetUrls: string[] = [
+        `${origin}/`,
+        `${origin}/page/2/`,
+        `${origin}/page/3/`,
+        `${origin}/page/4/`,
+        `${origin}/page/5/`,
+        `${origin}/page/6/`,
+        `${origin}/page/7/`,
+        `${origin}/page/8/`,
+        `${origin}/page/9/`,
+        `${origin}/page/10/`,
+        `${origin}/bollywood-movies/`,
+        `${origin}/bollywood-movies/page/2/`,
+        `${origin}/bollywood-movies/page/3/`,
+        `${origin}/hollywood-movies/`,
+        `${origin}/hollywood-movies/page/2/`,
+        `${origin}/hollywood-movies/page/3/`,
+        `${origin}/dual-audio-hindi-english-movies/south-indian-dubbed-movies-download/`,
+        `${origin}/dual-audio-hindi-english-movies/south-indian-dubbed-movies-download/page/2/`,
+        `${origin}/dual-audio-hindi-english-movies/south-indian-dubbed-movies-download/page/3/`,
+        `${origin}/web-series/`,
+        `${origin}/web-series/page/2/`,
+        `${origin}/web-series/page/3/`,
+      ];
+
+      const seen = new Set<string>();
+      const allItems: ReturnType<typeof parseVegaArticlesFromHtml> = [];
+      let effectiveOrigin = origin;
+
+      for (let i = 0; i < targetUrls.length; i += 6) {
+        const batch = targetUrls.slice(i, i + 6);
+        const settled = await Promise.all(
+          batch.map(async (u) => {
+            try {
+              const resp = await safeExternalFetch(u, {
+                headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+                signal: AbortSignal.timeout(6500),
+              }, 4);
+              if (!resp.ok) return [];
+              const html = await resp.text();
+              if (!looksLikeVegaHtml(html)) return [];
+              effectiveOrigin = new URL(resp.url || origin).origin;
+              return parseVegaArticlesFromHtml(html, effectiveOrigin);
+            } catch {
+              return [];
+            }
+          })
+        );
+        for (const list of settled) {
+          for (const it of list) {
+            if (!seen.has(it.id)) {
+              seen.add(it.id);
+              allItems.push(it);
+            }
+          }
+        }
+      }
+
+      if (allItems.length > 0) {
+        vegaMasterCache = { expiresAt: Date.now() + 15 * 60 * 1000, items: allItems, domain: effectiveOrigin };
+      }
+      return { items: allItems, domain: effectiveOrigin };
+    })();
+
+    try {
+      return await vegaMasterInflight;
+    } finally {
+      vegaMasterInflight = null;
+    }
+  }
+
+  async function fetchVegaMoviesCatalog(opts: {
+    q?: string;
+    cat?: string;
+    letter?: string;
+    year?: string;
+    page?: number;
+    forcedCategory?: string;
+  }): Promise<{ items: ReturnType<typeof parseVegaArticlesFromHtml>; hasMore: boolean; domain: string; totalCount?: number }> {
+    const q = (opts.q ?? '').trim();
+    const cat = (opts.cat ?? 'all').trim().toLowerCase();
+    const letter = (opts.letter ?? 'ALL').trim().toUpperCase();
+    const year = (opts.year ?? 'ALL').trim();
+    const page = Math.max(1, Math.min(25, Number(opts.page) || 1));
+    const cacheKey = `vega:v3:${cat}:${letter}:${year}:${page}:${q.toLowerCase()}`;
+    const cached = vegaCatalogCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.payload as { items: ReturnType<typeof parseVegaArticlesFromHtml>; hasMore: boolean; domain: string; totalCount?: number };
+    }
+
+    const buildTargetUrl = (origin: string, searchStory = q) => {
+      if (searchStory) {
+        return `${origin}/?do=search&subaction=search&story=${encodeURIComponent(searchStory)}&search_start=${page}`;
+      }
+      const catPathMap: Record<string, string> = {
+        bollywood: '/bollywood-movies/',
+        south: '/dual-audio-hindi-english-movies/south-indian-dubbed-movies-download/',
+        webseries: '/web-series/',
+        netflix: '/web-series/',
+        hotstar: '/bollywood-movies/',
+        hollywood: '/hollywood-movies/',
+        thriller: '/thriller/',
+        action: '/action/',
+        comedy: '/comedy/',
+        horror: '/horror/',
+        anime: '/animation/',
+      };
+      const basePath = catPathMap[cat] || '/';
+      return page > 1 ? `${origin}${basePath.replace(/\/+$/, '')}/page/${page}/` : `${origin}${basePath}`;
+    };
+
+    if (letter !== 'ALL' || (year && year !== 'ALL')) {
+      const origin = await resolveActiveVegaDomain();
+      const yearSearchTerm = /^\d{4}$/.test(year) ? year : '';
+      const searchTerm = [q, yearSearchTerm, letter !== 'ALL' && letter !== '0-9' ? letter : '']
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+      const [master, liveSearchItems] = await Promise.all([
+        getVegaMasterIndex().catch(() => ({ items: [], domain: origin })),
+        (async () => {
+          if (!searchTerm || page > 3) return [];
+          try {
+            const resp = await safeExternalFetch(buildTargetUrl(origin, searchTerm), {
+              headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+              signal: AbortSignal.timeout(6500),
+            }, 4);
+            if (!resp.ok) return [];
+            const html = await resp.text();
+            if (!looksLikeVegaHtml(html)) return [];
+            return parseVegaArticlesFromHtml(html, new URL(resp.url || origin).origin, opts.forcedCategory);
+          } catch {
+            return [];
+          }
+        })(),
+      ]);
+
+      const qLower = q.toLowerCase();
+      const catMatches = (it: ReturnType<typeof parseVegaArticlesFromHtml>[number]) => {
+        if (!cat || cat === 'all' || cat === 'ott_hits' || cat === 'hotstar') return true;
+        const hay = `${it.title} ${it.description} ${it.category}`.toLowerCase();
+        if (cat === 'webseries' || cat === 'netflix') return it.category === 'Series' || /season|series|ep-|netflix/.test(hay);
+        if (cat === 'anime') return it.category === 'Animation' || /anime|animation|cartoon/.test(hay);
+        if (cat === 'south') return /south|telugu|tamil|malayalam|kannada/.test(hay);
+        if (cat === 'bollywood') return /bollywood|hindi movie/.test(hay);
+        if (cat === 'hollywood') return /hollywood|english/.test(hay);
+        if (cat === 'punjabi') return /punjabi/.test(hay);
+        if (cat === 'bhojpuri_movies') return /bhojpuri/.test(hay);
+        return hay.includes(cat);
+      };
+
+      const seen = new Set<string>();
+      const matched: ReturnType<typeof parseVegaArticlesFromHtml> = [];
+      for (const it of [...liveSearchItems, ...master.items]) {
+        if (!matchesAZLetter(it.title, letter)) continue;
+        if (!matchesYearFilter(it.year, it.title, year)) continue;
+        if (!catMatches(it)) continue;
+        if (qLower && !`${it.title} ${it.description}`.toLowerCase().includes(qLower)) continue;
+        if (seen.has(it.id)) continue;
+        seen.add(it.id);
+        matched.push(opts.forcedCategory ? { ...it, category: opts.forcedCategory } : it);
+      }
+      if (letter !== 'ALL') {
+        matched.sort((a, b) => a.title.localeCompare(b.title));
+      }
+      const pageSize = 24;
+      const sliced = matched.slice((page - 1) * pageSize, page * pageSize);
+      const payload = {
+        items: sliced,
+        hasMore: page * pageSize < matched.length,
+        domain: master.domain || origin,
+        totalCount: matched.length,
+      };
+      vegaCatalogCache.set(cacheKey, { expiresAt: Date.now() + 5 * 60 * 1000, payload });
+      prewarmVegaItemsInBackground(sliced.slice(0, 3));
+      return payload;
+    }
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const origin = await resolveActiveVegaDomain(attempt > 0);
+      const targetUrl = buildTargetUrl(origin);
+      try {
+        const resp = await safeExternalFetch(targetUrl, {
+          headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+          signal: AbortSignal.timeout(7000),
+        }, 4);
+        if (!resp.ok) {
+          cachedVegaOrigin = null;
+          continue;
+        }
+        const effectiveOrigin = new URL(resp.url || origin).origin;
+        const html = await resp.text();
+        if (!looksLikeVegaHtml(html)) {
+          cachedVegaOrigin = null;
+          continue;
+        }
+        cachedVegaOrigin = { origin: effectiveOrigin, expiresAt: Date.now() + 15 * 60 * 1000 };
+        const items = parseVegaArticlesFromHtml(html, effectiveOrigin, opts.forcedCategory);
+        const payload = {
+          items,
+          hasMore: items.length >= 12 && page < 20,
+          domain: effectiveOrigin,
+          totalCount: Math.max(vegaMasterCache?.items.length ?? 0, items.length),
+        };
+        vegaCatalogCache.set(cacheKey, { expiresAt: Date.now() + 5 * 60 * 1000, payload });
+        // Background warm top 3 items so first click starts streaming in milliseconds
+        prewarmVegaItemsInBackground(items.slice(0, 3));
+        return payload;
+      } catch {
+        cachedVegaOrigin = null;
+      }
+    }
+
+    return { items: [], hasMore: false, domain: cachedVegaOrigin?.origin ?? '', totalCount: 0 };
+  }
+
+  function prewarmVegaItemsInBackground(
+    items: Array<{ servers?: Array<{ embedUrl?: string }> }>
+  ): void {
+    const paths = items
+      .map((it) => {
+        const em = it.servers?.[0]?.embedUrl ?? '';
+        const m = em.match(/[?&]path=([^&]+)/i);
+        return m ? normalizeVegaPath(decodeURIComponent(m[1])) : '';
+      })
+      .filter((p) => p && p !== '/');
+    if (paths.length === 0) return;
+    void Promise.allSettled(
+      paths.slice(0, 3).map((postPath) => resolveVegaFastStreamUrl(postPath, 0))
+    );
+  }
+
+  async function resolveFastDlDirectUrl(fastDlUrl: string): Promise<{ url: string; filename?: string } | null> {
+    const cacheKey = `fastdl:${fastDlUrl}`;
+    const cached = vegaStreamUrlCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { url: cached.url, filename: cached.filename };
+    }
+    try {
+      const pageRes = await safeExternalFetch(fastDlUrl, {
+        headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+        signal: AbortSignal.timeout(4500),
+      }, 4);
+      if (!pageRes.ok) return null;
+      const finalFastDlUrl = pageRes.url || fastDlUrl;
+      const html = await pageRes.text();
+      const btnMatch =
+        html.match(/id=["']download-button["'][^>]*href=["']([^"']+)["']/i) ||
+        html.match(/href=["']([^"']+)["'][^>]*id=["']download-button["']/i);
+      if (!btnMatch?.[1]) return null;
+      const rawPrepareHref = decodeHtmlEntities(btnMatch[1]);
+      const prepUrl = new URL(rawPrepareHref, finalFastDlUrl);
+      prepUrl.searchParams.set('prepare', '1');
+      prepUrl.searchParams.set('hash', crypto.randomUUID().replace(/-/g, '').slice(0, 24));
+      prepUrl.searchParams.set('cfs', crypto.randomUUID().replace(/-/g, '').slice(0, 16));
+
+      const jsonRes = await safeExternalFetch(prepUrl.toString(), {
+        headers: {
+          'User-Agent': DM_UA,
+          Accept: 'application/json',
+          Referer: finalFastDlUrl,
+        },
+        signal: AbortSignal.timeout(4800),
+      }, 3);
+      if (!jsonRes.ok) return null;
+      const payload = (await jsonRes.json()) as { ok?: boolean; url?: string; filename?: string };
+      if (!payload?.ok || !payload.url || !/^https?:\/\//i.test(payload.url)) return null;
+      await assertSafeExternalUrl(payload.url);
+      vegaStreamUrlCache.set(cacheKey, {
+        url: payload.url,
+        filename: payload.filename,
+        expiresAt: Date.now() + 30 * 60 * 1000,
+      });
+      return { url: payload.url, filename: payload.filename };
+    } catch {
+      return null;
+    }
+  }
+
+  async function resolveNexdriveDirectLinks(nexdriveUrl: string): Promise<Array<{ label: string; url: string }>> {
+    const cached = vegaNexdriveCache.get(nexdriveUrl);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.links;
+    }
+    try {
+      const res = await safeExternalFetch(nexdriveUrl, {
+        headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+        signal: AbortSignal.timeout(4200),
+      }, 4);
+      if (!res.ok) return [];
+      const html = await res.text();
+      const links: Array<{ label: string; url: string }> = [];
+      const linkRe = /<a[^>]+href=["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+      let m: RegExpExecArray | null;
+      while ((m = linkRe.exec(html)) !== null) {
+        const href = decodeHtmlEntities(m[1]);
+        const text = decodeHtmlEntities(m[2].replace(/<[^>]+>/g, ' '));
+        if (/fast-dl\.|gdflix|vcloud|hubcloud|filepress/i.test(href)) {
+          links.push({ label: text || 'Fast Direct', url: href });
+        }
+      }
+      if (links.length > 0) {
+        vegaNexdriveCache.set(nexdriveUrl, {
+          links,
+          expiresAt: Date.now() + 20 * 60 * 1000,
+        });
+      }
+      return links;
+    } catch {
+      return [];
+    }
+  }
+
+  async function resolveVegaPostDetails(
+    postPathOrUrl: string,
+    opts?: { skipHdPlayProbe?: boolean }
+  ) {
+    const postPath = normalizeVegaPath(postPathOrUrl);
+    const cached = vegaPostCache.get(postPath);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const origin = await resolveActiveVegaDomain(attempt > 0);
+      const targetUrl = new URL(postPath, origin).toString();
+      try {
+        const resp = await safeExternalFetch(targetUrl, {
+          headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+          signal: AbortSignal.timeout(5000),
+        }, 4);
+        if (!resp.ok) {
+          cachedVegaOrigin = null;
+          continue;
+        }
+        const effectiveOrigin = new URL(resp.url || origin).origin;
+        const html = await resp.text();
+        if (!looksLikeVegaHtml(html)) {
+          cachedVegaOrigin = null;
+          continue;
+        }
+        cachedVegaOrigin = { origin: effectiveOrigin, expiresAt: Date.now() + 15 * 60 * 1000 };
+
+        const ogTitleMatch = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
+          html.match(/<title>([^<]+)<\/title>/i);
+        const rawTitle = decodeHtmlEntities(ogTitleMatch?.[1] ?? '')
+          .replace(/\s*[-|–]\s*Vegamovies.*$/i, '')
+          .replace(/^Download\s+/i, '')
+          .trim();
+        const title = cleanVegaDisplayTitle(rawTitle) || 'HD Cinema Stream';
+        const yearMatch = rawTitle.match(/\b(19\d\d|20[0-2]\d)\b/);
+        const year = yearMatch?.[1] ?? '2026';
+        const isSeries = /season\s*\d+|all\s*episodes|ep-\d+|web\s*series/i.test(rawTitle);
+
+        const ogImg = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+          html.match(/<img[^>]+class="[^"]*blog-picture[^"]*"[^>]+src=["']([^"']+)["']/i)?.[1];
+        const posterPath = ogImg ? normalizeVegaPath(ogImg) : '';
+        const posterUrl = posterPath ? `/api/vega/poster?path=${encodeURIComponent(posterPath)}` : undefined;
+
+        const imdbMatch = html.match(/IndStreamPlayerConfigs[\s\S]{0,240}?src:\s*['"](tt\d{6,10})['"]/i) ||
+          html.match(/\b(tt\d{6,10})\b/i);
+        const imdbId = imdbMatch?.[1]?.toLowerCase();
+
+        const nexdriveLinks: Array<{ label: string; url: string }> = [];
+        const nexRe = /<a[^>]+href=["'](https?:\/\/nexdrive\.[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+        let nm: RegExpExecArray | null;
+        while ((nm = nexRe.exec(html)) !== null) {
+          const url = decodeHtmlEntities(nm[1]);
+          const btnText = decodeHtmlEntities(nm[2].replace(/<[^>]+>/g, ' '));
+          const qMatch = btnText.match(/\[([^\]]+)\]/);
+          let resolvedTag = qMatch?.[1]?.trim() ?? '';
+          if (!resolvedTag) {
+            const preCtx = decodeHtmlEntities(
+              html.slice(Math.max(0, nm.index - 240), nm.index).replace(/<[^>]+>/g, ' ')
+            );
+            const resMatch = preCtx.match(/\b(2160p|4k|1080p|720p|480p|360p)\b/gi);
+            const sizeMatch = preCtx.match(/(\d+(?:\.\d+)?\s*(?:MB|GB))/gi);
+            const parts = [
+              resMatch?.[resMatch.length - 1],
+              sizeMatch?.[sizeMatch.length - 1],
+            ].filter(Boolean);
+            if (parts.length > 0) resolvedTag = parts.join(' ');
+          }
+          if (!nexdriveLinks.some((x) => x.url === url)) {
+            nexdriveLinks.push({
+              label: resolvedTag ? `Fast Stream (${resolvedTag})` : `Fast Stream ${nexdriveLinks.length + 1}`,
+              url,
+            });
+          }
+        }
+        const inferApproxMb = (label: string): number => {
+          const gb = label.match(/(\d+(?:\.\d+)?)\s*gb/i);
+          if (gb) return Number(gb[1]) * 1024;
+          const mb = label.match(/(\d+(?:\.\d+)?)\s*mb/i);
+          if (mb) return Number(mb[1]);
+          if (/480p/i.test(label)) return 450;
+          if (/720p/i.test(label)) return 950;
+          if (/1080p/i.test(label)) return 1800;
+          if (/2160p|4k/i.test(label)) return 4000;
+          return 900;
+        };
+        nexdriveLinks.sort((a, b) => inferApproxMb(a.label) - inferApproxMb(b.label));
+
+        let hdPlayEmbed: { embedUrl: string; sourceUrl: string } | undefined;
+        if (imdbId && !opts?.skipHdPlayProbe) {
+          try {
+            const candidateEmbed = isSeries
+              ? `https://hdplay4u.tv/series/${imdbId}?embed=1`
+              : `https://hdplay4u.tv/${imdbId}`;
+            const candidateWatch = isSeries
+              ? `https://hdplay4u.tv/series/${imdbId}`
+              : `https://hdplay4u.tv/watch/${imdbId}`;
+            const hpCheck = await fetch(candidateEmbed, {
+              method: 'HEAD',
+              headers: { 'User-Agent': DM_UA },
+              signal: AbortSignal.timeout(1400),
+            });
+            if (hpCheck.ok) {
+              hdPlayEmbed = { embedUrl: candidateEmbed, sourceUrl: candidateWatch };
+            }
+          } catch {
+            // Ignore hdplay probe error
+          }
+        }
+
+        const data = {
+          title,
+          year,
+          posterUrl,
+          imdbId,
+          description: `${rawTitle || title} — Watch full ${isSeries ? 'series' : 'movie'} directly in CinePulse.`,
+          isSeries,
+          nexdriveLinks,
+          hdPlayEmbed,
+        };
+        if (!opts?.skipHdPlayProbe || !imdbId) {
+          vegaPostCache.set(postPath, { expiresAt: Date.now() + 30 * 60 * 1000, data });
+        }
+        return data;
+      } catch {
+        cachedVegaOrigin = null;
+      }
+    }
+    return null;
+  }
+
+  async function resolveVegaFastStreamUrl(postPath: string, linkIndex = 0): Promise<{ url: string; qualityLabel: string } | null> {
+    const cacheKey = `vegastream:${postPath}:${linkIndex}`;
+    const cached = vegaStreamUrlCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { url: cached.url, qualityLabel: cached.filename || 'HD' };
+    }
+    const existingInflight = vegaStreamInflight.get(cacheKey);
+    if (existingInflight) {
+      return existingInflight;
+    }
+
+    const work = (async (): Promise<{ url: string; qualityLabel: string } | null> => {
+      const details = await resolveVegaPostDetails(postPath, { skipHdPlayProbe: true });
+      if (!details || details.nexdriveLinks.length === 0) return null;
+
+      const ordered = [
+        details.nexdriveLinks[linkIndex],
+        ...details.nexdriveLinks.filter((_, idx) => idx !== linkIndex),
+      ].filter(Boolean);
+
+      for (const entry of ordered) {
+        const hosts = await resolveNexdriveDirectLinks(entry.url);
+        const fastDlCandidates = hosts.filter((h) => /fast-dl\./i.test(h.url)).slice(0, 2);
+        if (fastDlCandidates.length === 0) continue;
+        // Resolve Fast-DL mirrors concurrently and return first working stream immediately
+        const direct = await new Promise<{ url: string; filename?: string } | null>((resolve) => {
+          let pending = fastDlCandidates.length;
+          let settled = false;
+          for (const candidate of fastDlCandidates) {
+            void resolveFastDlDirectUrl(candidate.url)
+              .then((res) => {
+                if (!settled && res?.url) {
+                  settled = true;
+                  resolve(res);
+                }
+              })
+              .finally(() => {
+                pending -= 1;
+                if (!settled && pending <= 0) resolve(null);
+              });
+          }
+        });
+        if (direct?.url) {
+          vegaStreamUrlCache.set(cacheKey, {
+            url: direct.url,
+            filename: entry.label,
+            expiresAt: Date.now() + 30 * 60 * 1000,
+          });
+          return { url: direct.url, qualityLabel: entry.label };
+        }
+      }
+      return null;
+    })();
+
+    vegaStreamInflight.set(cacheKey, work);
+    try {
+      return await work;
+    } finally {
+      vegaStreamInflight.delete(cacheKey);
+    }
+  }
+
+  app.get('/api/vegamovies/catalog', async (req: Request, res: Response) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    const letter = typeof req.query.letter === 'string' ? req.query.letter.trim().toUpperCase() : 'ALL';
+    const year = typeof req.query.year === 'string' ? req.query.year.trim() : 'ALL';
+    const page = Math.max(1, Math.min(25, Number(req.query.page) || 1));
+    const result = await fetchVegaMoviesCatalog({ q, cat, letter, year, page });
+    res.json({
+      items: result.items,
+      page,
+      hasMore: result.hasMore,
+      domain: result.domain,
+      totalCount: result.totalCount ?? result.items.length,
+    });
+  });
+
+  app.get('/api/vegamovies/resolve', async (req: Request, res: Response) => {
+    const rawPath = typeof req.query.path === 'string' ? req.query.path.trim() : '';
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    const postPath = normalizeVegaPath(rawPath || rawUrl);
+    if (!postPath || postPath === '/') {
+      res.status(400).json({ error: 'Missing VegaMovies post path or url.' });
+      return;
+    }
+    const details = await resolveVegaPostDetails(postPath);
+    if (!details) {
+      res.status(404).json({ error: 'Unable to load VegaMovies post details.' });
+      return;
+    }
+    const servers: ResolvedStreamServer[] = [];
+    if (details.hdPlayEmbed) {
+      servers.push({
+        id: `srv-vega-hp-${details.imdbId || 'hd'}`,
+        label: 'Server 1 · Adaptive HLS (Multi-Audio)',
+        embedUrl: details.hdPlayEmbed.embedUrl,
+        sourceUrl: details.hdPlayEmbed.sourceUrl,
+        sourceHost: 'hdplay4u.tv',
+        kind: 'iframe',
+        quality: '1080p',
+      });
+    }
+    function inferVegaQualityTag(labelText: string): string {
+      const lower = labelText.toLowerCase();
+      if (/2160p|4k|uhd/.test(lower)) return '4K';
+      if (/1080p|fhd|full\s*hd/.test(lower)) return '1080p';
+      if (/720p/.test(lower)) return '720p';
+      if (/480p/.test(lower)) return '480p';
+      if (/360p/.test(lower)) return '360p';
+      const gbMatch = lower.match(/(\d+(?:\.\d+)?)\s*gb/);
+      if (gbMatch) {
+        const gb = Number(gbMatch[1]);
+        if (gb >= 3.0) return '4K';
+        if (gb >= 1.25) return '1080p';
+        return '720p';
+      }
+      const mbMatch = lower.match(/(\d+(?:\.\d+)?)\s*mb/);
+      if (mbMatch) {
+        const mb = Number(mbMatch[1]);
+        if (mb >= 1250) return '1080p';
+        if (mb >= 650) return '720p';
+        return '480p';
+      }
+      return 'HD';
+    }
+
+    details.nexdriveLinks.slice(0, 4).forEach((link, idx) => {
+      servers.push({
+        id: `srv-vega-dl-${idx}`,
+        label: `${link.label} · Direct Stream`,
+        embedUrl: `/api/vegamovies/stream?path=${encodeURIComponent(postPath)}&q=${idx}`,
+        sourceUrl: details.hdPlayEmbed?.sourceUrl || link.url,
+        sourceHost: 'vegamovies',
+        kind: 'video',
+        quality: inferVegaQualityTag(link.label),
+      });
+    });
+    res.json({
+      title: details.title,
+      year: details.year,
+      posterUrl: details.posterUrl,
+      imdbId: details.imdbId,
+      description: details.description,
+      isSeries: details.isSeries,
+      servers,
+    });
+  });
+
+  app.get('/api/vega/poster', async (req: Request, res: Response) => {
+    const rawPath = typeof req.query.path === 'string' ? req.query.path.trim() : '';
+    if (!rawPath) {
+      res.status(400).end();
+      return;
+    }
+    const cleanPath = normalizeVegaPath(rawPath);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const origin = await resolveActiveVegaDomain(attempt > 0);
+      try {
+        const target = new URL(cleanPath, origin).toString();
+        const upstream = await safeExternalFetch(target, {
+          headers: { 'User-Agent': DM_UA, Referer: `${origin}/` },
+          signal: AbortSignal.timeout(5500),
+        }, 3);
+        if (!upstream.ok || !upstream.body) {
+          cachedVegaOrigin = null;
+          continue;
+        }
+        const ctype = upstream.headers.get('content-type') || 'image/webp';
+        res.setHeader('Content-Type', ctype);
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        const { Readable } = await import('node:stream');
+        Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]).pipe(res);
+        return;
+      } catch {
+        cachedVegaOrigin = null;
+      }
+    }
+    res.status(404).end();
+  });
+
+  app.get('/api/vegamovies/stream', async (req: Request, res: Response) => {
+    const rawPath = typeof req.query.path === 'string' ? req.query.path.trim() : '';
+    const qIdx = Math.max(0, Math.min(4, Number(req.query.q) || 0));
+    const isDownload = req.query.download === '1';
+    const rawTitle = typeof req.query.title === 'string' ? req.query.title.trim() : 'cinepulse-movie';
+    if (!rawPath) {
+      res.status(400).json({ error: 'Missing path parameter.' });
+      return;
+    }
+    const postPath = normalizeVegaPath(rawPath);
+    const controller = new AbortController();
+    const connectTimer = setTimeout(() => controller.abort(), 14000);
+    req.on('close', () => {
+      clearTimeout(connectTimer);
+      controller.abort();
+    });
+
+    try {
+      const headers: Record<string, string> = { 'User-Agent': DM_UA };
+      if (!isDownload && typeof req.headers.range === 'string') {
+        headers.Range = req.headers.range;
+      }
+
+      let upstream: globalThis.Response | null = null;
+      const tryOrder = [qIdx, 0, 1, 2].filter((v, i, a) => a.indexOf(v) === i);
+      for (const tryIdx of tryOrder) {
+        const resolved = await resolveVegaFastStreamUrl(postPath, tryIdx);
+        if (!resolved) continue;
+        const candidate = await safeExternalFetch(resolved.url, {
+          headers,
+          signal: controller.signal,
+        }, 4).catch(() => null);
+        const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
+        if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
+          upstream = candidate;
+          break;
+        }
+      }
+      clearTimeout(connectTimer);
+
+      if (!upstream) {
+        res.status(404).json({ error: 'Direct stream temporarily unavailable for this title.' });
+        return;
+      }
+
+      const rawCtype = (upstream.headers.get('content-type') ?? '').toLowerCase();
+      const normalizedCtype =
+        rawCtype.includes('mkv') || rawCtype.includes('matroska') ? 'video/webm' : rawCtype || 'video/mp4';
+
+      res.status(upstream.status);
+      res.setHeader('Content-Type', normalizedCtype);
+      if (isDownload) {
+        const slug =
+          rawTitle
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 60) || 'cinepulse-movie';
+        res.setHeader('Content-Disposition', `attachment; filename="${slug}.mp4"`);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+      }
+      const acceptRanges = upstream.headers.get('accept-ranges');
+      if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);
+      const contentLen = upstream.headers.get('content-length');
+      if (contentLen) res.setHeader('Content-Length', contentLen);
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+      res.setHeader('Cache-Control', 'no-store');
+
+      if (!upstream.body) {
+        res.end();
+        return;
+      }
+      const { Readable } = await import('node:stream');
+      const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
+      nodeStream.on('error', () => {
+        if (!res.headersSent) res.status(502).end();
+        else res.end();
+      });
+      nodeStream.pipe(res);
+    } catch (err) {
+      clearTimeout(connectTimer);
+      if (!res.headersSent) {
+        res.status(502).json({ error: getErrorMessage(err) });
+      }
+    }
+  });
+
+  // ============================================================================
+  // FilmyFly Rotating-Domain A–Z Scraper, LinkMake/FilesDL/Pixeldrain Resolver & Fast Streamer
+  // ============================================================================
+  const FILMYFLY_CANDIDATES = [
+    'https://www.filmyfly.gifts',
+    'https://filmyfly.gifts',
+    'https://filmyfly.autos',
+    'https://filmyfly.wales',
+    'https://filmyfly.vin',
+    'https://filmyfly.lol',
+    'https://filmyfly.earth',
+    'https://filmyfly.hair',
+    'https://filmyfly.skin',
+    'https://filmyfly.vet',
+    'https://filmyfly.cfd',
+  ];
+  let cachedFilmyFlyOrigin: { origin: string; expiresAt: number } | null = null;
+  let filmyFlyOriginInflight: Promise<string> | null = null;
+
+  interface FilmyFlyIndexedEntry {
+    postId: string;
+    title: string;
+    rawTitle: string;
+    year: string;
+    category: string;
+    labels: string[];
+    posterUrl?: string;
+    sourceUrl: string;
+    linkmakeUrls: string[];
+    qualityBadge: string;
+    addedAt: string;
+    description: string;
+    item: {
+      id: string;
+      title: string;
+      year: string;
+      category: string;
+      duration: string;
+      channel: string;
+      servers: Array<{
+        id: string;
+        label: string;
+        embedUrl: string;
+        sourceUrl: string;
+        sourceHost: string;
+        kind: 'video' | 'iframe';
+        quality: string;
+      }>;
+      downloads: Array<{ label: string; url: string; quality?: string }>;
+      posterUrl?: string;
+      fallbackGradient: string;
+      description: string;
+      addedAt: string;
+      published: boolean;
+    };
+  }
+
+  let filmyFlyMasterCache: { expiresAt: number; entries: FilmyFlyIndexedEntry[]; domain: string } | null = null;
+  let filmyFlyMasterInflight: Promise<{ entries: FilmyFlyIndexedEntry[]; domain: string }> | null = null;
+  const filmyFlyLinkmakeCache = new Map<string, { expiresAt: number; links: Array<{ label: string; url: string; quality: string }> }>();
+  const filmyFlyStreamCache = new Map<string, { expiresAt: number; url: string; qualityLabel: string; contentTypeHint?: string }>();
+  const filmyFlyStreamInflight = new Map<string, Promise<{ url: string; qualityLabel: string } | null>>();
+
+  async function resolveActiveFilmyFlyDomain(forceRefresh = false): Promise<string> {
+    if (!forceRefresh && cachedFilmyFlyOrigin && cachedFilmyFlyOrigin.expiresAt > Date.now()) {
+      return cachedFilmyFlyOrigin.origin;
+    }
+    if (filmyFlyOriginInflight && !forceRefresh) {
+      return filmyFlyOriginInflight;
+    }
+
+    filmyFlyOriginInflight = (async () => {
+      for (const candidate of FILMYFLY_CANDIDATES) {
+        try {
+          const feedRes = await safeExternalFetch(`${candidate}/feeds/posts/default?alt=json&max-results=1`, {
+            headers: { 'User-Agent': DM_UA, Accept: 'application/json' },
+            signal: AbortSignal.timeout(4500),
+          }, 3);
+          if (feedRes.ok) {
+            const json = (await feedRes.json().catch(() => null)) as { feed?: { entry?: unknown[] } } | null;
+            if (json?.feed) {
+              const origin = new URL(feedRes.url || candidate).origin;
+              cachedFilmyFlyOrigin = { origin, expiresAt: Date.now() + 20 * 60 * 1000 };
+              return origin;
+            }
+          }
+        } catch {
+          // Try next FilmyFly candidate
+        }
+      }
+      const fallback = cachedFilmyFlyOrigin?.origin ?? 'https://www.filmyfly.gifts';
+      cachedFilmyFlyOrigin = { origin: fallback, expiresAt: Date.now() + 3 * 60 * 1000 };
+      return fallback;
+    })();
+
+    try {
+      return await filmyFlyOriginInflight;
+    } finally {
+      filmyFlyOriginInflight = null;
+    }
+  }
+
+  function cleanFilmyFlyTitle(rawTitle: string): string {
+    return sanitizeExternalTitle(
+      decodeHtmlEntities(rawTitle)
+        .replace(/\b(download|pre-?dvd|hdcam|camrip|esub|esubs|uncut|dual\s*audio|hevc|x264|x265|10bit|web-?dl|webrip|bluray|hdrip|480p|720p|1080p|2160p|4k|south\s*movie|bollywood\s*hindi\s*movie|hollywood\s*movie|completed\s*web\s*series|web\s*series)\b/gi, ' ')
+        .replace(/\(\s*\)/g, ' ')
+        .replace(/\s{2,}/g, ' ')
+        .replace(/\s*[-–|]+\s*$/g, '')
+        .trim()
+    );
+  }
+
+  function inferFilmyFlyCategory(rawTitle: string, labels: string[], forcedCategory?: string): string {
+    if (forcedCategory) return forcedCategory;
+    const hay = `${rawTitle} ${labels.join(' ')}`.toLowerCase();
+    if (/series|season\s*\d+|\bs0?\d\b|ep-\d+/i.test(hay)) return 'Series';
+    if (/animation|animated|anime|cartoon/i.test(hay)) return 'Animation';
+    if (/sci-?fi|marvel|avengers|superhero/i.test(hay)) return 'Sci-Fi';
+    return 'Hindi Dub';
+  }
+
+  function parseFilmyFlyFeedEntry(
+    entry: {
+      id?: { $t?: string };
+      published?: { $t?: string };
+      title?: { $t?: string };
+      content?: { $t?: string };
+      category?: Array<{ term?: string }>;
+      link?: Array<{ rel?: string; href?: string }>;
+      media$thumbnail?: { url?: string };
+    },
+    origin: string
+  ): FilmyFlyIndexedEntry | null {
+    const rawTitle = decodeHtmlEntities(entry.title?.$t ?? '');
+    if (!rawTitle || BLOCKED_ADULT_RE.test(rawTitle)) return null;
+    const html = entry.content?.$t ?? '';
+    const altLink = entry.link?.find((l) => l.rel === 'alternate')?.href ?? origin;
+    const postIdMatch = (entry.id?.$t ?? '').match(/post-(\d+)/i);
+    const slugId =
+      postIdMatch?.[1] ||
+      Buffer.from(altLink).toString('base64url').slice(0, 14);
+    const postId = `ff-${slugId}`;
+
+    const linkmakeUrls = Array.from(
+      new Set(
+        Array.from(html.matchAll(/href=["'](https?:\/\/(?:www\.)?(?:linkmake\.in|filesdl\.in|filesdl\.top)\/[^"']+)["']/gi)).map(
+          (m) => decodeHtmlEntities(m[1])
+        )
+      )
+    );
+    if (linkmakeUrls.length === 0) return null;
+
+    const imgMatch = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+    const posterUrl = imgMatch?.[1]?.trim() || entry.media$thumbnail?.url || undefined;
+    const labels = (entry.category ?? []).map((c) => String(c.term ?? '').trim()).filter(Boolean);
+    const yearMatch = rawTitle.match(/\b(19\d\d|20[0-2]\d)\b/);
+    const year = yearMatch?.[1] ?? '2026';
+    const cleanTitle = cleanFilmyFlyTitle(rawTitle) || rawTitle;
+    const category = inferFilmyFlyCategory(rawTitle, labels);
+    const qualityBadge = /4k|2160p/i.test(html)
+      ? '4K'
+      : /1080p/i.test(html)
+      ? '1080p'
+      : /720p/i.test(html)
+      ? '720p'
+      : 'HD';
+    const streamUrl = `/api/filmyfly/stream?id=${encodeURIComponent(postId)}`;
+    const addedAt = (entry.published?.$t ?? '').slice(0, 10) || new Date().toISOString().slice(0, 10);
+    const description = `${rawTitle} — Watch & download ${qualityBadge} fast direct stream inside CinePulse.`;
+
+    return {
+      postId,
+      title: cleanTitle,
+      rawTitle,
+      year,
+      category,
+      labels,
+      posterUrl,
+      sourceUrl: altLink,
+      linkmakeUrls,
+      qualityBadge,
+      addedAt,
+      description,
+      item: {
+        id: postId,
+        title: cleanTitle,
+        year,
+        category,
+        duration: category === 'Series' ? 'Full Series' : 'Full Movie',
+        channel: `FilmyFly · ${qualityBadge}`,
+        servers: [
+          {
+            id: `srv-ff-${postId}`,
+            label: `Server 1 · FilmyFly Direct (${qualityBadge})`,
+            embedUrl: streamUrl,
+            sourceUrl: altLink,
+            sourceHost: 'filmyfly',
+            kind: 'video',
+            quality: qualityBadge,
+          },
+        ],
+        downloads: [],
+        posterUrl,
+        fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+        description,
+        addedAt,
+        published: true,
+      },
+    };
+  }
+
+  async function getFilmyFlyMasterIndex(): Promise<{ entries: FilmyFlyIndexedEntry[]; domain: string }> {
+    if (filmyFlyMasterCache && filmyFlyMasterCache.expiresAt > Date.now()) {
+      return { entries: filmyFlyMasterCache.entries, domain: filmyFlyMasterCache.domain };
+    }
+    if (filmyFlyMasterInflight) return filmyFlyMasterInflight;
+
+    filmyFlyMasterInflight = (async () => {
+      const origin = await resolveActiveFilmyFlyDomain();
+      const entries: FilmyFlyIndexedEntry[] = [];
+      const seen = new Set<string>();
+
+      const fetchBatch = async (startIndex: number) => {
+        const res = await safeExternalFetch(
+          `${origin}/feeds/posts/default?alt=json&max-results=150&start-index=${startIndex}`,
+          { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) },
+          3
+        );
+        if (!res.ok) return { count: 0, total: 0 };
+        const json = (await res.json()) as {
+          feed?: {
+            openSearch$totalResults?: { $t?: string };
+            entry?: Array<Parameters<typeof parseFilmyFlyFeedEntry>[0]>;
+          };
+        };
+        const rawEntries = Array.isArray(json.feed?.entry) ? json.feed!.entry! : [];
+        const total = Number(json.feed?.openSearch$totalResults?.$t ?? rawEntries.length) || rawEntries.length;
+        for (const raw of rawEntries) {
+          const parsed = parseFilmyFlyFeedEntry(raw, origin);
+          if (parsed && !seen.has(parsed.postId)) {
+            seen.add(parsed.postId);
+            entries.push(parsed);
+          }
+        }
+        return { count: rawEntries.length, total };
+      };
+
+      const first = await fetchBatch(1).catch(() => ({ count: 0, total: 0 }));
+      if (first.total > first.count && first.count > 0) {
+        const offsets: number[] = [];
+        for (let idx = first.count + 1; idx <= Math.min(first.total, 2400); idx += 150) {
+          offsets.push(idx);
+        }
+        await Promise.all(offsets.map((off) => fetchBatch(off).catch(() => ({ count: 0, total: 0 }))));
+      }
+
+      if (entries.length > 0) {
+        filmyFlyMasterCache = { expiresAt: Date.now() + 12 * 60 * 1000, entries, domain: origin };
+      }
+      return { entries, domain: origin };
+    })();
+
+    try {
+      return await filmyFlyMasterInflight;
+    } finally {
+      filmyFlyMasterInflight = null;
+    }
+  }
+
+  function matchesFilmyFlyCategory(entry: FilmyFlyIndexedEntry, cat: string): boolean {
+    if (!cat || cat === 'all' || cat === 'ott_hits') return true;
+    const hay = `${entry.rawTitle} ${entry.labels.join(' ')} ${entry.category}`.toLowerCase();
+    switch (cat) {
+      case 'webseries':
+        return entry.category === 'Series' || /series|season/.test(hay);
+      case 'south':
+        return /south|telugu|tamil|malayalam|kannada/.test(hay);
+      case 'bollywood':
+        return /bollywood|hindi\s*movie/.test(hay) && !/hollywood|south/.test(hay);
+      case 'hollywood':
+        return /hollywood|marvel|english/.test(hay);
+      case 'thriller':
+        return /thriller|crime|mystery/.test(hay);
+      case 'action':
+        return /action/.test(hay);
+      case 'comedy':
+        return /comedy/.test(hay);
+      case 'horror':
+        return /horror/.test(hay);
+      case 'punjabi':
+        return /punjabi/.test(hay);
+      case 'bhojpuri_movies':
+        return /bhojpuri/.test(hay);
+      case 'anime':
+        return entry.category === 'Animation' || /animation|anime/.test(hay);
+      default:
+        return true;
+    }
+  }
+
+  async function resolveLinkmakeLinks(linkmakeUrl: string): Promise<Array<{ label: string; url: string; quality: string }>> {
+    const cached = filmyFlyLinkmakeCache.get(linkmakeUrl);
+    if (cached && cached.expiresAt > Date.now()) return cached.links;
+
+    try {
+      const origin = await resolveActiveFilmyFlyDomain().catch(() => 'https://www.filmyfly.gifts');
+      const res = await safeExternalFetch(linkmakeUrl, {
+        headers: { 'User-Agent': DM_UA, Accept: 'text/html', Referer: `${origin}/` },
+        signal: AbortSignal.timeout(6500),
+      }, 4);
+      if (!res.ok) return [];
+      const html = await res.text();
+      const out: Array<{ label: string; url: string; quality: string }> = [];
+      const seen = new Set<string>();
+      const linkRe = /<a[^>]+href=["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+      let m: RegExpExecArray | null;
+      while ((m = linkRe.exec(html)) !== null) {
+        const href = decodeHtmlEntities(m[1]);
+        const text = decodeHtmlEntities(m[2].replace(/<[^>]+>/g, ' '));
+        if (!/filesdl\.|gdflix|hubcloud|pixeldrain|drivenext|linkmake/i.test(href)) continue;
+        if (/\/drive\//i.test(href) && out.some((x) => /\/cloud\//i.test(x.url))) continue;
+        if (seen.has(href)) continue;
+        seen.add(href);
+        const qMatch = text.match(/2160p|4k|1080p|720p|480p|360p/i)?.[0];
+        const sizeMatch = text.match(/\d+(?:\.\d+)?\s*(?:MB|GB)/i)?.[0];
+        const qLabel = qMatch ? qMatch.toUpperCase() : 'HD';
+        const label = [qLabel, sizeMatch].filter(Boolean).join(' · ') || text || 'Fast Stream';
+        out.push({ label: `FilmyFly ${label}`, url: href, quality: qLabel });
+      }
+
+      // Sort /cloud/ first, then smallest-to-largest for instant start (480p -> 720p -> 1080p)
+      const rankOf = (u: { label: string; url: string }) => {
+        const cloudBonus = /\/cloud\//i.test(u.url) ? 0 : 10000;
+        if (/480p/i.test(u.label)) return cloudBonus + 480;
+        if (/720p.*hevc/i.test(u.label)) return cloudBonus + 680;
+        if (/720p/i.test(u.label)) return cloudBonus + 720;
+        if (/1080p/i.test(u.label)) return cloudBonus + 1080;
+        if (/2160p|4k/i.test(u.label)) return cloudBonus + 2160;
+        return cloudBonus + 900;
+      };
+      out.sort((a, b) => rankOf(a) - rankOf(b));
+
+      if (out.length > 0) {
+        filmyFlyLinkmakeCache.set(linkmakeUrl, { expiresAt: Date.now() + 20 * 60 * 1000, links: out });
+      }
+      return out;
+    } catch {
+      return [];
+    }
+  }
+
+  async function resolveFilmyFlyPostDetails(postIdOrUrl: string): Promise<{
+    entry: FilmyFlyIndexedEntry;
+    links: Array<{ label: string; url: string; quality: string }>;
+  } | null> {
+    const { entries } = await getFilmyFlyMasterIndex();
+    let entry: FilmyFlyIndexedEntry | undefined;
+    if (postIdOrUrl.startsWith('ff-')) {
+      entry = entries.find((e) => e.postId === postIdOrUrl);
+    } else if (/^https?:\/\//i.test(postIdOrUrl)) {
+      const targetPath = normalizeVegaPath(postIdOrUrl);
+      entry = entries.find(
+        (e) => e.sourceUrl === postIdOrUrl || normalizeVegaPath(e.sourceUrl) === targetPath
+      );
+      if (!entry) {
+        // Scrape single FilmyFly post directly if user pasted a direct link
+        try {
+          const postRes = await safeExternalFetch(postIdOrUrl, {
+            headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+            signal: AbortSignal.timeout(6500),
+          }, 4);
+          if (postRes.ok) {
+            const html = await postRes.text();
+            const titleRaw =
+              html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+              html.match(/<title>([^<]+)<\/title>/i)?.[1] ||
+              'FilmyFly Movie';
+            const parsed = parseFilmyFlyFeedEntry(
+              {
+                id: { $t: `post-${Buffer.from(postIdOrUrl).toString('base64url').slice(0, 12)}` },
+                title: { $t: titleRaw },
+                content: { $t: html },
+                link: [{ rel: 'alternate', href: postIdOrUrl }],
+              },
+              new URL(postIdOrUrl).origin
+            );
+            if (parsed) entry = parsed;
+          }
+        } catch {
+          // Ignore single-post fetch failure
+        }
+      }
+    }
+    if (!entry) return null;
+
+    const allLinks: Array<{ label: string; url: string; quality: string }> = [];
+    const seen = new Set<string>();
+    for (const lmUrl of entry.linkmakeUrls.slice(0, 2)) {
+      if (/filesdl\./i.test(lmUrl)) {
+        if (!seen.has(lmUrl)) {
+          seen.add(lmUrl);
+          allLinks.push({ label: 'FilmyFly Direct HD', url: lmUrl, quality: entry.qualityBadge });
+        }
+        continue;
+      }
+      const resolved = await resolveLinkmakeLinks(lmUrl);
+      for (const l of resolved) {
+        if (!seen.has(l.url)) {
+          seen.add(l.url);
+          allLinks.push(l);
+        }
+      }
+    }
+    return { entry, links: allLinks };
+  }
+
+  async function extractDirectMediaFromFilesDl(filesdlUrl: string): Promise<string[]> {
+    const out: string[] = [];
+    try {
+      const res = await safeExternalFetch(filesdlUrl, {
+        headers: { 'User-Agent': DM_UA, Accept: 'text/html', Referer: 'https://linkmake.in/' },
+        signal: AbortSignal.timeout(6500),
+      }, 4);
+      if (!res.ok) return [];
+      const html = await res.text();
+
+      // 1. Pixeldrain mirror (supports true HTTP 206 Range seeking!)
+      const pdDirect = html.match(/href=["'](https?:\/\/[^"']*pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)[^"']*)["']/i);
+      if (pdDirect?.[2]) {
+        out.push(`https://pixeldrain.dev/api/file/${pdDirect[2]}`);
+      }
+      const pdProxy = html.match(/href=["'](https?:\/\/[^"']*\/u\/([a-zA-Z0-9]{6,16})\?download[^"']*)["']/i);
+      if (pdProxy?.[2]) {
+        out.push(`https://pixeldrain.dev/api/file/${pdProxy[2]}`);
+      }
+
+      // 2. 10Gbps zdownload.php redirect -> direct GoogleUserContent stream
+      const zMatch = html.match(/href=["'](https?:\/\/[^"']*zdownload\.php[^"']+)["']/i);
+      if (zMatch?.[1]) {
+        const zUrl = decodeHtmlEntities(zMatch[1]);
+        try {
+          await assertSafeExternalUrl(zUrl);
+          const redirRes = await fetch(zUrl, {
+            headers: { 'User-Agent': DM_UA },
+            redirect: 'manual',
+            signal: AbortSignal.timeout(5500),
+          });
+          const loc = redirRes.headers.get('location');
+          if (loc && /^https?:\/\//i.test(loc)) {
+            await assertSafeExternalUrl(loc);
+            out.push(loc);
+          } else {
+            out.push(zUrl);
+          }
+        } catch {
+          // Ignore invalid zdownload redirect
+        }
+      }
+    } catch {
+      // Ignore filesdl parse error
+    }
+    return Array.from(new Set(out));
+  }
+
+  async function resolveFilmyFlyFastStreamUrl(
+    postIdOrUrl: string,
+    linkIndex = 0
+  ): Promise<{ url: string; qualityLabel: string } | null> {
+    const cacheKey = `ffstream:${postIdOrUrl}:${linkIndex}`;
+    const cached = filmyFlyStreamCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { url: cached.url, qualityLabel: cached.qualityLabel };
+    }
+    const existing = filmyFlyStreamInflight.get(cacheKey);
+    if (existing) return existing;
+
+    const work = (async (): Promise<{ url: string; qualityLabel: string } | null> => {
+      const details = await resolveFilmyFlyPostDetails(postIdOrUrl);
+      if (!details || details.links.length === 0) return null;
+
+      const ordered = [
+        details.links[linkIndex],
+        ...details.links.filter((_, idx) => idx !== linkIndex),
+      ].filter(Boolean);
+
+      for (const link of ordered.slice(0, 4)) {
+        const candidates = await extractDirectMediaFromFilesDl(link.url);
+        for (const cand of candidates) {
+          try {
+            await assertSafeExternalUrl(cand);
+            const probe = await safeExternalFetch(cand, {
+              headers: { 'User-Agent': DM_UA, Range: 'bytes=0-1023' },
+              signal: AbortSignal.timeout(4800),
+            }, 4);
+            const ctype = (probe.headers.get('content-type') ?? '').toLowerCase();
+            await probe.body?.cancel().catch(() => {});
+            if (probe.ok && !ctype.includes('text/html') && !ctype.includes('application/json')) {
+              filmyFlyStreamCache.set(cacheKey, {
+                url: cand,
+                qualityLabel: link.label,
+                contentTypeHint: ctype,
+                expiresAt: Date.now() + 25 * 60 * 1000,
+              });
+              return { url: cand, qualityLabel: link.label };
+            }
+          } catch {
+            // Try next candidate
+          }
+        }
+      }
+      return null;
+    })();
+
+    filmyFlyStreamInflight.set(cacheKey, work);
+    try {
+      return await work;
+    } finally {
+      filmyFlyStreamInflight.delete(cacheKey);
+    }
+  }
+
+  function prewarmFilmyFlyItemsInBackground(
+    items: Array<{ id?: string; servers?: Array<{ embedUrl?: string }> }>
+  ): void {
+    const ids = items
+      .map((it) => {
+        if (it.id && it.id.startsWith('ff-')) return it.id;
+        const em = it.servers?.[0]?.embedUrl ?? '';
+        const m = em.match(/[?&]id=([^&]+)/i);
+        return m ? decodeURIComponent(m[1]) : '';
+      })
+      .filter((id) => id.startsWith('ff-'));
+    if (ids.length === 0) return;
+    void Promise.allSettled(ids.slice(0, 3).map((id) => resolveFilmyFlyFastStreamUrl(id, 0)));
+  }
+
+  async function fetchFilmyFlyCatalog(opts: {
+    q?: string;
+    cat?: string;
+    letter?: string;
+    year?: string;
+    page?: number;
+    forcedCategory?: string;
+  }): Promise<{
+    items: FilmyFlyIndexedEntry['item'][];
+    hasMore: boolean;
+    domain: string;
+    totalCount: number;
+  }> {
+    const q = (opts.q ?? '').trim().toLowerCase();
+    const cat = (opts.cat ?? 'all').trim().toLowerCase();
+    const letter = (opts.letter ?? 'ALL').trim().toUpperCase();
+    const year = (opts.year ?? 'ALL').trim();
+    const page = Math.max(1, Math.min(25, Number(opts.page) || 1));
+
+    const { entries, domain } = await getFilmyFlyMasterIndex();
+    const filtered = entries
+      .filter((e) => matchesFilmyFlyCategory(e, cat))
+      .filter((e) => matchesAZLetter(e.item.title, letter))
+      .filter((e) => matchesYearFilter(e.item.year, e.item.title, year))
+      .filter(
+        (e) =>
+          !q ||
+          `${e.item.title} ${e.rawTitle} ${e.labels.join(' ')} ${e.description}`.toLowerCase().includes(q)
+      )
+      .map((e) => (opts.forcedCategory ? { ...e.item, category: opts.forcedCategory } : e.item));
+
+    if (letter !== 'ALL') {
+      filtered.sort((a, b) => a.title.localeCompare(b.title));
+    }
+
+    const pageSize = 24;
+    const sliced = filtered.slice((page - 1) * pageSize, page * pageSize);
+    prewarmFilmyFlyItemsInBackground(sliced.slice(0, 3));
+    return {
+      items: sliced,
+      hasMore: page * pageSize < filtered.length,
+      domain,
+      totalCount: filtered.length,
+    };
+  }
+
+  app.get('/api/filmyfly/catalog', async (req: Request, res: Response) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    const letter = typeof req.query.letter === 'string' ? req.query.letter.trim().toUpperCase() : 'ALL';
+    const year = typeof req.query.year === 'string' ? req.query.year.trim() : 'ALL';
+    const page = Math.max(1, Math.min(25, Number(req.query.page) || 1));
+    const result = await fetchFilmyFlyCatalog({ q, cat, letter, year, page });
+    res.json({
+      items: result.items,
+      page,
+      hasMore: result.hasMore,
+      domain: result.domain,
+      totalCount: result.totalCount,
+    });
+  });
+
+  app.get('/api/filmyfly/resolve', async (req: Request, res: Response) => {
+    const rawId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    const target = rawId || rawUrl;
+    if (!target) {
+      res.status(400).json({ error: 'Missing FilmyFly post id or url.' });
+      return;
+    }
+    const details = await resolveFilmyFlyPostDetails(target);
+    if (!details) {
+      res.status(404).json({ error: 'Unable to load FilmyFly movie details.' });
+      return;
+    }
+    const servers: ResolvedStreamServer[] = details.links.slice(0, 5).map((link, idx) => ({
+      id: `srv-ff-${details.entry.postId}-${idx}`,
+      label: `${link.label} · Direct Stream`,
+      embedUrl: `/api/filmyfly/stream?id=${encodeURIComponent(details.entry.postId)}&q=${idx}`,
+      sourceUrl: details.entry.sourceUrl,
+      sourceHost: 'filmyfly',
+      kind: 'video',
+      quality: link.quality,
+    }));
+    res.json({
+      title: details.entry.title,
+      year: details.entry.year,
+      posterUrl: details.entry.posterUrl,
+      description: details.entry.description,
+      isSeries: details.entry.category === 'Series',
+      servers,
+    });
+  });
+
+  app.get('/api/filmyfly/stream', async (req: Request, res: Response) => {
+    const rawId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    const target = rawId || rawUrl;
+    const qIdx = Math.max(0, Math.min(5, Number(req.query.q) || 0));
+    const isDownload = req.query.download === '1';
+    const rawTitle = typeof req.query.title === 'string' ? req.query.title.trim() : 'cinepulse-movie';
+    if (!target) {
+      res.status(400).json({ error: 'Missing FilmyFly id parameter.' });
+      return;
+    }
+
+    const controller = new AbortController();
+    const connectTimer = setTimeout(() => controller.abort(), 14000);
+    req.on('close', () => {
+      clearTimeout(connectTimer);
+      controller.abort();
+    });
+
+    try {
+      const headers: Record<string, string> = { 'User-Agent': DM_UA };
+      if (!isDownload && typeof req.headers.range === 'string') {
+        headers.Range = req.headers.range;
+      }
+
+      let upstream: globalThis.Response | null = null;
+      const tryOrder = [qIdx, 0, 1, 2].filter((v, i, a) => a.indexOf(v) === i);
+      for (const tryIdx of tryOrder) {
+        const resolved = await resolveFilmyFlyFastStreamUrl(target, tryIdx);
+        if (!resolved) continue;
+        const candidate = await safeExternalFetch(resolved.url, {
+          headers,
+          signal: controller.signal,
+        }, 4).catch(() => null);
+        const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
+        if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
+          upstream = candidate;
+          break;
+        }
+      }
+      clearTimeout(connectTimer);
+
+      if (!upstream) {
+        res.status(404).json({ error: 'Direct FilmyFly stream temporarily unavailable for this title.' });
+        return;
+      }
+
+      const rawCtype = (upstream.headers.get('content-type') ?? '').toLowerCase();
+      const normalizedCtype =
+        rawCtype.includes('mkv') || rawCtype.includes('matroska') ? 'video/webm' : rawCtype || 'video/mp4';
+
+      res.status(upstream.status);
+      res.setHeader('Content-Type', normalizedCtype);
+      if (isDownload) {
+        const slug =
+          rawTitle
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 60) || 'cinepulse-movie';
+        res.setHeader('Content-Disposition', `attachment; filename="${slug}.mp4"`);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+      }
+      const acceptRanges = upstream.headers.get('accept-ranges');
+      if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);
+      const contentLen = upstream.headers.get('content-length');
+      if (contentLen) res.setHeader('Content-Length', contentLen);
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+      res.setHeader('Cache-Control', 'no-store');
+
+      if (!upstream.body) {
+        res.end();
+        return;
+      }
+      const { Readable } = await import('node:stream');
+      const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
+      nodeStream.on('error', () => {
+        if (!res.headersSent) res.status(502).end();
+        else res.end();
+      });
+      nodeStream.pipe(res);
+    } catch (err) {
+      clearTimeout(connectTimer);
+      if (!res.headersSent) {
+        res.status(502).json({ error: getErrorMessage(err) });
+      }
+    }
+  });
+
+  function matchesAZLetter(title: string, letter: string): boolean {
+    const cleanLetter = letter.trim().toUpperCase();
+    if (!cleanLetter || cleanLetter === 'ALL') return true;
+    const trimmed = title.replace(/^[^a-zA-Z0-9]+/, '').trim();
+    if (!trimmed) return false;
+    const ch = trimmed[0].toUpperCase();
+    if (cleanLetter === '0-9') return /^[0-9]$/.test(ch);
+    return ch === cleanLetter;
+  }
+
+  function matchesYearFilter(yearStr: string | undefined, title: string, yearFilter: string): boolean {
+    const cleanYear = yearFilter.trim().toUpperCase();
+    if (!cleanYear || cleanYear === 'ALL') return true;
+    const extracted =
+      yearStr?.match(/\b(19\d{2}|20\d{2})\b/)?.[1] ||
+      title.match(/\b(19\d{2}|20\d{2})\b/)?.[1] ||
+      '';
+    const num = Number(extracted);
+    if (!Number.isFinite(num) || num <= 0) return false;
+    if (cleanYear === '2016-2027') return num >= 2016 && num <= 2027;
+    if (/^\d{4}$/.test(cleanYear)) return num === Number(cleanYear);
+    return true;
+  }
+
+  async function fetchArchiveMoviesCatalog(opts: {
+    q?: string;
+    collection?: string;
+    cat?: string;
+    letter?: string;
+    page?: number;
+    rows?: number;
+    sort?: 'downloads+desc' | 'addeddate+desc';
+  }): Promise<{
+    items: Array<{
+      id: string;
+      title: string;
+      year: string;
+      category: 'Hindi Dub' | 'Series' | 'Sci-Fi' | 'Animation' | 'Classic' | 'Documentary';
+      duration: string;
+      channel: string;
+      servers: Array<{
+        id: string;
+        label: string;
+        embedUrl: string;
+        sourceUrl: string;
+        sourceHost: string;
+        kind: 'video' | 'iframe';
+        quality: string;
+      }>;
+      downloads: Array<{
+        id: string;
+        label: string;
+        quality: string;
+        format: string;
+        url: string;
+        license: string;
+      }>;
+      srtUrl?: string;
+      posterUrl: string;
+      fallbackGradient: string;
+      description: string;
+      addedAt: string;
+      published: boolean;
+    }>;
+    numFound: number;
+    hasMore: boolean;
+  }> {
+    const userQuery = (opts.q ?? '').trim();
+    const collection = (opts.collection ?? 'all').trim().toLowerCase();
+    const cat = (opts.cat ?? '').trim().toLowerCase();
+    const letter = (opts.letter ?? 'all').trim().toUpperCase();
+    const page = Math.max(1, Math.min(5000, Number(opts.page) || 1));
+    const rows = Math.max(12, Math.min(48, Number(opts.rows) || 36));
+
+    const megaCinemaScope =
+      '(collection:feature_films OR collection:moviesandfilms OR collection:classic_tv OR collection:sci-fi_horror OR collection:film_noir OR collection:animationandcartoons OR collection:opensource_movies) AND mediatype:movies AND format:MPEG4';
+
+    const collectionClauses: Record<string, string> = {
+      all: megaCinemaScope,
+      hindi: 'mediatype:movies AND format:MPEG4 AND (hindi OR bollywood OR hindustani OR "indian film")',
+      cartoons: 'collection:animationandcartoons AND mediatype:movies AND format:MPEG4',
+      scifi: '(collection:sci-fi_horror OR collection:film_noir) AND mediatype:movies AND format:MPEG4',
+      world: 'collection:moviesandfilms AND mediatype:movies AND format:MPEG4',
+    };
+
+    const cinemaScope =
+      '(collection:feature_films OR collection:moviesandfilms OR collection:sci-fi_horror OR collection:film_noir) AND mediatype:movies AND format:MPEG4';
+
+    const catClauses: Record<string, string> = {
+      all: megaCinemaScope,
+      ott_hits: megaCinemaScope,
+      south: 'mediatype:movies AND format:MPEG4 AND (tamil OR telugu OR malayalam OR kannada OR "south indian" OR hindi)',
+      bollywood: 'mediatype:movies AND format:MPEG4 AND (bollywood OR hindi OR hindustani OR "indian film")',
+      webseries: `${cinemaScope} AND (series OR episode OR television)`,
+      hollywood: '(collection:feature_films OR collection:moviesandfilms OR collection:sci-fi_horror) AND mediatype:movies AND format:MPEG4',
+      thriller: `${cinemaScope} AND (thriller OR mystery OR crime OR collection:film_noir)`,
+      action: `${cinemaScope} AND (action OR adventure OR martial)`,
+      comedy: `${cinemaScope} AND (comedy OR humor OR slapstick)`,
+      horror: `${cinemaScope} AND (horror OR collection:sci-fi_horror OR monster)`,
+      punjabi: 'mediatype:movies AND format:MPEG4 AND (punjabi OR bhangra OR punjab OR hindi)',
+      bhojpuri_movies: 'mediatype:movies AND format:MPEG4 AND (bhojpuri OR bihar OR hindi)',
+      anime: 'collection:animationandcartoons AND mediatype:movies AND format:MPEG4',
+    };
+
+    const baseClause = (cat && catClauses[cat]) || collectionClauses[collection] || collectionClauses.all;
+    const cleanQ = userQuery.replace(/[()[\]{}:"]/g, ' ').trim();
+    let letterClause = '';
+    if (letter === '0-9') {
+      letterClause = 'title:(0* OR 1* OR 2* OR 3* OR 4* OR 5* OR 6* OR 7* OR 8* OR 9*)';
+    } else if (/^[A-Z]$/.test(letter)) {
+      letterClause = `title:${letter}*`;
+    }
+
+    const sortParam = opts.sort === 'addeddate+desc' ? 'addeddate+desc' : 'downloads+desc';
+    const cacheKey = `ia6:${collection}:${cat}:${letter}:${sortParam}:${rows}:${page}:${cleanQ.toLowerCase()}`;
+    const cached = archiveMoviesCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.payload as ReturnType<typeof fetchArchiveMoviesCatalog> extends Promise<infer T> ? T : never;
+    }
+
+    const parts = [baseClause];
+    if (letterClause) parts.push(letterClause);
+    if (cleanQ) parts.push(`(${cleanQ})`);
+    const archiveQuery = parts.join(' AND ');
+
+    const fetchRows = letter !== 'ALL' ? Math.min(48, Math.max(rows, 36)) : rows;
+    const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(
+      archiveQuery
+    )}&fl[]=identifier,title,year,runtime,creator,description&sort[]=${sortParam}&rows=${fetchRows}&page=${page}&output=json`;
+
+    const iaRes = await fetch(url, { signal: AbortSignal.timeout(9000) });
+    if (!iaRes.ok) {
+      throw new Error(`Archive catalog returned ${iaRes.status}.`);
+    }
+
+    const data = (await iaRes.json()) as {
+      response?: {
+        numFound?: number;
+        docs?: Array<{
+          identifier?: string;
+          title?: string;
+          year?: string | number;
+          runtime?: string;
+          creator?: string | string[];
+          description?: string | string[];
+        }>;
+      };
+    };
+
+    const numFound = Number(data?.response?.numFound ?? 0);
+    const docs = (Array.isArray(data?.response?.docs) ? data.response!.docs : []).filter(
+      (d) => typeof d.identifier === 'string' && typeof d.title === 'string' && !BLOCKED_ADULT_RE.test(d.title)
+    );
+
+    const exactMatches =
+      letter !== 'ALL' ? docs.filter((d) => matchesAZLetter(d.title!, letter)) : docs;
+    const sortedDocs = (
+      exactMatches.length >= Math.min(8, rows)
+        ? exactMatches
+        : letter !== 'ALL'
+        ? [...docs].sort((a, b) => {
+            const aHit = matchesAZLetter(a.title!, letter) ? 0 : 1;
+            const bHit = matchesAZLetter(b.title!, letter) ? 0 : 1;
+            return aHit - bHit;
+          })
+        : docs
+    ).slice(0, rows);
+
+    const directMediaList = await Promise.all(
+      sortedDocs.map((d, idx) => {
+        const cachedMedia = archiveDirectMediaCache.get(d.identifier!);
+        if (cachedMedia && cachedMedia.expiresAt > Date.now()) {
+          return Promise.resolve(cachedMedia.value);
+        }
+        return idx < 10
+          ? Promise.race([
+              fetchArchiveDirectMedia(d.identifier!),
+              new Promise<ArchiveDirectMediaResult>((r) => setTimeout(() => r({}), 1200)),
+            ])
+          : Promise.resolve<ArchiveDirectMediaResult>({});
+      })
+    );
+    // Warm remaining archive items in background so tapping any card later resolves in 0ms
+    const warmIds = sortedDocs.slice(10, 22).map((d) => d.identifier!).filter(Boolean);
+    if (warmIds.length > 0) {
+      void Promise.allSettled(warmIds.map((id) => fetchArchiveDirectMedia(id)));
+    }
+
+    const resolvedCat =
+      collection === 'cartoons' || cat === 'anime'
+        ? ('Animation' as const)
+        : collection === 'scifi' || cat === 'hollywood'
+        ? ('Sci-Fi' as const)
+        : cat === 'webseries'
+        ? ('Series' as const)
+        : collection === 'hindi' || cat === 'bollywood' || cat === 'south' || cat === 'punjabi' || cat === 'bhojpuri_movies'
+        ? ('Hindi Dub' as const)
+        : ('Classic' as const);
+
+    const items = sortedDocs.map((d, idx) => {
+      const id = d.identifier!;
+      const media = directMediaList[idx] ?? {};
+      const rawDesc = Array.isArray(d.description) ? d.description[0] : d.description;
+      const cleanDesc = (rawDesc ?? '')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 180);
+
+      const servers: Array<{
+        id: string;
+        label: string;
+        embedUrl: string;
+        sourceUrl: string;
+        sourceHost: string;
+        kind: 'video' | 'iframe';
+        quality: string;
+      }> = [];
+
+      const downloads: Array<{
+        id: string;
+        label: string;
+        quality: string;
+        format: string;
+        url: string;
+        license: string;
+      }> = [];
+
+      const qualityEntries =
+        media.qualities && media.qualities.length > 0
+          ? media.qualities
+          : media.mp4File
+          ? [{ label: 'Direct MP4 (No Iframe)', quality: 'HD', file: media.mp4File, rank: 720 }]
+          : [];
+
+      const seenFiles = new Set<string>();
+      for (const qItem of qualityEntries.slice(0, 4)) {
+        if (seenFiles.has(qItem.file)) continue;
+        seenFiles.add(qItem.file);
+        const mp4Url = `https://archive.org/download/${encodeURIComponent(id)}/${qItem.file
+          .split('/')
+          .map(encodeURIComponent)
+          .join('/')}`;
+        servers.push({
+          id: `srv-ia-mp4-${qItem.rank}-${id}`,
+          label: `Direct MP4 · ${qItem.quality}`,
+          embedUrl: mp4Url,
+          sourceUrl: `https://archive.org/details/${encodeURIComponent(id)}`,
+          sourceHost: 'openframe-direct',
+          kind: 'video',
+          quality: qItem.quality,
+        });
+        downloads.push({
+          id: `dl-ia-${qItem.rank}-${id}`,
+          label: `Download ${qItem.quality} (MP4)`,
+          quality: qItem.quality,
+          format: /\.webm$/i.test(qItem.file) ? 'WEBM' : 'MP4',
+          url: mp4Url,
+          license: 'Open Cinema Archive',
+        });
+      }
+
+      servers.push({
+        id: `srv-ia-${id}`,
+        label: qualityEntries.length > 0 ? 'Backup Server · Archive Player' : 'Server 1 · Cinema HD',
+        embedUrl: `https://archive.org/embed/${encodeURIComponent(id)}`,
+        sourceUrl: `https://archive.org/details/${encodeURIComponent(id)}`,
+        sourceHost: 'cinema-archive',
+        kind: 'iframe',
+        quality: 'HD',
+      });
+
+      const srtUrl = media.srtFile
+        ? `https://archive.org/download/${encodeURIComponent(id)}/${media.srtFile
+            .split('/')
+            .map(encodeURIComponent)
+            .join('/')}`
+        : undefined;
+
+      return {
+        id: `ia-${id}`,
+        title: d.title!,
+        year: d.year ? String(d.year).slice(0, 4) : 'Classic',
+        category: resolvedCat,
+        duration: typeof d.runtime === 'string' && d.runtime ? d.runtime : 'Feature',
+        channel: 'OpenFrame Archive · HD/4K',
+        servers,
+        downloads,
+        srtUrl,
+        posterUrl: `https://archive.org/services/img/${encodeURIComponent(id)}`,
+        fallbackGradient: 'from-zinc-800 via-zinc-900 to-zinc-950',
+        description: cleanDesc || 'Open Cinema Archive feature film — stream or download in available HD qualities.',
+        addedAt: new Date().toISOString().slice(0, 10),
+        published: true,
+      };
+    });
+
+    const payload = {
+      items,
+      numFound,
+      page,
+      hasMore: page * rows < numFound && items.length > 0,
+    };
+    archiveMoviesCache.set(cacheKey, {
+      expiresAt: Date.now() + 12 * 60 * 1000,
+      payload,
+    });
+    return payload;
+  }
+
+  // Movies & Web Series Discovery (Multi-Source 2016-2027 A-Z Catalog: HDPlay4u + VegaMovies + FilmyFly + Archive 22k+ + OpenTube)
+  app.get('/api/youtube/hindi-movies', async (req: Request, res: Response) => {
+    const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    const letter = typeof req.query.letter === 'string' ? req.query.letter.trim().toUpperCase() : 'ALL';
+    const year = typeof req.query.year === 'string' ? req.query.year.trim() : 'ALL';
+    const source = typeof req.query.source === 'string' ? req.query.source.trim().toLowerCase() : 'all';
+    const page = Math.max(1, Math.min(250, Number(req.query.page) || 1));
+
+    const mappedCategory =
+      cat === 'webseries' || cat === 'netflix'
+        ? ('Series' as const)
+        : cat === 'hollywood'
+        ? ('Sci-Fi' as const)
+        : cat === 'anime'
+        ? ('Animation' as const)
+        : undefined;
+
+    const cacheKey = `movies-multi-v4:${source}:${cat}:${letter}:${year}:${page}:${userQuery.toLowerCase()}`;
+    const cached = ytSearchCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ...cached.payload, cached: true });
+      return;
+    }
+
+    try {
+      const ptCatQuery: Record<string, string> = {
+        all: 'full movie film',
+        ott_hits: 'full movie film hd',
+        netflix: 'web series sci-fi thriller movie',
+        hotstar: 'hindi bollywood cricket movie',
+        south: 'south indian hindi movie',
+        bollywood: 'hindi bollywood movie',
+        webseries: 'web series episode',
+        hollywood: 'sci-fi action full movie',
+        thriller: 'thriller mystery movie',
+        action: 'action adventure full movie',
+        comedy: 'comedy full movie',
+        horror: 'horror film movie',
+        punjabi: 'punjabi hindi movie',
+        bhojpuri_movies: 'bhojpuri hindi movie',
+        anime: 'animation anime movie',
+      };
+
+      const wantHdPlay = (source === 'all' || source === 'cinema' || source === 'hdplay') && page <= 60;
+      const wantVega = (source === 'all' || source === 'cinema' || source === 'vegamovies') && page <= 25;
+      const wantFilmyFly = (source === 'all' || source === 'cinema' || source === 'filmyfly') && page <= 25;
+      const wantArchive = source === 'all' || source === 'archive';
+      const wantPeertube = source === 'all' || source === 'peertube';
+      const wantDailymotion = source === 'all' || source === 'dailymotion';
+
+      const archiveQueryWithYear = /^\d{4}$/.test(year)
+        ? `${userQuery || ''} ${year}`.trim()
+        : userQuery;
+
+      const [hdPlayRes, vegaRes, filmyFlyRes, archiveRes, ptRes, dmItems] = await Promise.all([
+        wantHdPlay
+          ? fetchHdPlay4uCatalog({
+              q: userQuery,
+              cat,
+              letter,
+              year,
+              page,
+              forcedCategory: mappedCategory,
+            }).catch(() => ({ items: [], hasMore: false, pages: 1, totalCount: 0 }))
+          : Promise.resolve({ items: [], hasMore: false, pages: 1, totalCount: 0 }),
+        wantVega
+          ? fetchVegaMoviesCatalog({
+              q: userQuery,
+              cat,
+              letter,
+              year,
+              page,
+              forcedCategory: mappedCategory,
+            }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 }))
+          : Promise.resolve({ items: [], hasMore: false, domain: '', totalCount: 0 }),
+        wantFilmyFly
+          ? fetchFilmyFlyCatalog({
+              q: userQuery,
+              cat,
+              letter,
+              year,
+              page,
+              forcedCategory: mappedCategory,
+            }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 }))
+          : Promise.resolve({ items: [], hasMore: false, domain: '', totalCount: 0 }),
+        wantArchive
+          ? fetchArchiveMoviesCatalog({
+              q: archiveQueryWithYear,
+              cat,
+              letter,
+              page,
+              rows: source === 'archive' ? 36 : 18,
+            }).catch(() => ({ items: [], numFound: 0, hasMore: false }))
+          : Promise.resolve({ items: [], numFound: 0, hasMore: false }),
+        wantPeertube
+          ? fetch(
+              `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(
+                userQuery || (letter !== 'ALL' && letter !== '0-9' ? `${letter} movie` : ptCatQuery[cat] || 'full movie')
+              )}&start=${(page - 1) * 12}&count=12&nsfw=false&durationMin=${cat === 'anime' ? 180 : 1200}&sort=-views`,
+              { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(6500) }
+            )
+              .then((r) => (r.ok ? r.json() : { data: [] }))
+              .then((d: { data?: Array<{ uuid?: string; name?: string; publishedAt?: string; previewPath?: string; thumbnailPath?: string; embedPath?: string; duration?: number; account?: { host?: string } }> }) => {
+                const rows = Array.isArray(d.data) ? d.data : [];
+                return rows
+                  .filter((v) => v.uuid && v.name && v.embedPath && v.account?.host && !BLOCKED_ADULT_RE.test(v.name))
+                  .map((v) => {
+                    const host = v.account!.host!;
+                    const uuid = v.uuid!;
+                    const thumb = v.previewPath || v.thumbnailPath || '';
+                    return {
+                      id: `pt-${uuid.slice(0, 16)}`,
+                      title: sanitizeExternalTitle(v.name!),
+                      year: v.publishedAt?.slice(0, 4) || 'OpenTube',
+                      category: mappedCategory || ('Hindi Dub' as const),
+                      duration: formatClockDuration(v.duration ?? 0),
+                      channel: 'OpenTube Cinema',
+                      servers: [
+                        {
+                          id: `srv-pt-${uuid.slice(0, 12)}`,
+                          label: 'Server 1 · OpenTube HD',
+                          embedUrl: `https://${host}${v.embedPath}?title=0&warningTitle=0&peertubeLink=0`,
+                          sourceUrl: `https://${host}/videos/watch/${encodeURIComponent(uuid)}`,
+                          sourceHost: host,
+                          kind: 'iframe' as const,
+                          quality: 'HD',
+                        },
+                      ],
+                      downloads: [],
+                      posterUrl: thumb ? `https://${host}${thumb.startsWith('/') ? '' : '/'}${thumb}` : undefined,
+                      fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+                      description: `${sanitizeExternalTitle(v.name!)} — OpenTube direct stream & downloadable MP4.`,
+                      addedAt: new Date().toISOString().slice(0, 10),
+                      published: true,
+                    };
+                  });
+              })
+              .catch(() => [])
+          : Promise.resolve([]),
+        wantDailymotion && page <= 15
+          ? fetchDailymotionFallbackItems(
+              userQuery || (letter !== 'ALL' && letter !== '0-9' ? `${letter} full movie` : `${cat === 'all' ? 'hindi' : cat} full movie`),
+              mappedCategory || 'Hindi Dub',
+              'OpenFrame Free Stream',
+              900,
+              page,
+              10,
+              false
+            ).catch(() => [])
+          : Promise.resolve([]),
+      ]);
+
+      const filterItems = <T extends { title: string; year?: string }>(arr: T[]): T[] => {
+        return arr.filter(
+          (it) =>
+            matchesAZLetter(it.title, letter) &&
+            matchesYearFilter(it.year, it.title, year)
+        );
+      };
+
+      const hdPlayItems = filterItems(hdPlayRes.items ?? []);
+      const vegaItems = filterItems(vegaRes.items ?? []);
+      const filmyFlyItems = filterItems(filmyFlyRes.items ?? []);
+      const archiveItems = filterItems(archiveRes.items ?? []);
+      const ptItems = filterItems(ptRes);
+      const dmFiltered = filterItems(dmItems);
+
+      // Background pre-warm fast direct streams so clicking any movie starts instantly
+      prewarmVegaItemsInBackground(vegaItems.slice(0, 3));
+      prewarmFilmyFlyItemsInBackground(filmyFlyItems.slice(0, 3));
+
+      const interleaved: Array<{
+        id: string;
+        title: string;
+        year?: string;
+        posterUrl?: string;
+        servers: Array<{ embedUrl: string; sourceUrl: string }>;
+        category: string;
+      }> = [];
+      const maxLen = Math.max(
+        hdPlayItems.length,
+        vegaItems.length,
+        filmyFlyItems.length,
+        archiveItems.length,
+        ptItems.length,
+        dmFiltered.length
+      );
+      for (let i = 0; i < maxLen; i++) {
+        if (i < hdPlayItems.length) interleaved.push(hdPlayItems[i]);
+        if (i < vegaItems.length) interleaved.push(vegaItems[i]);
+        if (i < filmyFlyItems.length) interleaved.push(filmyFlyItems[i]);
+        if (i < archiveItems.length) interleaved.push(archiveItems[i]);
+        if (i < ptItems.length) interleaved.push(ptItems[i]);
+        if (i < dmFiltered.length) interleaved.push(dmFiltered[i]);
+      }
+
+      const finalItems = deduplicateCinemaItems(interleaved);
+      if (letter !== 'ALL') {
+        finalItems.sort((a, b) => a.title.localeCompare(b.title));
+      }
+      const hasMore =
+        Boolean(hdPlayRes.hasMore) ||
+        Boolean(vegaRes.hasMore) ||
+        Boolean(filmyFlyRes.hasMore) ||
+        Boolean(archiveRes.hasMore) ||
+        ptItems.length >= 8 ||
+        dmFiltered.length >= 6;
+
+      const cinemaCountSum =
+        (hdPlayRes.totalCount || hdPlayItems.length) +
+        (vegaRes.totalCount || vegaItems.length) +
+        (filmyFlyRes.totalCount || filmyFlyItems.length);
+
+      const payload = {
+        items: finalItems,
+        page,
+        hasMore,
+        totalAvailable: Math.max((archiveRes.numFound || 0) + cinemaCountSum, finalItems.length),
+      };
+      ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 8 * 60 * 1000, payload });
+      res.json({ ...payload, cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Dedicated Verified Live Cricket TV HLS Channels endpoint
+  app.get('/api/cricket/live-tv', async (_req: Request, res: Response) => {
+    try {
+      const items = await fetchVerifiedLiveCricketTvItems();
+      res.json({ items, total: items.length });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Bulk 2016-2027 Movies Aggregator for Netflix/Hotstar Browse & Instant Multi-Source Sync
+  app.get('/api/catalog/years-2016-2027', async (req: Request, res: Response) => {
+    const requestedLimit = Math.max(40, Math.min(400, Number(req.query.limit) || 280));
+    const singleYear = typeof req.query.year === 'string' ? req.query.year.trim() : 'ALL';
+    try {
+      const [hpMaster, vgMaster, ffMaster, hpNetflix, hpHotstar, vg2027, vg2026] = await Promise.all([
+        getHdPlay4uMasterIndex().catch(() => []),
+        getVegaMasterIndex().catch(() => ({ items: [], domain: '' })),
+        getFilmyFlyMasterIndex().catch(() => ({ entries: [], domain: '' })),
+        queryHdPlay4uSearchApi({ tag: 'netflix', page: '1' }).catch(() => ({ items: [], pages: 1 })),
+        queryHdPlay4uSearchApi({ tag: 'jiohotstar', page: '1' }).catch(() => ({ items: [], pages: 1 })),
+        fetchVegaMoviesCatalog({ year: '2027', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+        fetchVegaMoviesCatalog({ year: '2026', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+      ]);
+
+      const pool = deduplicateCinemaItems([
+        ...hpNetflix.items,
+        ...hpHotstar.items,
+        ...vg2027.items,
+        ...vg2026.items,
+        ...hpMaster.map((e) => e.item),
+        ...vgMaster.items,
+        ...ffMaster.entries.map((e) => e.item),
+      ]).filter((it) => {
+        if (/^\d{4}$/.test(singleYear)) {
+          return matchesYearFilter(it.year, it.title, singleYear);
+        }
+        return matchesYearFilter(it.year, it.title, '2016-2027');
+      });
+
+      const yearBuckets = new Map<number, typeof pool>();
+      for (let y = 2027; y >= 2016; y--) yearBuckets.set(y, []);
+      for (const it of pool) {
+        const yMatch = (it.year || it.title).match(/\b(201[6-9]|202[0-7])\b/)?.[1];
+        const yNum = Number(yMatch || 0);
+        if (yearBuckets.has(yNum)) {
+          yearBuckets.get(yNum)!.push(it);
+        }
+      }
+
+      // Balance items across all years 2027 down to 2016 so every year is represented
+      const balanced: typeof pool = [];
+      const seenIds = new Set<string>();
+      const maxBucketLen = Math.max(1, ...Array.from(yearBuckets.values()).map((b) => b.length));
+      for (let idx = 0; idx < maxBucketLen && balanced.length < requestedLimit; idx++) {
+        for (let y = 2027; y >= 2016 && balanced.length < requestedLimit; y--) {
+          const item = yearBuckets.get(y)?.[idx];
+          if (item && !seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            balanced.push(item);
+          }
+        }
+      }
+
+      const yearCounts: Record<string, number> = {};
+      for (let y = 2027; y >= 2016; y--) {
+        yearCounts[String(y)] = yearBuckets.get(y)?.length ?? 0;
+      }
+
+      res.json({
+        items: balanced,
+        total: balanced.length,
+        yearCounts,
+      });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Live & Full-Episode Indian TV Shows Hub (100% Zero-Iframe Direct HLS for Bigg Boss & Reality + Kapil, CID, Comedy)
+  app.get('/api/tv-shows', async (req: Request, res: Response) => {
+    const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
+
+    const tvSpecs: Record<
+      string,
+      {
+        liveOnly?: boolean;
+        excludeYoutube?: boolean;
+        minSec: number;
+        titleMustMatch?: RegExp;
+        dmQueries: string[];
+        queries: string[][];
+      }
+    > = {
+      all: {
+        minSec: 900,
+        dmQueries: [
+          'bigg boss hindi full episode',
+          'bigg boss weekend ka vaar',
+          'kapil sharma show full episode',
+          'cid full episode hindi',
+          'khatron ke khiladi full episode',
+          'taarak mehta ka ooltah chashmah',
+        ],
+        queries: [
+          [
+            'The Kapil Sharma Show Full Episode SET India',
+            'CID Full Episode Sony TV',
+            'Taarak Mehta Ka Ooltah Chashmah Full Episode',
+          ],
+          [
+            'Crime Patrol Full Episode Sony TV',
+            'Indian Idol Dance Plus Full Episode Hindi',
+            'Kaun Banega Crorepati KBC Full Episode Hindi',
+          ],
+        ],
+      },
+      live: {
+        liveOnly: true,
+        minSec: 0,
+        titleMustMatch: /kapil|comedy|tkss|gulati|krushna|kiku|cid|taarak|show|live/i,
+        dmQueries: ['kapil sharma show comedy', 'comedy nights kapil full', 'taarak mehta comedy'],
+        queries: [
+          ['The Kapil Sharma Show live comedy nonstop', 'Kapil Sharma Comedy Live Hindi'],
+          ['Hindi Comedy Show Live Nonstop Full'],
+        ],
+      },
+      biggboss: {
+        excludeYoutube: true,
+        minSec: 360,
+        dmQueries: [
+          'bigg boss 18 episode',
+          'bigg boss today full episode',
+          'big boss 14 episode',
+          'bigg boss 13 episode',
+          'bigg boss salman khan episode',
+          'bigg boss weekend ka vaar',
+          'bigg boss full episode',
+          'big boss episode',
+          'bigg boss 17 full episode',
+          'bigg boss ott full episode',
+        ],
+        queries: [],
+      },
+      kapil: {
+        minSec: 600,
+        titleMustMatch: /kapil|gulati|tkss|sapna|comedy\s*circus|sunil\s*grover/i,
+        dmQueries: [
+          'kapil sharma show full episode',
+          'comedy nights with kapil',
+          'the kapil sharma show comedy',
+          'dr mashoor gulati kapil sharma',
+        ],
+        queries: [
+          ['The Kapil Sharma Show Full Episode SET India', 'Dr Mashoor Gulati Kapil Sharma Comedy Full'],
+          ['Kapil Sharma Sunil Grover Comedy Show Full Episode', 'Best of Comedy Circus Kapil Sharma Full'],
+        ],
+      },
+      cid: {
+        minSec: 900,
+        titleMustMatch: /\bcid\b|crime\s*patrol|savdhaan|pradyuman|daya|salunkhe/i,
+        dmQueries: [
+          'cid hindi full episode',
+          'crime patrol hindi full episode',
+          'cid new episode sony',
+          'savdhaan india full episode',
+        ],
+        queries: [
+          ['CID Full Episode Sony TV', 'Crime Patrol Full Episode Sony TV'],
+          ['CID Season 2 Full Episode Mystery', 'Crime Patrol Satark Full Episode Hindi'],
+        ],
+      },
+      comedy: {
+        minSec: 600,
+        dmQueries: [
+          'taarak mehta ka ooltah chashmah',
+          'bhabiji ghar par hain full episode',
+          'kapil sharma comedy full',
+        ],
+        queries: [
+          ['Taarak Mehta Ka Ooltah Chashmah Full Episode', 'Bhabiji Ghar Par Hain Full Episode'],
+          ['The Kapil Sharma Show Best Comedy Full Episode', 'Sarabhai vs Sarabhai Comedy Show Full'],
+        ],
+      },
+      reality: {
+        excludeYoutube: true,
+        minSec: 600,
+        dmQueries: [
+          'khatron ke khiladi full episode',
+          'bigg boss 18 full episode',
+          'roadies full episode hindi',
+          'splitsvilla full episode',
+          'indian idol full episode',
+          'bigg boss weekend ka vaar',
+        ],
+        queries: [],
+      },
+      serials: {
+        minSec: 900,
+        dmQueries: [
+          'anupama hindi serial full episode',
+          'yeh rishta kya kehlata hai full episode',
+          'hindi serial full episode',
+        ],
+        queries: [
+          ['Hindi TV Serial Full Episode Official Drama', 'Dangal TV Hindi Serial Full Episode'],
+          ['Anupama Yeh Rishta Hindi Serial Episode', 'Romantic Family Hindi TV Show Full Episode'],
+        ],
+      },
+    };
+
+    const nativeYt = req.query.nativeYt === '1' || req.query.nativeYt === 'true';
+    const spec = tvSpecs[cat] ?? tvSpecs.all;
+    const isColorsGeoBlockedQuery =
+      Boolean(spec.excludeYoutube) || /bigg?\s*boss|khatron|splitsvilla|roadies|colors\s*tv/i.test(userQuery);
+    // Colors TV / JioHotstar geo-blocks Bigg Boss & Khatron on YouTube in India even in native YouTube APK — use Direct HLS!
+    const shouldFetchYoutube = !isColorsGeoBlockedQuery;
+    const queries = !shouldFetchYoutube
+      ? []
+      : userQuery
+      ? [`${userQuery} Hindi TV Show Full Episode`]
+      : spec.queries[(page - 1) % Math.max(1, spec.queries.length)] ?? [];
+
+    const cacheKey = `tvshows6:${nativeYt ? 'apk' : 'web'}:${cat}:${page}:${userQuery.toLowerCase()}`;
+    const cached = ytSearchCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=240');
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ...cached.payload, cached: true });
+      return;
+    }
+
+    try {
+      let liveBatches: YoutubeCandidate[][] = [];
+      if (cat === 'all' && page === 1 && !userQuery) {
+        liveBatches = [
+          await fetchYoutubeQueryCandidates('The Kapil Sharma Show live comedy nonstop', 0, {
+            liveOnly: true,
+            allowAnyDuration: true,
+          }),
+        ];
+      }
+
+      const dmQueryList = userQuery
+        ? [userQuery, `${userQuery} episode`, `${userQuery} full episode`]
+        : spec.dmQueries;
+
+      const [rawBatches, dmItems, ptDirectItems] = await Promise.all([
+        queries.length > 0
+          ? Promise.all(
+              queries.map((q) =>
+                fetchYoutubeQueryCandidates(q, spec.minSec, {
+                  liveOnly: Boolean(spec.liveOnly),
+                  allowAnyDuration: Boolean(spec.liveOnly),
+                })
+              )
+            )
+          : Promise.resolve([]),
+        fetchMultiQueryDirectHlsItems(
+          dmQueryList,
+          'TV Shows',
+          'OpenFrame TV',
+          isColorsGeoBlockedQuery ? 360 : spec.liveOnly ? 180 : 300,
+          page,
+          isColorsGeoBlockedQuery ? 30 : 20
+        ),
+        cat === 'biggboss'
+          ? Promise.resolve([])
+          : fetchOpenTubeDirectItems(
+              userQuery || 'indian comedy tv show',
+              'TV Shows',
+              'OpenFrame TV',
+              300,
+              4
+            ),
+      ]);
+
+      const dedup = new Map<string, YoutubeCandidate>();
+      if (shouldFetchYoutube) {
+        for (const batch of [...liveBatches, ...rawBatches]) {
+          for (const c of batch) {
+            if (
+              !nativeYt &&
+              /bigg?\s*boss|khatron\s*ke\s*khiladi|colors\s*tv|splitsvilla|roadies/i.test(c.title)
+            ) {
+              continue;
+            }
+            if (spec.titleMustMatch && !userQuery && !spec.titleMustMatch.test(c.title)) continue;
+            if (!dedup.has(c.videoId)) dedup.set(c.videoId, c);
+          }
+        }
+      }
+
+      const dmBackupPool = dmItems.map((d) => d.servers[0]).filter(Boolean);
+      const verified =
+        dedup.size > 0
+          ? nativeYt
+            ? Array.from(dedup.values()).slice(0, 28)
+            : await verifyEmbeddableCandidates(Array.from(dedup.values()).slice(0, 24))
+          : [];
+
+      const items = verified.map((c, idx) => {
+        const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
+        const fallbackDirect = dmBackupPool.length > 0 ? dmBackupPool[idx % dmBackupPool.length] : null;
+        return {
+          id: `yt-tv-${c.videoId}`,
+          title: c.title,
+          year: c.isLive ? '24x7' : yearMatch?.[1] ?? 'HD',
+          category: 'TV Shows' as const,
+          duration: c.isLive ? 'LIVE' : c.durationLabel,
+          channel: 'OpenFrame TV',
+          servers: [
+            {
+              id: `srv-yt-${c.videoId}`,
+              label: c.isLive ? 'Live Feed 1 · HD' : 'Server 1 · HD Stream',
+              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
+              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
+              sourceHost: 'stream-hd',
+              kind: 'iframe' as const,
+              quality: c.isLive ? 'LIVE' : 'HD',
+            },
+            ...(fallbackDirect
+              ? [
+                  {
+                    ...fallbackDirect,
+                    id: `srv-dm-tvbkp-${c.videoId}`,
+                    label: 'Direct Stream · No Block',
+                  },
+                ]
+              : []),
+          ],
+          downloads: [],
+          posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
+          fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+          description: `${c.title} — Indian TV Show stream in OpenFrame TV.`,
+          addedAt: new Date().toISOString().slice(0, 10),
+          published: true,
+        };
+      });
+
+      const directFirst = [...dmItems, ...ptDirectItems];
+      const finalItems = !shouldFetchYoutube
+        ? directFirst
+        : spec.liveOnly && items.length > 0
+        ? [...items.slice(0, 6), ...directFirst, ...items.slice(6)]
+        : [...directFirst, ...items];
+
+      const payload = { items: finalItems, page, hasMore: finalItems.length > 0 && page < 15 };
+      ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 8 * 60 * 1000, payload });
+      res.json({ ...payload, cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Free-to-Air Global & Indian Live TV Hub (100% Zero-Iframe Direct HLS via IPTV-org Verified Streams)
+  app.get('/api/world-tv', async (req: Request, res: Response) => {
+    const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    const page = Math.max(1, Math.min(15, Number(req.query.page) || 1));
+
+    const cacheKey = `worldtv:${cat}:${page}:${userQuery.toLowerCase()}`;
+    const cached = ytSearchCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ...cached.payload, cached: true });
+      return;
+    }
+
+    try {
+      const result = await fetchVerifiedWorldTvItems(cat, userQuery, page, 24);
+      const payload = {
+        items: result.items,
+        page,
+        hasMore: result.hasMore,
+      };
+      ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 10 * 60 * 1000, payload });
+      res.json({ ...payload, totalMatches: result.totalMatches, cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Study & Live Classes Hub (Live 24x7 Classes, UPSC/SSC, JEE/NEET, Coding & AI, Class 10/12 Boards, English)
+  app.get('/api/study', async (req: Request, res: Response) => {
+    const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
+    const nativeYt = req.query.nativeYt === '1' || req.query.nativeYt === 'true';
+
+    const studySpecs: Record<
+      string,
+      {
+        liveOnly?: boolean;
+        minSec: number;
+        dmQuery: string;
+        queries: string[][];
+      }
+    > = {
+      all: {
+        minSec: 300,
+        dmQuery: 'upsc jee neet python coding math class hindi study',
+        queries: [
+          [
+            'UPSC Current Affairs Live Class Hindi',
+            'JEE NEET Physics Chemistry One Shot Hindi',
+            'Python Coding Programming Full Course Hindi',
+          ],
+          [
+            'Class 10 12 NCERT Science Maths One Shot Hindi',
+            'SSC CGL Reasoning Maths Live Class Hindi',
+            'Spoken English Practice Daily Course Hindi',
+          ],
+          [
+            'Study With Me Live Pomodoro Deep Focus',
+            'AI Machine Learning Full Course Tutorial',
+            'Indian Polity History Geography UPSC Class',
+          ],
+        ],
+      },
+      live: {
+        liveOnly: true,
+        minSec: 0,
+        dmQuery: 'upsc live class current affairs ssc math',
+        queries: [
+          [
+            'UPSC Current Affairs Live Class Hindi',
+            'Study With Me Live Pomodoro Deep Work',
+            'SSC JEE NEET Live Class Today Hindi',
+          ],
+          [
+            'Daily Current Affairs Live Class Hindi',
+            'Class 10 12 Live Revision Class Hindi',
+          ],
+        ],
+      },
+      upsc: {
+        minSec: 300,
+        dmQuery: 'upsc ias ssc current affairs polity history hindi',
+        queries: [
+          ['UPSC Current Affairs The Hindu Analysis Hindi', 'SSC CGL GK GS Maths Reasoning Full Class'],
+          ['Indian Polity Laxmikanth History UPSC Hindi', 'Bank Railway SSC Exam Preparation Full Class'],
+        ],
+      },
+      jeeneet: {
+        minSec: 600,
+        dmQuery: 'jee neet physics chemistry biology lecture hindi',
+        queries: [
+          ['JEE Main Physics Chemistry One Shot Hindi', 'NEET Biology Chemistry One Shot Revision'],
+          ['Organic Chemistry Calculus Physics JEE Lecture', 'NEET NCERT Biology Complete Chapter'],
+        ],
+      },
+      coding: {
+        minSec: 600,
+        dmQuery: 'python javascript web development coding tutorial',
+        queries: [
+          ['Python Programming Full Course Hindi English', 'Web Development React JavaScript Full Course'],
+          ['DSA Data Structures Algorithms Full Course', 'AI Artificial Intelligence Machine Learning Course'],
+        ],
+      },
+      boards: {
+        minSec: 420,
+        dmQuery: 'class 10 class 12 ncert maths science hindi',
+        queries: [
+          ['Class 10 Science Maths NCERT One Shot Hindi', 'Class 12 Physics Chemistry Maths Board Exam'],
+          ['CBSE UP Bihar Board Class 10 12 Revision', 'Class 9 11 Foundation Maths Science'],
+        ],
+      },
+      english: {
+        minSec: 240,
+        dmQuery: 'spoken english grammar maths tricks hindi',
+        queries: [
+          ['Spoken English Daily Practice Course Hindi', 'Vedic Maths Fast Calculation Tricks Hindi'],
+          ['English Grammar Complete Course Competitive Exams', 'Basic Maths Foundation All Exams Hindi'],
+        ],
+      },
+    };
+
+    const spec = studySpecs[cat] ?? studySpecs.all;
+    const queries = userQuery
+      ? [`${userQuery} class study lecture`]
+      : spec.queries[(page - 1) % spec.queries.length];
+
+    const cacheKey = `study1:${nativeYt ? 'apk' : 'web'}:${cat}:${page}:${userQuery.toLowerCase()}`;
+    const cached = ytSearchCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=240');
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ...cached.payload, cached: true });
+      return;
+    }
+
+    try {
+      let liveBatches: YoutubeCandidate[][] = [];
+      if (cat === 'all' && page === 1 && !userQuery) {
+        liveBatches = [
+          await fetchYoutubeQueryCandidates('UPSC JEE Study Live Class Hindi', 0, {
+            liveOnly: true,
+            allowAnyDuration: true,
+          }),
+        ];
+      }
+
+      const [rawBatches, dmItems, ptDirectItems] = await Promise.all([
+        Promise.all(
+          queries.map((q) =>
+            fetchYoutubeQueryCandidates(q, spec.minSec, {
+              liveOnly: Boolean(spec.liveOnly),
+              allowAnyDuration: Boolean(spec.liveOnly),
+            })
+          )
+        ),
+        fetchDailymotionFallbackItems(
+          userQuery || spec.dmQuery,
+          'Study & Live',
+          'OpenFrame Study',
+          180,
+          page,
+          10,
+          true
+        ).catch(() => []),
+        fetchOpenTubeDirectItems(
+          userQuery || 'python coding science lecture course',
+          'Study & Live',
+          'OpenFrame Study',
+          300,
+          4
+        ),
+      ]);
+
+      const dedup = new Map<string, YoutubeCandidate>();
+      for (const batch of [...liveBatches, ...rawBatches]) {
+        for (const c of batch) {
+          if (!dedup.has(c.videoId)) dedup.set(c.videoId, c);
+        }
+      }
+
+      const verified = nativeYt
+        ? Array.from(dedup.values()).slice(0, 28)
+        : await verifyEmbeddableCandidates(Array.from(dedup.values()).slice(0, 28));
+
+      const dmBackupPool = dmItems.map((d) => d.servers[0]).filter(Boolean);
+      const ytItems = verified.map((c, idx) => {
+        const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
+        const fallbackDirect = dmBackupPool.length > 0 ? dmBackupPool[idx % dmBackupPool.length] : null;
+        return {
+          id: `yt-study-${c.videoId}`,
+          title: c.title,
+          year: c.isLive ? '24x7' : yearMatch?.[1] ?? 'HD',
+          category: 'Study & Live' as const,
+          duration: c.isLive ? 'LIVE' : c.durationLabel,
+          channel: 'OpenFrame Study',
+          servers: [
+            {
+              id: `srv-yt-${c.videoId}`,
+              label: c.isLive ? 'Live Feed 1 · HD' : 'Server 1 · HD Stream',
+              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
+              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
+              sourceHost: 'stream-hd',
+              kind: 'iframe' as const,
+              quality: c.isLive ? 'LIVE' : 'HD',
+            },
+            ...(fallbackDirect
+              ? [
+                  {
+                    ...fallbackDirect,
+                    id: `srv-dm-stbkp-${c.videoId}`,
+                    label: 'Direct Stream · No Block',
+                  },
+                ]
+              : []),
+          ],
+          downloads: [],
+          posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
+          fallbackGradient: 'from-indigo-950/60 via-zinc-900 to-zinc-950',
+          description: `${c.title} — Study & Live Class stream inside OpenFrame.`,
+          addedAt: new Date().toISOString().slice(0, 10),
+          published: true,
+        };
+      });
+
+      const finalItems =
+        spec.liveOnly || dmItems.length === 0
+          ? [...ytItems, ...dmItems, ...ptDirectItems]
+          : [...ytItems.slice(0, 14), ...dmItems.slice(0, 6), ...ptDirectItems, ...ytItems.slice(14)];
+
+      const payload = { items: finalItems, page, hasMore: finalItems.length > 0 && page < 15 };
+      ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 8 * 60 * 1000, payload });
+      res.json({ ...payload, cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // YouTube News & Songs Hub (Strictly News and Songs — Zero YouTube Movies)
+  app.get('/api/youtube/all', async (req: Request, res: Response) => {
+    const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
+    const nativeYt = req.query.nativeYt === '1' || req.query.nativeYt === 'true';
+
+    const ytAllSpecs: Record<
+      string,
+      {
+        liveOnly?: boolean;
+        minSec: number;
+        outCategory: string;
+        outChannel: string;
+        queries: string[][];
+      }
+    > = {
+      all: {
+        minSec: 90,
+        outCategory: 'Hindi Songs',
+        outChannel: 'OpenFrame Music & News',
+        queries: [
+          [
+            'Latest Bollywood Hindi Hit Video Songs',
+            'Hindi News Live 24x7 Aaj Tak ABP India TV',
+            'Bhojpuri Superhit New Song Pawan Singh Khesari',
+          ],
+          [
+            'Arijit Singh Jubin Nautiyal Romantic Songs',
+            'Breaking News Live India Hindi',
+            'Hindi DJ Party Nonstop Jukebox',
+          ],
+        ],
+      },
+      songs: {
+        minSec: 90,
+        outCategory: 'Hindi Songs',
+        outChannel: 'OpenFrame Music',
+        queries: [
+          ['Latest Bollywood Hindi Hit Video Songs', 'Bhojpuri Superhit New Song Pawan Singh Khesari'],
+          ['Arijit Singh Jubin Nautiyal Romantic Songs', 'Hindi DJ Party Nonstop Jukebox'],
+        ],
+      },
+      news: {
+        liveOnly: true,
+        minSec: 0,
+        outCategory: 'Live News',
+        outChannel: 'OpenFrame News',
+        queries: [
+          ['Hindi News Live 24x7 Aaj Tak ABP India TV', 'Breaking News Live India Hindi'],
+          ['World News English Live Stream 24x7'],
+        ],
+      },
+    };
+
+    const normalizedCat = cat === 'news' || cat === 'live' ? 'news' : cat === 'songs' ? 'songs' : 'all';
+    const spec = ytAllSpecs[normalizedCat] ?? ytAllSpecs.all;
+    const queries = userQuery
+      ? [
+          normalizedCat === 'news'
+            ? `${userQuery} hindi news live`
+            : `${userQuery} song`,
+        ]
+      : spec.queries[(page - 1) % spec.queries.length];
+
+    const cacheKey = `ytall3:${nativeYt ? 'apk' : 'web'}:${normalizedCat}:${page}:${userQuery.toLowerCase()}`;
+    const cached = ytSearchCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=240');
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ...cached.payload, cached: true });
+      return;
+    }
+
+    const inferCategoryFromTitle = (title: string): string => {
+      const hay = `${title} ${userQuery}`.toLowerCase();
+      if (/live\s*news|breaking\s*news|aaj\s*tak|abp\s*news|ndtv|india\s*tv|news18|zee\s*news|wion|bbc|cnn/i.test(hay)) {
+        return 'Live News';
+      }
+      if (/bhojpuri|pawan\s*singh|khesari\s*lal|shilpi\s*raj|neelkamal/i.test(hay)) {
+        return 'Bhojpuri Songs';
+      }
+      return normalizedCat === 'news' ? 'Live News' : 'Hindi Songs';
+    };
+
+    try {
+      const rawBatches = await Promise.all(
+        queries.map((q) =>
+          fetchYoutubeQueryCandidates(q, userQuery ? 60 : spec.minSec, {
+            liveOnly: Boolean(spec.liveOnly),
+            allowAnyDuration: Boolean(spec.liveOnly || userQuery),
+          })
+        )
+      );
+
+      const dedup = new Map<string, YoutubeCandidate>();
+      for (const batch of rawBatches) {
+        for (const c of batch) {
+          if (/\bfull\s*movie\b|\bhindi\s*dubbed\b|\bweb\s*series\b|\bbigg?\s*boss\b/i.test(c.title)) {
+            continue;
+          }
+          if (!dedup.has(c.videoId)) dedup.set(c.videoId, c);
+        }
+      }
+
+      const verified =
+        dedup.size === 0
+          ? []
+          : nativeYt
+          ? Array.from(dedup.values()).slice(0, 30)
+          : await verifyEmbeddableCandidates(Array.from(dedup.values()).slice(0, 28));
+
+      const ytItems = verified.map((c) => {
+        const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
+        const itemCategory = inferCategoryFromTitle(c.title);
+        return {
+          id: `yt-all-${c.videoId}`,
+          title: c.title,
+          year: c.isLive ? '24x7' : yearMatch?.[1] ?? 'HD',
+          category: itemCategory,
+          duration: c.isLive ? 'LIVE' : c.durationLabel,
+          channel: itemCategory === 'Live News' ? 'OpenFrame News' : 'OpenFrame Music',
+          servers: [
+            {
+              id: `srv-yt-${c.videoId}`,
+              label: c.isLive ? 'Live Feed 1 · HD' : 'Server 1 · HD Stream',
+              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
+              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
+              sourceHost: 'stream-hd',
+              kind: 'iframe' as const,
+              quality: c.isLive ? 'LIVE' : 'HD',
+            },
+          ],
+          downloads: [],
+          posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
+          fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+          description: `${c.title} — ${itemCategory} stream inside OpenFrame.`,
+          addedAt: new Date().toISOString().slice(0, 10),
+          published: true,
+        };
+      });
+
+      const payload = { items: ytItems, page, hasMore: ytItems.length > 0 && page < 20 };
+      ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 8 * 60 * 1000, payload });
+      res.json({ ...payload, cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Curated OTT Genre Shelves: Movies & Series strictly from HDPlay4u + VegaMovies (Zero YouTube Movies)
+  app.get('/api/ott-shelves', async (_req: Request, res: Response) => {
+    const cacheKey = 'ott:shelves:v13';
+    const cached = ottShelvesCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=180');
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ...cached.payload, cached: true });
+      return;
+    }
+
+    const shelfSpecs = [
+      {
+        key: 'studyLive',
+        category: 'Study & Live' as const,
+        channel: 'OpenFrame Study',
+        minSec: 300,
+        dmQuery: 'upsc jee neet coding python study hindi class',
+        dmMinSec: 180,
+        queries: [
+          'UPSC Current Affairs Live Class Hindi',
+          'JEE NEET Physics Chemistry One Shot Hindi',
+          'Python Coding Programming Full Course Hindi',
+        ],
+      },
+      {
+        key: 'tvShows',
+        category: 'TV Shows' as const,
+        channel: 'OpenFrame TV',
+        minSec: 15 * 60,
+        dmQuery: 'kapil sharma cid bigg boss hindi',
+        dmMinSec: 300,
+        queries: [
+          'The Kapil Sharma Show Full Episode',
+          'CID Full Episode Hindi',
+          'Taarak Mehta Ka Ooltah Chashmah Full Episode',
+        ],
+      },
+    ];
+
+    try {
+      const [
+        resolved,
+        worldLiveTvRes,
+        bbDirectShelf,
+        hdAllRes,
+        hdOttHitsRes,
+        hdSeriesRes,
+        hdSouthRes,
+        hdBollywoodRes,
+        hdHollyRes,
+        hdThrillerRes,
+        hdAnimeRes,
+        hdRegionalRes,
+        vegaLatestRes,
+        vegaSeriesRes,
+        vegaSouthRes,
+        vegaBollywoodRes,
+        vegaHollyRes,
+        vegaThrillerRes,
+        vegaAnimeRes,
+        filmyFlyLatestRes,
+        filmyFlySeriesRes,
+        filmyFlySouthRes,
+        filmyFlyBollywoodRes,
+        filmyFlyHollyRes,
+        filmyFlyThrillerRes,
+        hdNetflixRes,
+        hdActionRes,
+        hdComedyRes,
+        hdHorrorRes,
+        liveCricketTvItems,
+      ] = await Promise.all([
+        Promise.all(
+          shelfSpecs.map(async (spec) => {
+            const [batches, dmItems] = await Promise.all([
+              Promise.all(spec.queries.map((q) => fetchYoutubeQueryCandidates(q, spec.minSec))),
+              fetchDailymotionFallbackItems(
+                spec.dmQuery,
+                spec.category,
+                spec.channel,
+                spec.dmMinSec,
+                1,
+                10,
+                true
+              ).catch(() => []),
+            ]);
+            const dedup = new Map<string, YoutubeCandidate>();
+            for (const batch of batches) {
+              for (const c of batch) {
+                if (/bigg?\s*boss|khatron\s*ke\s*khiladi|colors\s*tv|splitsvilla|roadies/i.test(c.title)) {
+                  continue;
+                }
+                if (!dedup.has(c.videoId)) dedup.set(c.videoId, c);
+              }
+            }
+            const dmBackupPool = dmItems.map((d) => d.servers[0]).filter(Boolean);
+            const verified = await verifyEmbeddableCandidates(Array.from(dedup.values()).slice(0, 12));
+            const ytItems = verified.map((c, idx) => {
+              const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
+              const fallbackDirect = dmBackupPool.length > 0 ? dmBackupPool[idx % dmBackupPool.length] : null;
+              return {
+                id: `yt-${c.videoId}`,
+                title: c.title,
+                year: yearMatch?.[1] ?? 'HD',
+                category: spec.category,
+                duration: c.durationLabel,
+                channel: spec.channel,
+                servers: [
+                  {
+                    id: `srv-yt-${c.videoId}`,
+                    label: 'Server 1 · HD Stream',
+                    embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
+                    sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
+                    sourceHost: 'stream-hd',
+                    kind: 'iframe' as const,
+                    quality: 'HD',
+                  },
+                  ...(fallbackDirect
+                    ? [
+                        {
+                          ...fallbackDirect,
+                          id: `srv-dm-shelf-${c.videoId}`,
+                          label: 'Direct Stream · No Block',
+                        },
+                      ]
+                    : []),
+                ],
+                downloads: [],
+                posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
+                fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+                description: `${c.title} — ${spec.category} stream in OpenFrame.`,
+                addedAt: new Date().toISOString().slice(0, 10),
+                published: true,
+              };
+            });
+            return [
+              spec.key,
+              deduplicateCinemaItems([...dmItems.slice(0, 6), ...ytItems]),
+            ] as [string, unknown[]];
+          })
+        ),
+        fetchVerifiedWorldTvItems('all', '', 1, 10).catch(() => ({ items: [] })),
+        fetchMultiQueryDirectHlsItems(
+          ['bigg boss 18 episode', 'big boss 14 episode', 'bigg boss 13 episode', 'bigg boss salman khan episode'],
+          'TV Shows',
+          'OpenFrame TV',
+          360,
+          1,
+          10
+        ),
+        fetchHdPlay4uCatalog({ cat: 'all', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'ott_hits', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'webseries', page: 1, forcedCategory: 'Series' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'south', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'bollywood', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'hollywood', page: 1, forcedCategory: 'Sci-Fi' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'thriller', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'anime', page: 1, forcedCategory: 'Animation' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'punjabi', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchVegaMoviesCatalog({ cat: 'all', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+        fetchVegaMoviesCatalog({ cat: 'webseries', page: 1, forcedCategory: 'Series' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+        fetchVegaMoviesCatalog({ cat: 'south', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+        fetchVegaMoviesCatalog({ cat: 'bollywood', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+        fetchVegaMoviesCatalog({ cat: 'hollywood', page: 1, forcedCategory: 'Sci-Fi' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+        fetchVegaMoviesCatalog({ cat: 'thriller', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+        fetchVegaMoviesCatalog({ cat: 'anime', page: 1, forcedCategory: 'Animation' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+        fetchFilmyFlyCatalog({ cat: 'all', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
+        fetchFilmyFlyCatalog({ cat: 'webseries', page: 1, forcedCategory: 'Series' }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
+        fetchFilmyFlyCatalog({ cat: 'south', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
+        fetchFilmyFlyCatalog({ cat: 'bollywood', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
+        fetchFilmyFlyCatalog({ cat: 'hollywood', page: 1, forcedCategory: 'Sci-Fi' }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
+        fetchFilmyFlyCatalog({ cat: 'thriller', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
+        fetchHdPlay4uCatalog({ cat: 'netflix', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'action', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'comedy', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'horror', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchVerifiedLiveCricketTvItems().catch(() => []),
+      ]);
+
+      const payload: Record<string, unknown[]> = Object.fromEntries(resolved);
+      if (bbDirectShelf.length > 0 && Array.isArray(payload.tvShows)) {
+        payload.tvShows = deduplicateCinemaItems([
+          ...bbDirectShelf,
+          ...(payload.tvShows as Array<{
+            id: string;
+            title: string;
+            posterUrl?: string;
+            servers: Array<{ embedUrl: string; sourceUrl: string }>;
+            category: string;
+          }>),
+        ]);
+      }
+
+      const vegaItems = vegaLatestRes.items ?? [];
+      const ffItems = filmyFlyLatestRes.items ?? [];
+      payload.vegaLatest = vegaItems;
+      payload.filmyFlyLatest = ffItems;
+      payload.hotstarMix = deduplicateCinemaItems(hdOttHitsRes.items ?? []);
+      payload.netflixOriginals = deduplicateCinemaItems([
+        ...(hdNetflixRes.items ?? []),
+        ...(hdSeriesRes.items ?? []).slice(0, 10),
+      ]);
+      payload.actionHits = deduplicateCinemaItems(hdActionRes.items ?? []);
+      payload.comedyRomance = deduplicateCinemaItems(hdComedyRes.items ?? []);
+      payload.horrorMystery = deduplicateCinemaItems(hdHorrorRes.items ?? []);
+      payload.cricketLiveTv = liveCricketTvItems;
+      payload.hdCinema = deduplicateCinemaItems([
+        ...(hdAllRes.items ?? []),
+        ...vegaItems.slice(0, 12),
+        ...ffItems.slice(0, 12),
+        ...(hdSouthRes.items ?? []).slice(0, 10),
+        ...(hdBollywoodRes.items ?? []).slice(0, 10),
+      ]);
+      payload.webSeries = deduplicateCinemaItems([
+        ...(hdSeriesRes.items ?? []),
+        ...(vegaSeriesRes.items ?? []),
+        ...(filmyFlySeriesRes.items ?? []),
+        ...vegaItems.filter((it) => it.category === 'Series'),
+      ]);
+      payload.southHindi = deduplicateCinemaItems([
+        ...(hdSouthRes.items ?? []),
+        ...(vegaSouthRes.items ?? []),
+        ...(filmyFlySouthRes.items ?? []),
+      ]);
+      payload.bollywoodHits = deduplicateCinemaItems([
+        ...(hdBollywoodRes.items ?? []),
+        ...(vegaBollywoodRes.items ?? []),
+        ...(filmyFlyBollywoodRes.items ?? []),
+      ]);
+      payload.hollywoodSciFi = deduplicateCinemaItems([
+        ...(hdHollyRes.items ?? []),
+        ...(vegaHollyRes.items ?? []),
+        ...(filmyFlyHollyRes.items ?? []),
+      ]);
+      payload.crimeThriller = deduplicateCinemaItems([
+        ...(hdThrillerRes.items ?? []),
+        ...(vegaThrillerRes.items ?? []),
+        ...(filmyFlyThrillerRes.items ?? []),
+      ]);
+      payload.animeFamily = deduplicateCinemaItems([
+        ...(hdAnimeRes.items ?? []),
+        ...(vegaAnimeRes.items ?? []),
+      ]);
+      payload.bhojpuriMovies = deduplicateCinemaItems([
+        ...(hdRegionalRes.items ?? []),
+      ]);
+
+      const ottShows = (hdOttHitsRes.items ?? []).filter((it) => it.category === 'Series');
+      if (ottShows.length > 0 && Array.isArray(payload.tvShows)) {
+        payload.tvShows = deduplicateCinemaItems([
+          ...ottShows.slice(0, 6),
+          ...(payload.tvShows as Array<{
+            id: string;
+            title: string;
+            posterUrl?: string;
+            servers: Array<{ embedUrl: string; sourceUrl: string }>;
+            category: string;
+          }>),
+        ]);
+      }
+
+      payload.worldLiveTv = worldLiveTvRes.items;
+      ottShelvesCache.set(cacheKey, { expiresAt: Date.now() + 5 * 60 * 1000, payload });
+      res.json({ ...payload, cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // YouTube-Style Category & Similarity Related Content API
+  app.get('/api/related', async (req: Request, res: Response) => {
+    const category = typeof req.query.category === 'string' ? req.query.category.trim() : 'Hindi Dub';
+    const rawTitle = typeof req.query.title === 'string' ? req.query.title.trim() : '';
+    const excludeId = typeof req.query.excludeId === 'string' ? req.query.excludeId.trim() : '';
+
+    const keywords = extractRelatedKeywords(rawTitle);
+    const catLower = category.toLowerCase();
+    const isSong = catLower.includes('song');
+    const isBhojpuri = catLower.includes('bhojpuri') || /pawan|khesari|bhojpuri|shilpi|nirahua/i.test(rawTitle);
+    const isCricket = catLower.includes('cricket');
+    const isNews = catLower === 'live news';
+    const isTvShow =
+      catLower === 'tv shows' ||
+      /bigg?\s*boss|kapil\s*sharma|\bcid\b|crime\s*patrol|taarak\s*mehta|khatron/i.test(rawTitle);
+    const isStudy = catLower.includes('study');
+    const isSeries = catLower === 'series';
+    const isAnime = catLower === 'animation';
+
+    let searchQuery = '';
+    let minSec = 40 * 60;
+    let liveOnly = false;
+    let outCategory = category || 'Hindi Dub';
+    let outChannel = 'OpenFrame Cinema';
+
+    if (isStudy) {
+      minSec = 300;
+      outCategory = 'Study & Live';
+      outChannel = 'OpenFrame Study';
+      searchQuery = keywords
+        ? `${keywords} Study Live Class Lecture Hindi`
+        : 'UPSC JEE Coding Live Study Class Hindi';
+    } else if (isSong) {
+      minSec = 90;
+      outCategory = isBhojpuri ? 'Bhojpuri Songs' : 'Hindi Songs';
+      outChannel = 'OpenFrame Music';
+      searchQuery = keywords
+        ? `${keywords} ${isBhojpuri ? 'Bhojpuri Hit Song' : 'Hindi Video Song'}`
+        : isBhojpuri
+        ? 'Bhojpuri Superhit New Video Song'
+        : 'Bollywood Hindi Hit Video Songs';
+    } else if (isCricket) {
+      liveOnly = false;
+      minSec = 180;
+      outCategory = category === 'Cricket News' ? 'Cricket News' : 'Live Cricket';
+      outChannel = 'OpenFrame Sports';
+      searchQuery = keywords ? `${keywords} cricket match highlights` : 'india cricket match highlights today';
+    } else if (isNews) {
+      liveOnly = true;
+      minSec = 0;
+      outCategory = 'Live News';
+      outChannel = 'OpenFrame News';
+      searchQuery = 'hindi breaking news live tv 24x7';
+    } else if (isTvShow) {
+      minSec = 15 * 60;
+      outCategory = 'TV Shows';
+      outChannel = 'OpenFrame TV';
+      searchQuery = keywords
+        ? `${keywords} Full Episode Hindi TV Show`
+        : 'Bigg Boss Kapil Sharma Show CID Full Episode';
+    } else if (isSeries) {
+      minSec = 20 * 60;
+      outCategory = 'Series';
+      outChannel = 'OpenFrame Series';
+      searchQuery = keywords ? `${keywords} Hindi Web Series Full Episodes` : 'Hindi Thriller Web Series Full Episodes';
+    } else if (isAnime) {
+      minSec = 25 * 60;
+      outCategory = 'Animation';
+      outChannel = 'OpenFrame Anime';
+      searchQuery = keywords ? `${keywords} Hindi Dubbed Anime Movie` : 'Hindi Dubbed Anime Full Movie';
+    } else {
+      minSec = 40 * 60;
+      outCategory = category === 'Sci-Fi' ? 'Sci-Fi' : 'Hindi Dub';
+      searchQuery = keywords
+        ? `${keywords} ${category === 'Sci-Fi' ? 'Sci Fi Hindi Dubbed Full Movie' : 'Hindi Dubbed Full Movie'}`
+        : 'Superhit Hindi Dubbed Full Movie Official';
+    }
+
+    const cacheKey = `related3:${outCategory}:${keywords.toLowerCase()}`;
+    const cached = ytSearchCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    if (cached && cached.expiresAt > Date.now()) {
+      const filtered = (cached.payload.items as Array<{ id?: string }>).filter((i) => i.id !== excludeId);
+      res.json({ items: filtered, cached: true });
+      return;
+    }
+
+    const isCinemaOrSeries = !isSong && !isCricket && !isNews && !isTvShow && !isStudy;
+    if (isCinemaOrSeries) {
+      try {
+        const catSlug = isSeries ? 'webseries' : isAnime ? 'anime' : category === 'Sci-Fi' ? 'hollywood' : 'all';
+        const [hdByQuery, vegaByQuery, ffByQuery, hdCat, vegaCat, ffCat] = await Promise.all([
+          keywords
+            ? fetchHdPlay4uCatalog({ q: keywords, page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 }))
+            : Promise.resolve({ items: [], hasMore: false, pages: 1 }),
+          keywords
+            ? fetchVegaMoviesCatalog({ q: keywords, page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '' }))
+            : Promise.resolve({ items: [], hasMore: false, domain: '' }),
+          keywords
+            ? fetchFilmyFlyCatalog({ q: keywords, page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 }))
+            : Promise.resolve({ items: [], hasMore: false, domain: '', totalCount: 0 }),
+          fetchHdPlay4uCatalog({ cat: catSlug, page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+          fetchVegaMoviesCatalog({ cat: catSlug, page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+          fetchFilmyFlyCatalog({ cat: catSlug, page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
+        ]);
+        const finalItems = deduplicateCinemaItems([
+          ...hdByQuery.items,
+          ...vegaByQuery.items,
+          ...ffByQuery.items,
+          ...hdCat.items,
+          ...vegaCat.items,
+          ...ffCat.items,
+        ]).filter((i) => i.id !== excludeId);
+        ytSearchCache.set(cacheKey, {
+          expiresAt: Date.now() + 8 * 60 * 1000,
+          payload: { items: finalItems, page: 1, hasMore: false },
+        });
+        res.json({ items: finalItems.slice(0, 18), cached: false });
+        return;
+      } catch (err) {
+        res.status(502).json({ error: getErrorMessage(err) });
+        return;
+      }
+    }
+
+    try {
+      const dmRelatedQuery = keywords || getCategoryFallbackDirectQuery(outCategory, rawTitle);
+      const [candidates, dmRelated] = await Promise.all([
+        fetchYoutubeQueryCandidates(searchQuery, minSec, {
+          liveOnly,
+          allowAnyDuration: liveOnly,
+        }),
+        fetchDailymotionFallbackItems(
+          dmRelatedQuery,
+          outCategory,
+          outChannel,
+          isSong ? 90 : isTvShow ? 240 : 480,
+          1,
+          8,
+          true
+        ).catch(() => []),
+      ]);
+      const verified = await verifyEmbeddableCandidates(candidates.slice(0, 14));
+      const dmBackupPool = dmRelated.map((d) => d.servers[0]).filter(Boolean);
+      const ytItems = verified
+        .filter((c) => {
+          if (`yt-${c.videoId}` === excludeId || `yt-song-${c.videoId}` === excludeId || `yt-live-${c.videoId}` === excludeId) {
+            return false;
+          }
+          if (/bigg?\s*boss|khatron\s*ke\s*khiladi|colors\s*tv|splitsvilla|roadies/i.test(c.title)) {
+            return false;
+          }
+          return true;
+        })
+        .map((c, idx) => {
+          const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
+          const fallbackDirect = dmBackupPool.length > 0 ? dmBackupPool[idx % dmBackupPool.length] : null;
+          return {
+            id: isSong ? `yt-song-${c.videoId}` : isCricket || isNews ? `yt-live-${c.videoId}` : `yt-${c.videoId}`,
+            title: c.title,
+            year: yearMatch?.[1] ?? (c.isLive ? '24x7' : 'HD'),
+            category: outCategory,
+            duration: c.isLive ? 'LIVE' : c.durationLabel,
+            channel: outChannel,
+            servers: [
+              {
+                id: `srv-yt-${c.videoId}`,
+                label: c.isLive ? 'Live Feed 1 · HD' : 'Server 1 · HD Stream',
+                embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
+                sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
+                sourceHost: 'stream-hd',
+                kind: 'iframe' as const,
+                quality: c.isLive ? 'LIVE' : 'HD',
+              },
+              ...(fallbackDirect
+                ? [
+                    {
+                      ...fallbackDirect,
+                      id: `srv-dm-rel-${c.videoId}`,
+                      label: 'Direct Stream · No Block',
+                    },
+                  ]
+                : []),
+            ],
+            downloads: [],
+            posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
+            fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+            description: `${c.title} — Related ${outCategory} stream in OpenFrame.`,
+            addedAt: new Date().toISOString().slice(0, 10),
+            published: true,
+          };
+        });
+
+      const finalItems = [...dmRelated.filter((d) => d.id !== excludeId), ...ytItems];
+
+      ytSearchCache.set(cacheKey, {
+        expiresAt: Date.now() + 8 * 60 * 1000,
+        payload: { items: finalItems, page: 1, hasMore: false },
+      });
+      res.json({ items: finalItems.slice(0, 18), cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Resilient Stream Health Check, Direct MP4/HLS Extraction & Multi-Mirror Backup Resolver
+  app.get('/api/stream/resolve', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    let title = typeof req.query.title === 'string' ? req.query.title.trim() : '';
+    const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+
+    const directServers: ResolvedStreamServer[] = [];
+    const backupServers: ResolvedStreamServer[] = [];
+    let embedAllowed = true;
+    let reason = '';
+
+    try {
+      const ytId = extractYoutubeIdFromUrl(rawUrl);
+
+      if (ytId) {
+        const oeRes = await fetch(
+          `https://www.youtube.com/oembed?url=${encodeURIComponent(
+            `https://www.youtube.com/watch?v=${ytId}`
+          )}&format=json`
+        );
+        if (oeRes.ok) {
+          const oeData = (await oeRes.json()) as { title?: string };
+          if (!title && oeData.title) title = sanitizeExternalTitle(oeData.title);
+        } else {
+          embedAllowed = false;
+          reason = 'Primary iframe embedding was disabled; switched automatically to open backup mirror.';
+          if (!title) {
+            try {
+              const watchRes = await fetch(`https://www.youtube.com/watch?v=${ytId}`, {
+                headers: { 'User-Agent': 'Mozilla/5.0' },
+              });
+              if (watchRes.ok) {
+                const html = await watchRes.text();
+                const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
+                if (titleMatch?.[1]) {
+                  title = sanitizeExternalTitle(titleMatch[1].replace(/\s*-\s*YouTube\s*$/i, ''));
+                }
+              }
+            } catch {
+              // Ignore fallback title scrape error
+            }
+          }
+        }
+      }
+
+      const dmDirectUrlId = extractDailymotionIdFromUrl(rawUrl);
+      if (dmDirectUrlId) {
+        const hlsUrl = await fetchDailymotionHlsUrl(dmDirectUrlId);
+        if (hlsUrl) {
+          directServers.push({
+            id: `srv-direct-dm-${dmDirectUrlId}`,
+            label: 'Direct Stream · No Block',
+            embedUrl: `/api/stream/dm-hls/${encodeURIComponent(dmDirectUrlId)}.m3u8`,
+            sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(dmDirectUrlId)}`,
+            sourceHost: 'openframe-direct',
+            kind: 'video',
+            quality: 'HD',
+          });
+        }
+      }
+
+      const ptTarget = extractPeerTubeTarget(rawUrl);
+      if (ptTarget) {
+        const ptInfo = await fetchPeerTubeMetadataAndDirectStreams(ptTarget.host, ptTarget.id);
+        if (ptInfo) {
+          if (!title && ptInfo.title) title = ptInfo.title;
+          directServers.push(...ptInfo.directServers);
+        }
+      }
+
+      const iaMatch = rawUrl.match(/archive\.org\/(?:embed|details)\/([^/?#]+)/i);
+      if (iaMatch?.[1]) {
+        const iaId = decodeURIComponent(iaMatch[1]);
+        const media = await fetchArchiveDirectMedia(iaId);
+        const list =
+          media.qualities && media.qualities.length > 0
+            ? media.qualities
+            : media.mp4File
+            ? [{ label: 'Direct MP4 (No Iframe)', quality: 'HD', file: media.mp4File, rank: 720 }]
+            : [];
+        for (const qItem of list.slice(0, 5)) {
+          const mp4Url = `https://archive.org/download/${encodeURIComponent(iaId)}/${qItem.file
+            .split('/')
+            .map(encodeURIComponent)
+            .join('/')}`;
+          directServers.push({
+            id: `srv-direct-ia-${qItem.rank}-${iaId}`,
+            label: qItem.label,
+            embedUrl: mp4Url,
+            sourceUrl: `https://archive.org/details/${encodeURIComponent(iaId)}`,
+            sourceHost: 'archive.org',
+            kind: 'video',
+            quality: qItem.quality,
+          });
+        }
+      }
+
+      const isHdPlayUrl = /(?:^|\.)hdplay4u\.tv/i.test(rawUrl);
+      if (isHdPlayUrl && req.query.findMirrors !== '1') {
+        try {
+          const hpRes = await fetch(rawUrl, {
+            headers: { 'User-Agent': DM_UA },
+            signal: AbortSignal.timeout(1500),
+          });
+          if (!hpRes.ok) {
+            embedAllowed = false;
+            reason = 'Primary stream temporarily unavailable — switched automatically to backup mirror.';
+          }
+        } catch {
+          embedAllowed = false;
+          reason = 'Primary stream timed out — switched automatically to backup mirror.';
+        }
+      }
+      const isVegaUrl =
+        /vegamovies\d*\.[a-z.]{2,}/i.test(rawUrl) || rawUrl.startsWith('/api/vegamovies/stream');
+
+      if (isVegaUrl) {
+        const postPath = rawUrl.startsWith('/api/vegamovies/stream')
+          ? decodeURIComponent(rawUrl.match(/[?&]path=([^&]+)/i)?.[1] ?? '')
+          : normalizeVegaPath(rawUrl);
+        if (postPath) {
+          const vegaDetails = await resolveVegaPostDetails(postPath, {
+            skipHdPlayProbe: req.query.findMirrors !== '1',
+          });
+          if (vegaDetails) {
+            if (!title) title = vegaDetails.title;
+            let hdPlayEmbed = vegaDetails.hdPlayEmbed;
+            if (!hdPlayEmbed && vegaDetails.title) {
+              const hpMatches = await fetchHdPlay4uCatalog({ q: vegaDetails.title, page: 1 }).catch(() => ({
+                items: [],
+              }));
+              const reqWords = extractRelatedKeywords(vegaDetails.title)
+                .toLowerCase()
+                .split(/\s+/)
+                .filter((w) => w.length >= 3);
+              const matchedHp = (hpMatches.items ?? []).find((hpItem) => {
+                if (!hpItem.title || reqWords.length === 0) return false;
+                const cand = hpItem.title.toLowerCase();
+                const hits = reqWords.filter((w) => cand.includes(w)).length;
+                return hits >= Math.max(1, Math.ceil(reqWords.length * 0.65));
+              });
+              if (matchedHp?.servers?.[0]) {
+                hdPlayEmbed = {
+                  embedUrl: matchedHp.servers[0].embedUrl,
+                  sourceUrl: matchedHp.servers[0].sourceUrl,
+                };
+              }
+            }
+            if (hdPlayEmbed) {
+              backupServers.push({
+                id: `srv-vega-hp-${vegaDetails.imdbId || 'hd'}`,
+                label: 'Adaptive HLS · Auto Quality (Slow-Net Safe)',
+                embedUrl: hdPlayEmbed.embedUrl,
+                sourceUrl: hdPlayEmbed.sourceUrl,
+                sourceHost: 'hdplay4u.tv',
+                kind: 'iframe',
+                quality: 'Auto',
+              });
+            }
+            vegaDetails.nexdriveLinks.slice(0, 4).forEach((link, idx) => {
+              const qMatch = link.label.match(/2160p|4k|1080p|720p|480p|360p/i)?.[0];
+              const mbMatch = link.label.match(/(\d+(?:\.\d+)?)\s*(mb|gb)/i);
+              let inferredQ = qMatch || 'HD';
+              if (!qMatch && mbMatch) {
+                const val = Number(mbMatch[1]);
+                const isGb = mbMatch[2].toLowerCase() === 'gb';
+                const mb = isGb ? val * 1024 : val;
+                inferredQ = mb >= 3000 ? '4K' : mb >= 1250 ? '1080p' : mb >= 650 ? '720p' : '480p';
+              }
+              directServers.push({
+                id: `srv-vega-dl-${idx}`,
+                label: `${link.label} · Direct`,
+                embedUrl: `/api/vegamovies/stream?path=${encodeURIComponent(postPath)}&q=${idx}`,
+                sourceUrl: hdPlayEmbed?.sourceUrl || link.url,
+                sourceHost: 'vegamovies',
+                kind: 'video',
+                quality: inferredQ,
+              });
+            });
+          }
+        }
+      }
+
+      const isFilmyFlyUrl =
+        /filmyfly\.[a-z.]{2,}/i.test(rawUrl) || rawUrl.startsWith('/api/filmyfly/stream');
+
+      if (isFilmyFlyUrl) {
+        const ffIdMatch = rawUrl.match(/[?&]id=([^&]+)/i);
+        const ffTarget = ffIdMatch?.[1] ? decodeURIComponent(ffIdMatch[1]) : rawUrl;
+        const ffDetails = await resolveFilmyFlyPostDetails(ffTarget);
+        if (ffDetails) {
+          if (!title) title = ffDetails.entry.title;
+          ffDetails.links.slice(0, 5).forEach((link, idx) => {
+            directServers.push({
+              id: `srv-ff-${ffDetails.entry.postId}-${idx}`,
+              label: `${link.label} · Direct`,
+              embedUrl: `/api/filmyfly/stream?id=${encodeURIComponent(ffDetails.entry.postId)}&q=${idx}`,
+              sourceUrl: ffDetails.entry.sourceUrl,
+              sourceHost: 'filmyfly',
+              kind: 'video',
+              quality: link.quality,
+            });
+          });
+          if (ffDetails.entry.title) {
+            const hpMatches = await fetchHdPlay4uCatalog({ q: ffDetails.entry.title, page: 1 }).catch(() => ({
+              items: [],
+            }));
+            const reqWords = extractRelatedKeywords(ffDetails.entry.title)
+              .toLowerCase()
+              .split(/\s+/)
+              .filter((w) => w.length >= 3);
+            const matchedHp = (hpMatches.items ?? []).find((hpItem) => {
+              if (!hpItem.title || reqWords.length === 0) return false;
+              const cand = hpItem.title.toLowerCase();
+              const hits = reqWords.filter((w) => cand.includes(w)).length;
+              return hits >= Math.max(1, Math.ceil(reqWords.length * 0.65));
+            });
+            if (matchedHp?.servers?.[0]) {
+              backupServers.push({
+                id: `srv-ff-hp-${matchedHp.id}`,
+                label: 'Adaptive HLS · Auto Quality (Slow-Net Safe)',
+                embedUrl: matchedHp.servers[0].embedUrl,
+                sourceUrl: matchedHp.servers[0].sourceUrl,
+                sourceHost: 'hdplay4u.tv',
+                kind: 'iframe',
+                quality: 'Auto',
+              });
+            }
+          }
+        }
+      }
+
+      if (rawUrl && !ytId && !iaMatch && !ptTarget && !isHdPlayUrl && !isVegaUrl && !isFilmyFlyUrl && !rawUrl.startsWith('/api/')) {
+        try {
+          const safeUrl = await assertSafeExternalUrl(rawUrl);
+          if (/\.(mp4|webm|m3u8|m4v|mov)(\?.*)?$/i.test(safeUrl.pathname)) {
+            directServers.push({
+              id: `srv-direct-${Date.now().toString(36)}`,
+              label: 'Direct Stream (No Iframe)',
+              embedUrl: safeUrl.toString(),
+              sourceUrl: safeUrl.toString(),
+              sourceHost: safeUrl.hostname,
+              kind: 'video',
+              quality: safeUrl.pathname.endsWith('.m3u8') ? 'HLS' : 'HD',
+            });
+          } else {
+            const probeRes = await safeExternalFetch(safeUrl.toString(), {
+              headers: { 'User-Agent': 'Mozilla/5.0' },
+            });
+            const ctype = (probeRes.headers.get('content-type') ?? '').toLowerCase();
+            const xfo = (probeRes.headers.get('x-frame-options') ?? '').toLowerCase();
+            const csp = (probeRes.headers.get('content-security-policy') ?? '').toLowerCase();
+            const faMatch = csp.match(/frame-ancestors\s+([^;]+)/i);
+            const cspBlocksFrame = Boolean(faMatch && !faMatch[1].includes('*'));
+            if (xfo.includes('deny') || xfo.includes('sameorigin') || cspBlocksFrame) {
+              embedAllowed = false;
+              reason = 'Source site blocks iframe embedding; checking direct video stream.';
+            }
+            if (ctype.startsWith('video/') || ctype.includes('mpegurl')) {
+              directServers.push({
+                id: `srv-direct-${Date.now().toString(36)}`,
+                label: 'Direct Video Feed',
+                embedUrl: `/api/stream/proxy?url=${encodeURIComponent(safeUrl.toString())}`,
+                sourceUrl: safeUrl.toString(),
+                sourceHost: safeUrl.hostname,
+                kind: 'video',
+                quality: 'HD',
+              });
+            } else if (ctype.includes('text/html')) {
+              const htmlChunk = (await probeRes.text()).slice(0, 180000);
+              const mediaMatches = Array.from(
+                htmlChunk.matchAll(/https?:\/\/[^"'\\\s<>]+\.(?:mp4|m3u8|webm)(?:\?[^"'\\\s<>]*)?/gi)
+              )
+                .map((m) => m[0])
+                .slice(0, 3);
+              for (let i = 0; i < mediaMatches.length; i++) {
+                try {
+                  const verifiedMedia = await assertSafeExternalUrl(mediaMatches[i]);
+                  directServers.push({
+                    id: `srv-ext-${i}-${Date.now().toString(36)}`,
+                    label: `Direct Stream ${i + 1}`,
+                    embedUrl: verifiedMedia.toString(),
+                    sourceUrl: safeUrl.toString(),
+                    sourceHost: verifiedMedia.hostname,
+                    kind: 'video',
+                    quality: verifiedMedia.pathname.endsWith('.m3u8') ? 'HLS' : 'HD',
+                  });
+                } catch {
+                  // Skip unsafe extracted URL
+                }
+              }
+            }
+          }
+        } catch {
+          // Handled via mirror lookup below
+        }
+      }
+
+      const cleanTitleKeywords = extractRelatedKeywords(title);
+      const shortKeywords = cleanTitleKeywords.split(/\s+/).slice(0, 2).join(' ');
+      const fallbackCategoryQuery = getCategoryFallbackDirectQuery(category, title);
+      const forceMirrors = req.query.findMirrors === '1';
+      const shouldResolveMirrors =
+        !isVegaUrl &&
+        !isFilmyFlyUrl &&
+        (!isHdPlayUrl || !embedAllowed || forceMirrors) &&
+        Boolean(cleanTitleKeywords || fallbackCategoryQuery) &&
+        (!embedAllowed || forceMirrors || Boolean(title));
+
+      if (shouldResolveMirrors) {
+        const isSong = category.toLowerCase().includes('song');
+        const isTv = category.toLowerCase().includes('tv');
+        const dmSearchMinSec = isSong ? 90 : isTv ? 180 : 300;
+        const primaryQuery = cleanTitleKeywords || fallbackCategoryQuery;
+
+        const searchDmCandidates = async (q: string) => {
+          if (!q) return [];
+          const dmRes = await fetch(
+            `https://api.dailymotion.com/videos?search=${encodeURIComponent(
+              q
+            )}&fields=id,title,duration,allow_embed&sort=relevance&limit=8`,
+            { signal: AbortSignal.timeout(5500) }
+          )
+            .then((r) => (r.ok ? r.json() : { list: [] }))
+            .catch(() => ({ list: [] }));
+          const list = Array.isArray((dmRes as { list?: unknown[] }).list)
+            ? (
+                dmRes as {
+                  list: Array<{
+                    id?: string;
+                    title?: string;
+                    duration?: number;
+                    allow_embed?: boolean;
+                  }>;
+                }
+              ).list
+            : [];
+          return list.filter(
+            (d) =>
+              typeof d.id === 'string' &&
+              typeof d.title === 'string' &&
+              d.allow_embed !== false &&
+              (d.duration ?? 0) >= dmSearchMinSec &&
+              !BLOCKED_ADULT_RE.test(d.title)
+          );
+        };
+
+        const [dmPrimary, dmShort, ptSearchRes, archiveHits] = await Promise.all([
+          searchDmCandidates(primaryQuery),
+          shortKeywords && shortKeywords !== primaryQuery
+            ? searchDmCandidates(shortKeywords)
+            : Promise.resolve([]),
+          fetch(
+            `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(
+              primaryQuery
+            )}&count=4&nsfw=false&sort=-match${isSong ? '&durationMin=90' : '&durationMin=300'}`,
+            { signal: AbortSignal.timeout(5500) }
+          )
+            .then((r) => (r.ok ? r.json() : { data: [] }))
+            .catch(() => ({ data: [] })),
+          !isTv && !isSong
+            ? lookupInternetArchive(shortKeywords || primaryQuery).catch(() => [])
+            : Promise.resolve([]),
+        ]);
+
+        let dmCandidates = [...dmPrimary, ...dmShort].filter(
+          (d, idx, arr) => arr.findIndex((x) => x.id === d.id) === idx
+        );
+
+        // Tier-3 cascade: if user explicitly hit Auto-Fix / YouTube blocked & title gave 0 DM hits, pull working unblocked category stream
+        if (dmCandidates.length === 0 && (forceMirrors || !embedAllowed)) {
+          dmCandidates = await searchDmCandidates(fallbackCategoryQuery);
+        }
+
+        // Verify Direct HLS unblocked playback for matching Dailymotion mirrors
+        const dmHlsChecks = await Promise.all(
+          dmCandidates.slice(0, 5).map(async (dm) => ({
+            dm,
+            hls: await fetchDailymotionHlsUrl(dm.id!),
+          }))
+        );
+        for (const { dm, hls } of dmHlsChecks) {
+          if (hls) {
+            directServers.push({
+              id: `srv-mirror-dm-hls-${dm.id}`,
+              label: 'Direct Stream · No Block',
+              embedUrl: `/api/stream/dm-hls/${encodeURIComponent(dm.id!)}.m3u8`,
+              sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(dm.id!)}`,
+              sourceHost: 'openframe-direct',
+              kind: 'video',
+              quality: 'HD',
+            });
+          }
+          backupServers.push({
+            id: `srv-mirror-dm-${dm.id}`,
+            label: 'Backup Server · Mirror HD',
+            embedUrl: `https://www.dailymotion.com/embed/video/${encodeURIComponent(
+              dm.id!
+            )}?autoplay=0&ui-logo=0&queue-enable=false&sharing-enable=false&ui-start-screen-info=false`,
+            sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(dm.id!)}`,
+            sourceHost: 'stream-hd',
+            kind: 'iframe',
+            quality: 'HD',
+          });
+        }
+
+        const ptData = Array.isArray((ptSearchRes as { data?: unknown[] }).data)
+          ? (
+              ptSearchRes as {
+                data: Array<{
+                  uuid?: string;
+                  name?: string;
+                  embedPath?: string;
+                  account?: { host?: string };
+                }>;
+              }
+            ).data
+          : [];
+        for (const pt of ptData.slice(0, 3)) {
+          const ptHost = pt.account?.host?.trim();
+          const ptUuid = pt.uuid?.trim();
+          if (!ptHost || !ptUuid || (pt.name && BLOCKED_ADULT_RE.test(pt.name))) continue;
+          const ptInfo = await fetchPeerTubeMetadataAndDirectStreams(ptHost, ptUuid);
+          if (ptInfo?.directServers[0]) {
+            directServers.push({
+              ...ptInfo.directServers[0],
+              label: `Direct Stream Mirror · ${ptInfo.directServers[0].quality || 'HD'}`,
+            });
+          } else if (pt.embedPath) {
+            backupServers.push({
+              id: `srv-mirror-pt-${ptUuid.slice(0, 12)}`,
+              label: 'Backup Server · OpenTube HD',
+              embedUrl: `https://${ptHost}${pt.embedPath}?title=0&warningTitle=0&peertubeLink=0`,
+              sourceUrl: `https://${ptHost}/videos/watch/${encodeURIComponent(ptUuid)}`,
+              sourceHost: 'stream-hd',
+              kind: 'iframe',
+              quality: 'HD',
+            });
+          }
+        }
+
+        for (const arc of archiveHits.slice(0, 2)) {
+          const arcDirect = arc.suggestedServers.find((s) => s.kind === 'video');
+          if (arcDirect) {
+            directServers.push({
+              ...arcDirect,
+              label: 'Direct MP4 Archive · No Block',
+            });
+          }
+        }
+
+        // Only query YouTube backups if no Direct HLS/MP4 or non-YouTube backup was found
+        if (directServers.length === 0 && backupServers.length === 0) {
+          const mirrorMinSec = isSong ? 90 : isTv ? 360 : 1200;
+          const ytCands = await fetchYoutubeQueryCandidates(
+            `${primaryQuery} ${isSong ? 'official video song' : 'hindi full'}`,
+            mirrorMinSec,
+            { allowAnyDuration: category.toLowerCase().includes('live') }
+          ).catch(() => []);
+          const verifiedYt = await verifyEmbeddableCandidates(
+            ytCands.filter((c) => c.videoId !== ytId).slice(0, 3)
+          );
+          for (let i = 0; i < verifiedYt.length; i++) {
+            const c = verifiedYt[i];
+            backupServers.push({
+              id: `srv-mirror-yt-${c.videoId}`,
+              label: `Backup Server ${i + 1} · HD`,
+              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
+              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
+              sourceHost: 'stream-hd',
+              kind: 'iframe',
+              quality: 'HD',
+            });
+          }
+        }
+      }
+
+      res.json({ embedAllowed, reason, title: title || undefined, directServers, backupServers });
+    } catch (err) {
+      res.status(400).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Zero-latency Stream Pre-Warmer (triggers background CDN resolution + edge byte warm-up on hover/tap so play starts in ms)
+  const warmStreamEdgeRange = (targetUrl: string) => {
+    void safeExternalFetch(
+      targetUrl,
+      {
+        headers: { 'User-Agent': DM_UA, Range: 'bytes=0-65535' },
+        signal: AbortSignal.timeout(3500),
+      },
+      3
+    ).catch(() => {});
+  };
+  app.get('/api/stream/prewarm', (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    const rawPath = typeof req.query.path === 'string' ? req.query.path.trim() : '';
+    const qIdx = Math.max(0, Math.min(4, Number(req.query.q) || 0));
+    if (rawPath) {
+      const postPath = normalizeVegaPath(rawPath);
+      if (postPath && postPath !== '/') {
+        void resolveVegaFastStreamUrl(postPath, qIdx)
+          .then((r) => {
+            if (r?.url) warmStreamEdgeRange(r.url);
+          })
+          .catch(() => {});
+      }
+    } else if (rawUrl.startsWith('/api/vegamovies/stream')) {
+      const pMatch = rawUrl.match(/[?&]path=([^&]+)/i);
+      const qMatch = rawUrl.match(/[?&]q=(\d+)/i);
+      if (pMatch?.[1]) {
+        const postPath = normalizeVegaPath(decodeURIComponent(pMatch[1]));
+        const idx = qMatch?.[1] ? Number(qMatch[1]) : qIdx;
+        if (postPath && postPath !== '/') {
+          void resolveVegaFastStreamUrl(postPath, idx)
+            .then((r) => {
+              if (r?.url) warmStreamEdgeRange(r.url);
+            })
+            .catch(() => {});
+        }
+      }
+    } else if (rawUrl.startsWith('/api/filmyfly/stream')) {
+      const idMatch = rawUrl.match(/[?&]id=([^&]+)/i);
+      const qMatch = rawUrl.match(/[?&]q=(\d+)/i);
+      if (idMatch?.[1]) {
+        const ffId = decodeURIComponent(idMatch[1]);
+        const idx = qMatch?.[1] ? Number(qMatch[1]) : qIdx;
+        void resolveFilmyFlyFastStreamUrl(ffId, idx)
+          .then((r) => {
+            if (r?.url) warmStreamEdgeRange(r.url);
+          })
+          .catch(() => {});
+      }
+    } else if (/archive\.org\/(?:embed|details)\/([^/?#]+)/i.test(rawUrl)) {
+      const m = rawUrl.match(/archive\.org\/(?:embed|details)\/([^/?#]+)/i);
+      if (m?.[1]) {
+        const iaId = decodeURIComponent(m[1]);
+        void fetchArchiveDirectMedia(iaId)
+          .then((media) => {
+            const file = media.fastMp4File || media.mp4File;
+            if (file) {
+              const mp4Url = `https://archive.org/download/${encodeURIComponent(iaId)}/${file
+                .split('/')
+                .map(encodeURIComponent)
+                .join('/')}`;
+              warmStreamEdgeRange(mp4Url);
+            }
+          })
+          .catch(() => {});
+      }
+    } else if (/archive\.org\/download\//i.test(rawUrl)) {
+      warmStreamEdgeRange(rawUrl);
+    } else if (rawUrl) {
+      const dmId = extractDailymotionIdFromUrl(rawUrl);
+      if (dmId) {
+        void fetchDailymotionHlsUrl(dmId).catch(() => {});
+      } else {
+        const pt = extractPeerTubeTarget(rawUrl);
+        if (pt) {
+          void fetchPeerTubeMetadataAndDirectStreams(pt.host, pt.id).catch(() => {});
+        } else if (/^https?:\/\//i.test(rawUrl) && /\.(mp4|m3u8|webm)/i.test(rawUrl)) {
+          warmStreamEdgeRange(rawUrl);
+        }
+      }
+    }
+    res.json({ ok: true });
+  });
+
+  // Safe Link Metadata & Direct Stream Auto-Fill (YouTube, PeerTube, Dailymotion, Vimeo, Archive)
+  app.get('/api/stream/metadata', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl) {
+      res.status(400).json({ error: 'Missing url parameter.' });
+      return;
+    }
+
+    try {
+      await assertSafeExternalUrl(rawUrl);
+
+      const ytId = extractYoutubeIdFromUrl(rawUrl);
+      if (ytId) {
+        let title = '';
+        let posterUrl = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+        try {
+          const oe = await fetch(
+            `https://www.youtube.com/oembed?url=${encodeURIComponent(
+              `https://www.youtube.com/watch?v=${ytId}`
+            )}&format=json`
+          );
+          if (oe.ok) {
+            const oeData = (await oe.json()) as { title?: string; thumbnail_url?: string };
+            if (oeData.title) title = sanitizeExternalTitle(oeData.title);
+            if (oeData.thumbnail_url) posterUrl = oeData.thumbnail_url;
+          }
+        } catch {
+          // Ignore oEmbed failure
+        }
+        if (!title) {
+          try {
+            const watchRes = await fetch(`https://www.youtube.com/watch?v=${ytId}`, {
+              headers: { 'User-Agent': 'Mozilla/5.0' },
+            });
+            if (watchRes.ok) {
+              const html = await watchRes.text();
+              const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
+              if (titleMatch?.[1]) {
+                title = sanitizeExternalTitle(titleMatch[1].replace(/\s*-\s*YouTube\s*$/i, ''));
+              }
+            }
+          } catch {
+            // Ignore HTML fallback failure
+          }
+        }
+        res.json({
+          title,
+          posterUrl,
+          duration: 'HD',
+          directServers: [],
+        });
+        return;
+      }
+
+      if (/filmyfly\.[a-z.]{2,}/i.test(rawUrl)) {
+        const ffDetails = await resolveFilmyFlyPostDetails(rawUrl);
+        if (ffDetails) {
+          const directServers: ResolvedStreamServer[] = ffDetails.links.slice(0, 4).map((link, idx) => ({
+            id: `srv-ff-${ffDetails.entry.postId}-${idx}`,
+            label: `${link.label} · Direct Stream`,
+            embedUrl: `/api/filmyfly/stream?id=${encodeURIComponent(ffDetails.entry.postId)}&q=${idx}`,
+            sourceUrl: ffDetails.entry.sourceUrl,
+            sourceHost: 'filmyfly',
+            kind: 'video',
+            quality: link.quality,
+          }));
+          res.json({
+            title: ffDetails.entry.title,
+            posterUrl: ffDetails.entry.posterUrl,
+            duration: ffDetails.entry.category === 'Series' ? 'Full Series' : 'Full Movie',
+            year: ffDetails.entry.year,
+            description: ffDetails.entry.description,
+            directServers,
+          });
+          return;
+        }
+      }
+
+      if (/vegamovies\d*\.[a-z.]{2,}/i.test(rawUrl)) {
+        const postPath = normalizeVegaPath(rawUrl);
+        const vegaDetails = await resolveVegaPostDetails(postPath);
+        if (vegaDetails) {
+          const directServers: ResolvedStreamServer[] = [];
+          if (vegaDetails.hdPlayEmbed) {
+            directServers.push({
+              id: `srv-vega-hp-${vegaDetails.imdbId || 'hd'}`,
+              label: 'Server 1 · Adaptive HLS (Multi-Audio)',
+              embedUrl: vegaDetails.hdPlayEmbed.embedUrl,
+              sourceUrl: vegaDetails.hdPlayEmbed.sourceUrl,
+              sourceHost: 'hdplay4u.tv',
+              kind: 'iframe',
+              quality: '1080p',
+            });
+          }
+          vegaDetails.nexdriveLinks.slice(0, 3).forEach((link, idx) => {
+            directServers.push({
+              id: `srv-vega-dl-${idx}`,
+              label: `${link.label} · Direct Stream`,
+              embedUrl: `/api/vegamovies/stream?path=${encodeURIComponent(postPath)}&q=${idx}`,
+              sourceUrl: vegaDetails.hdPlayEmbed?.sourceUrl || link.url,
+              sourceHost: 'vegamovies',
+              kind: 'video',
+              quality: link.label.match(/480p|720p|1080p|2160p|370MB|1GB|1\.8GB/i)?.[0] || 'HD',
+            });
+          });
+          res.json({
+            title: vegaDetails.title,
+            posterUrl: vegaDetails.posterUrl,
+            duration: vegaDetails.isSeries ? 'Full Series' : 'Full Movie',
+            year: vegaDetails.year,
+            description: vegaDetails.description,
+            directServers,
+          });
+          return;
+        }
+      }
+
+      const hdPlayMatch = rawUrl.match(/hdplay4u\.tv\/(?:watch\/|series\/)?(tt\d{6,10})/i);
+      if (hdPlayMatch?.[1]) {
+        const imdbId = hdPlayMatch[1].toLowerCase();
+        const found = await fetchHdPlay4uCatalog({ q: imdbId, page: 1 }).catch(() => ({
+          items: [],
+          hasMore: false,
+          pages: 1,
+        }));
+        const matched = (found.items ?? []).find((it) => it.id === `hp4u-${imdbId}`) ?? found.items?.[0];
+        if (matched) {
+          res.json({
+            title: matched.title,
+            posterUrl: matched.posterUrl,
+            duration: matched.duration || 'Full Movie',
+            year: matched.year,
+            description: matched.description,
+            directServers: matched.servers,
+          });
+          return;
+        }
+        // Fallback: parse title & poster directly from watch page HTML
+        try {
+          const pageRes = await fetch(`https://hdplay4u.tv/watch/${imdbId}`, {
+            headers: { 'User-Agent': DM_UA },
+            signal: AbortSignal.timeout(6000),
+          });
+          if (pageRes.ok) {
+            const html = await pageRes.text();
+            const ogTitle = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)?.[1] ?? '';
+            const ogImg = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)?.[1] ?? '';
+            const cleanPageTitle = ogTitle
+              .replace(/\s*[·—-]\s*HDPlay4u.*$/i, '')
+              .replace(/\s*\(\d{4}\).*$/i, '')
+              .trim();
+            res.json({
+              title: cleanPageTitle || `Movie ${imdbId}`,
+              posterUrl: ogImg || undefined,
+              duration: 'Full Movie',
+              directServers: [],
+            });
+            return;
+          }
+        } catch {
+          // Ignore watch page scrape failure
+        }
+      }
+
+      const ptTarget = extractPeerTubeTarget(rawUrl);
+      if (ptTarget) {
+        const ptInfo = await fetchPeerTubeMetadataAndDirectStreams(ptTarget.host, ptTarget.id);
+        if (ptInfo) {
+          res.json(ptInfo);
+          return;
+        }
+      }
+
+      const dmId = extractDailymotionIdFromUrl(rawUrl);
+      if (dmId) {
+        const dmRes = await fetch(
+          `https://api.dailymotion.com/video/${encodeURIComponent(
+            dmId
+          )}?fields=id,title,duration,thumbnail_360_url`
+        );
+        if (dmRes.ok) {
+          const dmData = (await dmRes.json()) as {
+            title?: string;
+            duration?: number;
+            thumbnail_360_url?: string;
+          };
+          res.json({
+            title: dmData.title ? sanitizeExternalTitle(dmData.title) : '',
+            posterUrl: dmData.thumbnail_360_url || undefined,
+            duration: formatClockDuration(dmData.duration ?? 0),
+            directServers: [],
+          });
+          return;
+        }
+      }
+
+      const iaMatch = rawUrl.match(/archive\.org\/(?:embed|details)\/([^/?#]+)/i);
+      if (iaMatch?.[1]) {
+        const iaId = decodeURIComponent(iaMatch[1]);
+        const metaRes = await fetch(`https://archive.org/metadata/${encodeURIComponent(iaId)}`);
+        if (metaRes.ok) {
+          const meta = (await metaRes.json()) as {
+            metadata?: { title?: string };
+            files?: Array<{ name?: string; height?: string }>;
+          };
+          const mp4File =
+            (meta.files ?? []).find(
+              (f) => typeof f.name === 'string' && /\.mp4$/i.test(f.name) && !/\.ia\.mp4$/i.test(f.name)
+            ) ?? (meta.files ?? []).find((f) => typeof f.name === 'string' && /\.mp4$/i.test(f.name));
+          const directServers: ResolvedStreamServer[] = mp4File?.name
+            ? [
+                {
+                  id: `srv-direct-ia-${iaId}`,
+                  label: 'Direct MP4 Stream',
+                  embedUrl: `https://archive.org/download/${encodeURIComponent(iaId)}/${mp4File.name
+                    .split('/')
+                    .map(encodeURIComponent)
+                    .join('/')}`,
+                  sourceUrl: `https://archive.org/details/${encodeURIComponent(iaId)}`,
+                  sourceHost: 'archive.org',
+                  kind: 'video',
+                  quality: mp4File.height ? `${mp4File.height}p` : 'HD',
+                },
+              ]
+            : [];
+          res.json({
+            title: meta.metadata?.title ? sanitizeExternalTitle(String(meta.metadata.title)) : '',
+            posterUrl: `https://archive.org/services/img/${encodeURIComponent(iaId)}`,
+            duration: 'Feature',
+            directServers,
+          });
+          return;
+        }
+      }
+
+      if (/vimeo\.com/i.test(rawUrl)) {
+        const vmRes = await fetch(
+          `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(rawUrl)}`
+        );
+        if (vmRes.ok) {
+          const vmData = (await vmRes.json()) as {
+            title?: string;
+            thumbnail_url?: string;
+            duration?: number;
+          };
+          res.json({
+            title: vmData.title ? sanitizeExternalTitle(vmData.title) : '',
+            posterUrl: vmData.thumbnail_url || undefined,
+            duration: formatClockDuration(vmData.duration ?? 0),
+            directServers: [],
+          });
+          return;
+        }
+      }
+
+      res.json({ title: '', duration: 'HD', directServers: [] });
+    } catch (err) {
+      res.status(400).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Unblocked Direct HLS Manifest Endpoint for Dailymotion streams (bypasses geo-blocks & iframe bans)
+  app.get('/api/stream/dm-hls/:id', async (req: Request, res: Response) => {
+    const rawId = typeof req.params.id === 'string' ? req.params.id.replace(/\.m3u8$/i, '') : '';
+    if (!/^[a-zA-Z0-9]{4,24}$/.test(rawId)) {
+      res.status(400).json({ error: 'Invalid stream identifier.' });
+      return;
+    }
+
+    try {
+      let manifest = await fetchVerifiedDailymotionHlsManifest(rawId, false);
+      if (!manifest) {
+        manifest = await fetchVerifiedDailymotionHlsManifest(rawId, true);
+      }
+      if (!manifest) {
+        res.status(404).json({ error: 'Direct HLS manifest unavailable for this stream.' });
+        return;
+      }
+      const rewritten = rewriteM3u8Manifest(manifest.text, manifest.finalUrl);
+      res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(rewritten);
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // SSRF-Safe Direct Video & HLS Proxy (plays CORS-restricted or geo-signed MP4/M3U8/TS streams cleanly)
+  app.get('/api/stream/proxy', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl) {
+      res.status(400).json({ error: 'Missing stream url parameter.' });
+      return;
+    }
+
+    // Use a header-only connect timeout + client-close abort so long video streams NEVER get killed after 9s!
+    const controller = new AbortController();
+    const connectTimer = setTimeout(() => controller.abort(), 12000);
+    req.on('close', () => {
+      clearTimeout(connectTimer);
+      controller.abort();
+    });
+
+    try {
+      const headers: Record<string, string> = {
+        'User-Agent': DM_UA,
+      };
+      if (/dailymotion\.com|dmcdn\.net/i.test(rawUrl)) {
+        headers.Referer = 'https://www.dailymotion.com/';
+        headers.Origin = 'https://www.dailymotion.com';
+      } else if (/filebin\.net/i.test(rawUrl)) {
+        headers.Cookie = 'verified=2024-05-24';
+      }
+      if (typeof req.headers.range === 'string') {
+        headers.Range = req.headers.range;
+      }
+
+      const upstream = await safeExternalFetch(rawUrl, {
+        headers,
+        signal: controller.signal,
+      });
+      clearTimeout(connectTimer);
+
+      const contentType = (upstream.headers.get('content-type') ?? '').toLowerCase();
+      const looksLikeM3u8 =
+        contentType.includes('mpegurl') ||
+        /\.m3u8(\?|$|#)/i.test(upstream.url || rawUrl) ||
+        /\.m3u8(\?|$|#)/i.test(rawUrl);
+
+      if (
+        !looksLikeM3u8 &&
+        contentType !== '' &&
+        !contentType.startsWith('video/') &&
+        !contentType.startsWith('audio/') &&
+        !contentType.includes('mp2t') &&
+        !contentType.includes('octet-stream')
+      ) {
+        res.status(415).json({ error: 'Target URL is not a direct audio/video media stream.' });
+        return;
+      }
+
+      if (looksLikeM3u8) {
+        const text = await upstream.text();
+        if (!text.includes('#EXTM3U') && !contentType.includes('mpegurl')) {
+          res.status(415).json({ error: 'Upstream URL did not return a valid HLS playlist.' });
+          return;
+        }
+        const rewritten = rewriteM3u8Manifest(text, upstream.url || rawUrl);
+        res.status(upstream.status);
+        res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(rewritten);
+        return;
+      }
+
+      const normalizedCtype =
+        contentType.includes('mkv') || contentType.includes('matroska')
+          ? 'video/webm'
+          : contentType || 'video/mp4';
+
+      res.status(upstream.status);
+      res.setHeader('Content-Type', normalizedCtype);
+      const acceptRanges = upstream.headers.get('accept-ranges');
+      if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);
+      const contentLen = upstream.headers.get('content-length');
+      if (contentLen) res.setHeader('Content-Length', contentLen);
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+      if (/\.(ts|m4s)(\?|$)/i.test(rawUrl) || contentType.includes('mp2t')) {
+        res.setHeader('Cache-Control', 'public, max-age=300');
+      }
+
+      if (!upstream.body) {
+        res.end();
+        return;
+      }
+      const { Readable } = await import('node:stream');
+      const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
+      nodeStream.on('error', () => {
+        if (!res.headersSent) res.status(502).end();
+        else res.end();
+      });
+      nodeStream.pipe(res);
+    } catch (err) {
+      clearTimeout(connectTimer);
+      if (!res.headersSent) {
+        res.status(502).json({ error: getErrorMessage(err) });
+      }
+    }
+  });
+
+  // SSRF-Safe Direct Mobile File Download Endpoint (forces Content-Disposition: attachment for Phone Files / Android DownloadManager)
+  app.get('/api/media/download', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    const rawTitle = typeof req.query.title === 'string' ? req.query.title.trim() : 'openframe-video';
+    if (!rawUrl) {
+      res.status(400).json({ error: 'Missing media url parameter.' });
+      return;
+    }
+
+    const baseSlug =
+      rawTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60) || 'openframe-video';
+
+    const sendAttachmentHeaders = (mime: string, ext: string, byteLength?: number | string) => {
+      const safeFile = `${baseSlug}.${ext}`;
+      res.setHeader('Content-Type', mime);
+      res.setHeader('Content-Disposition', `attachment; filename="${safeFile}"`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'no-store');
+      if (byteLength !== undefined) {
+        res.setHeader('Content-Length', String(byteLength));
+      }
+    };
+
+    try {
+      // Case 1: Built-in open movie demo MP4
+      if (rawUrl === '/api/dub/demo-video.mp4') {
+        const videoBuffer = await getDemoVideoBuffer();
+        sendAttachmentHeaders('video/mp4', 'mp4', videoBuffer.length);
+        res.end(videoBuffer);
+        return;
+      }
+
+      // Case 2: User-uploaded local Reel or Watch Party MP4/WebM (strict path containment)
+      const localMatch = rawUrl.match(/^\/api\/party\/media\/([a-f0-9-]+\.(mp4|webm))$/i);
+      if (localMatch) {
+        const filename = localMatch[1];
+        const ext = localMatch[2].toLowerCase() === 'webm' ? 'webm' : 'mp4';
+        const baseDir = path.resolve(PARTY_UPLOAD_DIR);
+        const resolved = path.resolve(baseDir, filename);
+        if (!resolved.startsWith(baseDir + path.sep) || !fs.existsSync(resolved)) {
+          res.status(404).json({ error: 'Uploaded video file not found.' });
+          return;
+        }
+        const stat = fs.statSync(resolved);
+        sendAttachmentHeaders(ext === 'webm' ? 'video/webm' : 'video/mp4', ext, stat.size);
+        fs.createReadStream(resolved).pipe(res);
+        return;
+      }
+
+      // Case 2A: VegaMovies multi-quality direct stream (/api/vegamovies/stream?path=...&q=...)
+      if (rawUrl.startsWith('/api/vegamovies/stream?')) {
+        const parsedVega = new URL(rawUrl, 'http://local');
+        const vPath = normalizeVegaPath(parsedVega.searchParams.get('path') || '');
+        const requestedQ = Math.max(0, Math.min(4, Number(parsedVega.searchParams.get('q')) || 0));
+        let upstream: globalThis.Response | null = null;
+        for (const tryIdx of [requestedQ, 0, 1, 2].filter((v, i, a) => a.indexOf(v) === i)) {
+          const resolvedVega = await resolveVegaFastStreamUrl(vPath, tryIdx);
+          if (!resolvedVega) continue;
+          const candidate = await safeExternalFetch(resolvedVega.url, {
+            headers: { 'User-Agent': DM_UA },
+            signal: AbortSignal.timeout(15000),
+          }, 4).catch(() => null);
+          const candidateType = (candidate?.headers.get('content-type') ?? '').toLowerCase();
+          if (candidate && candidate.ok && candidate.body && !candidateType.includes('text/html')) {
+            upstream = candidate;
+            break;
+          }
+        }
+        if (!upstream || !upstream.body) {
+          res.status(404).json({ error: 'Direct stream unavailable for this quality.' });
+          return;
+        }
+        const rawCtype = (upstream.headers.get('content-type') ?? '').toLowerCase();
+        const ext = rawCtype.includes('webm') ? 'webm' : 'mp4';
+        const contentLen = upstream.headers.get('content-length');
+        sendAttachmentHeaders(
+          rawCtype.includes('mkv') || rawCtype.includes('matroska') ? 'video/mp4' : rawCtype || 'video/mp4',
+          ext,
+          contentLen ?? undefined
+        );
+        const { Readable } = await import('node:stream');
+        const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
+        req.on('close', () => nodeStream.destroy());
+        nodeStream.on('error', () => {
+          if (!res.headersSent) res.status(502).end();
+          else res.end();
+        });
+        nodeStream.pipe(res);
+        return;
+      }
+
+      // Case 2A-2: FilmyFly multi-quality direct stream (/api/filmyfly/stream?id=...&q=...)
+      if (rawUrl.startsWith('/api/filmyfly/stream?')) {
+        const parsedFf = new URL(rawUrl, 'http://local');
+        const ffId = parsedFf.searchParams.get('id') || parsedFf.searchParams.get('url') || '';
+        const requestedQ = Math.max(0, Math.min(5, Number(parsedFf.searchParams.get('q')) || 0));
+        let upstream: globalThis.Response | null = null;
+        for (const tryIdx of [requestedQ, 0, 1, 2].filter((v, i, a) => a.indexOf(v) === i)) {
+          const resolvedFf = await resolveFilmyFlyFastStreamUrl(ffId, tryIdx);
+          if (!resolvedFf) continue;
+          const candidate = await safeExternalFetch(resolvedFf.url, {
+            headers: { 'User-Agent': DM_UA },
+            signal: AbortSignal.timeout(15000),
+          }, 4).catch(() => null);
+          const candidateType = (candidate?.headers.get('content-type') ?? '').toLowerCase();
+          if (candidate && candidate.ok && candidate.body && !candidateType.includes('text/html')) {
+            upstream = candidate;
+            break;
+          }
+        }
+        if (!upstream || !upstream.body) {
+          res.status(404).json({ error: 'Direct FilmyFly stream unavailable for this quality.' });
+          return;
+        }
+        const rawCtype = (upstream.headers.get('content-type') ?? '').toLowerCase();
+        const ext = rawCtype.includes('webm') ? 'webm' : 'mp4';
+        const contentLen = upstream.headers.get('content-length');
+        sendAttachmentHeaders(
+          rawCtype.includes('mkv') || rawCtype.includes('matroska') ? 'video/mp4' : rawCtype || 'video/mp4',
+          ext,
+          contentLen ?? undefined
+        );
+        const { Readable } = await import('node:stream');
+        const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
+        req.on('close', () => nodeStream.destroy());
+        nodeStream.on('error', () => {
+          if (!res.headersSent) res.status(502).end();
+          else res.end();
+        });
+        nodeStream.pipe(res);
+        return;
+      }
+
+      // Case 2B: Proxied external cloud MP4/WebM URL (/api/stream/proxy?url=...)
+      let remoteTargetUrl = rawUrl;
+      if (rawUrl.startsWith('/api/stream/proxy?')) {
+        const parsedProxy = new URL(rawUrl, 'http://local');
+        const innerUrl = parsedProxy.searchParams.get('url')?.trim() ?? '';
+        if (!innerUrl) {
+          res.status(400).json({ error: 'Missing external target URL.' });
+          return;
+        }
+        remoteTargetUrl = innerUrl;
+      }
+
+      // Case 3: Remote public MP4/WebM/audio URL verified against SSRF/private IPs
+      const safeUrl = await assertSafeExternalUrl(remoteTargetUrl);
+      const dlHeaders: Record<string, string> = { 'User-Agent': DM_UA };
+      if (/filebin\.net/i.test(safeUrl.hostname)) {
+        dlHeaders.Cookie = 'verified=2024-05-24';
+      } else if (/dailymotion\.com|dmcdn\.net/i.test(safeUrl.hostname)) {
+        dlHeaders.Referer = 'https://www.dailymotion.com/';
+        dlHeaders.Origin = 'https://www.dailymotion.com';
+      }
+      const upstream = await safeExternalFetch(safeUrl.toString(), {
+        headers: dlHeaders,
+        signal: AbortSignal.timeout(15000),
+      }, 4);
+      if (!upstream.ok || !upstream.body) {
+        res.status(502).json({ error: 'Remote media source refused download request.' });
+        return;
+      }
+
+      const contentType = (upstream.headers.get('content-type') ?? '').toLowerCase();
+      if (contentType.includes('text/html') || contentType.includes('application/json')) {
+        res.status(415).json({ error: 'Remote source returned a web page instead of a video file.' });
+        return;
+      }
+
+      const ext = contentType.includes('webm') || safeUrl.pathname.toLowerCase().endsWith('.webm')
+        ? 'webm'
+        : contentType.startsWith('audio/')
+        ? 'mp3'
+        : 'mp4';
+      const contentLen = upstream.headers.get('content-length');
+      sendAttachmentHeaders(
+        contentType && (contentType.startsWith('video/') || contentType.startsWith('audio/') || contentType.includes('octet-stream'))
+          ? contentType
+          : 'video/mp4',
+        ext,
+        contentLen ?? undefined
+      );
+
+      const { Readable } = await import('node:stream');
+      const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
+      req.on('close', () => nodeStream.destroy());
+      nodeStream.on('error', () => {
+        if (!res.headersSent) res.status(502).end();
+        else res.end();
+      });
+      nodeStream.pipe(res);
+    } catch (err) {
+      if (!res.headersSent) {
+        res.status(400).json({ error: getErrorMessage(err) });
+      }
+    }
+  });
+
+  // Lightweight Download Preflight Check (verifies file is reachable & streamable before triggering browser download)
+  app.get('/api/media/download-check', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl) {
+      res.status(400).json({ ok: false, error: 'Missing media url.' });
+      return;
+    }
+    try {
+      if (
+        rawUrl === '/api/dub/demo-video.mp4' ||
+        /^\/api\/party\/media\/[a-f0-9-]+\.(mp4|webm)$/i.test(rawUrl)
+      ) {
+        res.json({ ok: true });
+        return;
+      }
+      let targetUrl = rawUrl;
+      if (rawUrl.startsWith('/api/vegamovies/stream?')) {
+        const parsedVega = new URL(rawUrl, 'http://local');
+        const vPath = normalizeVegaPath(parsedVega.searchParams.get('path') || '');
+        const qIdx = Math.max(0, Math.min(4, Number(parsedVega.searchParams.get('q')) || 0));
+        const resolved = await resolveVegaFastStreamUrl(vPath, qIdx);
+        if (!resolved) {
+          res.json({ ok: false, error: 'Download mirror unavailable for this quality.' });
+          return;
+        }
+        targetUrl = resolved.url;
+      } else if (rawUrl.startsWith('/api/filmyfly/stream?')) {
+        const parsedFf = new URL(rawUrl, 'http://local');
+        const ffId = parsedFf.searchParams.get('id') || parsedFf.searchParams.get('url') || '';
+        const qIdx = Math.max(0, Math.min(5, Number(parsedFf.searchParams.get('q')) || 0));
+        const resolved = await resolveFilmyFlyFastStreamUrl(ffId, qIdx);
+        if (!resolved) {
+          res.json({ ok: false, error: 'FilmyFly download mirror unavailable for this quality.' });
+          return;
+        }
+        targetUrl = resolved.url;
+      } else if (rawUrl.startsWith('/api/stream/proxy?')) {
+        targetUrl = new URL(rawUrl, 'http://local').searchParams.get('url')?.trim() ?? '';
+      }
+      const safeUrl = await assertSafeExternalUrl(targetUrl);
+      const probe = await safeExternalFetch(
+        safeUrl.toString(),
+        {
+          headers: { 'User-Agent': DM_UA, Range: 'bytes=0-1023' },
+          signal: AbortSignal.timeout(6000),
+        },
+        4
+      );
+      const ctype = (probe.headers.get('content-type') ?? '').toLowerCase();
+      if (!probe.ok || ctype.includes('text/html') || ctype.includes('application/json')) {
+        res.json({ ok: false, error: `Source returned HTTP ${probe.status}` });
+        return;
+      }
+      res.json({
+        ok: true,
+        contentType: ctype || 'video/mp4',
+      });
+    } catch (err) {
+      res.json({ ok: false, error: getErrorMessage(err) });
+    }
+  });
+
+  // Multi-Quality Download Options Resolver (480p SD / 720p HD / 1080p Full HD / 2160p 4K)
+  app.get('/api/media/download-options', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    const title = typeof req.query.title === 'string' ? req.query.title.trim() : '';
+    const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+    const serversRaw = typeof req.query.servers === 'string' ? req.query.servers.trim() : '';
+
+    const cleanSlug =
+      (title || 'cinepulse-video')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 56) || 'cinepulse-video';
+
+    interface QualityOptionOut {
+      id: string;
+      label: string;
+      quality: string;
+      resolutionRank: number;
+      format: string;
+      sizeLabel?: string;
+      directUrl: string;
+      proxyDownloadUrl: string;
+      filename: string;
+    }
+
+    const formatBytes = (rawBytes: unknown): string | undefined => {
+      const n = Number(rawBytes);
+      if (!Number.isFinite(n) || n <= 0) return undefined;
+      const mb = n / (1024 * 1024);
+      if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`;
+      return `${Math.max(1, Math.round(mb))} MB`;
+    };
+
+    const inferRank = (qText: string): { quality: string; rank: number } => {
+      const lower = qText.toLowerCase();
+      if (/2160|4k|uhd/.test(lower)) return { quality: '4K · 2160p', rank: 2160 };
+      if (/1080|fhd|full\s*hd/.test(lower)) return { quality: '1080p Full HD', rank: 1080 };
+      if (/720/.test(lower)) return { quality: '720p HD', rank: 720 };
+      if (/480|\bsd\b/.test(lower)) return { quality: '480p SD', rank: 480 };
+      if (/360|512kb/.test(lower)) return { quality: '360p Saver', rank: 360 };
+      if (/240/.test(lower)) return { quality: '240p Lite', rank: 240 };
+      const gbMatch = lower.match(/(\d+(?:\.\d+)?)\s*gb/);
+      if (gbMatch) {
+        const gb = Number(gbMatch[1]);
+        if (gb >= 3.0) return { quality: '4K · 2160p', rank: 2160 };
+        if (gb >= 1.25) return { quality: '1080p Full HD', rank: 1080 };
+        return { quality: '720p HD', rank: 720 };
+      }
+      const mbMatch = lower.match(/(\d+(?:\.\d+)?)\s*mb/);
+      if (mbMatch) {
+        const mb = Number(mbMatch[1]);
+        if (mb >= 1250) return { quality: '1080p Full HD', rank: 1080 };
+        if (mb >= 650) return { quality: '720p HD', rank: 720 };
+        return { quality: '480p SD', rank: 480 };
+      }
+      if (/\bhd\b/.test(lower)) return { quality: '720p HD', rank: 720 };
+      const numMatch = lower.match(/(\d{3,4})p/);
+      if (numMatch) {
+        const px = Number(numMatch[1]);
+        return { quality: `${px}p`, rank: px };
+      }
+      return { quality: 'HD', rank: 720 };
+    };
+
+    const optionsMap = new Map<string, QualityOptionOut>();
+    const addOption = (opts: {
+      directUrl: string;
+      label: string;
+      qualityHint: string;
+      format?: string;
+      sizeLabel?: string;
+    }) => {
+      const url = opts.directUrl.trim();
+      if (!url || optionsMap.has(url)) return;
+      const { quality, rank } = inferRank(opts.qualityHint);
+      const ext = opts.format?.toLowerCase() === 'webm' || /\.webm(\?|$)/i.test(url) ? 'webm' : 'mp4';
+      const qSlug = quality.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      optionsMap.set(url, {
+        id: `dlopt-${optionsMap.size + 1}-${rank}`,
+        label: opts.label,
+        quality,
+        resolutionRank: rank,
+        format: (opts.format || ext).toUpperCase(),
+        sizeLabel: opts.sizeLabel,
+        directUrl: url,
+        proxyDownloadUrl: `/api/media/download?url=${encodeURIComponent(url)}&title=${encodeURIComponent(
+          `${title || 'cinepulse-video'}-${qSlug}`
+        )}`,
+        filename: `${cleanSlug}-${qSlug}.${ext}`,
+      });
+    };
+
+    try {
+      let parsedServers: Array<{ embedUrl?: string; sourceUrl?: string; kind?: string; quality?: string; label?: string }> = [];
+      if (serversRaw) {
+        try {
+          const parsed = JSON.parse(serversRaw);
+          if (Array.isArray(parsed)) parsedServers = parsed;
+        } catch {
+          // Ignore malformed servers JSON
+        }
+      }
+
+      const candidateUrls = [
+        rawUrl,
+        ...parsedServers.map((s) => s.embedUrl || ''),
+        ...parsedServers.map((s) => s.sourceUrl || ''),
+      ].filter(Boolean);
+
+      // 1. Direct local / proxy / MP4 servers already attached
+      for (const srv of parsedServers) {
+        const u = (srv.embedUrl || '').trim();
+        if (!u) continue;
+        if (
+          u === '/api/dub/demo-video.mp4' ||
+          /^\/api\/party\/media\/[a-f0-9-]+\.(mp4|webm)$/i.test(u) ||
+          u.startsWith('/api/stream/proxy?') ||
+          /\.(mp4|webm|m4v|mov)(\?.*)?$/i.test(u)
+        ) {
+          addOption({
+            directUrl: u,
+            label: srv.label || 'Direct Video File',
+            qualityHint: `${srv.quality || ''} ${u}`,
+          });
+        }
+      }
+
+      if (
+        rawUrl === '/api/dub/demo-video.mp4' ||
+        /^\/api\/party\/media\/[a-f0-9-]+\.(mp4|webm)$/i.test(rawUrl) ||
+        /\.(mp4|webm|m4v|mov)(\?.*)?$/i.test(rawUrl)
+      ) {
+        addOption({
+          directUrl: rawUrl,
+          label: 'Direct MP4 File',
+          qualityHint: rawUrl,
+        });
+      }
+
+      // 2. VegaMovies multi-quality links (480p / 720p / 1080p / 4K)
+      const vegaUrl = candidateUrls.find((u) => /\/api\/vegamovies\/stream\?|vegamovies\d*\./i.test(u));
+      if (vegaUrl) {
+        let postPath = '';
+        if (vegaUrl.startsWith('/api/vegamovies/stream?')) {
+          const p = new URL(vegaUrl, 'http://local').searchParams.get('path') || '';
+          postPath = normalizeVegaPath(p);
+        } else {
+          postPath = normalizeVegaPath(vegaUrl);
+        }
+        if (postPath && postPath !== '/') {
+          const details = await resolveVegaPostDetails(postPath).catch(() => null);
+          if (details && details.nexdriveLinks.length > 0) {
+            details.nexdriveLinks.slice(0, 5).forEach((link, idx) => {
+              addOption({
+                directUrl: `/api/vegamovies/stream?path=${encodeURIComponent(postPath)}&q=${idx}`,
+                label: link.label || `Quality Option ${idx + 1}`,
+                qualityHint: link.label,
+              });
+            });
+          }
+        }
+      }
+
+      // 2B. FilmyFly multi-quality links (480p / 720p / 1080p / 4K)
+      const ffUrl = candidateUrls.find((u) => /\/api\/filmyfly\/stream\?|filmyfly\.[a-z.]{2,}/i.test(u));
+      if (ffUrl) {
+        const ffIdMatch = ffUrl.match(/[?&]id=([^&]+)/i);
+        const ffTarget = ffIdMatch?.[1] ? decodeURIComponent(ffIdMatch[1]) : ffUrl;
+        const ffDetails = await resolveFilmyFlyPostDetails(ffTarget).catch(() => null);
+        if (ffDetails && ffDetails.links.length > 0) {
+          ffDetails.links.slice(0, 5).forEach((link, idx) => {
+            const sizeBadge = link.label.match(/(\d+(?:\.\d+)?\s*(?:MB|GB))/i)?.[1];
+            addOption({
+              directUrl: `/api/filmyfly/stream?id=${encodeURIComponent(ffDetails.entry.postId)}&q=${idx}`,
+              label: link.label || `Quality Option ${idx + 1}`,
+              qualityHint: `${link.quality} ${link.label}`,
+              sizeLabel: sizeBadge,
+            });
+          });
+        }
+      }
+
+      // 3. Archive.org multi-resolution files (360p / 480p / 720p / 1080p / 4K)
+      const extractArchiveAllQualities = async (iaId: string) => {
+        const metaRes = await fetch(`https://archive.org/metadata/${encodeURIComponent(iaId)}/files`, {
+          signal: AbortSignal.timeout(5500),
+        }).catch(() => null);
+        if (!metaRes || !metaRes.ok) return;
+        const meta = (await metaRes.json()) as {
+          result?: Array<{ name?: string; height?: string; size?: string; format?: string }>;
+        };
+        const files = (meta.result ?? []).filter(
+          (f) => typeof f.name === 'string' && /\.(mp4|webm|m4v)$/i.test(f.name)
+        );
+        const byQuality = new Map<number, typeof files[number]>();
+        for (const f of files) {
+          const hint = `${f.height ? `${f.height}p` : ''} ${f.name} ${f.format || ''}`;
+          const { rank } = inferRank(hint);
+          const existing = byQuality.get(rank);
+          if (!existing || (!/\.ia\.mp4$/i.test(f.name!) && /\.ia\.mp4$/i.test(existing.name!))) {
+            byQuality.set(rank, f);
+          }
+        }
+        for (const [rank, f] of byQuality.entries()) {
+          const mp4Url = `https://archive.org/download/${encodeURIComponent(iaId)}/${f.name!
+            .split('/')
+            .map(encodeURIComponent)
+            .join('/')}`;
+          addOption({
+            directUrl: mp4Url,
+            label: `Archive Cinema · ${rank >= 2160 ? '4K UHD' : rank >= 1080 ? '1080p Full HD' : `${rank}p`}`,
+            qualityHint: `${rank}p`,
+            format: /\.webm$/i.test(f.name!) ? 'WEBM' : 'MP4',
+            sizeLabel: formatBytes(f.size),
+          });
+        }
+      };
+
+      const iaUrl = candidateUrls.find((u) => /archive\.org\/(?:embed|details|download)\//i.test(u));
+      if (iaUrl) {
+        const iaMatch = iaUrl.match(/archive\.org\/(?:embed|details|download)\/([^/?#]+)/i);
+        if (iaMatch?.[1]) {
+          await extractArchiveAllQualities(decodeURIComponent(iaMatch[1]));
+        }
+      }
+
+      // 4. PeerTube / OpenTube multi-resolution files (360p / 480p / 720p / 1080p / 2160p 4K)
+      const extractPeerTubeAllQualities = async (host: string, videoId: string) => {
+        const ptRes = await safeExternalFetch(`https://${host}/api/v1/videos/${encodeURIComponent(videoId)}`, {
+          headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' },
+          signal: AbortSignal.timeout(5500),
+        }).catch(() => null);
+        if (!ptRes || !ptRes.ok) return;
+        const data = (await ptRes.json()) as {
+          files?: Array<{ fileUrl?: string; size?: number; resolution?: { label?: string; id?: number } }>;
+          streamingPlaylists?: Array<{
+            files?: Array<{ fileUrl?: string; size?: number; resolution?: { label?: string; id?: number } }>;
+          }>;
+        };
+        const allFiles = [
+          ...(data.files ?? []),
+          ...((data.streamingPlaylists ?? []).flatMap((p) => p.files ?? [])),
+        ];
+        for (const f of allFiles) {
+          if (!f.fileUrl) continue;
+          try {
+            const verified = await assertSafeExternalUrl(f.fileUrl);
+            const qLabel = f.resolution?.label || (f.resolution?.id ? `${f.resolution.id}p` : 'HD');
+            addOption({
+              directUrl: verified.toString(),
+              label: `OpenTube Direct · ${qLabel}`,
+              qualityHint: qLabel,
+              format: 'MP4',
+              sizeLabel: formatBytes(f.size),
+            });
+          } catch {
+            // Skip unsafe URL
+          }
+        }
+      };
+
+      for (const u of candidateUrls) {
+        const ptTarget = extractPeerTubeTarget(u);
+        if (ptTarget) {
+          await extractPeerTubeAllQualities(ptTarget.host, ptTarget.id);
+          break;
+        }
+      }
+
+      // 5. Title-verified fallback search across VegaMovies (for Hindi/OTT titles) + Archive feature_films + PeerTube
+      if (optionsMap.size === 0 && title) {
+        const kw = extractRelatedKeywords(title);
+        const stop = new Set(['full', 'movie', 'hindi', 'dubbed', 'hd', '4k', 'official', 'video', 'new', 'south', 'indian']);
+        const reqTokens = kw
+          .toLowerCase()
+          .split(/\s+/)
+          .filter((t) => t.length >= 3 && !stop.has(t));
+        const matchesRequestedTitle = (candidateName: string): boolean => {
+          if (reqTokens.length === 0) return false;
+          const lower = candidateName.toLowerCase();
+          let hits = 0;
+          for (const tok of reqTokens) {
+            if (lower.includes(tok)) hits += 1;
+          }
+          return hits >= reqTokens.length || (reqTokens.length >= 3 && hits >= Math.ceil(reqTokens.length * 0.85));
+        };
+
+        if (reqTokens.length > 0) {
+          // 5A. Check VegaMovies catalog match by title first (gives real 480p / 720p / 1080p / 4K links)
+          if (!vegaUrl) {
+            try {
+              const vegaMatchRes = await fetchVegaMoviesCatalog({ q: reqTokens.slice(0, 4).join(' '), page: 1 });
+              const matchedVega = (vegaMatchRes.items ?? []).find((it) => matchesRequestedTitle(it.title));
+              if (matchedVega?.servers?.[0]?.embedUrl) {
+                const pMatch = matchedVega.servers[0].embedUrl.match(/[?&]path=([^&]+)/i);
+                const postPath = pMatch ? normalizeVegaPath(decodeURIComponent(pMatch[1])) : '';
+                if (postPath) {
+                  const details = await resolveVegaPostDetails(postPath).catch(() => null);
+                  if (details && details.nexdriveLinks.length > 0) {
+                    details.nexdriveLinks.slice(0, 5).forEach((link, idx) => {
+                      const sizeBadge = link.label.match(/(\d+(?:\.\d+)?\s*(?:MB|GB))/i)?.[1];
+                      addOption({
+                        directUrl: `/api/vegamovies/stream?path=${encodeURIComponent(postPath)}&q=${idx}`,
+                        label: link.label || `Quality Option ${idx + 1}`,
+                        qualityHint: link.label,
+                        sizeLabel: sizeBadge,
+                      });
+                    });
+                  }
+                }
+              }
+            } catch {
+              // Continue to Archive / PeerTube fallback
+            }
+          }
+
+          if (optionsMap.size === 0) {
+            const isShort =
+              category.toLowerCase().includes('reel') ||
+              category.toLowerCase().includes('short') ||
+              category.toLowerCase().includes('song');
+            const [iaSearch, ptSearch] = await Promise.all([
+              fetch(
+                `https://archive.org/advancedsearch.php?q=${encodeURIComponent(
+                  `collection:feature_films AND mediatype:movies AND format:MPEG4 AND title:(${reqTokens.slice(0, 4).join(' AND ')})`
+                )}&fl[]=identifier,title&rows=4&output=json`,
+                { signal: AbortSignal.timeout(4500) }
+              )
+                .then((r) => (r.ok ? r.json() : null))
+                .catch(() => null),
+              fetch(
+                `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(kw)}&count=4&nsfw=false&sort=-match${
+                  isShort ? '&durationMax=240' : '&durationMin=1800'
+                }`,
+                { signal: AbortSignal.timeout(4500) }
+              )
+                .then((r) => (r.ok ? r.json() : { data: [] }))
+                .catch(() => ({ data: [] })),
+            ]);
+
+            const docs = Array.isArray(
+              (iaSearch as { response?: { docs?: Array<{ identifier?: string; title?: string }> } } | null)?.response?.docs
+            )
+              ? (iaSearch as { response: { docs: Array<{ identifier?: string; title?: string }> } }).response.docs
+              : [];
+            for (const doc of docs) {
+              if (doc.identifier && doc.title && matchesRequestedTitle(doc.title)) {
+                await extractArchiveAllQualities(doc.identifier);
+                if (optionsMap.size > 0) break;
+              }
+            }
+
+            if (optionsMap.size === 0) {
+              const ptData = Array.isArray((ptSearch as { data?: unknown[] }).data)
+                ? (ptSearch as { data: Array<{ uuid?: string; name?: string; duration?: number; account?: { host?: string } }> }).data
+                : [];
+              for (const item of ptData.slice(0, 3)) {
+                if (
+                  item.account?.host &&
+                  item.uuid &&
+                  item.name &&
+                  !BLOCKED_ADULT_RE.test(item.name) &&
+                  matchesRequestedTitle(item.name) &&
+                  (isShort || (item.duration ?? 0) >= 1800)
+                ) {
+                  await extractPeerTubeAllQualities(item.account.host, item.uuid);
+                  if (optionsMap.size > 0) break;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const sortedOptions = Array.from(optionsMap.values()).sort(
+        (a, b) => b.resolutionRank - a.resolutionRank
+      );
+
+      if (sortedOptions.length > 0) {
+        res.json({
+          downloadable: true,
+          title: title || 'CinePulse Video',
+          options: sortedOptions,
+        });
+        return;
+      }
+
+      res.json({
+        downloadable: false,
+        title: title || 'CinePulse Video',
+        options: [],
+        reason:
+          'This stream is playback-only (no direct MP4/4K file published by host). Try Archive Cinema or OpenTube movies for multi-quality 480p / 720p HD / 1080p / 4K MP4 downloads.',
+      });
+    } catch (err) {
+      res.status(400).json({ downloadable: false, options: [], reason: getErrorMessage(err) });
+    }
+  });
+
+  // Resolve a Direct Downloadable MP4/WebM File for any Reel or Movie (Local -> Direct -> PeerTube -> Archive.org)
+  app.get('/api/media/download-resolve', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    const title = typeof req.query.title === 'string' ? req.query.title.trim() : '';
+    const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+
+    const cleanSlug =
+      (title || 'openframe-video')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60) || 'openframe-video';
+
+    const buildResult = (directUrl: string, label: string, quality = 'HD', ext = 'mp4') => ({
+      downloadable: true,
+      directUrl,
+      proxyDownloadUrl: `/api/media/download?url=${encodeURIComponent(directUrl)}&title=${encodeURIComponent(
+        title || 'openframe-video'
+      )}`,
+      filename: `${cleanSlug}.${ext}`,
+      quality,
+      label,
+    });
+
+    try {
+      // 1. Already a local OpenFrame MP4/WebM
+      if (
+        rawUrl === '/api/dub/demo-video.mp4' ||
+        /^\/api\/party\/media\/[a-f0-9-]+\.(mp4|webm)$/i.test(rawUrl)
+      ) {
+        const ext = rawUrl.toLowerCase().endsWith('.webm') ? 'webm' : 'mp4';
+        res.json(buildResult(rawUrl, 'Direct Mobile Save (MP4)', 'HD', ext));
+        return;
+      }
+
+      // 1B. External Cloud S3 CDN Upload (/api/stream/proxy?url=...)
+      if (rawUrl.startsWith('/api/stream/proxy?')) {
+        const parsedProxy = new URL(rawUrl, 'http://local');
+        const innerUrl = parsedProxy.searchParams.get('url')?.trim() ?? '';
+        if (innerUrl) {
+          const verifiedInner = await assertSafeExternalUrl(innerUrl);
+          const ext = verifiedInner.pathname.toLowerCase().endsWith('.webm') ? 'webm' : 'mp4';
+          res.json(
+            buildResult(
+              `/api/stream/proxy?url=${encodeURIComponent(verifiedInner.toString())}`,
+              'External Cloud MP4 Download',
+              'HD',
+              ext
+            )
+          );
+          return;
+        }
+      }
+
+      // 2. Direct external MP4/WebM file link
+      if (rawUrl && /\.(mp4|webm|m4v|mov)(\?.*)?$/i.test(rawUrl)) {
+        const verified = await assertSafeExternalUrl(rawUrl);
+        const ext = verified.pathname.toLowerCase().endsWith('.webm') ? 'webm' : 'mp4';
+        res.json(buildResult(verified.toString(), 'Direct MP4 Download', 'HD', ext));
+        return;
+      }
+
+      // 3. PeerTube / OpenTube embed -> extract direct MP4 file
+      if (rawUrl) {
+        const ptTarget = extractPeerTubeTarget(rawUrl);
+        if (ptTarget) {
+          const ptInfo = await fetchPeerTubeMetadataAndDirectStreams(ptTarget.host, ptTarget.id);
+          const directMp4 = ptInfo?.directServers.find((s) =>
+            /\.(mp4|webm)(\?.*)?$/i.test(s.embedUrl)
+          );
+          if (directMp4) {
+            res.json(
+              buildResult(directMp4.embedUrl, `OpenTube Direct (${directMp4.quality})`, directMp4.quality)
+            );
+            return;
+          }
+        }
+
+        // 4. Archive.org embed/details -> extract direct MP4 file
+        const iaMatch = rawUrl.match(/archive\.org\/(?:embed|details)\/([^/?#]+)/i);
+        if (iaMatch?.[1]) {
+          const iaId = decodeURIComponent(iaMatch[1]);
+          const metaRes = await fetch(`https://archive.org/metadata/${encodeURIComponent(iaId)}`);
+          if (metaRes.ok) {
+            const meta = (await metaRes.json()) as {
+              files?: Array<{ name?: string; height?: string }>;
+            };
+            const mp4File =
+              (meta.files ?? []).find(
+                (f) => typeof f.name === 'string' && /\.mp4$/i.test(f.name) && !/\.ia\.mp4$/i.test(f.name)
+              ) ?? (meta.files ?? []).find((f) => typeof f.name === 'string' && /\.mp4$/i.test(f.name));
+            if (mp4File?.name) {
+              const mp4Url = `https://archive.org/download/${encodeURIComponent(iaId)}/${mp4File.name
+                .split('/')
+                .map(encodeURIComponent)
+                .join('/')}`;
+              res.json(
+                buildResult(
+                  mp4Url,
+                  'Archive Direct MP4',
+                  mp4File.height ? `${mp4File.height}p` : 'HD'
+                )
+              );
+              return;
+            }
+          }
+        }
+      }
+
+      // 5. Strict title-verified fallback search (only returns an MP4 when title strongly matches & duration fits)
+      const kw = extractRelatedKeywords(title);
+      if (kw) {
+        const stop = new Set(['full', 'movie', 'hindi', 'dubbed', 'hd', '4k', 'official', 'video', 'new', 'south', 'indian']);
+        const reqTokens = kw
+          .toLowerCase()
+          .split(/\s+/)
+          .filter((t) => t.length >= 3 && !stop.has(t));
+        const isShort =
+          category.toLowerCase().includes('reel') ||
+          category.toLowerCase().includes('short') ||
+          category.toLowerCase().includes('song');
+
+        const matchesRequestedTitle = (candidateName: string): boolean => {
+          if (reqTokens.length === 0) return false;
+          const lower = candidateName.toLowerCase();
+          let hits = 0;
+          for (const tok of reqTokens) {
+            if (lower.includes(tok)) hits += 1;
+          }
+          return hits >= Math.max(1, Math.ceil(reqTokens.length * 0.7));
+        };
+
+        // 5a. Check Archive.org for a matching full MP4 film
+        try {
+          const iaQuery = `mediatype:movies AND format:MPEG4 AND title:(${reqTokens
+            .slice(0, 4)
+            .join(' AND ')})`;
+          const iaSearch = await fetch(
+            `https://archive.org/advancedsearch.php?q=${encodeURIComponent(
+              iaQuery
+            )}&fl[]=identifier,title&rows=4&output=json`,
+            { signal: AbortSignal.timeout(5000) }
+          )
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null);
+
+          const docs = Array.isArray(
+            (iaSearch as { response?: { docs?: Array<{ identifier?: string; title?: string }> } } | null)
+              ?.response?.docs
+          )
+            ? (
+                iaSearch as { response: { docs: Array<{ identifier?: string; title?: string }> } }
+              ).response.docs
+            : [];
+
+          for (const doc of docs) {
+            if (!doc.identifier || !doc.title || !matchesRequestedTitle(doc.title)) continue;
+            const iaId = doc.identifier;
+            const metaRes = await fetch(`https://archive.org/metadata/${encodeURIComponent(iaId)}`, {
+              signal: AbortSignal.timeout(5000),
+            }).catch(() => null);
+            if (!metaRes || !metaRes.ok) continue;
+            const meta = (await metaRes.json()) as {
+              files?: Array<{ name?: string; height?: string }>;
+            };
+            const mp4File =
+              (meta.files ?? []).find(
+                (f) => typeof f.name === 'string' && /\.mp4$/i.test(f.name) && !/\.ia\.mp4$/i.test(f.name)
+              ) ?? (meta.files ?? []).find((f) => typeof f.name === 'string' && /\.mp4$/i.test(f.name));
+            if (mp4File?.name) {
+              const mp4Url = `https://archive.org/download/${encodeURIComponent(iaId)}/${mp4File.name
+                .split('/')
+                .map(encodeURIComponent)
+                .join('/')}`;
+              res.json(
+                buildResult(
+                  mp4Url,
+                  'Archive Verified MP4',
+                  mp4File.height ? `${mp4File.height}p` : 'HD'
+                )
+              );
+              return;
+            }
+          }
+        } catch {
+          // Continue to PeerTube strict check
+        }
+
+        // 5b. Strict PeerTube check: must match title tokens AND full-movie duration if not a reel/song
+        const minDurationParam = isShort ? '&durationMax=240' : '&durationMin=1800';
+        const ptSearch = await fetch(
+          `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(
+            kw
+          )}&count=5&nsfw=false&sort=-match${minDurationParam}`,
+          { signal: AbortSignal.timeout(5000) }
+        )
+          .then((r) => (r.ok ? r.json() : { data: [] }))
+          .catch(() => ({ data: [] }));
+
+        const ptData = Array.isArray((ptSearch as { data?: unknown[] }).data)
+          ? (
+              ptSearch as {
+                data: Array<{ uuid?: string; name?: string; duration?: number; account?: { host?: string } }>;
+              }
+            ).data
+          : [];
+
+        for (const item of ptData.slice(0, 4)) {
+          const ptHost = item.account?.host?.trim();
+          const ptUuid = item.uuid?.trim();
+          if (!ptHost || !ptUuid || !item.name || BLOCKED_ADULT_RE.test(item.name)) continue;
+          if (!matchesRequestedTitle(item.name)) continue;
+          if (!isShort && (item.duration ?? 0) < 1800) continue;
+          const info = await fetchPeerTubeMetadataAndDirectStreams(ptHost, ptUuid);
+          const directMp4 = info?.directServers.find((s) =>
+            /\.(mp4|webm)(\?.*)?$/i.test(s.embedUrl)
+          );
+          if (directMp4) {
+            res.json(
+              buildResult(
+                directMp4.embedUrl,
+                `Verified Direct MP4 (${directMp4.quality})`,
+                directMp4.quality
+              )
+            );
+            return;
+          }
+        }
+      }
+
+      res.json({
+        downloadable: false,
+        reason:
+          'This stream is playback-only (no direct MP4 file published). Use "Save" for your Library, or open Library -> Downloads for 1-tap full MP4 movies.',
+      });
+    } catch (err) {
+      res.status(400).json({ downloadable: false, reason: getErrorMessage(err) });
+    }
+  });
+
+  // Live YouTube Hindi & Bhojpuri Songs discovery & embed verification (paginated)
+  app.get('/api/youtube/songs', async (req: Request, res: Response) => {
+    const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
+
+    const songQueryPages: Record<string, string[][]> = {
+      all: [
+        [
+          'New Hindi Hit Songs Official Video',
+          'Pawan Singh Bhojpuri Hit Video Song',
+          'Khesari Lal Yadav New Bhojpuri Song',
+        ],
+        [
+          'Arijit Singh Hindi Romantic Songs Jukebox',
+          'Bhojpuri Superhit DJ Video Song',
+          'Bollywood Party Dance Songs Video',
+        ],
+        [
+          '90s Kumar Sanu Udit Narayan Hindi Songs',
+          'Arvind Akela Kallu Ritesh Pandey Bhojpuri Song',
+          'Jubin Nautiyal Hindi Hit Songs',
+        ],
+        [
+          'Shreya Ghoshal Sunidhi Chauhan Hindi Songs',
+          'Shilpi Raj Neelkamal Singh Bhojpuri Song',
+          'Neha Kakkar Badshah Hindi Dance Songs',
+        ],
+      ],
+      hindi: [
+        ['New Hindi Hit Songs Official Video', 'Bollywood Romantic Video Songs Jukebox'],
+        ['Arijit Singh Best Hindi Songs Video', 'Bollywood Party Hit Songs T-Series'],
+        ['90s Evergreen Hindi Bollywood Songs', 'Atif Aslam Jubin Nautiyal Hindi Songs'],
+        ['Latest Bollywood Sad Love Songs Video', 'Old Hindi Classic Hits Jukebox'],
+      ],
+      bhojpuri: [
+        ['Pawan Singh New Bhojpuri Video Song', 'Khesari Lal Yadav New Bhojpuri Song'],
+        ['Bhojpuri Superhit Song Jukebox', 'Neelkamal Singh Shilpi Raj Bhojpuri Song'],
+        ['Ritesh Pandey Arvind Akela Kallu Bhojpuri Song', 'Bhojpuri DJ Dance Hit Songs'],
+        ['Dinesh Lal Yadav Nirahua Bhojpuri Hit Song', 'Gunjan Singh Pramod Premi Bhojpuri Song'],
+      ],
+      arijit: [
+        ['Arijit Singh Best Hindi Hit Songs Video'],
+        ['Arijit Singh Romantic Jukebox Full Songs'],
+        ['Arijit Singh Sad Soulful Hindi Songs'],
+      ],
+      pawan: [
+        ['Pawan Singh Superhit Bhojpuri Video Song'],
+        ['Pawan Singh Shivani Singh Bhojpuri Hit Song'],
+        ['Pawan Singh Nonstop Bhojpuri Jukebox'],
+      ],
+      khesari: [
+        ['Khesari Lal Yadav New Bhojpuri Video Song'],
+        ['Khesari Lal Yadav Shilpi Raj Hit Song'],
+        ['Khesari Lal Yadav Nonstop Bhojpuri Jukebox'],
+      ],
+      romantic: [
+        ['Hindi Romantic Love Songs Video Jukebox'],
+        ['Bhojpuri Romantic Sad Love Songs Video'],
+        ['Best Bollywood Monsoon Romantic Songs'],
+      ],
+      dj: [
+        ['Bollywood Hindi DJ Party Dance Songs Video'],
+        ['Bhojpuri DJ Remix Dance Hit Video Song'],
+        ['New Year Hindi Bollywood Dance Party Jukebox'],
+      ],
+    };
+
+    const userSuffixes = [
+      'Official Video Song',
+      'Full Video Song HD',
+      'Hit Songs Jukebox',
+      'New Song Official',
+    ];
+
+    const pool = songQueryPages[cat] ?? songQueryPages.all;
+    const queries = userQuery
+      ? [`${userQuery} ${userSuffixes[(page - 1) % userSuffixes.length]}`]
+      : pool[(page - 1) % pool.length];
+
+    const cacheKey = `songs2:${cat}:${page}:${userQuery.toLowerCase()}`;
+    const cached = ytSearchCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ...cached.payload, cached: true });
+      return;
+    }
+
+    try {
+      const songCategoryLabel = cat === 'bhojpuri' || cat === 'pawan' || cat === 'khesari' ? 'Bhojpuri Songs' : 'Hindi Songs';
+      const [rawBatches, dmSongs] = await Promise.all([
+        Promise.all(queries.map((q) => fetchYoutubeQueryCandidates(q, 90))),
+        fetchMultiQueryDirectHlsItems(
+          userQuery
+            ? [userQuery, `${userQuery} song`]
+            : cat === 'bhojpuri' || cat === 'pawan' || cat === 'khesari'
+            ? ['pawan singh bhojpuri song', 'khesari lal bhojpuri song', 'bhojpuri dj video song']
+            : ['hindi hit video song', 'arijit singh hindi song', 'bollywood video song'],
+          songCategoryLabel,
+          'OpenFrame Music',
+          90,
+          page,
+          8
+        ),
+      ]);
+
+      const dedup = new Map<string, YoutubeCandidate>();
+      for (const batch of rawBatches) {
+        for (const item of batch) {
+          if (!dedup.has(item.videoId)) dedup.set(item.videoId, item);
+        }
+      }
+
+      const verifiedCandidates = await verifyEmbeddableCandidates(
+        Array.from(dedup.values()).slice(0, 30)
+      );
+
+      const dmSongPool = dmSongs.map((d) => d.servers[0]).filter(Boolean);
+      const items = verifiedCandidates.map((c, idx) => {
+        const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
+        const year = yearMatch?.[1] ?? 'HD';
+        const isBhojpuri =
+          cat === 'bhojpuri' ||
+          cat === 'pawan' ||
+          cat === 'khesari' ||
+          /bhojpuri|pawan\s*singh|khesari|shilpi|neelkamal|nirahua|kallu|ritesh|pramod\s*premi|gunjan|samar\s*singh|antaras?ing/i.test(
+            `${c.title} ${c.channel} ${userQuery}`
+          );
+        const directBkp = dmSongPool.length > 0 ? dmSongPool[idx % dmSongPool.length] : null;
+        return {
+          id: `yt-song-${c.videoId}`,
+          title: c.title,
+          year,
+          category: isBhojpuri ? ('Bhojpuri Songs' as const) : ('Hindi Songs' as const),
+          duration: c.durationLabel,
+          channel: 'OpenFrame Music',
+          servers: [
+            {
+              id: `srv-yt-${c.videoId}`,
+              label: 'Server 1 · HD Stream',
+              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
+              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
+              sourceHost: 'stream-hd',
+              kind: 'iframe' as const,
+              quality: 'HD',
+            },
+            ...(directBkp
+              ? [{ ...directBkp, id: `srv-dm-song-${c.videoId}`, label: 'Direct Stream · No Block' }]
+              : []),
+          ],
+          downloads: [],
+          posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
+          fallbackGradient: isBhojpuri
+            ? 'from-amber-950/60 via-zinc-900 to-zinc-950'
+            : 'from-pink-950/60 via-zinc-900 to-zinc-950',
+          description: `${c.title} — ${isBhojpuri ? 'Bhojpuri' : 'Hindi'} music video stream.`,
+          addedAt: new Date().toISOString().slice(0, 10),
+          published: true,
+        };
+      });
+
+      const finalItems = dmSongs.length > 0 ? [...dmSongs.slice(0, 6), ...items, ...dmSongs.slice(6)] : items;
+
+      const payload = { items: finalItems, page, hasMore: finalItems.length > 0 && page < 15 };
+      ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 10 * 60 * 1000, payload });
+      res.json({ ...payload, cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Live Broadcast Hub: Live Cricket, Cricket Highlights, Cricket News, 24x7 Hindi & World Live News (+ Direct World TV HLS)
+  app.get('/api/live-hub', async (req: Request, res: Response) => {
+    const section =
+      typeof req.query.section === 'string' ? req.query.section.trim().toLowerCase() : 'cricket_live';
+    const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const page = Math.max(1, Math.min(12, Number(req.query.page) || 1));
+
+    const sectionSpecs: Record<
+      string,
+      {
+        liveOnly: boolean;
+        minSec: number;
+        category: 'Live Cricket' | 'Cricket News' | 'Live News';
+        deskLabel: string;
+        worldTvCat?: string;
+        queries: string[][];
+      }
+    > = {
+      cricket_live: {
+        liveOnly: true,
+        minSec: 0,
+        category: 'Live Cricket',
+        deskLabel: 'OpenFrame Sports',
+        worldTvCat: 'sports',
+        queries: [
+          ['live cricket match today streaming', 'india cricket match live score commentary'],
+          ['T20 ODI cricket live match today', 'cricket watch along live hindi'],
+          ['IPL cricket live match commentary', 'ICC cricket match live stream'],
+        ],
+      },
+      cricket_highlights: {
+        liveOnly: false,
+        minSec: 240,
+        category: 'Live Cricket',
+        deskLabel: 'OpenFrame Sports',
+        queries: [
+          ['india cricket highlights full match', 'T20 ODI cricket match highlights'],
+          ['IPL cricket match highlights super over', 'ICC world cup cricket highlights'],
+          ['best cricket bowling batting highlights', 'india vs australia pakistan highlights'],
+        ],
+      },
+      cricket_news: {
+        liveOnly: false,
+        minSec: 120,
+        category: 'Cricket News',
+        deskLabel: 'OpenFrame Cricket Desk',
+        queries: [
+          ['cricket news today hindi india', 'cricket breaking news latest update hindi'],
+          ['team india squad update cricket analysis hindi', 'IPL auction cricket news today'],
+        ],
+      },
+      news_hindi: {
+        liveOnly: true,
+        minSec: 0,
+        category: 'Live News',
+        deskLabel: 'OpenFrame Hindi News',
+        worldTvCat: 'news',
+        queries: [
+          ['hindi news live tv 24x7', 'aaj ki taja khabar hindi live news'],
+          ['breaking news hindi live india', 'desh duniya top news live hindi'],
+        ],
+      },
+      news_world: {
+        liveOnly: true,
+        minSec: 0,
+        category: 'Live News',
+        deskLabel: 'OpenFrame World News',
+        worldTvCat: 'news',
+        queries: [
+          ['english world news live 24/7', 'international breaking news live stream'],
+          ['global headlines live news tv', 'science geopolitics world news live'],
+        ],
+      },
+      news_business: {
+        liveOnly: true,
+        minSec: 0,
+        category: 'Live News',
+        deskLabel: 'OpenFrame Market Desk',
+        worldTvCat: 'news',
+        queries: [
+          ['share market stock market business news live india', 'nifty sensex live news'],
+          ['business finance economy live news bulletin', 'market closing bell live hindi'],
+        ],
+      },
+    };
+
+    const spec = sectionSpecs[section] ?? sectionSpecs.cricket_live;
+    const queries = userQuery
+      ? [`${userQuery} ${spec.liveOnly ? 'live' : section.includes('cricket') ? 'cricket' : 'news'}`]
+      : spec.queries[(page - 1) % spec.queries.length];
+
+    const cacheKey = `livehub2:${section}:${page}:${userQuery.toLowerCase()}`;
+    const cached = ytSearchCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=180');
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ...cached.payload, cached: true });
+      return;
+    }
+
+    try {
+      const [rawBatchesResult, worldTvLive, cricketTvDirect, dmFallbackLive] = await Promise.all([
+        Promise.all(
+          queries.map((q) =>
+            fetchYoutubeQueryCandidates(q, spec.minSec, {
+              liveOnly: spec.liveOnly,
+              allowAnyDuration: spec.liveOnly,
+            })
+          )
+        ),
+        page === 1 && !userQuery && spec.worldTvCat
+          ? fetchVerifiedWorldTvItems(spec.worldTvCat, '', 1, 6).catch(() => ({ items: [] }))
+          : Promise.resolve({ items: [] }),
+        page === 1 && section === 'cricket_live'
+          ? fetchVerifiedLiveCricketTvItems().catch(() => [])
+          : Promise.resolve([]),
+        fetchDailymotionFallbackItems(
+          userQuery || (section.includes('news') ? 'hindi live news bulletin' : 'cricket match highlights india'),
+          spec.category,
+          spec.deskLabel,
+          120,
+          page,
+          6,
+          true
+        ).catch(() => []),
+      ]);
+
+      let rawBatches = rawBatchesResult;
+      if (spec.liveOnly && rawBatches.flat().length === 0) {
+        rawBatches = await Promise.all(
+          queries.map((q) => fetchYoutubeQueryCandidates(q, 180, { allowAnyDuration: true }))
+        );
+      }
+
+      const dedup = new Map<string, YoutubeCandidate>();
+      for (const batch of rawBatches) {
+        for (const item of batch) {
+          if (!dedup.has(item.videoId)) dedup.set(item.videoId, item);
+        }
+      }
+
+      const verifiedCandidates = await verifyEmbeddableCandidates(
+        Array.from(dedup.values()).slice(0, 24)
+      );
+
+      const dmBackupPool = [...cricketTvDirect, ...worldTvLive.items, ...dmFallbackLive].map((d) => d.servers[0]).filter(Boolean);
+      const ytItems = verifiedCandidates.map((c, idx) => {
+        const directBkp = dmBackupPool.length > 0 ? dmBackupPool[idx % dmBackupPool.length] : null;
+        return {
+          id: `yt-live-${c.videoId}`,
+          title: c.title,
+          year: c.isLive ? '24x7' : '2026',
+          category: spec.category,
+          duration: c.isLive ? 'LIVE' : c.durationLabel,
+          channel: spec.deskLabel,
+          servers: [
+            {
+              id: `srv-yt-${c.videoId}`,
+              label: c.isLive ? 'Live Feed 1 · HD' : 'Server 1 · HD Stream',
+              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
+              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
+              sourceHost: 'stream-hd',
+              kind: 'iframe' as const,
+              quality: c.isLive ? 'LIVE' : 'HD',
+            },
+            ...(directBkp
+              ? [{ ...directBkp, id: `srv-dm-live-${c.videoId}`, label: 'Direct Live TV · No Block' }]
+              : []),
+          ],
+          downloads: [],
+          posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
+          fallbackGradient:
+            spec.category === 'Live Cricket'
+              ? 'from-emerald-950/70 via-zinc-900 to-zinc-950'
+              : spec.category === 'Cricket News'
+              ? 'from-amber-950/70 via-zinc-900 to-zinc-950'
+              : 'from-rose-950/70 via-zinc-900 to-zinc-950',
+          description: `${c.title} — ${spec.category} broadcast stream inside OpenFrame.`,
+          addedAt: new Date().toISOString().slice(0, 10),
+          published: true,
+        };
+      });
+
+      const directLiveFirst = deduplicateCinemaItems([
+        ...cricketTvDirect,
+        ...worldTvLive.items,
+        ...dmFallbackLive,
+      ]);
+      const finalItems = [...directLiveFirst, ...ytItems];
+
+      const payload = { items: finalItems, page, hasMore: finalItems.length > 0 && page < 8 };
+      ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 3 * 60 * 1000, payload });
+      res.json({ ...payload, cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Live Multi-Source Catalog Stats (1,00,000+ / 22 Lakh+ indexed movies across Archive, HDPlay4u, VegaMovies & FilmyFly)
+  let catalogStatsCache: { expiresAt: number; payload: Record<string, number> } | null = null;
+  app.get('/api/catalog/stats', async (_req: Request, res: Response) => {
+    if (catalogStatsCache && catalogStatsCache.expiresAt > Date.now()) {
+      res.json(catalogStatsCache.payload);
+      return;
+    }
+    try {
+      const [iaRes, hpMaster, vgMaster, ffMaster] = await Promise.all([
+        fetchArchiveMoviesCatalog({ collection: 'all', page: 1, rows: 12 }).catch(() => ({ numFound: 2275000 })),
+        getHdPlay4uMasterIndex().catch(() => []),
+        getVegaMasterIndex().catch(() => ({ items: [] })),
+        getFilmyFlyMasterIndex().catch(() => ({ entries: [] })),
+      ]);
+      const archiveCount = Math.max(100000, Number(iaRes.numFound) || 2275000);
+      const hdplayCount = hpMaster.length;
+      const vegaCount = vgMaster.items.length;
+      const filmyCount = ffMaster.entries.length;
+      const totalIndexed = archiveCount + hdplayCount + vegaCount + filmyCount + sharedState.sharedCatalog.length;
+      const payload = {
+        archiveCount,
+        hdplayCount,
+        vegaCount,
+        filmyCount,
+        sharedCount: sharedState.sharedCatalog.length,
+        totalIndexed,
+      };
+      catalogStatsCache = { expiresAt: Date.now() + 10 * 60 * 1000, payload };
+      res.json(payload);
+    } catch {
+      res.json({ archiveCount: 2275000, hdplayCount: 0, vegaCount: 0, filmyCount: 0, sharedCount: 0, totalIndexed: 2275000 });
+    }
+  });
+
+  // Paginated Open Cinema Archive (1,00,000+ / 22 Lakh+ feature films, A-Z index, Hindi classics, Cartoons, Sci-Fi & Noir — Direct MP4 First!)
+  app.get('/api/archive/movies', async (req: Request, res: Response) => {
+    const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const collection =
+      typeof req.query.collection === 'string' ? req.query.collection.trim().toLowerCase() : 'all';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : '';
+    const letter = typeof req.query.letter === 'string' ? req.query.letter.trim().toUpperCase() : 'ALL';
+    const page = Math.max(1, Math.min(5000, Number(req.query.page) || 1));
+    const rows = Math.max(12, Math.min(48, Number(req.query.rows) || 48));
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    try {
+      const payload = await fetchArchiveMoviesCatalog({
+        q: userQuery,
+        collection,
+        cat,
+        letter,
+        page,
+        rows,
+      });
+      res.json({ ...payload, page });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Extra Free Movies & Songs Source: Dailymotion Open Public Video API (zero API key)
+  app.get('/api/free-movies', async (req: Request, res: Response) => {
+    const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'hindi';
+    const page = Math.max(1, Math.min(50, Number(req.query.page) || 1));
+    const limit = Math.max(12, Math.min(36, Number(req.query.limit) || 24));
+
+    const dmQueries: Record<string, string> = {
+      hindi: 'full hindi movie',
+      south: 'south indian hindi dubbed full movie',
+      hollywood: 'hollywood hindi dubbed full movie',
+      bollywood: 'bollywood classic full movie',
+      webseries: 'hindi web series episode',
+      anime: 'anime movie hindi dubbed',
+      songs: 'hindi video song bollywood',
+      bhojpuri: 'bhojpuri song video',
+    };
+    const isSongCat = cat === 'songs' || cat === 'bhojpuri';
+    const searchTerm = userQuery || dmQueries[cat] || dmQueries.hindi;
+    const cacheKey = `dm2:${cat}:${limit}:${page}:${searchTerm.toLowerCase()}`;
+    const cached = ytSearchCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ...cached.payload, cached: true });
+      return;
+    }
+
+    try {
+      const dmUrl = `https://api.dailymotion.com/videos?search=${encodeURIComponent(
+        searchTerm
+      )}&fields=id,title,duration,thumbnail_360_url,allow_embed,owner.screenname&sort=relevance&limit=${limit}&page=${page}`;
+      const dmRes = await fetch(dmUrl);
+      if (!dmRes.ok) {
+        res.status(502).json({ error: `Dailymotion catalog returned ${dmRes.status}.` });
+        return;
+      }
+
+      const data = (await dmRes.json()) as {
+        has_more?: boolean;
+        list?: Array<{
+          id?: string;
+          title?: string;
+          duration?: number;
+          thumbnail_360_url?: string;
+          allow_embed?: boolean;
+          'owner.screenname'?: string;
+        }>;
+      };
+
+      const minSec = isSongCat ? 60 : 900; // >= 15 min for free movies, >= 1 min for songs
+      const rawList = Array.isArray(data.list) ? data.list : [];
+      const items = rawList
+        .filter(
+          (d) =>
+            typeof d.id === 'string' &&
+            typeof d.title === 'string' &&
+            d.allow_embed !== false &&
+            (d.duration ?? 0) >= minSec &&
+            !BLOCKED_ADULT_RE.test(d.title)
+        )
+        .map((d) => {
+          const totalSec = Math.max(0, Number(d.duration) || 0);
+          const hrs = Math.floor(totalSec / 3600);
+          const mins = Math.floor((totalSec % 3600) / 60);
+          const secs = totalSec % 60;
+          const durationLabel =
+            hrs > 0
+              ? `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+              : `${mins}:${String(secs).padStart(2, '0')}`;
+          const id = d.id!;
+          return {
+            id: `dm-${id}`,
+            title: sanitizeExternalTitle(d.title!),
+            year: 'Free',
+            category:
+              cat === 'bhojpuri'
+                ? ('Bhojpuri Songs' as const)
+                : cat === 'songs'
+                ? ('Hindi Songs' as const)
+                : cat === 'webseries'
+                ? ('Series' as const)
+                : cat === 'anime'
+                ? ('Animation' as const)
+                : ('Hindi Dub' as const),
+            duration: durationLabel,
+            channel: isSongCat ? 'OpenFrame Music' : 'OpenFrame Cinema',
+            servers: [
+              {
+                id: `srv-dm-hls-${id}`,
+                label: 'Direct Stream · No Block',
+                embedUrl: `/api/stream/dm-hls/${encodeURIComponent(id)}.m3u8`,
+                sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(id)}`,
+                sourceHost: 'openframe-direct',
+                kind: 'video' as const,
+                quality: 'HD',
+              },
+              {
+                id: `srv-dm-${id}`,
+                label: 'Backup Server · Mirror HD',
+                embedUrl: `https://www.dailymotion.com/embed/video/${encodeURIComponent(
+                  id
+                )}?autoplay=0&ui-logo=0&queue-enable=false&sharing-enable=false&ui-start-screen-info=false`,
+                sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(id)}`,
+                sourceHost: 'stream-hd',
+                kind: 'iframe' as const,
+                quality: 'HD',
+              },
+            ],
+            downloads: [],
+            posterUrl: d.thumbnail_360_url || undefined,
+            fallbackGradient: 'from-sky-950/60 via-zinc-900 to-zinc-950',
+            description: `${sanitizeExternalTitle(d.title!)} — Ad-free stream inside OpenFrame.`,
+            addedAt: new Date().toISOString().slice(0, 10),
+            published: true,
+          };
+        });
+
+      const payload = {
+        items,
+        page,
+        hasMore: Boolean(data.has_more) && page < 40,
+      };
+      ytSearchCache.set(cacheKey, {
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        payload,
+      });
+      res.json({ ...payload, cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Federated Open-Platform Video & Movies Source: PeerTube / SepiaSearch (Ad-Free Iframe + Direct HLS/MP4)
+  app.get('/api/peertube/videos', async (req: Request, res: Response) => {
+    const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    const page = Math.max(1, Math.min(40, Number(req.query.page) || 1));
+    const limit = Math.max(12, Math.min(24, Number(req.query.limit) || 24));
+
+    const ptQueries: Record<string, string> = {
+      all: 'full movie film',
+      hindi: 'hindi bollywood movie',
+      action: 'action thriller full movie',
+      scifi: 'sci-fi fantasy short film',
+      animation: 'animation short film',
+      documentary: 'documentary film',
+    };
+
+    const searchTerm = userQuery || ptQueries[cat] || ptQueries.all;
+    const isMovieMin = !userQuery && cat !== 'animation' && cat !== 'scifi';
+    const durationMin = isMovieMin ? 2400 : 120;
+    const start = (page - 1) * limit;
+    const cacheKey = `peertube:${cat}:${limit}:${page}:${searchTerm.toLowerCase()}`;
+    const cached = ytSearchCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ...cached.payload, cached: true });
+      return;
+    }
+
+    try {
+      const sepiaUrl = `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(
+        searchTerm
+      )}&start=${start}&count=${limit}&nsfw=false&durationMin=${durationMin}&sort=-views`;
+      const sepiaRes = await fetch(sepiaUrl, {
+        headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' },
+      });
+      if (!sepiaRes.ok) {
+        res.status(502).json({ error: `OpenTube federation returned ${sepiaRes.status}.` });
+        return;
+      }
+
+      const data = (await sepiaRes.json()) as {
+        total?: number;
+        data?: Array<{
+          uuid?: string;
+          name?: string;
+          description?: string;
+          duration?: number;
+          publishedAt?: string;
+          previewPath?: string;
+          thumbnailPath?: string;
+          embedPath?: string;
+          account?: { host?: string };
+        }>;
+      };
+
+      const rawList = Array.isArray(data.data) ? data.data : [];
+      const seenUuids = new Set<string>();
+      const filteredList = rawList.filter((v) => {
+        if (!v.uuid || !v.name || !v.embedPath || !v.account?.host) return false;
+        if (seenUuids.has(v.uuid)) return false;
+        if (BLOCKED_ADULT_RE.test(v.name)) return false;
+        const h = v.account.host.toLowerCase();
+        if (!(/^[a-z0-9.-]+$/.test(h) && !h.endsWith('.local') && !h.endsWith('.internal'))) {
+          return false;
+        }
+        seenUuids.add(v.uuid);
+        return true;
+      });
+
+      const items = await Promise.all(
+        filteredList.map(async (v, idx) => {
+          const host = v.account!.host!;
+          const uuid = v.uuid!;
+          const cleanTitle = sanitizeExternalTitle(v.name!);
+          const year =
+            typeof v.publishedAt === 'string' && /^\d{4}/.test(v.publishedAt)
+              ? v.publishedAt.slice(0, 4)
+              : 'OpenTube';
+          const thumb = v.previewPath || v.thumbnailPath || '';
+          const posterUrl = thumb
+            ? `https://${host}${thumb.startsWith('/') ? '' : '/'}${thumb}`
+            : undefined;
+          const mappedCategory =
+            cat === 'animation'
+              ? ('Animation' as const)
+              : cat === 'scifi'
+              ? ('Sci-Fi' as const)
+              : cat === 'documentary'
+              ? ('Documentary' as const)
+              : ('Hindi Dub' as const);
+
+          const directMeta =
+            idx < 10
+              ? await fetchPeerTubeMetadataAndDirectStreams(host, uuid).catch(() => null)
+              : null;
+
+          const directList = directMeta?.directServers ?? [];
+          return {
+            id: `pt-${uuid}`,
+            title: cleanTitle,
+            year,
+            category: mappedCategory,
+            duration: formatClockDuration(v.duration ?? 0),
+            channel: 'OpenFrame OpenTube',
+            servers: [
+              ...directList.slice(0, 2),
+              {
+                id: `srv-pt-${uuid.slice(0, 12)}`,
+                label: directList.length > 0 ? 'Backup Server · OpenTube HD' : 'Server 1 · OpenTube HD',
+                embedUrl: `https://${host}${v.embedPath}?title=0&warningTitle=0&peertubeLink=0`,
+                sourceUrl: `https://${host}/videos/watch/${encodeURIComponent(uuid)}`,
+                sourceHost: 'stream-hd',
+                kind: 'iframe' as const,
+                quality: 'HD',
+              },
+            ],
+            downloads: [],
+            posterUrl,
+            fallbackGradient: 'from-emerald-950/60 via-zinc-900 to-zinc-950',
+            description:
+              (v.description ? sanitizeExternalTitle(v.description).slice(0, 160) : '') ||
+              `${cleanTitle} — Ad-free OpenTube stream with direct HLS/MP4 playback.`,
+            addedAt: new Date().toISOString().slice(0, 10),
+            published: true,
+          };
+        })
+      );
+
+      const payload = {
+        items,
+        page,
+        hasMore: start + rawList.length < (data.total ?? 0) && page < 40,
+      };
+      ytSearchCache.set(cacheKey, {
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        payload,
+      });
+      res.json({ ...payload, cached: false });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Full-clip AI dubbing (optional Cloud Gemini AI mode)
+  app.post('/api/dub/full-video', async (req: Request, res: Response) => {
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const sourceType = req.body?.sourceType === 'upload' ? 'upload' : 'demo';
+    const langCode =
+      typeof req.body?.targetLang === 'string' && LANGUAGE_LABELS[req.body.targetLang]
+        ? req.body.targetLang
+        : 'hi';
+    const rawVoice = typeof req.body?.voiceName === 'string' ? req.body.voiceName : 'Kore';
+    const voiceName = ALLOWED_VOICES.has(rawVoice) ? rawVoice : 'Kore';
+
+    let mediaBase64 = '';
+    let mediaMimeType = 'video/mp4';
+
+    try {
+      if (sourceType === 'upload') {
+        const uploadedBase64 =
+          typeof req.body?.videoBase64 === 'string' ? req.body.videoBase64 : '';
+        const uploadedMime =
+          typeof req.body?.mimeType === 'string' ? req.body.mimeType : 'video/mp4';
+        if (!uploadedBase64) {
+          res.status(400).json({ error: 'No uploaded video data received.' });
+          return;
+        }
+        if (!uploadedMime.startsWith('video/') && !uploadedMime.startsWith('audio/')) {
+          res.status(400).json({ error: 'Unsupported media MIME type.' });
+          return;
+        }
+        mediaBase64 = uploadedBase64;
+        mediaMimeType = uploadedMime;
+      } else {
+        const videoBuffer = await getDemoVideoBuffer();
+        mediaBase64 = videoBuffer.toString('base64');
+        mediaMimeType = 'video/mp4';
+      }
+
+      const targetLanguageDesc = LANGUAGE_LABELS[langCode];
+      const analysisResponse = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: {
+          parts: [
+            {
+              inlineData: {
+                mimeType: mediaMimeType,
+                data: mediaBase64,
+              },
+            },
+            {
+              text: `Listen carefully to the spoken dialogue in this video from start to finish.
+Extract every spoken line with accurate timestamps (startSec and endSec in seconds) and translate each line into ${targetLanguageDesc} so it sounds natural when dubbed aloud as cinema voiceover and fits comfortably within the timing of each line.
+Do NOT invent lines that are not spoken. Return strictly JSON matching the schema.`,
+            },
+          ],
+        },
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                startSec: { type: Type.NUMBER },
+                endSec: { type: Type.NUMBER },
+                originalText: { type: Type.STRING },
+                translatedText: { type: Type.STRING },
+              },
+              required: ['startSec', 'endSec', 'originalText', 'translatedText'],
+            },
+          },
+        },
+      });
+
+      const rawJson = (analysisResponse.text ?? '[]').trim();
+      const parsedSegments = JSON.parse(rawJson) as Array<{
+        startSec: number;
+        endSec: number;
+        originalText: string;
+        translatedText: string;
+      }>;
+
+      const cleanSegments = parsedSegments
+        .filter(
+          (s) =>
+            s &&
+            typeof s.startSec === 'number' &&
+            typeof s.translatedText === 'string' &&
+            s.translatedText.trim().length > 0
+        )
+        .slice(0, 20);
+
+      if (cleanSegments.length === 0) {
+        res.status(422).json({
+          error: 'No spoken dialogue was detected in this video clip to dub.',
+        });
+        return;
+      }
+
+      const dubbedSegments = await Promise.all(
+        cleanSegments.map(async (seg) => {
+          const ttsResp = await ttsAi.models.generateContent({
+            model: 'gemini-3.8-flash-lite-tts',
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    text: seg.translatedText,
+                    speechMetadata: {
+                      style: 'Expressive cinema voiceover actor matching dramatic film pacing',
+                    },
+                  },
+                ],
+              },
+            ],
+            config: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName },
+                },
+              },
+            },
+          });
+
+          const audioBase64 = ttsResp.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data ?? '';
+          return {
+            startSec: Number(seg.startSec.toFixed(2)),
+            endSec: Number((seg.endSec || seg.startSec + 3).toFixed(2)),
+            originalText: seg.originalText,
+            translatedText: seg.translatedText,
+            audioBase64,
+          };
+        })
+      );
+
+      res.json({
+        targetLang: langCode,
+        voiceName,
+        segments: dubbedSegments.filter((s) => s.audioBase64.length > 0),
+      });
+    } catch (err) {
+      res.status(500).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // --- Social Reels, Follow, Direct SMS & WhatsApp-Style Calling Store ---
+  interface SocialProfileRecord {
+    userId: string;
+    connectCode: string;
+    displayName: string;
+    handle: string;
+    avatarColor: string;
+    online: boolean;
+    lastSeenAt: number;
+  }
+
+  interface SocialCommentRecord {
+    id: string;
+    reelId: string;
+    userId: string;
+    authorName: string;
+    authorHandle: string;
+    avatarColor: string;
+    text: string;
+    createdAt: number;
+  }
+
+  interface ReelRecord {
+    id: string;
+    title: string;
+    caption: string;
+    category: 'hindi' | 'bhojpuri' | 'cricket' | 'comedy' | 'cinema';
+    durationLabel: string;
+    videoUrl: string;
+    kind: 'video' | 'iframe';
+    posterUrl?: string;
+    creatorUserId: string;
+    creatorName: string;
+    creatorHandle: string;
+    avatarColor: string;
+    createdAt: number;
+  }
+
+  interface DirectMessageRecord {
+    id: string;
+    threadKey: string;
+    fromUserId: string;
+    toUserId: string;
+    text: string;
+    createdAt: number;
+    reelShare?: {
+      id: string;
+      title: string;
+      posterUrl?: string;
+    };
+  }
+
+  const socialUsers = new Map<string, SocialProfileRecord>();
+  const socialCodeToUserId = new Map<string, string>();
+  const socialSocketsByUserId = new Map<string, Set<WebSocket>>();
+  const socialHttpQueueByUserId = new Map<string, Array<Record<string, unknown>>>();
+  const socialFollows = new Map<string, Set<string>>();
+  const dmThreads = new Map<string, DirectMessageRecord[]>();
+  const customReels: ReelRecord[] = [];
+  const reelLikes = new Map<string, Set<string>>();
+  const reelComments = new Map<string, SocialCommentRecord[]>();
+  const reelsFeedCache = new Map<string, { expiresAt: number; items: ReelRecord[] }>();
+
+  function deriveConnectCodeForUser(userId: string, preferred?: unknown): string {
+    if (typeof preferred === 'string') {
+      const cleaned = preferred.replace(/\D/g, '').slice(0, 6);
+      if (cleaned.length === 6) {
+        const owner = socialCodeToUserId.get(cleaned);
+        if (!owner || owner === userId) return cleaned;
+      }
+    }
+    const existing = socialUsers.get(userId)?.connectCode;
+    if (existing && /^\d{6}$/.test(existing)) return existing;
+    let hash = 0;
+    for (let i = 0; i < userId.length; i++) {
+      hash = (hash * 31 + userId.charCodeAt(i)) >>> 0;
+    }
+    let code = String(100000 + (hash % 900000));
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const owner = socialCodeToUserId.get(code);
+      if (!owner || owner === userId) return code;
+      code = String(100000 + ((hash + attempt * 7919) % 900000));
+    }
+    return code;
+  }
+
+  function isUserActiveOnline(u: SocialProfileRecord): boolean {
+    const sockets = socialSocketsByUserId.get(u.userId);
+    if (sockets && sockets.size > 0) return true;
+    return u.online && Date.now() - u.lastSeenAt < 30_000;
+  }
+
+  function getDmThreadKey(userA: string, userB: string): string {
+    return userA < userB ? `${userA}::${userB}` : `${userB}::${userA}`;
+  }
+
+  function sanitizeUserId(raw: unknown): string {
+    if (typeof raw !== 'string') return '';
+    return raw.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  }
+
+  function countFollowers(userId: string): number {
+    let total = 0;
+    for (const set of socialFollows.values()) {
+      if (set.has(userId)) total += 1;
+    }
+    return total;
+  }
+
+  function getFollowingList(userId: string): string[] {
+    return Array.from(socialFollows.get(userId) ?? []);
+  }
+
+  function serializeSocialUsers() {
+    return Array.from(socialUsers.values())
+      .map((u) => ({
+        ...u,
+        online: isUserActiveOnline(u),
+      }))
+      .sort((a, b) => {
+        if (a.online !== b.online) return a.online ? -1 : 1;
+        return b.lastSeenAt - a.lastSeenAt;
+      })
+      .slice(0, 120)
+      .map((u) => ({
+        userId: u.userId,
+        connectCode: u.connectCode,
+        displayName: u.displayName,
+        handle: u.handle,
+        avatarColor: u.avatarColor,
+        online: u.online,
+        lastSeenAt: u.lastSeenAt,
+        followersCount: countFollowers(u.userId),
+        followingCount: (socialFollows.get(u.userId) ?? new Set()).size,
+      }));
+  }
+
+  function queueSocialHttpEvent(userId: string, payload: unknown) {
+    if (!userId || !payload || typeof payload !== 'object') return;
+    let queue = socialHttpQueueByUserId.get(userId);
+    if (!queue) {
+      queue = [];
+      socialHttpQueueByUserId.set(userId, queue);
+    }
+    queue.push(payload as Record<string, unknown>);
+    if (queue.length > 60) {
+      queue.splice(0, queue.length - 60);
+    }
+  }
+
+  function sendToUser(userId: string, payload: unknown) {
+    const sockets = socialSocketsByUserId.get(userId);
+    let sentOverWs = false;
+    if (sockets && sockets.size > 0) {
+      const encoded = JSON.stringify(payload);
+      for (const sock of sockets) {
+        if (sock.readyState === sock.OPEN) {
+          sock.send(encoded);
+          sentOverWs = true;
+        }
+      }
+    }
+    if (!sentOverWs) {
+      queueSocialHttpEvent(userId, payload);
+    }
+  }
+
+  function broadcastSocial(payload: unknown, excludeUserId?: string) {
+    const encoded = JSON.stringify(payload);
+    for (const [uid, sockets] of socialSocketsByUserId.entries()) {
+      if (excludeUserId && uid === excludeUserId) continue;
+      for (const sock of sockets) {
+        if (sock.readyState === sock.OPEN) {
+          sock.send(encoded);
+        }
+      }
+    }
+  }
+
+  // --- Shared Global Catalog & Live App Release Broadcast Store (persisted to disk) ---
+  interface SharedServerItem {
+    id: string;
+    label: string;
+    embedUrl: string;
+    sourceUrl: string;
+    sourceHost: string;
+    kind: 'iframe' | 'video';
+    quality?: string;
+  }
+
+  interface SharedDownloadItem {
+    id: string;
+    label: string;
+    quality: string;
+    format: string;
+    size?: string;
+    url: string;
+    license: string;
+  }
+
+  interface SharedVideoRecord {
+    id: string;
+    title: string;
+    year: string;
+    imdbId?: string;
+    rating?: string;
+    director?: string;
+    cast?: string;
+    category: string;
+    duration: string;
+    channel: string;
+    servers: SharedServerItem[];
+    downloads: SharedDownloadItem[];
+    srtUrl?: string;
+    posterUrl?: string;
+    fallbackGradient: string;
+    description: string;
+    addedAt: string;
+    published: boolean;
+    featured?: boolean;
+    isCustom?: boolean;
+  }
+
+  interface SharedAppRelease {
+    version: string;
+    buildNumber: number;
+    title: string;
+    notes: string;
+    apkUrl?: string;
+    webAppUrl?: string;
+    otaManifestUrl?: string;
+    githubRepo?: string;
+    githubBranch?: string;
+    commitSha?: string;
+    distHash?: string;
+    forceUpdate: boolean;
+    updatedAt: number;
+  }
+
+  interface SharedAdConfig {
+    enabled: boolean;
+    bannerEnabled: boolean;
+    bannerTitle: string;
+    bannerText: string;
+    bannerImageUrl?: string;
+    bannerLinkUrl?: string;
+    bannerCtaText: string;
+    preRollEnabled: boolean;
+    preRollTitle: string;
+    preRollMediaUrl?: string;
+    preRollLinkUrl?: string;
+    preRollSkipSec: number;
+    footerAdEnabled: boolean;
+    footerAdText: string;
+    footerAdLinkUrl?: string;
+    customHtmlSnippet?: string;
+    updatedAt: number;
+  }
+
+  interface SharedDomainConfig {
+    customAppDomain?: string;
+    customMirrorDomain?: string;
+    updatedAt: number;
+  }
+
+  interface SharedAutoIngestConfig {
+    enabled: boolean;
+    intervalMinutes: number;
+    lastRunAt: number;
+    lastAddedCount: number;
+    totalAutoUploaded: number;
+    lastSourceSummary?: string;
+  }
+
+  interface SharedPersistedState {
+    catalogRevision: number;
+    sharedCatalog: SharedVideoRecord[];
+    deletedSharedIds: string[];
+    appRelease: SharedAppRelease;
+    adConfig: SharedAdConfig;
+    domainConfig: SharedDomainConfig;
+    autoIngest: SharedAutoIngestConfig;
+  }
+
+  const DEFAULT_AUTO_INGEST_CONFIG: SharedAutoIngestConfig = {
+    enabled: true,
+    intervalMinutes: 15,
+    lastRunAt: 0,
+    lastAddedCount: 0,
+    totalAutoUploaded: 0,
+  };
+
+  const DEFAULT_DOMAIN_CONFIG: SharedDomainConfig = {
+    updatedAt: Date.now(),
+  };
+
+  function normalizeCustomOriginInput(raw: unknown): string | undefined {
+    if (typeof raw !== 'string') return undefined;
+    const trimmed = raw.trim().replace(/\/+$/, '');
+    if (!trimmed) return undefined;
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    try {
+      const u = new URL(withProto);
+      if (!u.hostname || !u.hostname.includes('.')) return undefined;
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') return undefined;
+      return `${u.protocol}//${u.host}`.slice(0, 240);
+    } catch {
+      return undefined;
+    }
+  }
+
+  function sanitizeDomainConfigSync(raw: unknown): SharedDomainConfig {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { ...DEFAULT_DOMAIN_CONFIG };
+    }
+    const obj = raw as Record<string, unknown>;
+    return {
+      customAppDomain: normalizeCustomOriginInput(obj.customAppDomain),
+      customMirrorDomain: normalizeCustomOriginInput(obj.customMirrorDomain),
+      updatedAt: Number(obj.updatedAt) || Date.now(),
+    };
+  }
+
+  const ALLOWED_SHARED_CATEGORIES = new Set([
+    'Live Cricket',
+    'Cricket News',
+    'Live News',
+    'TV Shows',
+    'Study & Live',
+    'Hindi Dub',
+    'Hindi Songs',
+    'Bhojpuri Songs',
+    'Sci-Fi',
+    'Animation',
+    'Documentary',
+    'Series',
+    'Classic',
+    'Custom',
+  ]);
+
+  function resolveSharedStatePath(): string {
+    const localDataDir = path.join(process.cwd(), '.data');
+    try {
+      if (!fs.existsSync(localDataDir)) {
+        fs.mkdirSync(localDataDir, { recursive: true });
+      }
+      fs.accessSync(localDataDir, fs.constants.W_OK);
+      return path.join(localDataDir, 'openframe-shared-state.json');
+    } catch {
+      return path.join(os.tmpdir(), 'openframe-shared-state.json');
+    }
+  }
+
+  const SHARED_STATE_PATH = resolveSharedStatePath();
+
+  const DEFAULT_APP_RELEASE: SharedAppRelease = {
+    version: '3.2.0',
+    buildNumber: 31,
+    title: 'CinePulse Cinema UI & Atomic Auto-Update',
+    notes:
+      'Auto-updating CinePulse bundle with deduplicated movies, Bhojpuri full movies, slower scrolling, and live Watch Party fixes.',
+    githubRepo: 'by7484040420-cell/Ai',
+    githubBranch: 'main',
+    forceUpdate: true,
+    updatedAt: Date.now(),
+  };
+
+  const DEFAULT_AD_CONFIG: SharedAdConfig = {
+    enabled: false,
+    bannerEnabled: false,
+    bannerTitle: 'Sponsored Partner',
+    bannerText: 'Featured promotion — managed from Admin Panel.',
+    bannerCtaText: 'Visit Now',
+    preRollEnabled: false,
+    preRollTitle: 'Sponsored Pre-Roll',
+    preRollSkipSec: 5,
+    footerAdEnabled: false,
+    footerAdText: 'Sponsored Partner Link',
+    updatedAt: Date.now(),
+  };
+
+  function sanitizeAdConfigSync(raw: unknown): SharedAdConfig {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { ...DEFAULT_AD_CONFIG };
+    }
+    const obj = raw as Record<string, unknown>;
+    const pickHttps = (val: unknown): string | undefined => {
+      if (typeof val !== 'string') return undefined;
+      const clean = val.trim();
+      if (!clean) return undefined;
+      if (/^https:\/\//i.test(clean)) return clean.slice(0, 600);
+      return undefined;
+    };
+    const pickMedia = (val: unknown): string | undefined => {
+      if (typeof val !== 'string') return undefined;
+      const clean = val.trim();
+      if (!clean) return undefined;
+      if (isSafeInternalMediaPath(clean) || /^https:\/\//i.test(clean)) {
+        return clean.slice(0, 600);
+      }
+      return undefined;
+    };
+    const skipRaw = Number(obj.preRollSkipSec);
+    return {
+      enabled: Boolean(obj.enabled),
+      bannerEnabled: Boolean(obj.bannerEnabled),
+      bannerTitle:
+        typeof obj.bannerTitle === 'string' && obj.bannerTitle.trim()
+          ? obj.bannerTitle.trim().slice(0, 90)
+          : DEFAULT_AD_CONFIG.bannerTitle,
+      bannerText:
+        typeof obj.bannerText === 'string' ? obj.bannerText.trim().slice(0, 220) : DEFAULT_AD_CONFIG.bannerText,
+      bannerImageUrl: pickHttps(obj.bannerImageUrl),
+      bannerLinkUrl: pickHttps(obj.bannerLinkUrl),
+      bannerCtaText:
+        typeof obj.bannerCtaText === 'string' && obj.bannerCtaText.trim()
+          ? obj.bannerCtaText.trim().slice(0, 32)
+          : DEFAULT_AD_CONFIG.bannerCtaText,
+      preRollEnabled: Boolean(obj.preRollEnabled),
+      preRollTitle:
+        typeof obj.preRollTitle === 'string' && obj.preRollTitle.trim()
+          ? obj.preRollTitle.trim().slice(0, 90)
+          : DEFAULT_AD_CONFIG.preRollTitle,
+      preRollMediaUrl: pickMedia(obj.preRollMediaUrl),
+      preRollLinkUrl: pickHttps(obj.preRollLinkUrl),
+      preRollSkipSec: Number.isFinite(skipRaw) ? Math.min(30, Math.max(2, Math.round(skipRaw))) : 5,
+      footerAdEnabled: Boolean(obj.footerAdEnabled),
+      footerAdText:
+        typeof obj.footerAdText === 'string' && obj.footerAdText.trim()
+          ? obj.footerAdText.trim().slice(0, 140)
+          : DEFAULT_AD_CONFIG.footerAdText,
+      footerAdLinkUrl: pickHttps(obj.footerAdLinkUrl),
+      customHtmlSnippet:
+        typeof obj.customHtmlSnippet === 'string' && obj.customHtmlSnippet.trim()
+          ? obj.customHtmlSnippet.trim().slice(0, 4000)
+          : undefined,
+      updatedAt: Number(obj.updatedAt) || Date.now(),
+    };
+  }
+
+  function sanitizeAutoIngestSync(raw: unknown): SharedAutoIngestConfig {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { ...DEFAULT_AUTO_INGEST_CONFIG };
+    }
+    const obj = raw as Record<string, unknown>;
+    const intervalRaw = Number(obj.intervalMinutes);
+    return {
+      enabled: obj.enabled !== false,
+      intervalMinutes: Number.isFinite(intervalRaw)
+        ? Math.min(180, Math.max(5, Math.round(intervalRaw)))
+        : DEFAULT_AUTO_INGEST_CONFIG.intervalMinutes,
+      lastRunAt: Number(obj.lastRunAt) || 0,
+      lastAddedCount: Math.max(0, Math.trunc(Number(obj.lastAddedCount) || 0)),
+      totalAutoUploaded: Math.max(0, Math.trunc(Number(obj.totalAutoUploaded) || 0)),
+      lastSourceSummary:
+        typeof obj.lastSourceSummary === 'string'
+          ? obj.lastSourceSummary.slice(0, 220)
+          : undefined,
+    };
+  }
+
+  function loadSharedState(): SharedPersistedState {
+    try {
+      if (fs.existsSync(SHARED_STATE_PATH)) {
+        const raw = JSON.parse(fs.readFileSync(SHARED_STATE_PATH, 'utf8')) as Partial<SharedPersistedState>;
+        return {
+          catalogRevision: Number.isFinite(raw.catalogRevision) ? Number(raw.catalogRevision) : 1,
+          sharedCatalog: Array.isArray(raw.sharedCatalog) ? raw.sharedCatalog.slice(0, 1200) : [],
+          deletedSharedIds: Array.isArray(raw.deletedSharedIds)
+            ? raw.deletedSharedIds.filter((x): x is string => typeof x === 'string').slice(-400)
+            : [],
+          adConfig: sanitizeAdConfigSync(raw.adConfig),
+          domainConfig: sanitizeDomainConfigSync(raw.domainConfig),
+          autoIngest: sanitizeAutoIngestSync(raw.autoIngest),
+          appRelease:
+            raw.appRelease &&
+            typeof raw.appRelease.version === 'string' &&
+            Number(raw.appRelease.buildNumber || 0) >= DEFAULT_APP_RELEASE.buildNumber
+              ? {
+                  version: raw.appRelease.version.slice(0, 24),
+                  buildNumber: Math.max(
+                    DEFAULT_APP_RELEASE.buildNumber,
+                    Number(raw.appRelease.buildNumber) || DEFAULT_APP_RELEASE.buildNumber
+                  ),
+                  title: String(raw.appRelease.title || DEFAULT_APP_RELEASE.title).slice(0, 120),
+                  notes: String(raw.appRelease.notes || DEFAULT_APP_RELEASE.notes).slice(0, 500),
+                  apkUrl:
+                    typeof raw.appRelease.apkUrl === 'string' && /^https:\/\//i.test(raw.appRelease.apkUrl)
+                      ? raw.appRelease.apkUrl.slice(0, 500)
+                      : undefined,
+                  webAppUrl:
+                    typeof raw.appRelease.webAppUrl === 'string' &&
+                    /^https:\/\//i.test(raw.appRelease.webAppUrl)
+                      ? raw.appRelease.webAppUrl.slice(0, 500)
+                      : undefined,
+                  otaManifestUrl:
+                    typeof raw.appRelease.otaManifestUrl === 'string' &&
+                    /^https:\/\//i.test(raw.appRelease.otaManifestUrl)
+                      ? raw.appRelease.otaManifestUrl.slice(0, 500)
+                      : undefined,
+                  githubRepo:
+                    typeof raw.appRelease.githubRepo === 'string'
+                      ? raw.appRelease.githubRepo.slice(0, 120)
+                      : undefined,
+                  githubBranch:
+                    typeof raw.appRelease.githubBranch === 'string'
+                      ? raw.appRelease.githubBranch.slice(0, 60)
+                      : undefined,
+                  commitSha:
+                    typeof raw.appRelease.commitSha === 'string'
+                      ? raw.appRelease.commitSha.slice(0, 40)
+                      : undefined,
+                  distHash:
+                    typeof raw.appRelease.distHash === 'string'
+                      ? raw.appRelease.distHash.slice(0, 64)
+                      : undefined,
+                  forceUpdate: raw.appRelease.forceUpdate !== false,
+                  updatedAt: Number(raw.appRelease.updatedAt) || Date.now(),
+                }
+              : {
+                  ...DEFAULT_APP_RELEASE,
+                  apkUrl:
+                    typeof raw.appRelease?.apkUrl === 'string' && /^https:\/\//i.test(raw.appRelease.apkUrl)
+                      ? raw.appRelease.apkUrl.slice(0, 500)
+                      : undefined,
+                  webAppUrl:
+                    typeof raw.appRelease?.webAppUrl === 'string' &&
+                    /^https:\/\//i.test(raw.appRelease.webAppUrl)
+                      ? raw.appRelease.webAppUrl.slice(0, 500)
+                      : undefined,
+                  otaManifestUrl:
+                    typeof raw.appRelease?.otaManifestUrl === 'string' &&
+                    /^https:\/\//i.test(raw.appRelease.otaManifestUrl)
+                      ? raw.appRelease.otaManifestUrl.slice(0, 500)
+                      : undefined,
+                  githubRepo:
+                    typeof raw.appRelease?.githubRepo === 'string' && raw.appRelease.githubRepo.trim()
+                      ? raw.appRelease.githubRepo.slice(0, 120)
+                      : DEFAULT_APP_RELEASE.githubRepo,
+                  githubBranch:
+                    typeof raw.appRelease?.githubBranch === 'string' && raw.appRelease.githubBranch.trim()
+                      ? raw.appRelease.githubBranch.slice(0, 60)
+                      : DEFAULT_APP_RELEASE.githubBranch,
+                  commitSha:
+                    typeof raw.appRelease?.commitSha === 'string'
+                      ? raw.appRelease.commitSha.slice(0, 40)
+                      : undefined,
+                },
+        };
+      }
+    } catch {
+      // Fallback cleanly to default state
+    }
+    return {
+      catalogRevision: 1,
+      sharedCatalog: [],
+      deletedSharedIds: [],
+      appRelease: DEFAULT_APP_RELEASE,
+      adConfig: { ...DEFAULT_AD_CONFIG },
+      domainConfig: { ...DEFAULT_DOMAIN_CONFIG },
+      autoIngest: { ...DEFAULT_AUTO_INGEST_CONFIG },
+    };
+  }
+
+  const sharedState: SharedPersistedState = loadSharedState();
+  customAppOrigin = sharedState.domainConfig.customAppDomain ?? '';
+  customStreamMirrorOrigin = sharedState.domainConfig.customMirrorDomain ?? '';
+
+  function saveSharedState(): void {
+    try {
+      fs.writeFileSync(SHARED_STATE_PATH, JSON.stringify(sharedState, null, 2), 'utf8');
+    } catch {
+      // Ignore disk write restriction gracefully
+    }
+  }
+
+  function computeDistFingerprint(): string {
+    try {
+      const distDir = path.resolve(process.cwd(), 'dist');
+      const indexFile = path.join(distDir, 'index.html');
+      if (!fs.existsSync(indexFile)) return '';
+      const hash = crypto.createHash('sha256');
+      hash.update(fs.readFileSync(indexFile));
+      for (const extra of ['sw.js', 'manifest.webmanifest']) {
+        const extraPath = path.join(distDir, extra);
+        if (fs.existsSync(extraPath)) {
+          hash.update(fs.readFileSync(extraPath));
+        }
+      }
+      const assetsDir = path.join(distDir, 'assets');
+      if (fs.existsSync(assetsDir)) {
+        const assetNames = fs.readdirSync(assetsDir).sort();
+        for (const name of assetNames) {
+          const st = fs.statSync(path.join(assetsDir, name));
+          hash.update(`${name}:${st.size}:${Math.floor(st.mtimeMs)};`);
+        }
+      }
+      return hash.digest('hex').slice(0, 16);
+    } catch {
+      return '';
+    }
+  }
+
+  function syncDistBundleRelease(broadcastIfChanged: boolean): boolean {
+    const distHash = computeDistFingerprint();
+    if (!distHash) return false;
+    const prevHash = sharedState.appRelease.distHash;
+    if (prevHash === distHash) return false;
+
+    const nextBuild = prevHash
+      ? Math.max(DEFAULT_APP_RELEASE.buildNumber, sharedState.appRelease.buildNumber + 1)
+      : Math.max(DEFAULT_APP_RELEASE.buildNumber, sharedState.appRelease.buildNumber);
+    const prevParts = sharedState.appRelease.version.split('.');
+    const nextVersion =
+      prevHash && prevParts.length >= 2
+        ? `${prevParts[0]}.${prevParts[1]}.${nextBuild}`
+        : sharedState.appRelease.version;
+
+    sharedState.appRelease = {
+      ...sharedState.appRelease,
+      version: nextVersion,
+      buildNumber: nextBuild,
+      distHash,
+      commitSha: distHash.slice(0, 7),
+      forceUpdate: true,
+      updatedAt: Date.now(),
+    };
+    saveSharedState();
+    if (broadcastIfChanged) {
+      broadcastSocial({ type: 'app:update', release: sharedState.appRelease });
+    }
+    return true;
+  }
+
+  syncDistBundleRelease(false);
+
+  function isSafeInternalMediaPath(url: string): boolean {
+    return (
+      url === '/api/dub/demo-video.mp4' ||
+      /^\/api\/party\/media\/[a-f0-9-]+\.(mp4|webm)$/i.test(url) ||
+      /^\/api\/stream\/dm-hls\/[a-zA-Z0-9]{4,24}(\.m3u8)?$/i.test(url)
+    );
+  }
+
+  async function verifySafeInternalOrProxyPath(rawUrl: string): Promise<string | null> {
+    const clean = rawUrl.trim();
+    if (isSafeInternalMediaPath(clean)) return clean;
+    if (clean.startsWith('/api/stream/proxy?')) {
+      try {
+        const parsed = new URL(clean, 'http://local');
+        const inner = parsed.searchParams.get('url')?.trim() ?? '';
+        if (!inner) return null;
+        const safeInner = await assertSafeExternalUrl(inner);
+        return `/api/stream/proxy?url=${encodeURIComponent(safeInner.toString())}`;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  async function sanitizeSharedVideoItem(raw: unknown): Promise<SharedVideoRecord | null> {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const obj = raw as Record<string, unknown>;
+
+    const rawTitle = typeof obj.title === 'string' ? obj.title.trim().slice(0, 140) : '';
+    if (rawTitle.length < 2) return null;
+    const title = sanitizeExternalTitle(rawTitle);
+    const description =
+      typeof obj.description === 'string'
+        ? obj.description.replace(/[<>]/g, '').trim().slice(0, 500)
+        : '';
+    if (BLOCKED_ADULT_RE.test(`${title} ${description}`)) return null;
+
+    const rawId = typeof obj.id === 'string' ? obj.id.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80) : '';
+    const id = rawId.length >= 3 ? rawId : `shared-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
+
+    const rawCategory = typeof obj.category === 'string' ? obj.category.trim() : 'Custom';
+    const category = ALLOWED_SHARED_CATEGORIES.has(rawCategory) ? rawCategory : 'Custom';
+
+    const rawServers = Array.isArray(obj.servers) ? obj.servers.slice(0, 6) : [];
+    const cleanServers: SharedServerItem[] = [];
+    for (let i = 0; i < rawServers.length; i++) {
+      const s = rawServers[i] as Record<string, unknown> | undefined;
+      if (!s || typeof s.embedUrl !== 'string') continue;
+      const embedUrlRaw = s.embedUrl.trim();
+      const kind = s.kind === 'video' ? 'video' : 'iframe';
+
+      let verifiedEmbedUrl = '';
+      let verifiedSourceHost = 'stream-hd';
+      const internalOrProxyEmbed = await verifySafeInternalOrProxyPath(embedUrlRaw);
+      if (internalOrProxyEmbed) {
+        verifiedEmbedUrl = internalOrProxyEmbed;
+        verifiedSourceHost = internalOrProxyEmbed.startsWith('/api/stream/proxy')
+          ? 'cloud-cdn'
+          : 'local-stream';
+      } else {
+        try {
+          const safe = await assertSafeExternalUrl(embedUrlRaw);
+          if (kind === 'iframe' && safe.protocol !== 'https:') continue;
+          verifiedEmbedUrl = safe.toString();
+          verifiedSourceHost =
+            typeof s.sourceHost === 'string' && s.sourceHost.trim()
+              ? s.sourceHost.trim().slice(0, 40)
+              : safe.hostname.slice(0, 40);
+        } catch {
+          continue;
+        }
+      }
+
+      let verifiedSourceUrl = verifiedEmbedUrl;
+      if (typeof s.sourceUrl === 'string' && s.sourceUrl.trim()) {
+        const internalOrProxySource = await verifySafeInternalOrProxyPath(s.sourceUrl.trim());
+        if (internalOrProxySource) {
+          verifiedSourceUrl = internalOrProxySource;
+        } else {
+          try {
+            verifiedSourceUrl = (await assertSafeExternalUrl(s.sourceUrl.trim())).toString();
+          } catch {
+            // Keep verified embed URL
+          }
+        }
+      }
+
+      cleanServers.push({
+        id:
+          typeof s.id === 'string' && s.id.trim()
+            ? s.id.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48)
+            : `srv-${id}-${i + 1}`,
+        label:
+          typeof s.label === 'string' && s.label.trim()
+            ? s.label.trim().slice(0, 48)
+            : `Server ${i + 1} · HD`,
+        embedUrl: verifiedEmbedUrl,
+        sourceUrl: verifiedSourceUrl,
+        sourceHost: verifiedSourceHost,
+        kind,
+        quality: typeof s.quality === 'string' ? s.quality.trim().slice(0, 16) : 'HD',
+      });
+    }
+
+    if (cleanServers.length === 0) return null;
+
+    const cleanDownloads: SharedDownloadItem[] = [];
+    if (Array.isArray(obj.downloads)) {
+      for (let i = 0; i < Math.min(4, obj.downloads.length); i++) {
+        const d = obj.downloads[i] as Record<string, unknown> | undefined;
+        if (!d || typeof d.url !== 'string') continue;
+        const dlRaw = d.url.trim();
+        let verifiedDl = '';
+        const internalOrProxyDl = await verifySafeInternalOrProxyPath(dlRaw);
+        if (internalOrProxyDl) {
+          verifiedDl = internalOrProxyDl;
+        } else {
+          try {
+            const safe = await assertSafeExternalUrl(dlRaw);
+            if (safe.protocol === 'https:') verifiedDl = safe.toString();
+          } catch {
+            continue;
+          }
+        }
+        if (!verifiedDl) continue;
+        cleanDownloads.push({
+          id:
+            typeof d.id === 'string' && d.id.trim()
+              ? d.id.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48)
+              : `dl-${id}-${i + 1}`,
+          label: typeof d.label === 'string' && d.label.trim() ? d.label.trim().slice(0, 48) : 'Direct MP4',
+          quality: typeof d.quality === 'string' ? d.quality.trim().slice(0, 20) : 'HD',
+          format: typeof d.format === 'string' ? d.format.trim().slice(0, 16) : 'MP4',
+          size: typeof d.size === 'string' ? d.size.trim().slice(0, 24) : undefined,
+          url: verifiedDl,
+          license: typeof d.license === 'string' ? d.license.trim().slice(0, 40) : 'Open License',
+        });
+      }
+    }
+
+    let posterUrl: string | undefined;
+    if (typeof obj.posterUrl === 'string' && obj.posterUrl.trim()) {
+      try {
+        const safePoster = await assertSafeExternalUrl(obj.posterUrl.trim());
+        if (safePoster.protocol === 'https:') posterUrl = safePoster.toString();
+      } catch {
+        // Ignore invalid poster URL
+      }
+    }
+
+    return {
+      id,
+      title,
+      year: typeof obj.year === 'string' && obj.year.trim() ? obj.year.trim().slice(0, 12) : '2026',
+      imdbId: typeof obj.imdbId === 'string' ? obj.imdbId.trim().slice(0, 24) : undefined,
+      rating: typeof obj.rating === 'string' ? obj.rating.trim().slice(0, 12) : undefined,
+      director: typeof obj.director === 'string' ? obj.director.trim().slice(0, 80) : undefined,
+      cast: typeof obj.cast === 'string' ? obj.cast.trim().slice(0, 120) : undefined,
+      category,
+      duration:
+        typeof obj.duration === 'string' && obj.duration.trim() ? obj.duration.trim().slice(0, 24) : 'HD',
+      channel:
+        typeof obj.channel === 'string' && obj.channel.trim()
+          ? obj.channel.trim().slice(0, 60)
+          : 'OpenFrame Broadcast',
+      servers: cleanServers,
+      downloads: cleanDownloads,
+      posterUrl,
+      fallbackGradient:
+        typeof obj.fallbackGradient === 'string' && /^from-[a-z0-9-/ ]+$/.test(obj.fallbackGradient)
+          ? obj.fallbackGradient.slice(0, 80)
+          : 'from-rose-950/60 via-zinc-900 to-zinc-950',
+      description: description || `${title} — Published live inside OpenFrame.`,
+      addedAt:
+        typeof obj.addedAt === 'string' && obj.addedAt.trim()
+          ? obj.addedAt.trim().slice(0, 20)
+          : new Date().toISOString().slice(0, 10),
+      published: obj.published !== false,
+      featured: Boolean(obj.featured),
+      isCustom: true,
+    };
+  }
+
+  // Get Shared Live Catalog & App Release state (synced across all users/devices)
+  app.get('/api/catalog/shared', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      items: sharedState.sharedCatalog,
+      deletedIds: sharedState.deletedSharedIds,
+      catalogRevision: sharedState.catalogRevision,
+      appRelease: sharedState.appRelease,
+      adConfig: sharedState.adConfig,
+      domainConfig: sharedState.domainConfig,
+      autoIngest: sharedState.autoIngest,
+    });
+  });
+
+  // Publish or update a Movie / TV Show / Live Stream to ALL connected users in real time
+  app.post('/api/catalog/publish', async (req: Request, res: Response) => {
+    try {
+      const clean = await sanitizeSharedVideoItem(req.body?.item ?? req.body);
+      if (!clean) {
+        res.status(400).json({ error: 'Invalid movie/show payload or blocked unsafe URL.' });
+        return;
+      }
+
+      if (clean.featured) {
+        sharedState.sharedCatalog = sharedState.sharedCatalog.map((v) => ({
+          ...v,
+          featured: false,
+        }));
+      }
+
+      const existingIdx = sharedState.sharedCatalog.findIndex((v) => v.id === clean.id);
+      if (existingIdx >= 0) {
+        sharedState.sharedCatalog[existingIdx] = clean;
+      } else {
+        sharedState.sharedCatalog.unshift(clean);
+      }
+      if (sharedState.sharedCatalog.length > 1200) {
+        sharedState.sharedCatalog.length = 1200;
+      }
+      sharedState.deletedSharedIds = sharedState.deletedSharedIds.filter((id) => id !== clean.id);
+      sharedState.catalogRevision += 1;
+      saveSharedState();
+
+      broadcastSocial({
+        type: 'catalog:upsert',
+        item: clean,
+        catalogRevision: sharedState.catalogRevision,
+      });
+
+      res.json({
+        ok: true,
+        item: clean,
+        catalogRevision: sharedState.catalogRevision,
+      });
+    } catch (err) {
+      res.status(400).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Bulk publish playlist entries live to all connected users
+  app.post('/api/catalog/bulk-publish', async (req: Request, res: Response) => {
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items.slice(0, 50) : [];
+    if (rawItems.length === 0) {
+      res.status(400).json({ error: 'No catalog items provided.' });
+      return;
+    }
+
+    const sanitizedList: SharedVideoRecord[] = [];
+    for (const raw of rawItems) {
+      const clean = await sanitizeSharedVideoItem(raw);
+      if (clean) sanitizedList.push(clean);
+    }
+
+    if (sanitizedList.length === 0) {
+      res.status(400).json({ error: 'No items passed HTTPS security validation.' });
+      return;
+    }
+
+    const addedIds = new Set(sanitizedList.map((i) => i.id));
+    sharedState.sharedCatalog = [
+      ...sanitizedList,
+      ...sharedState.sharedCatalog.filter((v) => !addedIds.has(v.id)),
+    ].slice(0, 1200);
+    sharedState.deletedSharedIds = sharedState.deletedSharedIds.filter((id) => !addedIds.has(id));
+    sharedState.catalogRevision += 1;
+    saveSharedState();
+
+    broadcastSocial({
+      type: 'catalog:bulk',
+      items: sanitizedList,
+      catalogRevision: sharedState.catalogRevision,
+    });
+
+    res.json({
+      ok: true,
+      count: sanitizedList.length,
+      catalogRevision: sharedState.catalogRevision,
+    });
+  });
+
+  // Delete a shared movie/show across all users
+  app.post('/api/catalog/delete', (req: Request, res: Response) => {
+    const id = typeof req.body?.id === 'string' ? req.body.id.trim().slice(0, 80) : '';
+    if (!id) {
+      res.status(400).json({ error: 'Missing item id.' });
+      return;
+    }
+
+    sharedState.sharedCatalog = sharedState.sharedCatalog.filter((v) => v.id !== id);
+    if (!sharedState.deletedSharedIds.includes(id)) {
+      sharedState.deletedSharedIds.push(id);
+      if (sharedState.deletedSharedIds.length > 400) {
+        sharedState.deletedSharedIds.shift();
+      }
+    }
+    sharedState.catalogRevision += 1;
+    saveSharedState();
+
+    broadcastSocial({
+      type: 'catalog:delete',
+      id,
+      catalogRevision: sharedState.catalogRevision,
+    });
+
+    res.json({ ok: true, id, catalogRevision: sharedState.catalogRevision });
+  });
+
+  // Zero-Touch Autonomous Movie Auto-Ingest Engine (scans & publishes new movies automatically without manual action)
+  let autoIngestInflight: Promise<{ added: number; totalCatalog: number; summary: string }> | null = null;
+  let autoIngestTimer: ReturnType<typeof setInterval> | null = null;
+
+  async function fetchRecentDailymotionMovies(): Promise<Array<Record<string, unknown>>> {
+    try {
+      const dmUrl =
+        'https://api.dailymotion.com/videos?search=full+hindi+movie&fields=id,title,duration,thumbnail_360_url,allow_embed&sort=recent&limit=12&page=1';
+      const dmRes = await fetch(dmUrl, { signal: AbortSignal.timeout(7000) });
+      if (!dmRes.ok) return [];
+      const data = (await dmRes.json()) as {
+        list?: Array<{
+          id?: string;
+          title?: string;
+          duration?: number;
+          thumbnail_360_url?: string;
+          allow_embed?: boolean;
+        }>;
+      };
+      return (data.list ?? [])
+        .filter(
+          (d) =>
+            typeof d.id === 'string' &&
+            typeof d.title === 'string' &&
+            d.allow_embed !== false &&
+            (d.duration ?? 0) >= 1200 &&
+            !BLOCKED_ADULT_RE.test(d.title)
+        )
+        .map((d) => {
+          const id = d.id!;
+          const title = sanitizeExternalTitle(d.title!);
+          return {
+            id: `dm-${id}`,
+            title,
+            year: '2026',
+            category: 'Hindi Dub',
+            duration: formatClockDuration(d.duration ?? 0),
+            channel: 'CinePulse Auto Cinema',
+            servers: [
+              {
+                id: `srv-dm-hls-${id}`,
+                label: 'Direct Stream · Auto HD',
+                embedUrl: `/api/stream/dm-hls/${encodeURIComponent(id)}.m3u8`,
+                sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(id)}`,
+                sourceHost: 'openframe-direct',
+                kind: 'video',
+                quality: 'HD',
+              },
+            ],
+            downloads: [],
+            posterUrl: d.thumbnail_360_url || undefined,
+            fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+            description: `${title} — Auto-uploaded latest stream.`,
+            addedAt: new Date().toISOString().slice(0, 10),
+            published: true,
+          };
+        });
+    } catch {
+      return [];
+    }
+  }
+
+  async function runAutoMovieIngestCycle(
+    forceRefresh = false
+  ): Promise<{ added: number; totalCatalog: number; summary: string }> {
+    if (autoIngestInflight) return autoIngestInflight;
+
+    autoIngestInflight = (async () => {
+      if (forceRefresh) {
+        hdPlayCache.clear();
+        vegaCatalogCache.clear();
+        filmyFlyMasterCache = null;
+      }
+
+      const [hpRes, hpNetRes, vgRes, ffRes, iaRes, dmList] = await Promise.allSettled([
+        fetchHdPlay4uCatalog({ cat: 'all', page: 1 }),
+        fetchHdPlay4uCatalog({ cat: 'netflix', page: 1 }),
+        fetchVegaMoviesCatalog({ cat: 'all', page: 1 }),
+        fetchFilmyFlyCatalog({ cat: 'all', page: 1 }),
+        fetchArchiveMoviesCatalog({ collection: 'all', page: 1, rows: 16, sort: 'addeddate+desc' }),
+        fetchRecentDailymotionMovies(),
+      ]);
+
+      const hpItems = hpRes.status === 'fulfilled' ? hpRes.value.items : [];
+      const hpNetItems = hpNetRes.status === 'fulfilled' ? hpNetRes.value.items : [];
+      const vgItems = vgRes.status === 'fulfilled' ? vgRes.value.items : [];
+      const ffItems = ffRes.status === 'fulfilled' ? ffRes.value.items : [];
+      const iaItems = iaRes.status === 'fulfilled' ? iaRes.value.items : [];
+      const dmItems = dmList.status === 'fulfilled' ? dmList.value : [];
+
+      const existingIds = new Set(sharedState.sharedCatalog.map((v) => v.id));
+      const deletedSet = new Set(sharedState.deletedSharedIds);
+      const existingTitles = new Set(
+        sharedState.sharedCatalog.map((v) =>
+          v.title
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim()
+        )
+      );
+
+      // Interleave latest arrivals across all live sources so every cycle brings fresh variety
+      const combinedPool: unknown[] = [];
+      const buckets = [hpItems, vgItems, ffItems, hpNetItems, iaItems, dmItems];
+      const maxLen = Math.max(0, ...buckets.map((b) => b.length));
+      for (let i = 0; i < maxLen; i++) {
+        for (const bucket of buckets) {
+          if (bucket[i]) combinedPool.push(bucket[i]);
+        }
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      const newlyAdded: SharedVideoRecord[] = [];
+      const maxPerCycle = 24;
+
+      for (const raw of combinedPool) {
+        if (newlyAdded.length >= maxPerCycle) break;
+        const candidate = raw as { id?: string; title?: string };
+        const rawId = typeof candidate.id === 'string' ? candidate.id.trim() : '';
+        if (!rawId || existingIds.has(rawId) || deletedSet.has(rawId)) continue;
+        const normTitle = (candidate.title || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim();
+        if (!normTitle || existingTitles.has(normTitle)) continue;
+
+        const clean = await sanitizeSharedVideoItem({
+          ...(raw as Record<string, unknown>),
+          addedAt: today,
+          published: true,
+        });
+        if (!clean || existingIds.has(clean.id) || deletedSet.has(clean.id)) continue;
+
+        existingIds.add(clean.id);
+        existingTitles.add(normTitle);
+        newlyAdded.push(clean);
+      }
+
+      const summary = `HDPlay(${hpItems.length + hpNetItems.length}) · Vega(${vgItems.length}) · FilmyFly(${ffItems.length}) · Archive(${iaItems.length}) · Stream(${dmItems.length})`;
+      sharedState.autoIngest.lastRunAt = Date.now();
+      sharedState.autoIngest.lastAddedCount = newlyAdded.length;
+      sharedState.autoIngest.lastSourceSummary = summary;
+
+      if (newlyAdded.length > 0) {
+        sharedState.sharedCatalog = [...newlyAdded, ...sharedState.sharedCatalog].slice(0, 1200);
+        sharedState.catalogRevision += 1;
+        sharedState.autoIngest.totalAutoUploaded += newlyAdded.length;
+        ottShelvesCache.clear();
+        catalogStatsCache = null;
+
+        // Prewarm top newly uploaded streams in background for instant zero-lag playback
+        for (const item of newlyAdded.slice(0, 4)) {
+          const primaryUrl = item.servers[0]?.embedUrl || item.servers[0]?.sourceUrl || '';
+          if (primaryUrl.startsWith('/api/vegamovies/stream')) {
+            const pMatch = primaryUrl.match(/[?&]path=([^&]+)/i);
+            if (pMatch?.[1]) {
+              void resolveVegaFastStreamUrl(normalizeVegaPath(decodeURIComponent(pMatch[1])), 0).catch(() => {});
+            }
+          } else if (primaryUrl.startsWith('/api/filmyfly/stream')) {
+            const idMatch = primaryUrl.match(/[?&]id=([^&]+)/i);
+            if (idMatch?.[1]) {
+              void resolveFilmyFlyFastStreamUrl(decodeURIComponent(idMatch[1]), 0).catch(() => {});
+            }
+          } else if (primaryUrl.startsWith('/api/stream/dm-hls/')) {
+            const dmId = primaryUrl.split('/').pop()?.replace(/\.m3u8$/i, '') ?? '';
+            if (dmId) void fetchDailymotionHlsUrl(dmId).catch(() => {});
+          }
+        }
+
+        broadcastSocial({
+          type: 'catalog:bulk',
+          items: newlyAdded,
+          catalogRevision: sharedState.catalogRevision,
+        });
+      }
+
+      saveSharedState();
+      return {
+        added: newlyAdded.length,
+        totalCatalog: sharedState.sharedCatalog.length,
+        summary,
+      };
+    })().finally(() => {
+      autoIngestInflight = null;
+    });
+
+    return autoIngestInflight;
+  }
+
+  function rescheduleAutoIngestTimer(): void {
+    if (autoIngestTimer) {
+      clearInterval(autoIngestTimer);
+      autoIngestTimer = null;
+    }
+    if (!sharedState.autoIngest.enabled) return;
+    const ms = Math.max(5, sharedState.autoIngest.intervalMinutes || 15) * 60 * 1000;
+    autoIngestTimer = setInterval(() => {
+      void runAutoMovieIngestCycle(true).catch(() => {});
+    }, ms);
+  }
+
+  app.get('/api/catalog/auto-ingest', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const intervalMs = Math.max(5, sharedState.autoIngest.intervalMinutes || 15) * 60 * 1000;
+    res.json({
+      ...sharedState.autoIngest,
+      catalogCount: sharedState.sharedCatalog.length,
+      running: Boolean(autoIngestInflight),
+      nextRunAt:
+        sharedState.autoIngest.enabled && sharedState.autoIngest.lastRunAt > 0
+          ? sharedState.autoIngest.lastRunAt + intervalMs
+          : null,
+    });
+  });
+
+  app.post('/api/catalog/auto-ingest', async (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as {
+      enabled?: boolean;
+      intervalMinutes?: number;
+      triggerNow?: boolean;
+    };
+    if (typeof body.enabled === 'boolean') {
+      sharedState.autoIngest.enabled = body.enabled;
+    }
+    if (typeof body.intervalMinutes === 'number' && Number.isFinite(body.intervalMinutes)) {
+      sharedState.autoIngest.intervalMinutes = Math.min(180, Math.max(5, Math.round(body.intervalMinutes)));
+    }
+    saveSharedState();
+    rescheduleAutoIngestTimer();
+
+    if (body.triggerNow) {
+      const result = await runAutoMovieIngestCycle(true);
+      res.json({
+        ok: true,
+        ...sharedState.autoIngest,
+        catalogCount: sharedState.sharedCatalog.length,
+        triggeredAdded: result.added,
+      });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      ...sharedState.autoIngest,
+      catalogCount: sharedState.sharedCatalog.length,
+    });
+  });
+
+  // Get & Update Admin Ads Manager Configuration (OFF by default until admin enables)
+  app.get('/api/ads/config', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ adConfig: sharedState.adConfig });
+  });
+
+  app.post('/api/ads/config', async (req: Request, res: Response) => {
+    try {
+      const incoming = (req.body?.adConfig ?? req.body ?? {}) as Record<string, unknown>;
+      const validateOptionalHttps = async (val: unknown): Promise<string | undefined> => {
+        if (typeof val !== 'string' || !val.trim()) return undefined;
+        const clean = val.trim();
+        const internal = await verifySafeInternalOrProxyPath(clean);
+        if (internal) return internal;
+        const safe = await assertSafeExternalUrl(clean);
+        if (safe.protocol !== 'https:') {
+          throw new Error('Ad URLs must use HTTPS.');
+        }
+        return safe.toString();
+      };
+
+      const bannerImageUrl = await validateOptionalHttps(incoming.bannerImageUrl);
+      const bannerLinkUrl = await validateOptionalHttps(incoming.bannerLinkUrl);
+      const preRollMediaUrl = await validateOptionalHttps(incoming.preRollMediaUrl);
+      const preRollLinkUrl = await validateOptionalHttps(incoming.preRollLinkUrl);
+      const footerAdLinkUrl = await validateOptionalHttps(incoming.footerAdLinkUrl);
+
+      const nextConfig = sanitizeAdConfigSync({
+        ...incoming,
+        bannerImageUrl,
+        bannerLinkUrl,
+        preRollMediaUrl,
+        preRollLinkUrl,
+        footerAdLinkUrl,
+        updatedAt: Date.now(),
+      });
+
+      sharedState.adConfig = nextConfig;
+      saveSharedState();
+      broadcastSocial({ type: 'ads:update', adConfig: nextConfig });
+      res.json({
+        ok: true,
+        adConfig: nextConfig,
+        onlineUsersNotified: socialUsers.size,
+      });
+    } catch (err) {
+      res.status(400).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Custom Domain Configuration (App Origin + Share Links + Optional Stream Mirror Domain)
+  app.get('/api/domain/config', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ domainConfig: sharedState.domainConfig, customAppOrigin });
+  });
+
+  app.post('/api/domain/config', async (req: Request, res: Response) => {
+    try {
+      const body = (req.body?.domainConfig ?? req.body ?? {}) as Record<string, unknown>;
+      const validateDomainOrigin = async (rawVal: unknown): Promise<string | undefined> => {
+        const normalized = normalizeCustomOriginInput(rawVal);
+        if (!normalized) {
+          if (typeof rawVal === 'string' && rawVal.trim()) {
+            throw new Error('Enter a valid domain name (example: movies.yourdomain.com).');
+          }
+          return undefined;
+        }
+        const safe = await assertSafeExternalUrl(normalized);
+        return safe.origin;
+      };
+
+      const customAppDomain = await validateDomainOrigin(body.customAppDomain);
+      const customMirrorDomain = await validateDomainOrigin(body.customMirrorDomain);
+
+      const nextDomainConfig: SharedDomainConfig = {
+        customAppDomain,
+        customMirrorDomain,
+        updatedAt: Date.now(),
+      };
+      sharedState.domainConfig = nextDomainConfig;
+      customAppOrigin = customAppDomain ?? '';
+      customStreamMirrorOrigin = customMirrorDomain ?? '';
+      if (customAppDomain) {
+        sharedState.appRelease = {
+          ...sharedState.appRelease,
+          webAppUrl: customAppDomain,
+          updatedAt: Date.now(),
+        };
+      } else if (sharedState.appRelease.webAppUrl) {
+        const nextRelease = { ...sharedState.appRelease, updatedAt: Date.now() };
+        delete nextRelease.webAppUrl;
+        sharedState.appRelease = nextRelease;
+      }
+      saveSharedState();
+      broadcastSocial({ type: 'domain:update', domainConfig: nextDomainConfig });
+
+      res.json({
+        ok: true,
+        domainConfig: nextDomainConfig,
+      });
+    } catch (err) {
+      res.status(400).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  app.get('/api/domain/verify', async (req: Request, res: Response) => {
+    const raw = typeof req.query.domain === 'string' ? req.query.domain.trim() : '';
+    const normalized = normalizeCustomOriginInput(raw);
+    if (!normalized) {
+      res.status(400).json({ ok: false, error: 'Enter a valid domain (example: movies.yourdomain.com).' });
+      return;
+    }
+    try {
+      const safe = await assertSafeExternalUrl(normalized);
+      const host = safe.hostname;
+      let resolvedIp = '';
+      try {
+        const lookup = await dns.lookup(host);
+        resolvedIp = lookup.address;
+      } catch {
+        res.json({
+          ok: false,
+          origin: safe.origin,
+          dnsResolved: false,
+          httpsReachable: false,
+          message: `DNS record not active yet for ${host}. Add a CNAME/A record in Cloudflare or your domain registrar first.`,
+        });
+        return;
+      }
+
+      let httpsReachable = false;
+      let statusCode = 0;
+      try {
+        const probe = await fetch(safe.origin, {
+          method: 'HEAD',
+          signal: AbortSignal.timeout(3500),
+        });
+        statusCode = probe.status;
+        httpsReachable = probe.status < 500;
+      } catch {
+        httpsReachable = false;
+      }
+
+      res.json({
+        ok: httpsReachable,
+        origin: safe.origin,
+        dnsResolved: true,
+        resolvedIp,
+        httpsReachable,
+        statusCode,
+        message: httpsReachable
+          ? `Live! ${host} resolves (${resolvedIp}) and responds over HTTPS.`
+          : `DNS resolved (${resolvedIp}), waiting for HTTPS/proxy routing on ${host}.`,
+      });
+    } catch (err) {
+      res.json({
+        ok: false,
+        dnsResolved: false,
+        httpsReachable: false,
+        message: getErrorMessage(err),
+      });
+    }
+  });
+
+  // Get latest App Version, Feature Update & Catalog Revision info
+  app.get('/api/app-update', (_req: Request, res: Response) => {
+    syncDistBundleRelease(true);
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.json({
+      release: sharedState.appRelease,
+      catalogRevision: sharedState.catalogRevision,
+      domainConfig: sharedState.domainConfig,
+    });
+  });
+
+  // Live built bundle manifest for zero-reinstall Android APK OTA updates
+  app.get('/api/ota/manifest', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const distDir = path.resolve(process.cwd(), 'dist');
+    const files: Array<{ path: string; url: string; size: number }> = [];
+    const walkDist = (dir: string, rel: string) => {
+      if (!fs.existsSync(dir)) return;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+          walkDist(full, relPath);
+        } else if (!entry.name.endsWith('.map') && entry.name !== 'ota-manifest.json') {
+          try {
+            const st = fs.statSync(full);
+            files.push({
+              path: relPath,
+              url: `/api/ota/file/${relPath}`,
+              size: st.size,
+            });
+          } catch {
+            // Skip unreadable entry
+          }
+        }
+      }
+    };
+    walkDist(distDir, '');
+    res.json({
+      version: sharedState.appRelease.version,
+      buildNumber: sharedState.appRelease.buildNumber,
+      commitSha: sharedState.appRelease.commitSha ?? '',
+      generatedAt: Date.now(),
+      files,
+    });
+  });
+
+  // Serve individual OTA bundle files cleanly without cache
+  app.get(/^\/api\/ota\/file\/(.+)$/, (req: Request, res: Response) => {
+    const rawRel = String((req.params as Record<string, string>)[0] ?? '').replace(/\\/g, '/');
+    const cleanRel = rawRel.replace(/^\/+/, '');
+    if (!cleanRel || cleanRel.includes('..') || cleanRel.includes('\0')) {
+      res.status(400).send('Invalid file path');
+      return;
+    }
+    const distDir = path.resolve(process.cwd(), 'dist');
+    const resolved = path.resolve(distDir, cleanRel);
+    if (!resolved.startsWith(`${distDir}${path.sep}`) || !fs.existsSync(resolved)) {
+      res.status(404).send('File not found');
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.sendFile(resolved);
+  });
+
+  async function checkGithubForUpdate(forceBroadcast = false): Promise<{
+    updated: boolean;
+    release: SharedAppRelease;
+    statusText: string;
+  }> {
+    const repo = sharedState.appRelease.githubRepo?.trim();
+    const branch = sharedState.appRelease.githubBranch?.trim() || 'main';
+    if (!repo || !/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(repo)) {
+      return {
+        updated: false,
+        release: sharedState.appRelease,
+        statusText: 'Save a valid GitHub repository (owner/repo) first.',
+      };
+    }
+
+    // 1) Check built OTA branch (`ota-dist`) if present
+    try {
+      const otaUrl = `https://raw.githubusercontent.com/${repo}/ota-dist/ota-manifest.json?ts=${Date.now()}`;
+      const otaRes = await fetch(otaUrl, {
+        headers: { 'User-Agent': 'CinePulse-OTA-Checker' },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (otaRes.ok) {
+        const manifest = (await otaRes.json()) as {
+          version?: string;
+          buildNumber?: number;
+          commitSha?: string;
+          files?: unknown[];
+        };
+        if (Array.isArray(manifest.files) && manifest.files.length > 0) {
+          const remoteSha = String(manifest.commitSha || '').slice(0, 40);
+          const remoteBuild = Number(manifest.buildNumber || 0);
+          const changed =
+            forceBroadcast ||
+            remoteBuild > sharedState.appRelease.buildNumber ||
+            (remoteSha && remoteSha !== (sharedState.appRelease.commitSha || ''));
+          if (changed) {
+            const nextRelease: SharedAppRelease = {
+              ...sharedState.appRelease,
+              version:
+                typeof manifest.version === 'string' && manifest.version.trim()
+                  ? manifest.version.trim().slice(0, 24)
+                  : sharedState.appRelease.version,
+              buildNumber: Math.max(sharedState.appRelease.buildNumber + 1, remoteBuild),
+              title: 'New GitHub Update Ready',
+              notes: `Fresh build synced from ${repo} (${remoteSha || 'latest'}). Tap Update to apply immediately.`,
+              otaManifestUrl: `https://raw.githubusercontent.com/${repo}/ota-dist/ota-manifest.json`,
+              githubRepo: repo,
+              githubBranch: branch,
+              commitSha: remoteSha || sharedState.appRelease.commitSha,
+              forceUpdate: true,
+              updatedAt: Date.now(),
+            };
+            sharedState.appRelease = nextRelease;
+            saveSharedState();
+            broadcastSocial({ type: 'app:update', release: nextRelease });
+            return {
+              updated: true,
+              release: nextRelease,
+              statusText: `Synced GitHub OTA build #${nextRelease.buildNumber} (${remoteSha || 'ota-dist'}) and notified all APK users.`,
+            };
+          }
+        }
+      }
+    } catch {
+      // Fall through to commit check
+    }
+
+    // 2) Fallback: check GitHub commits API on main/branch
+    try {
+      const commitRes = await fetch(
+        `https://api.github.com/repos/${repo}/commits/${encodeURIComponent(branch)}`,
+        {
+          headers: {
+            Accept: 'application/vnd.github+json',
+            'User-Agent': 'CinePulse-OTA-Checker',
+          },
+          signal: AbortSignal.timeout(7000),
+        }
+      );
+      if (commitRes.ok) {
+        const commitData = (await commitRes.json()) as {
+          sha?: string;
+          commit?: { message?: string };
+        };
+        const shortSha = String(commitData.sha || '').slice(0, 7);
+        const commitMsg = String(commitData.commit?.message || 'GitHub repository updated').slice(
+          0,
+          280
+        );
+        if (
+          shortSha &&
+          (forceBroadcast || shortSha !== (sharedState.appRelease.commitSha || '').slice(0, 7))
+        ) {
+          const nextBuild = sharedState.appRelease.buildNumber + 1;
+          const nextRelease: SharedAppRelease = {
+            ...sharedState.appRelease,
+            version: `3.0.${nextBuild}`,
+            buildNumber: nextBuild,
+            title: 'GitHub Push Update Ready',
+            notes: `${commitMsg} (${shortSha})`,
+            githubRepo: repo,
+            githubBranch: branch,
+            commitSha: shortSha,
+            forceUpdate: true,
+            updatedAt: Date.now(),
+          };
+          sharedState.appRelease = nextRelease;
+          saveSharedState();
+          broadcastSocial({ type: 'app:update', release: nextRelease });
+          return {
+            updated: true,
+            release: nextRelease,
+            statusText: `Detected GitHub push (${shortSha}) on ${repo}/${branch} — pushed update #${nextBuild} to all users.`,
+          };
+        }
+        return {
+          updated: false,
+          release: sharedState.appRelease,
+          statusText: `Already up to date with ${repo}/${branch} (${shortSha}).`,
+        };
+      }
+    } catch (err) {
+      return {
+        updated: false,
+        release: sharedState.appRelease,
+        statusText: `GitHub check failed: ${getErrorMessage(err)}`,
+      };
+    }
+
+    return {
+      updated: false,
+      release: sharedState.appRelease,
+      statusText: `No new GitHub commit found on ${repo}/${branch}.`,
+    };
+  }
+
+  app.get('/api/github/config', (_req: Request, res: Response) => {
+    res.json({
+      githubRepo: sharedState.appRelease.githubRepo ?? '',
+      githubBranch: sharedState.appRelease.githubBranch ?? 'main',
+      commitSha: sharedState.appRelease.commitSha ?? '',
+      otaManifestUrl: sharedState.appRelease.otaManifestUrl ?? '',
+    });
+  });
+
+  app.post('/api/github/config', async (req: Request, res: Response) => {
+    const rawRepo = typeof req.body?.githubRepo === 'string' ? req.body.githubRepo.trim() : '';
+    const cleanedRepo = rawRepo
+      .replace(/^https?:\/\/github\.com\//i, '')
+      .replace(/\.git$/i, '')
+      .replace(/^\/+|\/+$/g, '');
+    const branch =
+      typeof req.body?.githubBranch === 'string' && req.body.githubBranch.trim()
+        ? req.body.githubBranch.trim().slice(0, 60)
+        : 'main';
+    if (cleanedRepo && !/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(cleanedRepo)) {
+      res.status(400).json({ error: 'Enter GitHub repo as owner/repo (example: myname/cinepulse).' });
+      return;
+    }
+    sharedState.appRelease = {
+      ...sharedState.appRelease,
+      githubRepo: cleanedRepo || undefined,
+      githubBranch: branch,
+      otaManifestUrl: cleanedRepo ? sharedState.appRelease.otaManifestUrl : undefined,
+    };
+    saveSharedState();
+    const check = cleanedRepo
+      ? await checkGithubForUpdate(false)
+      : {
+          updated: false,
+          release: sharedState.appRelease,
+          statusText: 'GitHub repository cleared.',
+        };
+    res.json({
+      ok: true,
+      ...check,
+    });
+  });
+
+  app.post('/api/github/sync', async (req: Request, res: Response) => {
+    const result = await checkGithubForUpdate(Boolean(req.body?.force));
+    res.json({
+      ok: true,
+      ...result,
+      onlineUsersNotified: socialSocketsByUserId.size,
+    });
+  });
+
+  // Webhook endpoint for `.github/workflows/cinepulse-ota.yml` or GitHub Push Webhooks
+  app.post('/api/github/webhook', async (req: Request, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const repoFromGh =
+        typeof body.repository === 'object' && body.repository !== null
+          ? String((body.repository as Record<string, unknown>).full_name ?? '')
+          : typeof body.repository === 'string'
+          ? body.repository
+          : sharedState.appRelease.githubRepo ?? '';
+      const cleanRepo = repoFromGh.trim().slice(0, 120);
+      const rawSha =
+        typeof body.commitSha === 'string'
+          ? body.commitSha
+          : typeof body.after === 'string'
+          ? body.after
+          : '';
+      const commitSha = rawSha.trim().slice(0, 12);
+      const headCommitMsg =
+        typeof body.head_commit === 'object' && body.head_commit !== null
+          ? String((body.head_commit as Record<string, unknown>).message ?? '')
+          : '';
+      const notes =
+        (typeof body.notes === 'string' && body.notes.trim()) ||
+        headCommitMsg.trim() ||
+        'Fresh code & features pushed via GitHub. Tap Update Now to apply.';
+      const otaManifestUrl =
+        typeof body.otaManifestUrl === 'string' && /^https:\/\//i.test(body.otaManifestUrl)
+          ? body.otaManifestUrl.trim().slice(0, 500)
+          : cleanRepo
+          ? `https://raw.githubusercontent.com/${cleanRepo}/ota-dist/ota-manifest.json`
+          : sharedState.appRelease.otaManifestUrl;
+      const nextBuild = Math.max(
+        sharedState.appRelease.buildNumber + 1,
+        Number(body.buildNumber) || 0
+      );
+      const nextRelease: SharedAppRelease = {
+        ...sharedState.appRelease,
+        version:
+          typeof body.version === 'string' && body.version.trim()
+            ? body.version.trim().slice(0, 24)
+            : `3.0.${nextBuild}`,
+        buildNumber: nextBuild,
+        title:
+          typeof body.title === 'string' && body.title.trim()
+            ? body.title.trim().slice(0, 120)
+            : 'GitHub Push Update Ready',
+        notes: notes.slice(0, 500),
+        otaManifestUrl,
+        githubRepo: cleanRepo || sharedState.appRelease.githubRepo,
+        commitSha: commitSha || sharedState.appRelease.commitSha,
+        forceUpdate: body.forceUpdate !== false,
+        updatedAt: Date.now(),
+      };
+      sharedState.appRelease = nextRelease;
+      saveSharedState();
+      broadcastSocial({ type: 'app:update', release: nextRelease });
+      res.json({
+        ok: true,
+        release: nextRelease,
+        onlineUsersNotified: socialSocketsByUserId.size,
+      });
+    } catch (err) {
+      res.status(400).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // One-click Sync All Apps Now (snapshot latest dist/ + catalog + domain and broadcast to all apps)
+  app.post('/api/app-update/auto-sync', (_req: Request, res: Response) => {
+    const distChanged = syncDistBundleRelease(false);
+    const nextBuild = distChanged
+      ? sharedState.appRelease.buildNumber
+      : sharedState.appRelease.buildNumber + 1;
+    const parts = sharedState.appRelease.version.split('.');
+    const nextVersion =
+      parts.length >= 2 ? `${parts[0]}.${parts[1]}.${nextBuild}` : sharedState.appRelease.version;
+    const nextRelease: SharedAppRelease = {
+      ...sharedState.appRelease,
+      version: nextVersion,
+      buildNumber: nextBuild,
+      title: 'CinePulse Live Sync Ready',
+      notes: 'Latest movies, live channels, and app features synced automatically across all devices.',
+      forceUpdate: true,
+      updatedAt: Date.now(),
+    };
+    sharedState.appRelease = nextRelease;
+    sharedState.catalogRevision += 1;
+    saveSharedState();
+    broadcastSocial({ type: 'app:update', release: nextRelease });
+    broadcastSocial({
+      type: 'catalog:bulk',
+      items: sharedState.sharedCatalog,
+      catalogRevision: sharedState.catalogRevision,
+    });
+    res.json({
+      ok: true,
+      release: nextRelease,
+      catalogRevision: sharedState.catalogRevision,
+      onlineUsersNotified: socialSocketsByUserId.size,
+    });
+  });
+
+  // Periodic background dist/ & GitHub sync (every 15s for local dist rebuilds, every 3m for GitHub)
+  setInterval(() => {
+    syncDistBundleRelease(true);
+  }, 15_000);
+  setInterval(() => {
+    if (sharedState.appRelease.githubRepo) {
+      void checkGithubForUpdate(false);
+    }
+  }, 180_000);
+
+  // Push a New Feature / App Version Update Alert to ALL active users instantly
+  app.post('/api/app-update', async (req: Request, res: Response) => {
+    try {
+      const rawVersion = typeof req.body?.version === 'string' ? req.body.version.trim() : '';
+      const version = /^[a-zA-Z0-9._-]{1,24}$/.test(rawVersion)
+        ? rawVersion
+        : `${sharedState.appRelease.version}`;
+      const title =
+        typeof req.body?.title === 'string' && req.body.title.trim()
+          ? req.body.title.trim().slice(0, 120)
+          : 'New Features & Content Update Available';
+      const notes =
+        typeof req.body?.notes === 'string' && req.body.notes.trim()
+          ? req.body.notes.trim().slice(0, 500)
+          : 'Fresh movies, live TV shows, and performance improvements are ready.';
+
+      let apkUrl: string | undefined;
+      if (typeof req.body?.apkUrl === 'string' && req.body.apkUrl.trim()) {
+        const safeApk = await assertSafeExternalUrl(req.body.apkUrl.trim());
+        if (safeApk.protocol !== 'https:') {
+          res.status(400).json({ error: 'APK download link must use HTTPS.' });
+          return;
+        }
+        apkUrl = safeApk.toString();
+      }
+
+      let webAppUrl: string | undefined;
+      if (typeof req.body?.webAppUrl === 'string' && req.body.webAppUrl.trim()) {
+        const safeWeb = await assertSafeExternalUrl(req.body.webAppUrl.trim());
+        if (safeWeb.protocol !== 'https:') {
+          res.status(400).json({ error: 'Web App URL must use HTTPS.' });
+          return;
+        }
+        webAppUrl = safeWeb.toString();
+      }
+
+      let otaManifestUrl = sharedState.appRelease.otaManifestUrl;
+      if (typeof req.body?.otaManifestUrl === 'string') {
+        const trimmedOta = req.body.otaManifestUrl.trim();
+        if (!trimmedOta) {
+          otaManifestUrl = undefined;
+        } else {
+          const safeOta = await assertSafeExternalUrl(trimmedOta);
+          if (safeOta.protocol !== 'https:') {
+            res.status(400).json({ error: 'OTA Manifest URL must use HTTPS.' });
+            return;
+          }
+          otaManifestUrl = safeOta.toString();
+        }
+      }
+
+      const nextRelease: SharedAppRelease = {
+        ...sharedState.appRelease,
+        version,
+        buildNumber: sharedState.appRelease.buildNumber + 1,
+        title,
+        notes,
+        apkUrl,
+        webAppUrl,
+        otaManifestUrl,
+        forceUpdate: req.body?.forceUpdate !== false,
+        updatedAt: Date.now(),
+      };
+
+      sharedState.appRelease = nextRelease;
+      saveSharedState();
+
+      broadcastSocial({
+        type: 'app:update',
+        release: nextRelease,
+      });
+
+      res.json({
+        ok: true,
+        release: nextRelease,
+        onlineUsersNotified: socialSocketsByUserId.size,
+      });
+    } catch (err) {
+      res.status(400).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  function enrichReelForViewer(reel: ReelRecord, viewerId: string) {
+    const likesSet = reelLikes.get(reel.id);
+    const commentsList = reelComments.get(reel.id) ?? [];
+    const creatorFollowers = countFollowers(reel.creatorUserId);
+    const isFollowingCreator = viewerId
+      ? (socialFollows.get(viewerId)?.has(reel.creatorUserId) ?? false)
+      : false;
+    return {
+      ...reel,
+      likesCount: likesSet ? likesSet.size : 0,
+      likedByMe: viewerId ? Boolean(likesSet?.has(viewerId)) : false,
+      commentsCount: commentsList.length,
+      comments: commentsList.slice(-15),
+      creatorFollowersCount: creatorFollowers,
+      isFollowingCreator,
+    };
+  }
+
+  // Instagram-style Short Video Reels Feed (Direct PeerTube MP4/HLS + Dailymotion + User Uploads)
+  app.get('/api/reels', async (req: Request, res: Response) => {
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
+    const viewerId = sanitizeUserId(req.query.viewerId);
+
+    if (cat === 'following') {
+      const followedSet = new Set(getFollowingList(viewerId));
+      const matching = customReels.filter((r) => followedSet.has(r.creatorUserId));
+      res.json({
+        items: matching.map((r) => enrichReelForViewer(r, viewerId)),
+        page: 1,
+        hasMore: false,
+      });
+      return;
+    }
+
+    const cacheKey = `reels:${cat}:${page}`;
+    const cached = reelsFeedCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      const combined = page === 1 ? [...customReels, ...cached.items] : cached.items;
+      res.json({
+        items: combined.map((r) => enrichReelForViewer(r, viewerId)),
+        page,
+        hasMore: page < 12,
+        cached: true,
+      });
+      return;
+    }
+
+    const dmQueries: Record<string, string> = {
+      all: 'hindi bollywood dance short status clip',
+      hindi: 'arijit singh hindi song status short clip',
+      bhojpuri: 'bhojpuri dance video short clip',
+      cricket: 'cricket sixes wickets match short clip',
+      comedy: 'hindi comedy funny clip short',
+      cinema: 'south action movie fight scene clip',
+    };
+    const ptQueries: Record<string, string> = {
+      all: 'music dance short film',
+      hindi: 'india music dance',
+      bhojpuri: 'indian folk dance',
+      cricket: 'cricket sports highlight',
+      comedy: 'comedy short clip',
+      cinema: 'action cinema short',
+    };
+
+    const resolvedCat =
+      cat === 'hindi' || cat === 'bhojpuri' || cat === 'cricket' || cat === 'comedy' || cat === 'cinema'
+        ? cat
+        : 'hindi';
+
+    try {
+      const [dmItems, ptRes] = await Promise.all([
+        fetchDailymotionFallbackItems(
+          dmQueries[cat] || dmQueries.all,
+          'Reels',
+          'OpenFrame Reels',
+          10,
+          page,
+          12
+        ),
+        fetch(
+          `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(
+            ptQueries[cat] || ptQueries.all
+          )}&start=${(page - 1) * 8}&count=8&nsfw=false&durationMin=8&durationMax=240&sort=-views`,
+          {
+            headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' },
+            signal: AbortSignal.timeout(7000),
+          }
+        )
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+      ]);
+
+      const ptList = Array.isArray((ptRes as { data?: unknown[] } | null)?.data)
+        ? ((ptRes as { data: Array<{
+            uuid?: string;
+            name?: string;
+            duration?: number;
+            previewPath?: string;
+            thumbnailPath?: string;
+            embedPath?: string;
+            account?: { host?: string; displayName?: string };
+          }> }).data)
+        : [];
+
+      const ptFiltered = ptList.filter(
+        (v) => v.uuid && v.name && v.embedPath && v.account?.host && !BLOCKED_ADULT_RE.test(v.name)
+      );
+
+      // Resolve real direct .mp4 streams in parallel for instant native <video> Reels playback & zero audio overlap
+      const ptDirectMap = new Map<string, string>();
+      const ptDirectResults = await Promise.allSettled(
+        ptFiltered.slice(0, 8).map(async (v) => {
+          const host = v.account!.host!;
+          const uuid = v.uuid!;
+          const info = await fetchPeerTubeMetadataAndDirectStreams(host, uuid);
+          const mp4 =
+            info?.directServers.find((s) => /\.(mp4|webm)(\?.*)?$/i.test(s.embedUrl) && s.quality !== '1080p') ??
+            info?.directServers.find((s) => /\.(mp4|webm)(\?.*)?$/i.test(s.embedUrl));
+          return { uuid, mp4Url: mp4?.embedUrl ?? '' };
+        })
+      );
+      for (const r of ptDirectResults) {
+        if (r.status === 'fulfilled' && r.value.mp4Url) {
+          ptDirectMap.set(r.value.uuid, r.value.mp4Url);
+        }
+      }
+
+      const mappedPt: ReelRecord[] = ptFiltered.map((v) => {
+        const host = v.account!.host!;
+        const uuid = v.uuid!;
+        const thumb = v.previewPath || v.thumbnailPath || '';
+        const creatorName = (v.account?.displayName || 'OpenFrame Creator').slice(0, 28);
+        const creatorHandle = creatorName.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'creator';
+        const directMp4Url = ptDirectMap.get(uuid);
+        return {
+          id: `reel-pt-${uuid}`,
+          title: sanitizeExternalTitle(v.name!),
+          caption: `${sanitizeExternalTitle(v.name!)} #reels #openframe`,
+          category: resolvedCat,
+          durationLabel: formatClockDuration(v.duration ?? 30),
+          videoUrl:
+            directMp4Url ||
+            `https://${host}${v.embedPath}?title=0&warningTitle=0&peertubeLink=0&autoplay=0`,
+          kind: directMp4Url ? ('video' as const) : ('iframe' as const),
+          posterUrl: thumb ? `https://${host}${thumb.startsWith('/') ? '' : '/'}${thumb}` : undefined,
+          creatorUserId: `creator-${creatorHandle}`,
+          creatorName,
+          creatorHandle: `@${creatorHandle}`,
+          avatarColor: '#38bdf8',
+          createdAt: Date.now(),
+        };
+      });
+
+      const mappedDm: ReelRecord[] = dmItems.map((d, idx) => ({
+        id: `reel-${d.id}`,
+        title: d.title,
+        caption: `${d.title} · Watch & Share in OpenFrame Reels`,
+        category: resolvedCat,
+        durationLabel: d.duration,
+        videoUrl: (d.servers[0]?.embedUrl ?? '').replace(/autoplay=1/gi, 'autoplay=0'),
+        kind: 'iframe' as const,
+        posterUrl: d.posterUrl,
+        creatorUserId: `creator-of-${(idx % 6) + 1}`,
+        creatorName: idx % 2 === 0 ? 'OpenFrame Studio' : 'Cinema Shots',
+        creatorHandle: idx % 2 === 0 ? '@openframe_studio' : '@cinemashots',
+        avatarColor: idx % 2 === 0 ? '#f43f5e' : '#34d399',
+        createdAt: Date.now() - idx * 1000,
+      }));
+
+      // Always prioritize fast direct MP4 video reels first so Reels start instantly with zero overlap
+      const ptVideoReels = mappedPt.filter((r) => r.kind === 'video');
+      const ptIframeReels = mappedPt.filter((r) => r.kind === 'iframe');
+      const fetched = [...ptVideoReels, ...mappedDm, ...ptIframeReels].filter((r) =>
+        Boolean(r.videoUrl)
+      );
+      reelsFeedCache.set(cacheKey, {
+        expiresAt: Date.now() + 8 * 60 * 1000,
+        items: fetched,
+      });
+
+      const combined =
+        page === 1
+          ? [
+              ...customReels.filter((r) => cat === 'all' || r.category === cat),
+              ...fetched,
+            ]
+          : fetched;
+
+      res.json({
+        items: combined.map((r) => enrichReelForViewer(r, viewerId)),
+        page,
+        hasMore: fetched.length > 0 && page < 12,
+      });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Publish a new Short Reel (local uploaded /api/party/media/*.mp4 OR verified safe MP4/embed URL)
+  app.post('/api/reels', async (req: Request, res: Response) => {
+    const userId = sanitizeUserId(req.body?.userId) || 'guest-creator';
+    const creatorName =
+      typeof req.body?.creatorName === 'string' && req.body.creatorName.trim()
+        ? req.body.creatorName.trim().slice(0, 32)
+        : 'OpenFrame Creator';
+    const creatorHandle =
+      typeof req.body?.creatorHandle === 'string' && req.body.creatorHandle.trim()
+        ? req.body.creatorHandle.trim().slice(0, 32)
+        : `@${creatorName.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'creator'}`;
+    const avatarColor =
+      typeof req.body?.avatarColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(req.body.avatarColor)
+        ? req.body.avatarColor
+        : '#f43f5e';
+    const title =
+      typeof req.body?.title === 'string' && req.body.title.trim()
+        ? req.body.title.trim().slice(0, 120)
+        : 'Short Video Reel';
+    const caption =
+      typeof req.body?.caption === 'string' ? req.body.caption.trim().slice(0, 240) : title;
+    const rawCat = typeof req.body?.category === 'string' ? req.body.category.trim().toLowerCase() : 'hindi';
+    const category =
+      rawCat === 'bhojpuri' || rawCat === 'cricket' || rawCat === 'comedy' || rawCat === 'cinema'
+        ? rawCat
+        : 'hindi';
+    const rawVideoUrl = typeof req.body?.videoUrl === 'string' ? req.body.videoUrl.trim() : '';
+    const kind = req.body?.kind === 'iframe' ? 'iframe' : 'video';
+    const rawPosterUrl = typeof req.body?.posterUrl === 'string' ? req.body.posterUrl.trim() : '';
+
+    if (!rawVideoUrl) {
+      res.status(400).json({ error: 'Upload a short video or paste a valid MP4/stream URL.' });
+      return;
+    }
+
+    let safeVideoUrl = '';
+    const internalOrProxyReel = await verifySafeInternalOrProxyPath(rawVideoUrl);
+    if (internalOrProxyReel) {
+      safeVideoUrl = internalOrProxyReel;
+    } else {
+      try {
+        const verified = await assertSafeExternalUrl(rawVideoUrl);
+        safeVideoUrl = verified.toString();
+      } catch (err) {
+        res.status(400).json({ error: getErrorMessage(err) });
+        return;
+      }
+    }
+
+    let safePosterUrl: string | undefined;
+    if (rawPosterUrl) {
+      try {
+        const verifiedPoster = await assertSafeExternalUrl(rawPosterUrl);
+        safePosterUrl = verifiedPoster.toString();
+      } catch {
+        safePosterUrl = undefined;
+      }
+    }
+
+    const newReel: ReelRecord = {
+      id: `reel-u-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`,
+      title,
+      caption: caption || title,
+      category,
+      durationLabel: 'Short',
+      videoUrl: safeVideoUrl,
+      kind,
+      posterUrl: safePosterUrl,
+      creatorUserId: userId,
+      creatorName,
+      creatorHandle,
+      avatarColor,
+      createdAt: Date.now(),
+    };
+
+    customReels.unshift(newReel);
+    if (customReels.length > 60) {
+      customReels.length = 60;
+    }
+
+    const payloadReel = enrichReelForViewer(newReel, userId);
+    broadcastSocial({ type: 'reel:created', reel: payloadReel });
+    res.status(201).json({ ok: true, reel: payloadReel });
+  });
+
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.use((_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  const server = http.createServer(app);
+  const wss = new WebSocketServer({ noServer: true });
+  const partyWss = new WebSocketServer({ noServer: true });
+  const socialWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+
+  const MAX_PARTY_SIZE = 10;
+  const MEMBER_COLORS = [
+    '#f43f5e',
+    '#38bdf8',
+    '#34d399',
+    '#fbbf24',
+    '#a78bfa',
+    '#fb7185',
+    '#2dd4bf',
+    '#f97316',
+    '#60a5fa',
+    '#c084fc',
+  ];
+
+  interface PartyMemberRecord {
+    peerId: string;
+    name: string;
+    color: string;
+    micEnabled: boolean;
+    camEnabled: boolean;
+    joinedAt: number;
+    lastSeenAt: number;
+    ws: WebSocket | null;
+    pendingEvents: Array<Record<string, unknown>>;
+  }
+
+  interface PartyChatMessage {
+    id: string;
+    peerId: string;
+    senderName: string;
+    senderColor: string;
+    text: string;
+    createdAt: number;
+  }
+
+  interface PartyRoomState {
+    roomId: string;
+    videoId: string;
+    videoTitle: string;
+    embedUrl: string;
+    kind: 'video' | 'iframe';
+    isPlaying: boolean;
+    currentTime: number;
+    updatedAt: number;
+    members: Map<string, PartyMemberRecord>;
+    messages: PartyChatMessage[];
+  }
+
+  const partyRooms = new Map<string, PartyRoomState>();
+
+  function sanitizeRoomCode(raw: string): string {
+    const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    return cleaned.length >= 4 ? cleaned : 'PARTY1';
+  }
+
+  function pruneInactiveHttpMembers(room: PartyRoomState): void {
+    const now = Date.now();
+    let changed = false;
+    for (const [pid, m] of room.members.entries()) {
+      if (!m.ws && now - m.lastSeenAt > 25_000) {
+        room.members.delete(pid);
+        changed = true;
+      }
+    }
+    if (room.members.size === 0) {
+      partyRooms.delete(room.roomId);
+    } else if (changed) {
+      broadcastToRoom(room, {
+        type: 'party:presence',
+        members: serializeMembers(room),
+      });
+    }
+  }
+
+  function serializeMembers(room: PartyRoomState) {
+    return Array.from(room.members.values()).map((m) => ({
+      peerId: m.peerId,
+      name: m.name,
+      color: m.color,
+      micEnabled: m.micEnabled,
+      camEnabled: m.camEnabled,
+      joinedAt: m.joinedAt,
+    }));
+  }
+
+  function getDriftedTime(room: PartyRoomState): number {
+    if (!room.isPlaying) return room.currentTime;
+    return Number((room.currentTime + Math.max(0, (Date.now() - room.updatedAt) / 1000)).toFixed(2));
+  }
+
+  function deliverToMember(member: PartyMemberRecord, payload: Record<string, unknown>) {
+    if (member.ws && member.ws.readyState === member.ws.OPEN) {
+      member.ws.send(JSON.stringify(payload));
+      return;
+    }
+    member.pendingEvents.push(payload);
+    if (member.pendingEvents.length > 60) {
+      member.pendingEvents.splice(0, member.pendingEvents.length - 60);
+    }
+  }
+
+  function broadcastToRoom(room: PartyRoomState, payload: unknown, excludePeerId?: string) {
+    const msgObj = payload as Record<string, unknown>;
+    for (const member of room.members.values()) {
+      if (excludePeerId && member.peerId === excludePeerId) continue;
+      deliverToMember(member, msgObj);
+    }
+  }
+
+  // HTTP Fallback Endpoints for Watch Party (Works even when WebSocket is blocked on mobile networks!)
+  app.post('/api/party/join', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const roomId = sanitizeRoomCode(typeof body.roomId === 'string' ? body.roomId : 'PARTY1');
+    const peerId =
+      typeof body.peerId === 'string' && body.peerId.trim()
+        ? body.peerId.trim().slice(0, 32)
+        : `peer-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const cleanName =
+      typeof body.name === 'string' && body.name.trim()
+        ? body.name.trim().slice(0, 24)
+        : 'Guest';
+
+    let room = partyRooms.get(roomId);
+    if (!room) {
+      const snap = (body.videoSnapshot ?? {}) as {
+        videoId?: string;
+        videoTitle?: string;
+        embedUrl?: string;
+        kind?: 'video' | 'iframe';
+      };
+      room = {
+        roomId,
+        videoId: typeof snap.videoId === 'string' ? snap.videoId : 'open-sintel',
+        videoTitle: typeof snap.videoTitle === 'string' ? snap.videoTitle : 'Sintel',
+        embedUrl:
+          typeof snap.embedUrl === 'string' && snap.embedUrl
+            ? snap.embedUrl
+            : '/api/dub/demo-video.mp4',
+        kind: snap.kind === 'iframe' ? 'iframe' : 'video',
+        isPlaying: false,
+        currentTime: 0,
+        updatedAt: Date.now(),
+        members: new Map(),
+        messages: [],
+      };
+      partyRooms.set(roomId, room);
+    } else {
+      pruneInactiveHttpMembers(room);
+    }
+
+    if (!room.members.has(peerId) && room.members.size >= MAX_PARTY_SIZE) {
+      res.status(409).json({ error: `Room ${roomId} is full (max ${MAX_PARTY_SIZE} people).` });
+      return;
+    }
+
+    const existing = room.members.get(peerId);
+    const color = existing?.color ?? MEMBER_COLORS[room.members.size % MEMBER_COLORS.length];
+    const memberRecord: PartyMemberRecord = {
+      peerId,
+      name: cleanName,
+      color,
+      micEnabled: Boolean(body.micEnabled),
+      camEnabled: Boolean(body.camEnabled),
+      joinedAt: existing?.joinedAt ?? Date.now(),
+      lastSeenAt: Date.now(),
+      ws: existing?.ws ?? null,
+      pendingEvents: existing?.pendingEvents ?? [],
+    };
+    room.members.set(peerId, memberRecord);
+
+    broadcastToRoom(
+      room,
+      {
+        type: 'party:presence',
+        members: serializeMembers(room),
+      },
+      peerId
+    );
+
+    res.json({
+      ok: true,
+      roomId: room.roomId,
+      peerId,
+      videoId: room.videoId,
+      videoTitle: room.videoTitle,
+      embedUrl: room.embedUrl,
+      kind: room.kind,
+      isPlaying: room.isPlaying,
+      currentTime: getDriftedTime(room),
+      members: serializeMembers(room),
+      messages: room.messages,
+    });
+  });
+
+  app.get('/api/party/poll', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const roomId = sanitizeRoomCode(typeof req.query.roomId === 'string' ? req.query.roomId : '');
+    const peerId = typeof req.query.peerId === 'string' ? req.query.peerId.trim().slice(0, 32) : '';
+    const room = partyRooms.get(roomId);
+    if (!room) {
+      res.status(404).json({ error: 'Room not found yet.' });
+      return;
+    }
+    pruneInactiveHttpMembers(room);
+    const member = peerId ? room.members.get(peerId) : undefined;
+    let events: Array<Record<string, unknown>> = [];
+    if (member) {
+      member.lastSeenAt = Date.now();
+      events = member.pendingEvents.splice(0, member.pendingEvents.length);
+    }
+    res.json({
+      ok: true,
+      roomId: room.roomId,
+      videoId: room.videoId,
+      videoTitle: room.videoTitle,
+      embedUrl: room.embedUrl,
+      kind: room.kind,
+      isPlaying: room.isPlaying,
+      currentTime: getDriftedTime(room),
+      members: serializeMembers(room),
+      messages: room.messages,
+      events,
+    });
+  });
+
+  app.post('/api/party/action', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const roomId = sanitizeRoomCode(typeof body.roomId === 'string' ? body.roomId : '');
+    const peerId = typeof body.peerId === 'string' ? body.peerId.trim().slice(0, 32) : '';
+    const type = typeof body.type === 'string' ? body.type : '';
+    const room = partyRooms.get(roomId);
+    if (!room) {
+      res.status(404).json({ error: 'Room closed or expired.' });
+      return;
+    }
+    const sender = room.members.get(peerId);
+    if (!sender) {
+      res.status(403).json({ error: 'Not joined to room yet.' });
+      return;
+    }
+    sender.lastSeenAt = Date.now();
+
+    if (type === 'video:sync') {
+      if (typeof body.videoId === 'string' && typeof body.embedUrl === 'string') {
+        room.videoId = body.videoId;
+        room.videoTitle = typeof body.videoTitle === 'string' ? body.videoTitle : room.videoTitle;
+        room.embedUrl = body.embedUrl;
+        room.kind = body.kind === 'iframe' ? 'iframe' : 'video';
+      }
+      if (typeof body.isPlaying === 'boolean') room.isPlaying = body.isPlaying;
+      if (typeof body.currentTime === 'number' && Number.isFinite(body.currentTime)) {
+        room.currentTime = Math.max(0, body.currentTime);
+      }
+      room.updatedAt = Date.now();
+      broadcastToRoom(
+        room,
+        {
+          type: 'video:sync',
+          byName: sender.name,
+          videoId: room.videoId,
+          videoTitle: room.videoTitle,
+          embedUrl: room.embedUrl,
+          kind: room.kind,
+          isPlaying: room.isPlaying,
+          currentTime: room.currentTime,
+        },
+        peerId
+      );
+      res.json({ ok: true });
+      return;
+    }
+
+    if (type === 'chat:send') {
+      const text = typeof body.text === 'string' ? body.text.trim().slice(0, 500) : '';
+      const id =
+        typeof body.id === 'string' && body.id
+          ? body.id
+          : `msg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      if (text && !room.messages.some((m) => m.id === id)) {
+        const chatMsg: PartyChatMessage = {
+          id,
+          peerId,
+          senderName: sender.name,
+          senderColor: sender.color,
+          text,
+          createdAt: Date.now(),
+        };
+        room.messages.push(chatMsg);
+        if (room.messages.length > 80) room.messages.splice(0, room.messages.length - 80);
+        broadcastToRoom(room, { type: 'chat:message', message: chatMsg });
+      }
+      res.json({ ok: true });
+      return;
+    }
+
+    if (type === 'voice:state' || type === 'media:state') {
+      if (typeof body.micEnabled === 'boolean') sender.micEnabled = body.micEnabled;
+      if (typeof body.camEnabled === 'boolean') sender.camEnabled = body.camEnabled;
+      broadcastToRoom(room, { type: 'party:presence', members: serializeMembers(room) });
+      res.json({ ok: true });
+      return;
+    }
+
+    if (type === 'rtc:signal') {
+      const targetPeerId = typeof body.targetPeerId === 'string' ? body.targetPeerId : '';
+      const target = room.members.get(targetPeerId);
+      if (target) {
+        deliverToMember(target, {
+          type: 'rtc:signal',
+          fromPeerId: peerId,
+          signalType: body.signalType,
+          payload: body.payload,
+        });
+      }
+      res.json({ ok: true });
+      return;
+    }
+
+    if (type === 'party:leave') {
+      room.members.delete(peerId);
+      if (room.members.size === 0) {
+        partyRooms.delete(room.roomId);
+      } else {
+        broadcastToRoom(room, { type: 'party:presence', members: serializeMembers(room) });
+      }
+      res.json({ ok: true });
+      return;
+    }
+
+    res.json({ ok: true });
+  });
+
+  // HTTP Fallback & 6-Digit Connect Code Endpoints for Social Chat & WhatsApp Calling
+  function handleSocialAuthProfile(msg: Record<string, unknown>): {
+    profile: SocialProfileRecord;
+    myThreads: Record<string, DirectMessageRecord[]>;
+  } {
+    const uid =
+      sanitizeUserId(msg.userId) ||
+      `usr-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
+    const displayName =
+      typeof msg.displayName === 'string' && msg.displayName.trim()
+        ? msg.displayName.trim().slice(0, 28)
+        : 'OpenFrame User';
+    const rawHandle =
+      typeof msg.handle === 'string' && msg.handle.trim()
+        ? msg.handle.trim().slice(0, 28)
+        : `@${displayName.toLowerCase().replace(/[^a-z0-9]+/g, '') || uid.slice(0, 8)}`;
+    const avatarColor =
+      typeof msg.avatarColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(msg.avatarColor)
+        ? msg.avatarColor
+        : MEMBER_COLORS[socialUsers.size % MEMBER_COLORS.length];
+    const connectCode = deriveConnectCodeForUser(uid, msg.connectCode);
+    const profile: SocialProfileRecord = {
+      userId: uid,
+      connectCode,
+      displayName,
+      handle: rawHandle.startsWith('@') ? rawHandle : `@${rawHandle}`,
+      avatarColor,
+      online: true,
+      lastSeenAt: Date.now(),
+    };
+    socialUsers.set(uid, profile);
+    socialCodeToUserId.set(connectCode, uid);
+
+    const myThreads: Record<string, DirectMessageRecord[]> = {};
+    for (const [tKey, list] of dmThreads.entries()) {
+      const [a, b] = tKey.split('::');
+      if (a === uid || b === uid) {
+        const partnerId = a === uid ? b : a;
+        myThreads[partnerId] = list.slice(-80);
+      }
+    }
+    return { profile, myThreads };
+  }
+
+  app.post('/api/social/auth', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const { profile, myThreads } = handleSocialAuthProfile(body);
+    broadcastSocial({ type: 'social:users', users: serializeSocialUsers() });
+    const queued = socialHttpQueueByUserId.get(profile.userId);
+    const events = queued ? queued.splice(0, queued.length) : [];
+    res.json({
+      ok: true,
+      me: {
+        ...profile,
+        followersCount: countFollowers(profile.userId),
+        followingCount: getFollowingList(profile.userId).length,
+      },
+      users: serializeSocialUsers(),
+      followingIds: getFollowingList(profile.userId),
+      threads: myThreads,
+      catalogRevision: sharedState.catalogRevision,
+      appRelease: sharedState.appRelease,
+      adConfig: sharedState.adConfig,
+      domainConfig: sharedState.domainConfig,
+      events,
+    });
+  });
+
+  app.get('/api/social/poll', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const uid = sanitizeUserId(req.query.userId);
+    if (!uid) {
+      res.status(400).json({ error: 'userId required' });
+      return;
+    }
+    const me = socialUsers.get(uid);
+    if (me) {
+      me.online = true;
+      me.lastSeenAt = Date.now();
+    }
+    const queued = socialHttpQueueByUserId.get(uid);
+    const events = queued ? queued.splice(0, queued.length) : [];
+    res.json({
+      ok: true,
+      users: serializeSocialUsers(),
+      events,
+    });
+  });
+
+  app.get('/api/social/by-code', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const code = typeof req.query.code === 'string' ? req.query.code.replace(/\D/g, '').slice(0, 6) : '';
+    if (code.length !== 6) {
+      res.status(400).json({ error: 'Enter a valid 6-digit Connect Code.' });
+      return;
+    }
+    const uid = socialCodeToUserId.get(code);
+    const profile = uid ? socialUsers.get(uid) : undefined;
+    if (!profile) {
+      res.status(404).json({ error: `No active user found with code ${code}. Ask them to open CinePulse.` });
+      return;
+    }
+    res.json({
+      ok: true,
+      user: {
+        userId: profile.userId,
+        connectCode: profile.connectCode,
+        displayName: profile.displayName,
+        handle: profile.handle,
+        avatarColor: profile.avatarColor,
+        online: isUserActiveOnline(profile),
+        lastSeenAt: profile.lastSeenAt,
+        followersCount: countFollowers(profile.userId),
+        followingCount: (socialFollows.get(profile.userId) ?? new Set()).size,
+      },
+    });
+  });
+
+  app.post('/api/social/action', (req: Request, res: Response) => {
+    const msg = (req.body ?? {}) as Record<string, unknown>;
+    const myUserId = sanitizeUserId(msg.userId);
+    const me = myUserId ? socialUsers.get(myUserId) : undefined;
+    if (!me) {
+      res.status(401).json({ error: 'User session not registered yet.' });
+      return;
+    }
+    me.online = true;
+    me.lastSeenAt = Date.now();
+    const type = typeof msg.type === 'string' ? msg.type : '';
+
+    if (type === 'social:follow') {
+      const targetUserId = sanitizeUserId(msg.targetUserId);
+      if (targetUserId && targetUserId !== myUserId) {
+        let set = socialFollows.get(myUserId);
+        if (!set) {
+          set = new Set();
+          socialFollows.set(myUserId, set);
+        }
+        const nowFollowing = !set.has(targetUserId);
+        if (nowFollowing) set.add(targetUserId);
+        else set.delete(targetUserId);
+        sendToUser(myUserId, {
+          type: 'social:follow_update',
+          followerId: myUserId,
+          targetUserId,
+          following: nowFollowing,
+          followingIds: Array.from(set),
+          targetFollowersCount: countFollowers(targetUserId),
+        });
+        sendToUser(targetUserId, {
+          type: 'social:follow_update',
+          followerId: myUserId,
+          targetUserId,
+          following: nowFollowing,
+          targetFollowersCount: countFollowers(targetUserId),
+        });
+        broadcastSocial({ type: 'social:users', users: serializeSocialUsers() });
+      }
+      res.json({ ok: true });
+      return;
+    }
+
+    if (type === 'dm:send') {
+      const toUserId = sanitizeUserId(msg.toUserId);
+      const text = typeof msg.text === 'string' ? msg.text.trim().slice(0, 800) : '';
+      const id =
+        typeof msg.id === 'string' && msg.id.trim()
+          ? msg.id.trim().slice(0, 64)
+          : `dm-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
+      if (toUserId && toUserId !== myUserId && text) {
+        const tKey = getDmThreadKey(myUserId, toUserId);
+        let thread = dmThreads.get(tKey);
+        if (!thread) {
+          thread = [];
+          dmThreads.set(tKey, thread);
+        }
+        if (!thread.some((m) => m.id === id)) {
+          const dmMsg: DirectMessageRecord = {
+            id,
+            threadKey: tKey,
+            fromUserId: myUserId,
+            toUserId,
+            text,
+            createdAt: Date.now(),
+          };
+          thread.push(dmMsg);
+          if (thread.length > 120) thread.splice(0, thread.length - 120);
+          sendToUser(myUserId, { type: 'dm:message', partnerId: toUserId, message: dmMsg });
+          sendToUser(toUserId, { type: 'dm:message', partnerId: myUserId, message: dmMsg });
+        }
+      }
+      res.json({ ok: true });
+      return;
+    }
+
+    if (type === 'call:ring') {
+      const toUserId = sanitizeUserId(msg.toUserId);
+      const callId =
+        typeof msg.callId === 'string' && msg.callId.trim()
+          ? msg.callId.trim().slice(0, 64)
+          : `call-${Date.now().toString(36)}`;
+      const mode = msg.mode === 'video' ? 'video' : 'audio';
+      const targetProfile = toUserId ? socialUsers.get(toUserId) : undefined;
+      if (!targetProfile || !isUserActiveOnline(targetProfile)) {
+        res.json({
+          ok: false,
+          unavailable: true,
+          reason: 'Friend is offline right now — ask them to open CinePulse or send a 6-digit Watch Party code!',
+        });
+        return;
+      }
+      sendToUser(toUserId, {
+        type: 'call:incoming',
+        callId,
+        mode,
+        fromUser: {
+          userId: me.userId,
+          connectCode: me.connectCode,
+          displayName: me.displayName,
+          handle: me.handle,
+          avatarColor: me.avatarColor,
+        },
+      });
+      res.json({ ok: true });
+      return;
+    }
+
+    if (type === 'call:accept' || type === 'call:decline' || type === 'call:hangup') {
+      const toUserId = sanitizeUserId(msg.toUserId);
+      const callId = typeof msg.callId === 'string' ? msg.callId.slice(0, 64) : '';
+      const mappedType =
+        type === 'call:accept'
+          ? 'call:accepted'
+          : type === 'call:decline'
+          ? 'call:declined'
+          : 'call:ended';
+      if (toUserId && callId) {
+        sendToUser(toUserId, { type: mappedType, callId, fromUserId: myUserId });
+      }
+      res.json({ ok: true });
+      return;
+    }
+
+    if (type === 'call:signal') {
+      const toUserId = sanitizeUserId(msg.toUserId);
+      const callId = typeof msg.callId === 'string' ? msg.callId.slice(0, 64) : '';
+      if (toUserId && callId) {
+        sendToUser(toUserId, {
+          type: 'call:signal',
+          callId,
+          fromUserId: myUserId,
+          signalType: msg.signalType,
+          payload: msg.payload,
+        });
+      }
+      res.json({ ok: true });
+      return;
+    }
+
+    res.json({ ok: true });
+  });
+
+  server.on('upgrade', (request, socket, head) => {
+    const reqUrl = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`);
+    if (reqUrl.pathname === '/ws/live-dub') {
+      wss.handleUpgrade(request, socket, head, (ws) => {
+        wss.emit('connection', ws, request);
+      });
+    } else if (reqUrl.pathname === '/ws/watch-party') {
+      partyWss.handleUpgrade(request, socket, head, (ws) => {
+        partyWss.emit('connection', ws, request);
+      });
+    } else if (reqUrl.pathname === '/ws/social') {
+      socialWss.handleUpgrade(request, socket, head, (ws) => {
+        socialWss.emit('connection', ws, request);
+      });
+    }
+  });
+
+  const partyHeartbeat = setInterval(() => {
+    for (const client of partyWss.clients) {
+      const flagged = client as WebSocket & { isAlive?: boolean };
+      if (flagged.isAlive === false) {
+        flagged.terminate();
+        continue;
+      }
+      flagged.isAlive = false;
+      try {
+        flagged.ping();
+      } catch {
+        // Ignore ping errors
+      }
+    }
+  }, 25_000);
+  partyWss.on('close', () => clearInterval(partyHeartbeat));
+
+  partyWss.on('connection', (ws: WebSocket) => {
+    const aliveWs = ws as WebSocket & { isAlive?: boolean };
+    aliveWs.isAlive = true;
+    ws.on('pong', () => {
+      aliveWs.isAlive = true;
+    });
+
+    let joinedRoom: PartyRoomState | null = null;
+    let myPeerId = '';
+
+    ws.on('message', (raw) => {
+      aliveWs.isAlive = true;
+      let msg: Record<string, unknown>;
+      try {
+        msg = JSON.parse(raw.toString()) as Record<string, unknown>;
+      } catch {
+        return;
+      }
+
+      const type = typeof msg.type === 'string' ? msg.type : '';
+      if (type === 'ping') {
+        if (ws.readyState === ws.OPEN) {
+          ws.send(JSON.stringify({ type: 'pong', ts: Date.now() }));
+        }
+        return;
+      }
+
+      if (type === 'party:join') {
+        const roomId = sanitizeRoomCode(typeof msg.roomId === 'string' ? msg.roomId : 'PARTY1');
+        const requestedPeerId =
+          typeof msg.peerId === 'string' && msg.peerId.trim()
+            ? msg.peerId.trim().slice(0, 32)
+            : `peer-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+        const rawName = typeof msg.name === 'string' ? msg.name.trim().slice(0, 24) : '';
+        const cleanName = rawName || 'Guest';
+
+        let room = partyRooms.get(roomId);
+        if (!room) {
+          const snap = (msg.videoSnapshot ?? {}) as {
+            videoId?: string;
+            videoTitle?: string;
+            embedUrl?: string;
+            kind?: 'video' | 'iframe';
+          };
+          room = {
+            roomId,
+            videoId: typeof snap.videoId === 'string' ? snap.videoId : 'open-sintel',
+            videoTitle: typeof snap.videoTitle === 'string' ? snap.videoTitle : 'Sintel',
+            embedUrl:
+              typeof snap.embedUrl === 'string' && snap.embedUrl
+                ? snap.embedUrl
+                : '/api/dub/demo-video.mp4',
+            kind: snap.kind === 'iframe' ? 'iframe' : 'video',
+            isPlaying: false,
+            currentTime: 0,
+            updatedAt: Date.now(),
+            members: new Map(),
+            messages: [],
+          };
+          partyRooms.set(roomId, room);
+        }
+
+        if (!room.members.has(requestedPeerId) && room.members.size >= MAX_PARTY_SIZE) {
+          ws.send(
+            JSON.stringify({
+              type: 'party:error',
+              error: `Room ${roomId} is full (max ${MAX_PARTY_SIZE} people).`,
+            })
+          );
+          return;
+        }
+
+        // Clean up previous room if switching rooms
+        if (joinedRoom && joinedRoom.roomId !== roomId && myPeerId) {
+          joinedRoom.members.delete(myPeerId);
+          broadcastToRoom(joinedRoom, {
+            type: 'party:presence',
+            members: serializeMembers(joinedRoom),
+          });
+        }
+
+        myPeerId = requestedPeerId;
+        joinedRoom = room;
+        const existingMember = room.members.get(myPeerId);
+        const color =
+          existingMember?.color ?? MEMBER_COLORS[room.members.size % MEMBER_COLORS.length];
+        const memberRecord: PartyMemberRecord = {
+          peerId: myPeerId,
+          name: cleanName,
+          color,
+          micEnabled: Boolean(msg.micEnabled),
+          camEnabled: Boolean(msg.camEnabled),
+          joinedAt: existingMember?.joinedAt ?? Date.now(),
+          lastSeenAt: Date.now(),
+          ws,
+          pendingEvents: existingMember?.pendingEvents ?? [],
+        };
+        room.members.set(myPeerId, memberRecord);
+
+        // Send authoritative full state to joining/reconnecting peer
+        ws.send(
+          JSON.stringify({
+            type: 'party:state',
+            roomId: room.roomId,
+            peerId: myPeerId,
+            videoId: room.videoId,
+            videoTitle: room.videoTitle,
+            embedUrl: room.embedUrl,
+            kind: room.kind,
+            isPlaying: room.isPlaying,
+            currentTime: getDriftedTime(room),
+            members: serializeMembers(room),
+            messages: room.messages,
+          })
+        );
+
+        broadcastToRoom(
+          room,
+          {
+            type: 'party:presence',
+            members: serializeMembers(room),
+          },
+          myPeerId
+        );
+        return;
+      }
+
+      if (!joinedRoom || !myPeerId) return;
+      const room = joinedRoom;
+      const sender = room.members.get(myPeerId);
+      if (!sender) return;
+
+      if (type === 'video:sync') {
+        if (typeof msg.videoId === 'string' && typeof msg.embedUrl === 'string') {
+          room.videoId = msg.videoId;
+          room.videoTitle =
+            typeof msg.videoTitle === 'string' ? msg.videoTitle : room.videoTitle;
+          room.embedUrl = msg.embedUrl;
+          room.kind = msg.kind === 'iframe' ? 'iframe' : 'video';
+        }
+        if (typeof msg.isPlaying === 'boolean') {
+          room.isPlaying = msg.isPlaying;
+        }
+        if (typeof msg.currentTime === 'number' && Number.isFinite(msg.currentTime)) {
+          room.currentTime = Math.max(0, msg.currentTime);
+        }
+        room.updatedAt = Date.now();
+
+        broadcastToRoom(
+          room,
+          {
+            type: 'video:sync',
+            byName: sender.name,
+            videoId: room.videoId,
+            videoTitle: room.videoTitle,
+            embedUrl: room.embedUrl,
+            kind: room.kind,
+            isPlaying: room.isPlaying,
+            currentTime: room.currentTime,
+          },
+          myPeerId
+        );
+        return;
+      }
+
+      if (type === 'chat:send') {
+        const text = typeof msg.text === 'string' ? msg.text.trim().slice(0, 500) : '';
+        const id =
+          typeof msg.id === 'string' && msg.id
+            ? msg.id
+            : `msg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+        if (!text) return;
+        if (room.messages.some((m) => m.id === id)) return;
+
+        const chatMsg: PartyChatMessage = {
+          id,
+          peerId: myPeerId,
+          senderName: sender.name,
+          senderColor: sender.color,
+          text,
+          createdAt: Date.now(),
+        };
+        room.messages.push(chatMsg);
+        if (room.messages.length > 80) {
+          room.messages.splice(0, room.messages.length - 80);
+        }
+
+        broadcastToRoom(room, {
+          type: 'chat:message',
+          message: chatMsg,
+        });
+        return;
+      }
+
+      if (type === 'chat:typing') {
+        broadcastToRoom(
+          room,
+          {
+            type: 'chat:typing',
+            peerId: myPeerId,
+            name: sender.name,
+            isTyping: Boolean(msg.isTyping),
+          },
+          myPeerId
+        );
+        return;
+      }
+
+      if (type === 'voice:state' || type === 'media:state') {
+        if (typeof msg.micEnabled === 'boolean') sender.micEnabled = msg.micEnabled;
+        if (typeof msg.camEnabled === 'boolean') sender.camEnabled = msg.camEnabled;
+        broadcastToRoom(room, {
+          type: 'party:presence',
+          members: serializeMembers(room),
+        });
+        return;
+      }
+
+      if (type === 'rtc:signal') {
+        const targetPeerId = typeof msg.targetPeerId === 'string' ? msg.targetPeerId : '';
+        const target = room.members.get(targetPeerId);
+        if (target) {
+          deliverToMember(target, {
+            type: 'rtc:signal',
+            fromPeerId: myPeerId,
+            signalType: msg.signalType,
+            payload: msg.payload,
+          });
+        }
+      }
+    });
+
+    ws.on('close', () => {
+      if (!joinedRoom || !myPeerId) return;
+      const member = joinedRoom.members.get(myPeerId);
+      if (member && member.ws !== ws) return;
+      joinedRoom.members.delete(myPeerId);
+      if (joinedRoom.members.size === 0) {
+        partyRooms.delete(joinedRoom.roomId);
+      } else {
+        broadcastToRoom(joinedRoom, {
+          type: 'party:presence',
+          members: serializeMembers(joinedRoom),
+        });
+      }
+    });
+  });
+
+  wss.on('connection', async (clientWs: WebSocket, req) => {
+    if (!process.env.GEMINI_API_KEY) {
+      clientWs.send(
+        JSON.stringify({
+          error: 'GEMINI_API_KEY is not configured in Settings > Secrets.',
+        })
+      );
+      clientWs.close();
+      return;
+    }
+
+    const reqUrl = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+    const langParam = reqUrl.searchParams.get('lang') ?? 'hi';
+    const voiceParam = reqUrl.searchParams.get('voice') ?? 'mirror';
+    const targetLanguageCode = LANGUAGE_LABELS[langParam] ? langParam : 'hi';
+    const usePresetVoice = voiceParam !== 'mirror' && ALLOWED_VOICES.has(voiceParam);
+
+    let session: Awaited<ReturnType<typeof liveAi.live.connect>> | null = null;
+    let isClosed = false;
+
+    try {
+      session = await liveAi.live.connect({
+        model: 'gemini-4-live-translate',
+        config: {
+          responseModalities: [Modality.AUDIO],
+          inputAudioTranscription: {},
+          outputAudioTranscription: {},
+          translationConfig: {
+            targetLanguageCode,
+            echoTargetLanguage: false,
+          },
+          ...(usePresetVoice
+            ? {
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: voiceParam },
+                  },
+                },
+              }
+            : {}),
+        },
+        callbacks: {
+          onopen: () => {
+            if (!isClosed && clientWs.readyState === clientWs.OPEN) {
+              clientWs.send(JSON.stringify({ ready: true }));
+            }
+          },
+          onmessage: (message: LiveServerMessage) => {
+            if (isClosed || clientWs.readyState !== clientWs.OPEN) return;
+            const content = message.serverContent;
+            if (content?.inputTranscription?.text) {
+              clientWs.send(
+                JSON.stringify({ inputTranscript: content.inputTranscription.text })
+              );
+            }
+            if (content?.outputTranscription?.text) {
+              clientWs.send(
+                JSON.stringify({ outputTranscript: content.outputTranscription.text })
+              );
+            }
+            for (const part of content?.modelTurn?.parts ?? []) {
+              if (part.inlineData?.data) {
+                clientWs.send(JSON.stringify({ audio: part.inlineData.data }));
+              }
+            }
+          },
+          onerror: (err) => {
+            if (!isClosed && clientWs.readyState === clientWs.OPEN) {
+              clientWs.send(
+                JSON.stringify({
+                  error: err?.message || 'Gemini Live translation connection error.',
+                })
+              );
+            }
+          },
+          onclose: () => {
+            if (!isClosed && clientWs.readyState === clientWs.OPEN) {
+              clientWs.send(JSON.stringify({ closed: true }));
+              clientWs.close();
+            }
+          },
+        },
+      });
+    } catch (err) {
+      if (clientWs.readyState === clientWs.OPEN) {
+        clientWs.send(JSON.stringify({ error: getErrorMessage(err) }));
+        clientWs.close();
+      }
+      return;
+    }
+
+    clientWs.on('message', (raw) => {
+      if (!session || isClosed) return;
+      try {
+        const msg = JSON.parse(raw.toString()) as { audio?: string };
+        if (typeof msg.audio === 'string' && msg.audio.length > 0) {
+          session.sendRealtimeInput({
+            audio: { data: msg.audio, mimeType: 'audio/pcm;rate=16000' },
+          });
+        }
+      } catch {
+        // Ignore malformed client audio frame
+      }
+    });
+
+    clientWs.on('close', () => {
+      isClosed = true;
+      try {
+        session?.close();
+      } catch {
+        // Ignore cleanup errors
+      }
+    });
+  });
+
+  // Real-Time Social WebSocket (/ws/social): Follow, Reels Likes/Comments, Direct SMS & WhatsApp-Style Calling
+  const socialHeartbeat = setInterval(() => {
+    for (const client of socialWss.clients) {
+      const flagged = client as WebSocket & { isAlive?: boolean };
+      if (flagged.isAlive === false) {
+        flagged.terminate();
+        continue;
+      }
+      flagged.isAlive = false;
+      try {
+        flagged.ping();
+      } catch {
+        // Ignore ping errors
+      }
+    }
+  }, 25_000);
+  socialWss.on('close', () => clearInterval(socialHeartbeat));
+
+  socialWss.on('connection', (ws: WebSocket) => {
+    const aliveWs = ws as WebSocket & { isAlive?: boolean };
+    aliveWs.isAlive = true;
+    ws.on('pong', () => {
+      aliveWs.isAlive = true;
+    });
+
+    let myUserId = '';
+
+    ws.on('message', (raw) => {
+      aliveWs.isAlive = true;
+      let msg: Record<string, unknown>;
+      try {
+        msg = JSON.parse(raw.toString()) as Record<string, unknown>;
+      } catch {
+        return;
+      }
+
+      const type = typeof msg.type === 'string' ? msg.type : '';
+      if (type === 'ping') {
+        if (ws.readyState === ws.OPEN) {
+          ws.send(JSON.stringify({ type: 'pong', ts: Date.now() }));
+        }
+        return;
+      }
+
+      if (type === 'social:auth') {
+        if (myUserId && typeof msg.userId === 'string' && myUserId !== msg.userId) {
+          socialSocketsByUserId.get(myUserId)?.delete(ws);
+        }
+        const { profile, myThreads } = handleSocialAuthProfile(msg);
+        myUserId = profile.userId;
+
+        let userSockets = socialSocketsByUserId.get(myUserId);
+        if (!userSockets) {
+          userSockets = new Set();
+          socialSocketsByUserId.set(myUserId, userSockets);
+        }
+        userSockets.add(ws);
+
+        ws.send(
+          JSON.stringify({
+            type: 'social:init',
+            me: {
+              ...profile,
+              followersCount: countFollowers(myUserId),
+              followingCount: getFollowingList(myUserId).length,
+            },
+            users: serializeSocialUsers(),
+            followingIds: getFollowingList(myUserId),
+            threads: myThreads,
+            catalogRevision: sharedState.catalogRevision,
+            sharedCatalogCount: sharedState.sharedCatalog.length,
+            appRelease: sharedState.appRelease,
+            adConfig: sharedState.adConfig,
+            domainConfig: sharedState.domainConfig,
+          })
+        );
+
+        broadcastSocial({
+          type: 'social:users',
+          users: serializeSocialUsers(),
+        });
+        return;
+      }
+
+      if (!myUserId) return;
+      const me = socialUsers.get(myUserId);
+      if (!me) return;
+      me.lastSeenAt = Date.now();
+
+      if (type === 'social:follow') {
+        const targetUserId = sanitizeUserId(msg.targetUserId);
+        if (!targetUserId || targetUserId === myUserId) return;
+
+        let set = socialFollows.get(myUserId);
+        if (!set) {
+          set = new Set();
+          socialFollows.set(myUserId, set);
+        }
+        let nowFollowing = false;
+        if (set.has(targetUserId)) {
+          set.delete(targetUserId);
+          nowFollowing = false;
+        } else {
+          set.add(targetUserId);
+          nowFollowing = true;
+        }
+
+        sendToUser(myUserId, {
+          type: 'social:follow_update',
+          followerId: myUserId,
+          targetUserId,
+          following: nowFollowing,
+          followingIds: Array.from(set),
+          targetFollowersCount: countFollowers(targetUserId),
+        });
+        sendToUser(targetUserId, {
+          type: 'social:follow_update',
+          followerId: myUserId,
+          targetUserId,
+          following: nowFollowing,
+          targetFollowersCount: countFollowers(targetUserId),
+        });
+        broadcastSocial({
+          type: 'social:users',
+          users: serializeSocialUsers(),
+        });
+        return;
+      }
+
+      if (type === 'reel:like') {
+        const reelId = typeof msg.reelId === 'string' ? msg.reelId.trim().slice(0, 80) : '';
+        if (!reelId) return;
+        let set = reelLikes.get(reelId);
+        if (!set) {
+          set = new Set();
+          reelLikes.set(reelId, set);
+        }
+        let liked = false;
+        if (set.has(myUserId)) {
+          set.delete(myUserId);
+          liked = false;
+        } else {
+          set.add(myUserId);
+          liked = true;
+        }
+        broadcastSocial({
+          type: 'reel:like_update',
+          reelId,
+          userId: myUserId,
+          liked,
+          likesCount: set.size,
+        });
+        return;
+      }
+
+      if (type === 'reel:comment') {
+        const reelId = typeof msg.reelId === 'string' ? msg.reelId.trim().slice(0, 80) : '';
+        const text = typeof msg.text === 'string' ? msg.text.trim().slice(0, 300) : '';
+        const id =
+          typeof msg.id === 'string' && msg.id.trim()
+            ? msg.id.trim().slice(0, 64)
+            : `cmt-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
+        if (!reelId || !text) return;
+
+        let list = reelComments.get(reelId);
+        if (!list) {
+          list = [];
+          reelComments.set(reelId, list);
+        }
+        if (list.some((c) => c.id === id)) return;
+
+        const comment: SocialCommentRecord = {
+          id,
+          reelId,
+          userId: myUserId,
+          authorName: me.displayName,
+          authorHandle: me.handle,
+          avatarColor: me.avatarColor,
+          text,
+          createdAt: Date.now(),
+        };
+        list.push(comment);
+        if (list.length > 60) list.splice(0, list.length - 60);
+
+        broadcastSocial({
+          type: 'reel:comment_added',
+          reelId,
+          comment,
+          commentsCount: list.length,
+        });
+        return;
+      }
+
+      if (type === 'dm:send') {
+        const toUserId = sanitizeUserId(msg.toUserId);
+        const text = typeof msg.text === 'string' ? msg.text.trim().slice(0, 800) : '';
+        const id =
+          typeof msg.id === 'string' && msg.id.trim()
+            ? msg.id.trim().slice(0, 64)
+            : `dm-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
+        const rawShare = msg.reelShare as
+          | { id?: unknown; title?: unknown; posterUrl?: unknown }
+          | undefined;
+        const reelShare =
+          rawShare && typeof rawShare.id === 'string' && typeof rawShare.title === 'string'
+            ? {
+                id: rawShare.id.slice(0, 80),
+                title: rawShare.title.slice(0, 120),
+                posterUrl:
+                  typeof rawShare.posterUrl === 'string' && /^https?:\/\//i.test(rawShare.posterUrl)
+                    ? rawShare.posterUrl.slice(0, 400)
+                    : undefined,
+              }
+            : undefined;
+
+        if (!toUserId || toUserId === myUserId || (!text && !reelShare)) return;
+
+        const tKey = getDmThreadKey(myUserId, toUserId);
+        let thread = dmThreads.get(tKey);
+        if (!thread) {
+          thread = [];
+          dmThreads.set(tKey, thread);
+        }
+        if (thread.some((m) => m.id === id)) return;
+
+        const dmMsg: DirectMessageRecord = {
+          id,
+          threadKey: tKey,
+          fromUserId: myUserId,
+          toUserId,
+          text: text || `Shared a reel: ${reelShare?.title}`,
+          createdAt: Date.now(),
+          reelShare,
+        };
+        thread.push(dmMsg);
+        if (thread.length > 120) thread.splice(0, thread.length - 120);
+
+        sendToUser(myUserId, { type: 'dm:message', partnerId: toUserId, message: dmMsg });
+        sendToUser(toUserId, { type: 'dm:message', partnerId: myUserId, message: dmMsg });
+        return;
+      }
+
+      if (type === 'dm:typing') {
+        const toUserId = sanitizeUserId(msg.toUserId);
+        if (!toUserId || toUserId === myUserId) return;
+        sendToUser(toUserId, {
+          type: 'dm:typing',
+          fromUserId: myUserId,
+          isTyping: Boolean(msg.isTyping),
+        });
+        return;
+      }
+
+      if (type === 'call:ring') {
+        const toUserId = sanitizeUserId(msg.toUserId);
+        const callId =
+          typeof msg.callId === 'string' && msg.callId.trim()
+            ? msg.callId.trim().slice(0, 64)
+            : `call-${Date.now().toString(36)}`;
+        const mode = msg.mode === 'video' ? 'video' : 'audio';
+        if (!toUserId || toUserId === myUserId) return;
+
+        const targetProfile = socialUsers.get(toUserId);
+        if (!targetProfile || !isUserActiveOnline(targetProfile)) {
+          ws.send(
+            JSON.stringify({
+              type: 'call:unavailable',
+              callId,
+              toUserId,
+              reason: 'Friend is offline right now — ask them to open CinePulse or send a 6-digit Watch Party code!',
+            })
+          );
+          return;
+        }
+
+        sendToUser(toUserId, {
+          type: 'call:incoming',
+          callId,
+          mode,
+          fromUser: {
+            userId: me.userId,
+            connectCode: me.connectCode,
+            displayName: me.displayName,
+            handle: me.handle,
+            avatarColor: me.avatarColor,
+          },
+        });
+        return;
+      }
+
+      if (type === 'call:accept') {
+        const toUserId = sanitizeUserId(msg.toUserId);
+        const callId = typeof msg.callId === 'string' ? msg.callId.slice(0, 64) : '';
+        if (!toUserId || !callId) return;
+        sendToUser(toUserId, {
+          type: 'call:accepted',
+          callId,
+          fromUserId: myUserId,
+        });
+        return;
+      }
+
+      if (type === 'call:decline') {
+        const toUserId = sanitizeUserId(msg.toUserId);
+        const callId = typeof msg.callId === 'string' ? msg.callId.slice(0, 64) : '';
+        if (!toUserId || !callId) return;
+        sendToUser(toUserId, {
+          type: 'call:declined',
+          callId,
+          fromUserId: myUserId,
+        });
+        return;
+      }
+
+      if (type === 'call:hangup') {
+        const toUserId = sanitizeUserId(msg.toUserId);
+        const callId = typeof msg.callId === 'string' ? msg.callId.slice(0, 64) : '';
+        if (!toUserId || !callId) return;
+        sendToUser(toUserId, {
+          type: 'call:ended',
+          callId,
+          fromUserId: myUserId,
+        });
+        return;
+      }
+
+      if (type === 'call:signal') {
+        const toUserId = sanitizeUserId(msg.toUserId);
+        const callId = typeof msg.callId === 'string' ? msg.callId.slice(0, 64) : '';
+        if (!toUserId || !callId) return;
+        sendToUser(toUserId, {
+          type: 'call:signal',
+          callId,
+          fromUserId: myUserId,
+          signalType: msg.signalType,
+          payload: msg.payload,
+        });
+      }
+    });
+
+    ws.on('close', () => {
+      if (!myUserId) return;
+      const set = socialSocketsByUserId.get(myUserId);
+      if (set) {
+        set.delete(ws);
+        if (set.size === 0) {
+          socialSocketsByUserId.delete(myUserId);
+          const profile = socialUsers.get(myUserId);
+          if (profile) {
+            profile.online = false;
+            profile.lastSeenAt = Date.now();
+          }
+          broadcastSocial({
+            type: 'social:users',
+            users: serializeSocialUsers(),
+          });
+        }
+      }
+    });
+  });
+
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server listening on http://0.0.0.0:${PORT}`);
+    // Pre-warm A–Z movie master indexes & start zero-touch automatic movie uploader
+    rescheduleAutoIngestTimer();
+    setTimeout(() => {
+      void Promise.allSettled([
+        getFilmyFlyMasterIndex(),
+        getHdPlay4uMasterIndex(),
+        getVegaMasterIndex(),
+      ]);
+    }, 1500);
+    setTimeout(() => {
+      if (sharedState.autoIngest.enabled) {
+        void runAutoMovieIngestCycle(false).catch(() => {});
+      }
+    }, 4000);
+  });
+}
+
+startServer();

@@ -1,0 +1,2244 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Bookmark,
+  Check,
+  Download,
+  Expand,
+  Eye,
+  FileText,
+  HardDriveDownload,
+  Languages,
+  Link2,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  PictureInPicture2,
+  RefreshCw,
+  RotateCcw,
+  RotateCw,
+  Server,
+  ShieldCheck,
+  SlidersHorizontal,
+  Star,
+  Users,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import type { AdConfig, EmbedServer, VideoItem } from '../types/video.ts';
+import { CleanCinemaFrame } from './CleanCinemaFrame.tsx';
+import { VideoCard } from './VideoCard.tsx';
+import {
+  computeLipSyncRate,
+  DEMO_SINTEL_CUES,
+  getBcp47ForLang,
+  getVoicePitchForSpeaker,
+  parseSrtOrVtt,
+  pickDeviceVoice,
+  STARTER_BASE_ENGLISH_CUES,
+  translateSubtitleCues,
+  WATCH_LANGUAGES,
+  type SubtitleCue,
+} from '../utils/onDeviceDub.ts';
+import {
+  apiUrl,
+  closeNativeYoutubePlayer,
+  hasNativeYoutubeEngine,
+  isNativeCapacitorApp,
+  launchNativeYoutubeApp,
+  openNativeYoutubeBackup,
+  openNativeYoutubePlayer,
+  openNativeYoutubeLogin,
+  prewarmStreamForVideo,
+  resolveMediaUrl,
+  setNativeImmersiveMode,
+} from '../utils/appRuntime.ts';
+import { getCleanServerLabel, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
+import { parseEmbedInput } from '../utils/embedParser.ts';
+import {
+  downloadToPhoneFiles,
+  getOfflinePlaybackBlobUrl,
+  isSavedOffline,
+  resolveVideoDownload,
+  saveOfflineCopy,
+  type DownloadProgressInfo,
+} from '../utils/mobileDownload.ts';
+import { recordWatchHistory } from '../utils/watchHistory.ts';
+import {
+  isHlsStreamUrl,
+  isSlowNetworkConnection,
+  useHlsVideo,
+  type HlsQualityLevel,
+} from '../utils/useHlsVideo.ts';
+
+interface TheaterPlayerProps {
+  video: VideoItem;
+  isSaved: boolean;
+  dataSaver?: boolean;
+  adConfig?: AdConfig | null;
+  relatedCatalog?: VideoItem[];
+  watchlistIds?: string[];
+  initialSeekSec?: number;
+  onToggleSave: (id: string, item?: VideoItem) => void;
+  onToggleUnavailable: (id: string) => void;
+  onOpenAiDub: (video: VideoItem) => void;
+  onStartWatchParty: (video: VideoItem) => void;
+  onPlayVideo?: (video: VideoItem) => void;
+  onRequestQualityDownload?: (video: VideoItem) => void;
+  onOfflineVaultChanged?: () => void;
+  onFullDisplayChange?: (active: boolean) => void;
+  hideNativeOverlay?: boolean;
+  onClose: () => void;
+}
+
+const RELATED_STOP_WORDS = new Set([
+  'full',
+  'movie',
+  'official',
+  'video',
+  'song',
+  'songs',
+  'hindi',
+  'dubbed',
+  'hd',
+  '4k',
+  'new',
+  'latest',
+  'jukebox',
+  'live',
+  'series',
+  'web',
+  'season',
+]);
+
+function getRelatedHeading(category: string): string {
+  const lower = category.toLowerCase();
+  if (lower.includes('study')) return 'Up Next · Related Study & Live Classes';
+  if (lower.includes('song')) return 'Up Next · Related Songs';
+  if (lower.includes('tv')) return 'Up Next · More TV Shows & Live Comedy';
+  if (lower === 'series') return 'Up Next · Similar Web Series & Episodes';
+  if (lower.includes('cricket')) return 'Related Live Cricket & Match Highlights';
+  if (lower === 'live news') return 'Related 24x7 Live News Bulletins';
+  if (lower === 'animation') return 'Up Next · Related Hindi Anime & Cartoons';
+  return 'More Like This · Similar Movies';
+}
+
+export function TheaterPlayer({
+  video,
+  isSaved,
+  dataSaver = false,
+  adConfig = null,
+  relatedCatalog = [],
+  watchlistIds = [],
+  initialSeekSec,
+  onToggleSave,
+  onToggleUnavailable,
+  onOpenAiDub,
+  onStartWatchParty,
+  onPlayVideo,
+  onRequestQualityDownload,
+  onOfflineVaultChanged,
+  onFullDisplayChange,
+  hideNativeOverlay = false,
+  onClose,
+}: TheaterPlayerProps) {
+  const [selectedServerId, setSelectedServerId] = useState<string>(video.servers[0]?.id ?? '');
+  const [resolvedServers, setResolvedServers] = useState<EmbedServer[]>([]);
+  const [embedBlocked, setEmbedBlocked] = useState(false);
+  const [resolvingMirror, setResolvingMirror] = useState(false);
+  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
+  const [proxyFallbackUrl, setProxyFallbackUrl] = useState<string | null>(null);
+  const [showDirectInput, setShowDirectInput] = useState(false);
+  const [customDirectUrl, setCustomDirectUrl] = useState('');
+  const [customDirectError, setCustomDirectError] = useState<string | null>(null);
+
+  // Mobile Downloads, Offline Cache Vault & Pro Playback Controls
+  const [downloadBusy, setDownloadBusy] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<DownloadProgressInfo | null>(null);
+  const [offlineCached, setOfflineCached] = useState<boolean>(() => isSavedOffline(video.id));
+  const [offlineBlobUrl, setOfflineBlobUrl] = useState<string | null>(null);
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
+
+  // YouTube-style live related items + Autoplay Next
+  const [remoteRelated, setRemoteRelated] = useState<VideoItem[]>([]);
+  const [relatedLoading, setRelatedLoading] = useState(false);
+  const [autoPlayNext, setAutoPlayNext] = useState(true);
+
+  const [selectedLang, setSelectedLang] = useState('en');
+  const [lipMatchEnabled, setLipMatchEnabled] = useState(true);
+  const [duckOriginal, setDuckOriginal] = useState(true);
+  const [translatingLang, setTranslatingLang] = useState<string | null>(null);
+  const [dubError, setDubError] = useState<string | null>(null);
+  const [currentTimeSec, setCurrentTimeSec] = useState(0);
+
+  // Per-video base English cues + translated cache
+  const [uploadedSrtName, setUploadedSrtName] = useState<string | null>(null);
+  const [uploadedCues, setUploadedCues] = useState<SubtitleCue[] | null>(null);
+  const [archiveBaseCues, setArchiveBaseCues] = useState<SubtitleCue[] | null>(null);
+  const [translatedCache, setTranslatedCache] = useState<Record<string, SubtitleCue[]>>({});
+
+  // Full Display & Edge-to-Edge Fill Screen state
+  const [isFullDisplay, setIsFullDisplay] = useState(false);
+  const [fillCover, setFillCover] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+
+  // Admin Pre-Roll Ad state (active only when adConfig.enabled && adConfig.preRollEnabled)
+  const shouldShowPreRoll = Boolean(
+    adConfig?.enabled &&
+      adConfig?.preRollEnabled &&
+      (adConfig.preRollMediaUrl || adConfig.preRollTitle)
+  );
+  const [preRollDismissed, setPreRollDismissed] = useState(() => !shouldShowPreRoll);
+  const [preRollLeftSec, setPreRollLeftSec] = useState(() =>
+    Math.max(2, adConfig?.preRollSkipSec ?? 5)
+  );
+
+  // Adaptive & Manual Quality State (HLS + Multi-Quality MP4)
+  const [hlsLevels, setHlsLevels] = useState<HlsQualityLevel[]>([]);
+  const [selectedHlsLevel, setSelectedHlsLevel] = useState<number>(-1);
+  const [activeHlsLevel, setActiveHlsLevel] = useState<number>(-1);
+  const [qualityAutoMode, setQualityAutoMode] = useState<boolean>(true);
+  const [isBuffering, setIsBuffering] = useState<boolean>(false);
+  const [qualityMenuOpen, setQualityMenuOpen] = useState<boolean>(false);
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const controlsTimerRef = useRef<number | null>(null);
+  const usedNativeFullscreenRef = useRef(false);
+  const videoElRef = useRef<HTMLVideoElement | null>(null);
+  const lastTriggeredIdxRef = useRef<number>(-1);
+  const checkedServerIdsRef = useRef<Set<string>>(new Set());
+  const autoBlockedIdsRef = useRef<Set<string>>(new Set());
+  const lastHistoryWriteSecRef = useRef<number>(-10);
+  const appliedInitialSeekRef = useRef<boolean>(false);
+  const pendingResumeSecRef = useRef<number | null>(null);
+  const stallTimerRef = useRef<number | null>(null);
+  const loadWatchdogRef = useRef<number | null>(null);
+
+  const stopSpeech = useCallback(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    lastTriggeredIdxRef.current = -1;
+  }, []);
+
+  const allServers = useMemo(() => {
+    const map = new Map<string, EmbedServer>();
+    for (const s of [...video.servers, ...resolvedServers]) {
+      if (s.embedUrl && !map.has(s.embedUrl)) {
+        map.set(s.embedUrl, s);
+      }
+    }
+    return Array.from(map.values());
+  }, [video.servers, resolvedServers]);
+
+  const inferServerQualityRank = useCallback((srv: EmbedServer): number => {
+    const txt = `${srv.quality || ''} ${srv.label || ''}`.toLowerCase();
+    if (/2160|4k|uhd/.test(txt)) return 2160;
+    if (/1080|fhd|full\s*hd/.test(txt)) return 1080;
+    if (/720/.test(txt)) return 720;
+    if (/480|\bsd\b/.test(txt)) return 480;
+    if (/360|512kb/.test(txt)) return 360;
+    if (/240/.test(txt)) return 240;
+    return 720;
+  }, []);
+
+  useEffect(() => {
+    const slowNet = isSlowNetworkConnection(dataSaver);
+    const directCandidates = video.servers.filter((s) => s.kind === 'video');
+    let initialPick = video.servers[0];
+    if (directCandidates.length > 0) {
+      const hlsPick = directCandidates.find((s) => isHlsStreamUrl(s.embedUrl));
+      if (hlsPick) {
+        initialPick = hlsPick;
+      } else if (slowNet) {
+        initialPick =
+          [...directCandidates].sort(
+            (a, b) => inferServerQualityRank(a) - inferServerQualityRank(b)
+          )[0] ?? directCandidates[0];
+      } else {
+        initialPick =
+          directCandidates.find((s) => {
+            const r = inferServerQualityRank(s);
+            return r >= 480 && r <= 720;
+          }) ?? directCandidates[0];
+      }
+    }
+
+    setSelectedServerId(initialPick?.id ?? '');
+    setResolvedServers([]);
+    setEmbedBlocked(false);
+    setFallbackNotice(null);
+    setProxyFallbackUrl(null);
+    setShowDirectInput(false);
+    setCustomDirectUrl('');
+    setCustomDirectError(null);
+    setRemoteRelated([]);
+    checkedServerIdsRef.current = new Set();
+    autoBlockedIdsRef.current = new Set();
+
+    setHlsLevels([]);
+    setSelectedHlsLevel(-1);
+    setActiveHlsLevel(-1);
+    setQualityAutoMode(true);
+    setIsBuffering(false);
+    setQualityMenuOpen(false);
+    pendingResumeSecRef.current = null;
+    if (stallTimerRef.current !== null) {
+      window.clearTimeout(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+    if (loadWatchdogRef.current !== null) {
+      window.clearTimeout(loadWatchdogRef.current);
+      loadWatchdogRef.current = null;
+    }
+
+    setDownloadBusy(false);
+    setDownloadProgress(null);
+    setOfflineCached(isSavedOffline(video.id));
+    setPlaybackSpeed(1);
+    lastHistoryWriteSecRef.current = -10;
+    appliedInitialSeekRef.current = false;
+
+    setSelectedLang('en');
+    setUploadedCues(null);
+    setUploadedSrtName(null);
+    setArchiveBaseCues(null);
+    setTranslatedCache({});
+    setDubError(null);
+    setCurrentTimeSec(0);
+    setPreRollDismissed(!shouldShowPreRoll);
+    setPreRollLeftSec(Math.max(2, adConfig?.preRollSkipSec ?? 5));
+    stopSpeech();
+
+    let revokedUrl: string | null = null;
+    setOfflineBlobUrl(null);
+    void getOfflinePlaybackBlobUrl(video.id).then((blobUrl) => {
+      if (blobUrl) {
+        revokedUrl = blobUrl;
+        setOfflineBlobUrl(blobUrl);
+      }
+    });
+    return () => {
+      if (revokedUrl) URL.revokeObjectURL(revokedUrl);
+    };
+  }, [
+    video.id,
+    video.servers,
+    dataSaver,
+    inferServerQualityRank,
+    stopSpeech,
+    shouldShowPreRoll,
+    adConfig?.preRollSkipSec,
+  ]);
+
+  useEffect(() => {
+    if (!shouldShowPreRoll || preRollDismissed || preRollLeftSec <= 0) return;
+    const t = window.setTimeout(() => {
+      setPreRollLeftSec((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => window.clearTimeout(t);
+  }, [shouldShowPreRoll, preRollDismissed, preRollLeftSec]);
+
+  const scheduleHideControls = useCallback(() => {
+    if (controlsTimerRef.current !== null) {
+      window.clearTimeout(controlsTimerRef.current);
+      controlsTimerRef.current = null;
+    }
+    setControlsVisible(true);
+    controlsTimerRef.current = window.setTimeout(() => {
+      setControlsVisible(false);
+      controlsTimerRef.current = null;
+    }, 3400);
+  }, []);
+
+  const enterFullDisplay = useCallback(() => {
+    // Switch React layout immediately on tap without forcing zoom or blocking on fullscreen/orientation APIs
+    setIsFullDisplay(true);
+    onFullDisplayChange?.(true);
+    setNativeImmersiveMode(true);
+    scheduleHideControls();
+
+    // Inside Android Capacitor WebView, native immersive mode + fixed dvh overlay is instant and avoids Chromium's heavy onShowCustomView freeze
+    if (!isNativeCapacitorApp()) {
+      window.requestAnimationFrame(() => {
+        const stageEl = stageRef.current as
+          | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+          | null;
+        if (stageEl) {
+          try {
+            if (stageEl.requestFullscreen) {
+              void stageEl
+                .requestFullscreen()
+                .then(() => {
+                  usedNativeFullscreenRef.current = true;
+                })
+                .catch(() => {
+                  usedNativeFullscreenRef.current = false;
+                });
+            } else if (stageEl.webkitRequestFullscreen) {
+              stageEl.webkitRequestFullscreen();
+              usedNativeFullscreenRef.current = true;
+            }
+          } catch {
+            usedNativeFullscreenRef.current = false;
+          }
+        }
+        try {
+          const orientation = screen.orientation as { lock?: (mode: string) => Promise<void> };
+          void orientation?.lock?.('landscape')?.catch(() => {});
+        } catch {
+          // Orientation lock optional in desktop browsers / iOS
+        }
+      });
+    }
+  }, [onFullDisplayChange, scheduleHideControls]);
+
+  const exitFullDisplay = useCallback(() => {
+    if (controlsTimerRef.current !== null) {
+      window.clearTimeout(controlsTimerRef.current);
+      controlsTimerRef.current = null;
+    }
+    setIsFullDisplay(false);
+    setFillCover(false);
+    setControlsVisible(true);
+    onFullDisplayChange?.(false);
+    setNativeImmersiveMode(false);
+    try {
+      (screen.orientation as { unlock?: () => void })?.unlock?.();
+    } catch {
+      // Ignore
+    }
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    }
+    usedNativeFullscreenRef.current = false;
+  }, [onFullDisplayChange]);
+
+  const toggleFullDisplay = useCallback(() => {
+    if (isFullDisplay) exitFullDisplay();
+    else void enterFullDisplay();
+  }, [isFullDisplay, enterFullDisplay, exitFullDisplay]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const win = window as unknown as { __openframeExitFullDisplay?: () => void };
+    if (isFullDisplay) {
+      win.__openframeExitFullDisplay = exitFullDisplay;
+      document.body.style.overflow = 'hidden';
+    } else {
+      delete win.__openframeExitFullDisplay;
+      document.body.style.overflow = '';
+    }
+    return () => {
+      delete win.__openframeExitFullDisplay;
+      document.body.style.overflow = '';
+    };
+  }, [isFullDisplay, exitFullDisplay]);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement && usedNativeFullscreenRef.current) {
+        usedNativeFullscreenRef.current = false;
+        exitFullDisplay();
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isFullDisplay) {
+        exitFullDisplay();
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      window.removeEventListener('keydown', onKeyDown);
+      if (controlsTimerRef.current !== null) {
+        window.clearTimeout(controlsTimerRef.current);
+      }
+      setNativeImmersiveMode(false);
+      onFullDisplayChange?.(false);
+      stopSpeech();
+    };
+  }, [isFullDisplay, exitFullDisplay, onFullDisplayChange, stopSpeech]);
+
+  const activeServer =
+    allServers.find((s) => s.id === selectedServerId) ?? allServers[0] ?? null;
+
+  const dubReadyServer = useMemo(
+    () => allServers.find((s) => s.kind === 'video') ?? null,
+    [allServers]
+  );
+
+  // Automatic iframe health check + Archive direct MP4 / backup mirror discovery
+  const runStreamResolver = useCallback(
+    async (server: EmbedServer, forceFindMirrors = false) => {
+      setResolvingMirror(true);
+      try {
+        const params = new URLSearchParams();
+        params.set('url', server.sourceUrl || server.embedUrl);
+        params.set('title', video.title);
+        params.set('category', video.category);
+        if (forceFindMirrors) params.set('findMirrors', '1');
+
+        const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`));
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          embedAllowed?: boolean;
+          reason?: string;
+          directServers?: EmbedServer[];
+          backupServers?: EmbedServer[];
+        };
+
+        const incoming = [
+          ...(Array.isArray(data.directServers) ? data.directServers : []),
+          ...(Array.isArray(data.backupServers) ? data.backupServers : []),
+        ];
+
+        if (incoming.length > 0) {
+          setResolvedServers((prev) => {
+            const map = new Map<string, EmbedServer>();
+            for (const s of prev) map.set(s.embedUrl, s);
+            for (const s of incoming) {
+              if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+            }
+            return Array.from(map.values());
+          });
+        }
+
+        const isYoutubeServer = /youtube(?:-nocookie)?\.com|youtu\.be/i.test(server.embedUrl);
+        const isNativeYtHandled = isYoutubeServer && hasNativeYoutubeEngine();
+        const freshDirect = data.directServers?.find(
+          (d) => !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl)
+        );
+        // Never yank away an already-loading server on mount unless it is genuinely blocked (embedAllowed === false) or user tapped Auto-Fix!
+        if ((!isNativeYtHandled && data.embedAllowed === false) || forceFindMirrors) {
+          const slowNet = isSlowNetworkConnection(dataSaver);
+          const directPool = (data.directServers ?? []).filter(
+            (d) => !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl)
+          );
+          const bestDirect =
+            directPool.find((d) => isHlsStreamUrl(d.embedUrl)) ??
+            (slowNet
+              ? [...directPool].sort(
+                  (a, b) => inferServerQualityRank(a) - inferServerQualityRank(b)
+                )[0]
+              : directPool.find((d) => {
+                  const r = inferServerQualityRank(d);
+                  return r >= 480 && r <= 720;
+                }) ?? directPool[0]) ??
+            freshDirect;
+          const bestNonYtBackup = data.backupServers?.find(
+            (b) =>
+              !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(b.embedUrl) &&
+              !autoBlockedIdsRef.current.has(b.id)
+          );
+          const bestBackup = bestNonYtBackup ?? data.backupServers?.[0];
+          const nextPick = bestDirect ?? (isNativeYtHandled ? undefined : bestBackup);
+
+          if (nextPick) {
+            setSelectedServerId(nextPick.id);
+            setEmbedBlocked(false);
+            if (forceFindMirrors) {
+              setFallbackNotice(
+                bestDirect
+                  ? 'Switched to Fast Adaptive / Direct Stream.'
+                  : data.reason || 'Switched to Backup Server.'
+              );
+            }
+          } else if (!isNativeYtHandled && data.embedAllowed === false) {
+            setEmbedBlocked(true);
+            setFallbackNotice('Primary iframe was blocked; paste a Direct MP4 / M3U8 link below.');
+          }
+        }
+      } catch {
+        // Keep current stream untouched on transient network error
+      } finally {
+        setResolvingMirror(false);
+      }
+    },
+    [video.title, video.category, dataSaver, inferServerQualityRank]
+  );
+
+  useEffect(() => {
+    if (!activeServer) {
+      closeNativeYoutubePlayer();
+      return;
+    }
+    const isManagedDirectMirror =
+      activeServer.kind === 'video' &&
+      (activeServer.embedUrl.startsWith('/api/vegamovies/stream') ||
+        activeServer.embedUrl.startsWith('/api/filmyfly/stream'));
+    if (activeServer.kind !== 'iframe') {
+      closeNativeYoutubePlayer();
+      if (isManagedDirectMirror) {
+        const key = `multi:${video.id}`;
+        if (!checkedServerIdsRef.current.has(key)) {
+          checkedServerIdsRef.current.add(key);
+          void runStreamResolver(activeServer, false);
+        }
+      }
+      return;
+    }
+    if (
+      hasNativeYoutubeEngine() &&
+      /youtube(?:-nocookie)?\.com|youtu\.be/i.test(activeServer.embedUrl)
+    ) {
+      return;
+    }
+    if (checkedServerIdsRef.current.has(activeServer.id)) return;
+    checkedServerIdsRef.current.add(activeServer.id);
+    void runStreamResolver(activeServer, false);
+  }, [activeServer, runStreamResolver, video.id]);
+
+  // Fetch YouTube-style category & keyword related items in background
+  useEffect(() => {
+    let cancelled = false;
+    const loadRelated = async () => {
+      setRelatedLoading(true);
+      try {
+        const params = new URLSearchParams();
+        params.set('category', video.category);
+        params.set('title', video.title);
+        params.set('excludeId', video.id);
+        const res = await fetch(apiUrl(`/api/related?${params.toString()}`));
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: VideoItem[] };
+        if (!cancelled && Array.isArray(data.items)) {
+          setRemoteRelated(data.items);
+        }
+      } catch {
+        // Local catalog similarity still renders instantly
+      } finally {
+        if (!cancelled) setRelatedLoading(false);
+      }
+    };
+    void loadRelated();
+    return () => {
+      cancelled = true;
+    };
+  }, [video.id, video.category, video.title]);
+
+  // Combine local category/keyword similarity + live fetched related items
+  const relatedItems = useMemo(() => {
+    const titleTokens = new Set(
+      sanitizeDisplayTitle(video.title)
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 3 && !RELATED_STOP_WORDS.has(w))
+    );
+    const isSong = video.category.toLowerCase().includes('song');
+
+    const scoredLocal = relatedCatalog
+      .filter((item) => item.id !== video.id && item.published !== false)
+      .map((item) => {
+        let score = 0;
+        if (item.category === video.category) score += 12;
+        else if (isSong && item.category.toLowerCase().includes('song')) score += 5;
+        else if (
+          (video.category === 'Series' || video.category === 'Sci-Fi') &&
+          (item.category === 'Hindi Dub' || item.category === 'Series' || item.category === 'Sci-Fi')
+        ) {
+          score += 3;
+        }
+        const hay = `${item.title} ${item.description}`.toLowerCase();
+        for (const tok of titleTokens) {
+          if (hay.includes(tok)) score += 4;
+        }
+        return { item, score };
+      })
+      .filter((entry) => entry.score >= 5)
+      .sort((a, b) => b.score - a.score)
+      .map((entry) => entry.item);
+
+    const map = new Map<string, VideoItem>();
+    for (const item of scoredLocal) map.set(item.id, item);
+    for (const item of remoteRelated) {
+      if (item.id !== video.id && !map.has(item.id)) map.set(item.id, item);
+    }
+    return Array.from(map.values()).slice(0, 16);
+  }, [relatedCatalog, remoteRelated, video.id, video.category, video.title]);
+
+  useEffect(() => {
+    for (const rel of relatedItems.slice(0, 2)) {
+      prewarmStreamForVideo(rel.servers);
+    }
+  }, [relatedItems]);
+
+  const handleAttachCustomDirectUrl = (e: FormEvent) => {
+    e.preventDefault();
+    setCustomDirectError(null);
+    const parsed = parseEmbedInput(customDirectUrl);
+    if (!parsed.ok) {
+      setCustomDirectError(parsed.error);
+      return;
+    }
+
+    const srvId = `srv-custom-direct-${Date.now().toString(36)}`;
+    const newSrv: EmbedServer = {
+      id: srvId,
+      label: parsed.kind === 'video' ? 'Direct Link · HD' : 'Backup Embed · HD',
+      embedUrl: parsed.embedUrl,
+      sourceUrl: parsed.sourceUrl,
+      sourceHost: parsed.sourceHost,
+      kind: parsed.kind,
+      quality: 'HD',
+    };
+    setResolvedServers((prev) => [newSrv, ...prev]);
+    setSelectedServerId(srvId);
+    setProxyFallbackUrl(null);
+    setEmbedBlocked(false);
+    setFallbackNotice(`Playing attached ${parsed.kind === 'video' ? 'Direct Stream' : 'Backup Link'}.`);
+    setShowDirectInput(false);
+    setCustomDirectUrl('');
+
+    if (parsed.kind === 'iframe') {
+      void runStreamResolver(newSrv, false);
+    }
+  };
+
+  const handleVideoElementError = useCallback(() => {
+    if (!activeServer || activeServer.kind !== 'video') return;
+    if (stallTimerRef.current !== null) {
+      window.clearTimeout(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+    if (loadWatchdogRef.current !== null) {
+      window.clearTimeout(loadWatchdogRef.current);
+      loadWatchdogRef.current = null;
+    }
+    setIsBuffering(false);
+    const raw = resolveMediaUrl(activeServer.embedUrl);
+    // Step 1: If direct external HTTPS video failed CORS/playback, auto-retry through our SSRF-safe range proxy (never double-proxy /api/stream/*)
+    if (
+      !proxyFallbackUrl &&
+      /^https?:\/\//i.test(raw) &&
+      !raw.includes('/api/stream/proxy') &&
+      !raw.includes('/api/stream/dm-hls/') &&
+      !raw.includes('/api/vegamovies/stream') &&
+      !raw.includes('/api/filmyfly/stream') &&
+      !raw.startsWith('http://127.0.0.1:')
+    ) {
+      if (videoElRef.current && videoElRef.current.currentTime > 2) {
+        pendingResumeSecRef.current = videoElRef.current.currentTime;
+      }
+      setProxyFallbackUrl(apiUrl(`/api/stream/proxy?url=${encodeURIComponent(raw)}`));
+      setFallbackNotice('Direct CDN blocked cross-origin access — streaming through CinePulse Proxy.');
+      return;
+    }
+    autoBlockedIdsRef.current.add(activeServer.id);
+    autoBlockedIdsRef.current.add(activeServer.embedUrl);
+    // Step 2: Try next available server in allServers (prefer HLS / working non-YouTube mirrors first)
+    const currentIdx = allServers.findIndex((s) => s.id === activeServer.id);
+    const nextServer =
+      allServers.find(
+        (s, idx) =>
+          idx !== currentIdx &&
+          !autoBlockedIdsRef.current.has(s.id) &&
+          !autoBlockedIdsRef.current.has(s.embedUrl) &&
+          !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl)
+      ) ??
+      allServers.find(
+        (s, idx) =>
+          idx !== currentIdx &&
+          !autoBlockedIdsRef.current.has(s.id) &&
+          !autoBlockedIdsRef.current.has(s.embedUrl)
+      );
+    if (nextServer) {
+      if (videoElRef.current && videoElRef.current.currentTime > 2) {
+        pendingResumeSecRef.current = videoElRef.current.currentTime;
+      }
+      setProxyFallbackUrl(null);
+      setSelectedServerId(nextServer.id);
+      setFallbackNotice(`Switched automatically to working mirror (${nextServer.quality || 'HD'}).`);
+    } else {
+      void runStreamResolver(activeServer, true);
+    }
+  }, [activeServer, proxyFallbackUrl, allServers, runStreamResolver]);
+
+  // Active cues for chosen dubbing language
+  const activeCues: SubtitleCue[] | null = useMemo(() => {
+    if (selectedLang === 'en') return null;
+    if (uploadedCues && uploadedSrtName) {
+      return translatedCache[`upload:${selectedLang}`] ?? uploadedCues;
+    }
+    if (video.id === 'open-sintel' && DEMO_SINTEL_CUES[selectedLang]) {
+      return DEMO_SINTEL_CUES[selectedLang];
+    }
+    return translatedCache[`auto:${selectedLang}`] ?? null;
+  }, [selectedLang, uploadedCues, uploadedSrtName, video.id, translatedCache]);
+
+  const activeSubtitle = useMemo(() => {
+    if (!activeCues) return null;
+    return (
+      activeCues.find(
+        (c) => currentTimeSec >= c.startSec - 0.08 && currentTimeSec <= c.endSec + 0.4
+      ) ?? null
+    );
+  }, [activeCues, currentTimeSec]);
+
+  useEffect(() => {
+    const el = videoElRef.current;
+    if (!el) return;
+    el.volume = selectedLang !== 'en' && activeCues ? (duckOriginal ? 0.1 : 1.0) : 1.0;
+  }, [selectedLang, activeCues, duckOriginal]);
+
+  const speakCueWithLipSync = useCallback(
+    (cue: SubtitleCue, langCode: string) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(cue.spokenText);
+      utterance.lang = getBcp47ForLang(langCode);
+      utterance.pitch = getVoicePitchForSpeaker(cue.speaker);
+      utterance.rate = lipMatchEnabled
+        ? computeLipSyncRate(cue.spokenText, cue.startSec, cue.endSec, 1.0)
+        : 1.0;
+      const voice = pickDeviceVoice(langCode, cue.speaker);
+      if (voice) utterance.voice = voice;
+      window.speechSynthesis.speak(utterance);
+    },
+    [lipMatchEnabled]
+  );
+
+  const handleVideoTimeUpdate = () => {
+    const el = videoElRef.current;
+    if (!el) return;
+    const t = el.currentTime;
+    setCurrentTimeSec(t);
+
+    if (Math.abs(t - lastHistoryWriteSecRef.current) >= 5) {
+      lastHistoryWriteSecRef.current = t;
+      recordWatchHistory(video, t, Number.isFinite(el.duration) ? el.duration : undefined);
+    }
+
+    if (el.paused || !activeCues || selectedLang === 'en') return;
+
+    const idx = activeCues.findIndex(
+      (cue) => t >= cue.startSec - 0.08 && t <= Math.max(cue.endSec + 0.15, cue.startSec + 1.2)
+    );
+
+    if (idx !== -1 && idx !== lastTriggeredIdxRef.current) {
+      lastTriggeredIdxRef.current = idx;
+      speakCueWithLipSync(activeCues[idx], selectedLang);
+      return;
+    }
+
+    if (
+      lastTriggeredIdxRef.current !== -1 &&
+      activeCues[lastTriggeredIdxRef.current] &&
+      t > activeCues[lastTriggeredIdxRef.current].endSec + 0.45 &&
+      idx === -1
+    ) {
+      window.speechSynthesis?.cancel();
+    }
+  };
+
+  const handleSelectLanguage = async (langCode: string) => {
+    setDubError(null);
+    stopSpeech();
+
+    if (langCode === 'en') {
+      setSelectedLang('en');
+      return;
+    }
+
+    if (!activeServer || activeServer.kind !== 'video') {
+      if (dubReadyServer) {
+        setSelectedServerId(dubReadyServer.id);
+      } else {
+        setDubError(
+          'External iframes restrict audio dubbing. Switch to a Direct Video server or open Dub Studio.'
+        );
+        return;
+      }
+    }
+
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      setDubError('Browser speech synthesis is unavailable in this environment.');
+      return;
+    }
+
+    const prime = new SpeechSynthesisUtterance(' ');
+    prime.volume = 0;
+    window.speechSynthesis.speak(prime);
+
+    if (!uploadedCues && video.id === 'open-sintel' && DEMO_SINTEL_CUES[langCode]) {
+      setSelectedLang(langCode);
+      void videoElRef.current?.play().catch(() => {});
+      return;
+    }
+
+    if (uploadedCues) {
+      const cacheKey = `upload:${langCode}`;
+      if (!translatedCache[cacheKey]) {
+        setTranslatingLang(langCode);
+        try {
+          const translated = await translateSubtitleCues(uploadedCues, langCode);
+          setTranslatedCache((prev) => ({ ...prev, [cacheKey]: translated }));
+        } finally {
+          setTranslatingLang(null);
+        }
+      }
+      setSelectedLang(langCode);
+      void videoElRef.current?.play().catch(() => {});
+      return;
+    }
+
+    const autoKey = `auto:${langCode}`;
+    if (translatedCache[autoKey]) {
+      setSelectedLang(langCode);
+      void videoElRef.current?.play().catch(() => {});
+      return;
+    }
+
+    setTranslatingLang(langCode);
+    try {
+      let baseCues = archiveBaseCues;
+      if (!baseCues && video.srtUrl) {
+        const srtRes = await fetch(
+          apiUrl(`/api/dub/archive-srt?url=${encodeURIComponent(video.srtUrl)}`)
+        );
+        if (srtRes.ok) {
+          const rawSrt = await srtRes.text();
+          const parsed = parseSrtOrVtt(rawSrt);
+          if (parsed.length > 0) {
+            baseCues = parsed;
+            setArchiveBaseCues(parsed);
+          }
+        }
+      }
+
+      if (!baseCues) {
+        baseCues = STARTER_BASE_ENGLISH_CUES[video.id] ?? null;
+      }
+
+      if (!baseCues || baseCues.length === 0) {
+        setDubError(
+          'No built-in subtitle track for this title yet. Click "Load .SRT / .VTT" below to translate & dub any subtitle file.'
+        );
+        return;
+      }
+
+      const translated = await translateSubtitleCues(baseCues, langCode);
+      setTranslatedCache((prev) => ({ ...prev, [autoKey]: translated }));
+      setSelectedLang(langCode);
+      void videoElRef.current?.play().catch(() => {});
+    } catch {
+      setDubError('Unable to prepare translated voice track. Try loading a local .srt file.');
+    } finally {
+      setTranslatingLang(null);
+    }
+  };
+
+  const handleSubtitleUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      const parsed = parseSrtOrVtt(reader.result);
+      if (parsed.length === 0) {
+        setDubError('Could not read valid timestamps from that .srt or .vtt file.');
+        return;
+      }
+      setUploadedCues(parsed);
+      setUploadedSrtName(file.name);
+      setTranslatedCache({});
+      setSelectedLang('en');
+      setDubError(null);
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleMobileDownload = async (mode: 'phone' | 'offline') => {
+    if (downloadBusy) return;
+    setDownloadBusy(true);
+    setDownloadProgress({
+      status: 'resolving',
+      percent: 0,
+      label: 'Checking direct MP4 file...',
+    });
+
+    try {
+      const resolved = await resolveVideoDownload({
+        url: activeServer?.sourceUrl || activeServer?.embedUrl || video.servers[0]?.embedUrl,
+        title: video.title,
+        category: video.category,
+        knownServers: allServers,
+        knownDownloads: video.downloads,
+      });
+
+      if (!resolved.downloadable || !resolved.directUrl) {
+        setDownloadProgress({
+          status: 'error',
+          percent: 0,
+          label:
+            resolved.reason ||
+            'No direct MP4 file found for this external embed. OpenTube, Archive, and direct MP4 titles save straight to phone.',
+        });
+        return;
+      }
+
+      if (mode === 'offline') {
+        const res = await saveOfflineCopy(video, resolved.directUrl, (info) =>
+          setDownloadProgress(info)
+        );
+        if (res.ok) {
+          setOfflineCached(true);
+          onOfflineVaultChanged?.();
+          const url = await getOfflinePlaybackBlobUrl(video.id);
+          if (url) setOfflineBlobUrl(url);
+        }
+        setDownloadProgress({
+          status: res.ok ? 'completed' : 'error',
+          percent: res.ok ? 100 : 0,
+          label: res.message,
+        });
+      } else {
+        const res = await downloadToPhoneFiles({
+          directUrl: resolved.directUrl,
+          title: video.title,
+          filename: resolved.filename,
+          onProgress: (info) => setDownloadProgress(info),
+        });
+        setDownloadProgress({
+          status: res.ok ? 'completed' : 'error',
+          percent: res.ok ? 100 : 0,
+          label: res.message,
+        });
+      }
+    } catch {
+      setDownloadProgress({
+        status: 'error',
+        percent: 0,
+        label: 'Download failed. Check connection and retry.',
+      });
+    } finally {
+      setDownloadBusy(false);
+    }
+  };
+
+  const handleSeekBy = (deltaSec: number) => {
+    const el = videoElRef.current;
+    if (!el) return;
+    const dur = Number.isFinite(el.duration) ? el.duration : el.currentTime + 60;
+    el.currentTime = Math.max(0, Math.min(dur, el.currentTime + deltaSec));
+  };
+
+  const handleCycleSpeed = () => {
+    const speeds = [0.75, 1, 1.25, 1.5, 2];
+    const next = speeds[(speeds.indexOf(playbackSpeed) + 1) % speeds.length] ?? 1;
+    setPlaybackSpeed(next);
+    if (videoElRef.current) {
+      videoElRef.current.playbackRate = next;
+    }
+  };
+
+  const handleTogglePiP = async () => {
+    const el = videoElRef.current as
+      | (HTMLVideoElement & {
+          requestPictureInPicture?: () => Promise<unknown>;
+        })
+      | null;
+    if (!el) return;
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else if (el.requestPictureInPicture) {
+        await el.requestPictureInPicture();
+      }
+    } catch {
+      // PiP not supported on this browser
+    }
+  };
+
+  const resolvedDirectUrl = proxyFallbackUrl ?? (activeServer ? resolveMediaUrl(activeServer.embedUrl) : '');
+  const activeDirectSrc =
+    offlineBlobUrl && (typeof navigator !== 'undefined' && !navigator.onLine)
+      ? offlineBlobUrl
+      : resolvedDirectUrl;
+  const isActiveDirectHls = activeServer?.kind === 'video' && isHlsStreamUrl(activeDirectSrc);
+
+  useHlsVideo(
+    videoElRef,
+    activeDirectSrc,
+    activeServer?.kind === 'video',
+    handleVideoElementError,
+    {
+      dataSaver,
+      selectedLevel: selectedHlsLevel,
+      onLevelsLoaded: (levels) => setHlsLevels(levels),
+      onActiveLevelChanged: (lvl) => setActiveHlsLevel(lvl),
+    }
+  );
+
+  // Switchable MP4 / Video server quality choices (when non-HLS or multiple servers exist)
+  const directVideoServers = useMemo(() => {
+    const vids = allServers.filter(
+      (s) => s.kind === 'video' && !autoBlockedIdsRef.current.has(s.id)
+    );
+    return vids.sort((a, b) => inferServerQualityRank(b) - inferServerQualityRank(a));
+  }, [allServers, inferServerQualityRank]);
+
+  const handleSelectServerWithResume = useCallback((srv: EmbedServer, autoSelected = false) => {
+    stopSpeech();
+    closeNativeYoutubePlayer();
+    if (videoElRef.current && videoElRef.current.currentTime > 2) {
+      pendingResumeSecRef.current = videoElRef.current.currentTime;
+    }
+    setProxyFallbackUrl(null);
+    setEmbedBlocked(false);
+    setQualityAutoMode(autoSelected);
+    setSelectedServerId(srv.id);
+    setQualityMenuOpen(false);
+    if (srv.kind !== 'video') setSelectedLang('en');
+  }, [stopSpeech]);
+
+  // Fast watchdog only if direct <video> genuinely fails with NETWORK_NO_SOURCE or media error
+  useEffect(() => {
+    if (loadWatchdogRef.current !== null) {
+      window.clearTimeout(loadWatchdogRef.current);
+      loadWatchdogRef.current = null;
+    }
+    if (!activeServer || activeServer.kind !== 'video') return;
+    loadWatchdogRef.current = window.setTimeout(() => {
+      const el = videoElRef.current;
+      if (
+        el &&
+        el.readyState === 0 &&
+        (el.error !== null || el.networkState === HTMLMediaElement.NETWORK_NO_SOURCE)
+      ) {
+        handleVideoElementError();
+      }
+    }, 5500);
+    return () => {
+      if (loadWatchdogRef.current !== null) {
+        window.clearTimeout(loadWatchdogRef.current);
+        loadWatchdogRef.current = null;
+      }
+    };
+  }, [activeServer, activeDirectSrc, handleVideoElementError]);
+
+  const currentQualityButtonLabel = useMemo(() => {
+    if (isActiveDirectHls && hlsLevels.length > 0) {
+      if (selectedHlsLevel < 0) {
+        const activeLvl = hlsLevels.find((l) => l.index === activeHlsLevel);
+        return activeLvl ? `Auto (${activeLvl.height ? `${activeLvl.height}p` : activeLvl.label})` : 'Auto (Net)';
+      }
+      const picked = hlsLevels.find((l) => l.index === selectedHlsLevel);
+      return picked?.label ?? 'Manual';
+    }
+    if (activeServer?.kind === 'video') {
+      return qualityAutoMode
+        ? `Auto (${activeServer.quality || 'HD'})`
+        : activeServer.quality || 'HD';
+    }
+    return 'Auto';
+  }, [isActiveDirectHls, hlsLevels, selectedHlsLevel, activeHlsLevel, activeServer, qualityAutoMode]);
+
+  return (
+    <section
+      aria-label="Video player and details"
+      className="rounded-2xl border border-zinc-800 bg-zinc-900/90 overflow-hidden"
+    >
+      {/* Multi-Server & Direct Link Recovery Bar with YouTube/Netflix-style Back Arrow */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-800 bg-zinc-950/75 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              stopSpeech();
+              closeNativeYoutubePlayer();
+              exitFullDisplay();
+              onClose();
+            }}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-600 hover:border-rose-500 transition-colors whitespace-nowrap shrink-0 mr-1"
+            aria-label="Back to browse"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back</span>
+          </button>
+
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 mr-1">
+            <Server className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Servers:</span>
+          </span>
+          {allServers.map((srv, idx) => {
+            const isSelected = activeServer?.id === srv.id;
+            return (
+              <button
+                key={srv.id}
+                type="button"
+                onClick={() => handleSelectServerWithResume(srv, false)}
+                className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  isSelected
+                    ? 'border-rose-500 bg-rose-600 text-white'
+                    : srv.kind === 'video'
+                    ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200 hover:bg-emerald-950/60'
+                    : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
+                }`}
+              >
+                {getCleanServerLabel(srv.label, idx, srv.kind)}
+                {srv.quality ? ` (${srv.quality})` : ''}
+              </button>
+            );
+          })}
+
+          {activeServer && (
+            <button
+              type="button"
+              disabled={resolvingMirror}
+              onClick={() => void runStreamResolver(activeServer, true)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-950/60 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+              title="If iframe blocks or buffers, find working backup mirrors & direct streams"
+            >
+              {resolvingMirror ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>Auto-Fix / Direct</span>
+            </button>
+          )}
+
+          {hasNativeYoutubeEngine() && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const m = activeServer?.embedUrl.match(
+                    /(?:embed\/|watch\?v=|shorts\/|live\/)([a-zA-Z0-9_-]{11})/i
+                  );
+                  openNativeYoutubeBackup(m?.[1] || sanitizeDisplayTitle(video.title));
+                }}
+                title="Open Full YouTube Engine inside CinePulse APK as backup"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/35 px-2.5 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>Full YT Backup</span>
+              </button>
+              {activeServer && /youtube(?:-nocookie)?\.com|youtu\.be/i.test(activeServer.embedUrl) && (
+                <button
+                  type="button"
+                  onClick={() => openNativeYoutubeLogin()}
+                  title="Sign into YouTube inside CinePulse APK to unlock age-restricted & channel videos"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-950/35 px-2.5 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-900/60 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>YT Login</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const m = activeServer?.embedUrl.match(
+                    /(?:embed\/|watch\?v=|shorts\/|live\/)([a-zA-Z0-9_-]{11})/i
+                  );
+                  launchNativeYoutubeApp(m?.[1] || sanitizeDisplayTitle(video.title));
+                }}
+                title="Open in installed Android YouTube app as backup"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>YT App</span>
+              </button>
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowDirectInput((v) => !v)}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Link2 className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+            <span>Direct Link</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleFullDisplay}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
+          >
+            {isFullDisplay ? (
+              <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{isFullDisplay ? 'Exit Full Display' : 'Full Display'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              stopSpeech();
+              closeNativeYoutubePlayer();
+              onStartWatchParty(video);
+            }}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-950/60 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Users className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Watch Party</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              stopSpeech();
+              closeNativeYoutubePlayer();
+              exitFullDisplay();
+              onClose();
+            }}
+            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+            aria-label="Close video player"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* Inline Custom Direct MP4 / M3U8 / Mirror Attachment Bar */}
+      {showDirectInput && (
+        <form
+          onSubmit={handleAttachCustomDirectUrl}
+          className="border-b border-zinc-800 bg-zinc-950/90 px-4 py-3 space-y-2"
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="text"
+              value={customDirectUrl}
+              onChange={(e) => setCustomDirectUrl(e.target.value)}
+              placeholder="Paste direct .mp4, .m3u8, .webm link or backup <iframe> URL..."
+              aria-label="Direct or backup stream URL"
+              className="flex-1 min-h-[40px] rounded-lg border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="min-h-[40px] rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 whitespace-nowrap"
+            >
+              Play Direct Link
+            </button>
+          </div>
+          {customDirectError && (
+            <p className="text-xs text-amber-400" role="alert">
+              {customDirectError}
+            </p>
+          )}
+        </form>
+      )}
+
+      {fallbackNotice && (
+        <div className="flex items-center justify-between gap-2 border-b border-emerald-500/30 bg-emerald-950/30 px-4 py-2 text-xs text-emerald-200">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <span>{fallbackNotice}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setFallbackNotice(null)}
+            className="text-zinc-400 hover:text-white text-[11px] shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* 16:9 Cinema Stage OR True Edge-to-Edge Full Display */}
+      <div
+        ref={stageRef}
+        onPointerDown={() => {
+          if (isFullDisplay) scheduleHideControls();
+        }}
+        className={
+          isFullDisplay
+            ? 'fixed inset-0 z-[120] h-[100dvh] w-screen bg-black flex items-center justify-center overflow-hidden'
+            : 'relative aspect-video w-full bg-black overflow-hidden'
+        }
+      >
+        {!activeServer || video.isUnavailable ? (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-4 p-6 text-center">
+            <AlertTriangle className="h-10 w-10 text-amber-400" aria-hidden="true" />
+            <div className="max-w-md space-y-1.5">
+              <h2 className="text-lg font-semibold text-zinc-100">
+                {activeServer ? 'Embed Disabled or Marked Unavailable' : 'No Embed Server Configured'}
+              </h2>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                Tap Auto-Fix above to search backup mirrors or paste a Direct MP4/M3U8 link.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {activeServer && (
+                <button
+                  type="button"
+                  onClick={() => void runStreamResolver(activeServer, true)}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500 transition-colors"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Find Backup / Direct Stream</span>
+                </button>
+              )}
+              {video.isUnavailable && (
+                <button
+                  type="button"
+                  onClick={() => onToggleUnavailable(video.id)}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2 text-xs font-medium text-zinc-100 hover:bg-zinc-700 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Restore Stream</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : activeServer.kind === 'video' ? (
+          <>
+            <video
+              ref={videoElRef}
+              key={`${activeServer.id}-${activeDirectSrc}`}
+              src={isActiveDirectHls ? undefined : activeDirectSrc}
+              poster={video.posterUrl}
+              preload="auto"
+              autoPlay
+              controls
+              controlsList="nodownload nofullscreen"
+              playsInline
+              onLoadedMetadata={() => {
+                if (loadWatchdogRef.current !== null) {
+                  window.clearTimeout(loadWatchdogRef.current);
+                  loadWatchdogRef.current = null;
+                }
+                const el = videoElRef.current;
+                if (!el) return;
+                el.playbackRate = playbackSpeed;
+                const resumeTarget = pendingResumeSecRef.current;
+                if (
+                  typeof resumeTarget === 'number' &&
+                  resumeTarget > 2 &&
+                  Number.isFinite(el.duration) &&
+                  resumeTarget < el.duration - 2
+                ) {
+                  pendingResumeSecRef.current = null;
+                  el.currentTime = resumeTarget;
+                } else if (
+                  !appliedInitialSeekRef.current &&
+                  typeof initialSeekSec === 'number' &&
+                  initialSeekSec > 5 &&
+                  Number.isFinite(el.duration) &&
+                  initialSeekSec < el.duration - 8
+                ) {
+                  appliedInitialSeekRef.current = true;
+                  el.currentTime = initialSeekSec;
+                }
+                void el.play().catch(() => {});
+              }}
+              onCanPlay={() => {
+                setIsBuffering(false);
+                if (stallTimerRef.current !== null) {
+                  window.clearTimeout(stallTimerRef.current);
+                  stallTimerRef.current = null;
+                }
+                if (loadWatchdogRef.current !== null) {
+                  window.clearTimeout(loadWatchdogRef.current);
+                  loadWatchdogRef.current = null;
+                }
+              }}
+              onPlaying={() => {
+                setIsBuffering(false);
+                if (stallTimerRef.current !== null) {
+                  window.clearTimeout(stallTimerRef.current);
+                  stallTimerRef.current = null;
+                }
+              }}
+              onWaiting={() => {
+                setIsBuffering(true);
+                if (isActiveDirectHls || !qualityAutoMode) return;
+                if (stallTimerRef.current !== null) {
+                  window.clearTimeout(stallTimerRef.current);
+                }
+                stallTimerRef.current = window.setTimeout(() => {
+                  const curRank = inferServerQualityRank(activeServer);
+                  const fasterAlternative =
+                    directVideoServers.find((s) => s.id !== activeServer.id && isHlsStreamUrl(s.embedUrl)) ??
+                    [...directVideoServers]
+                      .sort((a, b) => inferServerQualityRank(a) - inferServerQualityRank(b))
+                      .find((s) => s.id !== activeServer.id && inferServerQualityRank(s) < curRank);
+                  if (fasterAlternative) {
+                    setFallbackNotice(
+                      `Slow network detected — auto-switched to ${fasterAlternative.quality || 'fast'} stream.`
+                    );
+                    handleSelectServerWithResume(fasterAlternative, true);
+                  }
+                }, 3500);
+              }}
+              onTimeUpdate={handleVideoTimeUpdate}
+              onError={handleVideoElementError}
+              onPause={() => window.speechSynthesis?.cancel()}
+              onEnded={() => {
+                window.speechSynthesis?.cancel();
+                if (autoPlayNext && relatedItems.length > 0 && onPlayVideo) {
+                  onPlayVideo(relatedItems[0]);
+                }
+              }}
+              onSeeked={stopSpeech}
+              className={`h-full w-full ${fillCover ? 'object-cover' : 'object-contain'}`}
+            />
+
+            {isBuffering && (
+              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/30">
+                <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/80 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-sm">
+                  <Loader2 className="h-4 w-4 animate-spin text-rose-500" aria-hidden="true" />
+                  <span>Buffering · Adapting to network...</span>
+                </div>
+              </div>
+            )}
+
+            {/* Floating Pro Video Controls (auto-hides cleanly in Full Display after 3.4s) */}
+            {(!isFullDisplay || controlsVisible) && (
+              <div className="absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <div className="pointer-events-auto flex items-center gap-2">
+                  {isFullDisplay && (
+                    <button
+                      type="button"
+                      onClick={exitFullDisplay}
+                      aria-label="Back from full display"
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/20 bg-black/80 px-3 text-[11px] font-semibold text-white hover:bg-rose-600"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Back</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="pointer-events-auto relative flex flex-wrap items-center justify-end gap-1.5">
+                  {/* Auto / Manual Quality Switcher */}
+                  {(hlsLevels.length > 1 || directVideoServers.length > 1) && (
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setQualityMenuOpen((o) => !o)}
+                        aria-label="Select video quality"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-amber-500/45 bg-black/85 px-2.5 text-[11px] font-semibold text-amber-200 hover:bg-zinc-800 whitespace-nowrap"
+                      >
+                        <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                        <span>{currentQualityButtonLabel}</span>
+                      </button>
+
+                      {qualityMenuOpen && (
+                        <div className="absolute right-0 mt-1.5 w-48 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md z-40 space-y-1">
+                          <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                            Video Quality
+                          </div>
+                          {isActiveDirectHls && hlsLevels.length > 0 ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedHlsLevel(-1);
+                                  setQualityAutoMode(true);
+                                  setQualityMenuOpen(false);
+                                }}
+                                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                  selectedHlsLevel < 0
+                                    ? 'bg-rose-600 text-white'
+                                    : 'text-zinc-200 hover:bg-zinc-800'
+                                }`}
+                              >
+                                <span>Auto (Net Speed)</span>
+                                {selectedHlsLevel < 0 && <Check className="h-3.5 w-3.5" />}
+                              </button>
+                              {hlsLevels.map((lvl) => (
+                                <button
+                                  key={`hls-q-${lvl.index}`}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedHlsLevel(lvl.index);
+                                    setQualityAutoMode(false);
+                                    setQualityMenuOpen(false);
+                                  }}
+                                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                    selectedHlsLevel === lvl.index
+                                      ? 'bg-rose-600 text-white'
+                                      : 'text-zinc-200 hover:bg-zinc-800'
+                                  }`}
+                                >
+                                  <span>{lvl.label}</span>
+                                  {selectedHlsLevel === lvl.index && <Check className="h-3.5 w-3.5" />}
+                                </button>
+                              ))}
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const slow = isSlowNetworkConnection(dataSaver);
+                                  const autoPick = slow
+                                    ? [...directVideoServers].sort(
+                                        (a, b) => inferServerQualityRank(a) - inferServerQualityRank(b)
+                                      )[0]
+                                    : directVideoServers.find((s) => inferServerQualityRank(s) <= 720) ??
+                                      directVideoServers[0];
+                                  if (autoPick) handleSelectServerWithResume(autoPick, true);
+                                }}
+                                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                  qualityAutoMode
+                                    ? 'bg-rose-600 text-white'
+                                    : 'text-zinc-200 hover:bg-zinc-800'
+                                }`}
+                              >
+                                <span>Auto (Slow-Net Safe)</span>
+                                {qualityAutoMode && <Check className="h-3.5 w-3.5" />}
+                              </button>
+                              {directVideoServers.map((srv) => {
+                                const active = !qualityAutoMode && activeServer.id === srv.id;
+                                return (
+                                  <button
+                                    key={`mp4-q-${srv.id}`}
+                                    type="button"
+                                    onClick={() => handleSelectServerWithResume(srv, false)}
+                                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                      active
+                                        ? 'bg-rose-600 text-white'
+                                        : 'text-zinc-200 hover:bg-zinc-800'
+                                    }`}
+                                  >
+                                    <span className="truncate">{srv.quality || srv.label}</span>
+                                    {active && <Check className="h-3.5 w-3.5" />}
+                                  </button>
+                                );
+                              })}
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleSeekBy(-10)}
+                    aria-label="Rewind 10 seconds"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>10s</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSeekBy(10)}
+                    aria-label="Forward 10 seconds"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
+                  >
+                    <span>10s</span>
+                    <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCycleSpeed}
+                    aria-label="Change playback speed"
+                    className="inline-flex min-h-[34px] items-center rounded-lg border border-white/20 bg-black/80 px-2 font-mono-tabular text-[11px] font-semibold text-zinc-100 hover:bg-zinc-800"
+                  >
+                    {playbackSpeed}x
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleTogglePiP()}
+                    aria-label="Picture in Picture"
+                    title="Mini Floating Player (PiP)"
+                    className="hidden sm:inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
+                  >
+                    <PictureInPicture2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFillCover((f) => !f)}
+                    className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
+                      fillCover
+                        ? 'border-rose-500 bg-rose-600 text-white'
+                        : 'border-white/20 bg-black/80 text-zinc-200 hover:bg-zinc-800'
+                    }`}
+                  >
+                    <Expand className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{fillCover ? 'Fill ON' : 'Fill Screen'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleFullDisplay}
+                    className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+                      isFullDisplay
+                        ? 'border-rose-500 bg-rose-600 text-white'
+                        : 'border-white/20 bg-black/80 text-white hover:bg-rose-600'
+                    }`}
+                  >
+                    {isFullDisplay ? (
+                      <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{isFullDisplay ? 'Exit Full' : 'Full Display'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {isFullDisplay && !controlsVisible && (
+              <>
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    scheduleHideControls();
+                  }}
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-11 z-20"
+                />
+                <div className="absolute right-2.5 top-2.5 z-30 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      scheduleHideControls();
+                    }}
+                    aria-label="Show player controls"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-white/20 bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-black/90 backdrop-blur-sm"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Controls</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      exitFullDisplay();
+                    }}
+                    aria-label="Exit Full Display"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-rose-500/60 bg-rose-600/90 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-500 backdrop-blur-sm"
+                  >
+                    <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Exit</span>
+                  </button>
+                </div>
+              </>
+            )}
+
+            {activeSubtitle && selectedLang !== 'en' && (
+              <div className="pointer-events-none absolute inset-x-4 bottom-14 flex justify-center">
+                <div className="rounded-xl bg-black/85 px-4 py-2 text-center backdrop-blur-sm border border-zinc-700/60 max-w-xl">
+                  <p className="text-sm font-medium text-white">{activeSubtitle.spokenText}</p>
+                  <p className="text-[11px] text-zinc-400 mt-0.5">{activeSubtitle.originalText}</p>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <CleanCinemaFrame
+            embedUrl={activeServer.embedUrl}
+            title={video.title}
+            category={video.category}
+            duration={video.duration}
+            posterUrl={video.posterUrl}
+            dataSaver={dataSaver}
+            autoStart={true}
+            embedBlocked={embedBlocked}
+            resolvingMirror={resolvingMirror}
+            isFullDisplay={isFullDisplay}
+            controlsVisible={controlsVisible}
+            fillCover={fillCover}
+            hideNativeOverlay={hideNativeOverlay}
+            onRevealControls={scheduleHideControls}
+            onToggleFullDisplay={toggleFullDisplay}
+            onToggleFillCover={() => setFillCover((f) => !f)}
+            onSwitchMirror={() => void runStreamResolver(activeServer, true)}
+            onAutoBlocked={() => {
+              if (!activeServer || autoBlockedIdsRef.current.has(activeServer.id)) return;
+              autoBlockedIdsRef.current.add(activeServer.id);
+              const readyDirect = allServers.find(
+                (s) => s.id !== activeServer.id && s.kind === 'video'
+              );
+              const readyNonYt = allServers.find(
+                (s) =>
+                  s.id !== activeServer.id &&
+                  !autoBlockedIdsRef.current.has(s.id) &&
+                  !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl)
+              );
+              const readyPick = readyDirect ?? readyNonYt;
+              if (readyPick) {
+                setSelectedServerId(readyPick.id);
+                setEmbedBlocked(false);
+                setFallbackNotice(
+                  readyDirect
+                    ? 'Primary player blocked in this region — switched to CinePulse Direct Player.'
+                    : 'Primary feed blocked — switched automatically to unblocked mirror.'
+                );
+                return;
+              }
+              void runStreamResolver(activeServer, true);
+            }}
+          />
+        )}
+
+        {shouldShowPreRoll && !preRollDismissed && adConfig && (
+          <div
+            role="dialog"
+            aria-label="Sponsored Advertisement"
+            className="absolute inset-0 z-40 flex flex-col justify-between bg-zinc-950/95 p-4 sm:p-6"
+          >
+            {adConfig.preRollMediaUrl &&
+              (/\.(mp4|webm|mov)(\?.*)?$/i.test(adConfig.preRollMediaUrl) ? (
+                <video
+                  src={adConfig.preRollMediaUrl}
+                  autoPlay
+                  muted
+                  playsInline
+                  loop
+                  className="absolute inset-0 h-full w-full object-cover opacity-80"
+                />
+              ) : (
+                <img
+                  src={adConfig.preRollMediaUrl}
+                  alt={adConfig.preRollTitle}
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-0 h-full w-full object-cover opacity-80"
+                />
+              ))}
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/35" />
+
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <span className="rounded-md bg-amber-500/90 px-2 py-0.5 text-[11px] font-bold text-zinc-950">
+                Sponsored Ad
+              </span>
+              {preRollLeftSec > 0 ? (
+                <span className="font-mono-tabular rounded-lg border border-white/20 bg-black/75 px-3 py-1.5 text-xs font-semibold text-zinc-200">
+                  Skip Ad in {preRollLeftSec}s
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPreRollDismissed(true)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
+                >
+                  <span>Skip Ad &amp; Play</span>
+                </button>
+              )}
+            </div>
+
+            <div className="relative z-10 flex flex-wrap items-end justify-between gap-3">
+              <p className="text-sm sm:text-base font-bold text-white drop-shadow">
+                {adConfig.preRollTitle}
+              </p>
+              {adConfig.preRollLinkUrl && (
+                <a
+                  href={adConfig.preRollLinkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[38px] items-center rounded-lg border border-white/25 bg-white/15 px-4 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/25"
+                >
+                  Visit Sponsor
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Universal In-Player Language Switcher & Lip-Match Voice Bar */}
+      <div className="border-b border-zinc-800 bg-zinc-950/80 px-4 py-4 sm:px-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-2">
+              <Languages className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+              <span>Watch in Your Language (Lip-Timed Sync)</span>
+            </h3>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              {activeServer?.kind === 'video'
+                ? uploadedSrtName
+                  ? `Using uploaded subtitle track: ${uploadedSrtName}`
+                  : 'Auto-adapts speaking speed & character pitch to fit actor dialogue windows.'
+                : dubReadyServer
+                ? 'Switch to the Direct MP4 (Dub-Ready) server or click any language below to dub.'
+                : 'External iframe embeds lock audio; use Dubbing Studio with a local MP4 or direct link.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {activeServer?.kind === 'video' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setLipMatchEnabled((v) => !v)}
+                  className={`min-h-[36px] rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
+                    lipMatchEnabled
+                      ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-300'
+                      : 'border-zinc-800 bg-zinc-900 text-zinc-400'
+                  }`}
+                >
+                  {lipMatchEnabled ? 'Lip-Timing Sync: ON' : 'Lip-Timing Sync: OFF'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setDuckOriginal((d) => !d)}
+                  aria-label="Toggle original audio ducking"
+                  title={duckOriginal ? 'Original audio at 10%' : 'Original audio at 100%'}
+                  className={`inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border transition-colors ${
+                    duckOriginal
+                      ? 'border-zinc-700 bg-zinc-800 text-zinc-100'
+                      : 'border-zinc-800 bg-zinc-900 text-zinc-400'
+                  }`}
+                >
+                  {duckOriginal ? (
+                    <VolumeX className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+
+                <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 text-xs font-medium text-zinc-200 hover:bg-zinc-800 whitespace-nowrap">
+                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{uploadedSrtName ? 'Change .SRT' : 'Load .SRT / .VTT'}</span>
+                  <input
+                    type="file"
+                    accept=".srt,.vtt,text/vtt"
+                    onChange={handleSubtitleUpload}
+                    className="sr-only"
+                  />
+                </label>
+              </>
+            )}
+          </div>
+        </div>
+
+        {activeServer?.kind === 'video' || dubReadyServer ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {WATCH_LANGUAGES.map((lang) => {
+              const isCurrent = selectedLang === lang.code;
+              const isBusy = translatingLang === lang.code;
+              return (
+                <button
+                  key={lang.code}
+                  type="button"
+                  disabled={Boolean(translatingLang)}
+                  onClick={() => handleSelectLanguage(lang.code)}
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    isCurrent
+                      ? 'border-rose-500 bg-rose-600 text-white'
+                      : 'border-zinc-800 bg-zinc-900 text-zinc-200 hover:border-zinc-700 hover:bg-zinc-800'
+                  } disabled:opacity-50`}
+                >
+                  {isBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : isCurrent ? (
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Languages className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                  )}
+                  <span>{lang.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onOpenAiDub(video)}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500 transition-colors whitespace-nowrap"
+            >
+              <Languages className="h-4 w-4" aria-hidden="true" />
+              <span>Open in Dubbing Studio (Use Local MP4 / Direct URL)</span>
+            </button>
+          </div>
+        )}
+
+        {dubError && (
+          <p
+            role="alert"
+            className="rounded-lg border border-amber-800/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-200"
+          >
+            {dubError}
+          </p>
+        )}
+      </div>
+
+      {/* Movie Metadata & Action Controls */}
+      <div className="p-5 sm:p-6 space-y-6">
+        <div className="flex flex-col gap-4">
+          <div className="w-full space-y-2 min-w-0">
+            <h2 className="text-lg sm:text-2xl font-bold text-white leading-snug break-words">
+              {sanitizeDisplayTitle(video.title)}
+            </h2>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+              <span className="font-mono-tabular text-zinc-200">{video.year}</span>
+              {video.rating && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1 text-amber-400 font-mono-tabular">
+                    <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    <span>IMDb {video.rating}</span>
+                  </span>
+                </>
+              )}
+              {video.imdbId && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-tabular text-zinc-500">{video.imdbId}</span>
+                </>
+              )}
+              <span aria-hidden="true">·</span>
+              <span>{video.category}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono-tabular">{video.duration}</span>
+            </div>
+
+            {video.description && (
+              <p className="text-sm text-zinc-300 leading-relaxed max-w-4xl">
+                {video.description}
+              </p>
+            )}
+
+            {(video.director || video.cast) && (
+              <div className="pt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-zinc-400">
+                {video.director && (
+                  <span>
+                    <strong className="text-zinc-200 font-medium">Director:</strong> {video.director}
+                  </span>
+                )}
+                {video.cast && (
+                  <span>
+                    <strong className="text-zinc-200 font-medium">Cast:</strong> {video.cast}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              disabled={downloadBusy}
+              onClick={() => {
+                if (onRequestQualityDownload) {
+                  onRequestQualityDownload(video);
+                } else {
+                  void handleMobileDownload('phone');
+                }
+              }}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-500 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+            >
+              {downloadBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>Download (HD / 4K)</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={downloadBusy}
+              onClick={() => void handleMobileDownload('offline')}
+              className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
+                offlineCached
+                  ? 'border-emerald-500/40 bg-emerald-950/35 text-emerald-300'
+                  : 'border-zinc-700 bg-zinc-800/80 text-zinc-200 hover:bg-zinc-800'
+              }`}
+            >
+              {offlineCached ? (
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <HardDriveDownload className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+              )}
+              <span>{offlineCached ? 'Saved Offline' : 'Save Offline'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onToggleSave(video.id, video)}
+              className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                isSaved
+                  ? 'border-rose-500/40 bg-rose-950/40 text-rose-300 hover:bg-rose-950/60'
+                  : 'border-zinc-700 bg-zinc-800/80 text-zinc-200 hover:bg-zinc-800'
+              }`}
+            >
+              <Bookmark
+                className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{isSaved ? 'Saved' : 'Watchlist'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                stopSpeech();
+                onStartWatchParty(video);
+              }}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-3.5 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-950/50 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Watch Party</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                stopSpeech();
+                onOpenAiDub(video);
+              }}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              <Languages className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+              <span>Full Dub Studio</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onToggleUnavailable(video.id)}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0"
+            >
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{video.isUnavailable ? 'Restore Stream' : 'Report Issue'}</span>
+            </button>
+          </div>
+        </div>
+
+        {downloadProgress && (
+          <div
+            role="status"
+            className={`rounded-xl border px-4 py-3 text-xs space-y-2 ${
+              downloadProgress.status === 'error'
+                ? 'border-amber-700/60 bg-amber-950/30 text-amber-200'
+                : 'border-emerald-600/40 bg-emerald-950/25 text-emerald-200'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium">{downloadProgress.label}</span>
+              <button
+                type="button"
+                onClick={() => setDownloadProgress(null)}
+                className="text-[11px] text-zinc-400 hover:text-white"
+              >
+                Dismiss
+              </button>
+            </div>
+            {downloadProgress.status === 'downloading' && (
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                <div
+                  className="h-full bg-rose-500 transition-all duration-200"
+                  style={{ width: `${Math.max(8, downloadProgress.percent)}%` }}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* YouTube-Style Category-Matched "Up Next / Related" Section */}
+        {onPlayVideo && (relatedItems.length > 0 || relatedLoading) && (
+          <div className="border-t border-zinc-800 pt-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <h3 className="font-display text-base sm:text-lg font-semibold text-white">
+                  {getRelatedHeading(video.category)}
+                </h3>
+                {relatedLoading && (
+                  <Loader2 className="h-4 w-4 animate-spin text-rose-500" aria-hidden="true" />
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setAutoPlayNext((v) => !v)}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
+                  autoPlayNext
+                    ? 'border-rose-500/50 bg-rose-950/35 text-rose-200'
+                    : 'border-zinc-800 bg-zinc-950 text-zinc-400'
+                }`}
+              >
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Autoplay Next: {autoPlayNext ? 'ON' : 'OFF'}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 sm:gap-4">
+              {relatedItems.slice(0, 12).map((rel) => (
+                <VideoCard
+                  key={`rel-${rel.id}`}
+                  video={rel}
+                  isActive={false}
+                  isSaved={watchlistIds.includes(rel.id)}
+                  dataSaver={dataSaver}
+                  onPlay={(v) => {
+                    stopSpeech();
+                    onPlayVideo(v);
+                  }}
+                  onToggleSave={(id) => onToggleSave(id, rel)}
+                  onWatchParty={onStartWatchParty}
+                  onDownload={onRequestQualityDownload}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Downloads Section */}
+        {video.downloads.length > 0 && (
+          <div className="border-t border-zinc-800 pt-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-white">Open-License Downloads</h3>
+              <span className="font-mono-tabular text-xs text-zinc-500">
+                {video.downloads.length} {video.downloads.length === 1 ? 'link' : 'links'}
+              </span>
+            </div>
+
+            <div className="divide-y divide-zinc-800/80 rounded-xl border border-zinc-800 bg-zinc-950/60">
+              {video.downloads.map((dl) => (
+                <div
+                  key={dl.id}
+                  className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-xs font-medium text-zinc-100">{dl.label}</p>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+                      <span className="font-mono-tabular">{dl.quality}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono-tabular">{dl.format}</span>
+                      {dl.size && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono-tabular">{dl.size}</span>
+                        </>
+                      )}
+                      <span aria-hidden="true">·</span>
+                      <span>{dl.license}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDownloadBusy(true);
+                      void downloadToPhoneFiles({
+                        directUrl: dl.url,
+                        title: `${video.title}-${dl.quality}`,
+                        onProgress: (info) => setDownloadProgress(info),
+                      }).finally(() => setDownloadBusy(false));
+                    }}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-zinc-800 px-4 py-2 text-xs font-medium text-white hover:bg-rose-600 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Save to Mobile</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
