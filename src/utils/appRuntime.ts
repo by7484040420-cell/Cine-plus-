@@ -1,7 +1,7 @@
 import type { AppReleaseInfo } from '../types/video.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-3ju74tt4n3me5ok7hb7bjh-110169053172.asia-east1.run.app';
+  'https://ais-pre-3tlkitq3fsgabhcxgewgdc-384253300801.asia-northeast1.run.app';
 const LEGACY_CLOUD_API_ORIGIN =
   'https://ais-pre-jdj7y2gsh3rumyeasmujlr-110169053172.asia-east1.run.app';
 export const GITHUB_OTA_FALLBACK_MANIFEST =

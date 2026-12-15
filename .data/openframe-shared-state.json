@@ -1,6 +1,834 @@
 {
-  "catalogRevision": 5,
+  "catalogRevision": 6,
   "sharedCatalog": [
+    {
+      "id": "hp4u-tt41939482",
+      "title": "Sacred Jewel",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt41939482",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE, ML",
+          "embedUrl": "https://hdplay4u.tv/series/tt41939482?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt41939482",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt41939482",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt41939482",
+          "sourceUrl": "https://hdplay4u.tv/series/tt41939482",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/fOQiU9RNvQDhvkGGhAS1PsphZmL.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Sacred Jewel — Watch full web series in 1080p (EN, HI, TA, TE, ML, KO audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt0366180",
+      "title": "Stalin",
+      "year": "2006",
+      "category": "Hindi Dub",
+      "duration": "2h 48m",
+      "channel": "Tollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt0366180",
+          "label": "Server 1 · Full Movie 1080p (HI, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt0366180",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0366180",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt0366180",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt0366180?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0366180",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/wNAEnHMBoVySoBF0SJr0fOsTFg2.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Stalin is deeply moved by the suicide of a girl with physical disabilities. As a result, he devises a formula of extending unconditional help to those who need it to establish peace. But things turn complicated in his life with the entry of Home Minister Muddu Krishnayya.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt2403776",
+      "title": "Shadow and Bone",
+      "year": "2023",
+      "category": "Series",
+      "duration": "52m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt2403776",
+          "label": "Server 1 · Full Series 1080p (EN, HI, JA)",
+          "embedUrl": "https://hdplay4u.tv/series/tt2403776?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt2403776",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt2403776",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt2403776",
+          "sourceUrl": "https://hdplay4u.tv/series/tt2403776",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/mS9O9mjPlwpLTne4JgQlDkgREWA.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "In a world cleaved in two by a massive barrier of perpetual darkness, a young soldier uncovers a power that might finally unite her country. But as she struggles to hone her power, dangerous forces plot against her. Thugs, thieves, assassins and saints are at war now, and it will take more than magic to survive.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt4635372",
+      "title": "Masaan",
+      "year": "2015",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt4635372",
+          "label": "Server 1 · Full Movie 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/tt4635372",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt4635372",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt4635372",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt4635372?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt4635372",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/wgcPR6Weth2yJDo5wBdNqW2TD6J.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Masaan — Watch full movie in 1080p (HI audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt15716776",
+      "title": "Devil May Cry",
+      "year": "2026",
+      "category": "Series",
+      "duration": "S01-S02",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt15716776",
+          "label": "Server 1 · Full Series 1080p (EN, HI, JA)",
+          "embedUrl": "https://hdplay4u.tv/series/tt15716776?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt15716776",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt15716776",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt15716776",
+          "sourceUrl": "https://hdplay4u.tv/series/tt15716776",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/mX9tqfpjqwreONJHhap7SnSSowe.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "In this epic battle of good vs. evil, the lines are blurry as hell. But a devilishly handsome demon hunter could be the world's best hope for salvation.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt26743210",
+      "title": "How to Train Your Dragon",
+      "year": "2025",
+      "category": "Hindi Dub",
+      "duration": "2h 05m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt26743210",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt26743210",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt26743210",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt26743210",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt26743210?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt26743210",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/53dsJ3oEnBhTBVMigWJ9tkA5bzJ.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "On the rugged isle of Berk, where Vikings and dragons have been bitter enemies for generations, Hiccup stands apart, defying centuries of tradition when he befriends Toothless, a feared Night Fury dragon. Their unlikely bond reveals the true nature of dragons, challenging the very foundations of Viking society.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt4729430",
+      "title": "Klaus",
+      "year": "2019",
+      "category": "Animation",
+      "duration": "1h 37m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt4729430",
+          "label": "Server 1 · Full Movie 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/tt4729430",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt4729430",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt4729430",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt4729430?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt4729430",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/q125RHUDgR4gjwh1QkfYuJLYkL.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "A selfish postman and a reclusive toymaker form an unlikely friendship, delivering joy to a cold, dark town that desperately needs it.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt9698442",
+      "title": "Behind Her Eyes",
+      "year": "2021",
+      "category": "Series",
+      "duration": "50m",
+      "channel": "British · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt9698442",
+          "label": "Server 1 · Full Series 1080p (EN, HI, JA)",
+          "embedUrl": "https://hdplay4u.tv/series/tt9698442?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt9698442",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt9698442",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt9698442",
+          "sourceUrl": "https://hdplay4u.tv/series/tt9698442",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/sfd90NIf778KoBFmpdBTow4xTm7.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "A single mother enters a world of twisted mind games when she begins an affair with her psychiatrist boss while secretly befriending his mysterious wife.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt13085546",
+      "title": "A Simple Murder",
+      "year": "2020",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt13085546",
+          "label": "Server 1 · Full Series 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt13085546?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt13085546",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt13085546",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt13085546",
+          "sourceUrl": "https://hdplay4u.tv/series/tt13085546",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/q5iY44OPmoVeswiNuJDovOv6KO5.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "A Simple Murder — Watch full web series in 1080p (HI audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt14494938",
+      "title": "Fake Profile",
+      "year": "2026",
+      "category": "Series",
+      "duration": "S01-S03",
+      "channel": "Other · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt14494938",
+          "label": "Server 1 · Full Series 1080p (EN, HI, ES)",
+          "embedUrl": "https://hdplay4u.tv/series/tt14494938?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt14494938",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt14494938",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt14494938",
+          "sourceUrl": "https://hdplay4u.tv/series/tt14494938",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/3KyyfuG5VxUmpJFnw0pa1SkTsuL.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Camila meets her Prince Charming through a dating app. After an idyllic romance, she plans to surprise him — only to end up trapped in a false paradise.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt26915338",
+      "title": "Gyaarah Gyaarah",
+      "year": "2024",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt26915338",
+          "label": "Server 1 · Full Series 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt26915338?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt26915338",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt26915338",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt26915338",
+          "sourceUrl": "https://hdplay4u.tv/series/tt26915338",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/ceYC09Vl6hgEHIQkGiWrN4AOC2x.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Gyaarah Gyaarah — Watch full web series in 1080p (HI audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt0119643",
+      "title": "Meet Joe Black",
+      "year": "1998",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt0119643",
+          "label": "Server 1 · Full Movie 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/tt0119643",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0119643",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt0119643",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt0119643?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0119643",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/baH1LWTmKooo35s9YXkGabDJJaG.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Meet Joe Black — Watch full movie in 1080p (EN, HI audio).",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt4154664",
+      "title": "Captain Marvel",
+      "year": "2019",
+      "category": "Sci-Fi",
+      "duration": "2h 04m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt4154664",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt4154664",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt4154664",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt4154664",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt4154664?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt4154664",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/AtsgWhDnHTq68L0lLsUrCnM7TjG.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The story follows Carol Danvers as she becomes one of the universe’s most powerful heroes when Earth is caught in the middle of a galactic war between two alien races. Set in the 1990s, Captain Marvel is an all-new adventure from a previously unseen period in the history of the Marvel Cinematic Universe.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt31176520",
+      "title": "Eddington",
+      "year": "2025",
+      "category": "Hindi Dub",
+      "duration": "2h 28m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt31176520",
+          "label": "Server 1 · Full Movie 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/tt31176520",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt31176520",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt31176520",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt31176520?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt31176520",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/4GIqZUgPZ146BhibsPHMHef2nXX.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "In May of 2020, a standoff between a small-town sheriff and mayor sparks a powder keg as neighbor is pitted against neighbor in Eddington, New Mexico.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt15029754",
+      "title": "Paayum Oli Nee Yenakku",
+      "year": "2023",
+      "category": "Hindi Dub",
+      "duration": "1h 58m",
+      "channel": "Kollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt15029754",
+          "label": "Server 1 · Full Movie 1080p (HI, TA, TE, KN)",
+          "embedUrl": "https://hdplay4u.tv/tt15029754",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt15029754",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt15029754",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt15029754?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt15029754",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/wR07XZNsWmPGFvitMN1zSk7gFbk.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "A man with partial blindness embarks on a journey to solve the mystery behind his father's death and uncovers a sinister political conspiracy.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt3359350",
+      "title": "Road House",
+      "year": "2024",
+      "category": "Hindi Dub",
+      "duration": "2h 01m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt3359350",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE, ML,",
+          "embedUrl": "https://hdplay4u.tv/tt3359350",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt3359350",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt3359350",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt3359350?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt3359350",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/fDEdtS4P0gJsxHDIt8dG8TR5dx1.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Ex-UFC fighter Dalton takes a job as a bouncer at a Florida Keys roadhouse, only to discover that this paradise is not all it seems.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt22004344",
+      "title": "Snack Shack",
+      "year": "2024",
+      "category": "Hindi Dub",
+      "duration": "1h 52m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt22004344",
+          "label": "Server 1 · Full Movie 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/tt22004344",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt22004344",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt22004344",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt22004344?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt22004344",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/wCXd5tpUSc12LVPd2oN9OKU1EVQ.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Inseparable best friends AJ and Moose decide to run the local pool's snack shack after their plan to sell home-brewed beer goes down the drain. Things take a turn when they meet Brooke, an effortlessly cool lifeguard who puts their big plans, and friendship, at risk.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt7097896",
+      "title": "Venom: Let There Be Carnage",
+      "year": "2021",
+      "category": "Sci-Fi",
+      "duration": "1h 37m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt7097896",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE, ML,",
+          "embedUrl": "https://hdplay4u.tv/tt7097896",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt7097896",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt7097896",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt7097896?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt7097896",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/pzKsRuKLFmYrW5Q0q8E8G78Tcgo.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "After finding a host body in investigative reporter Eddie Brock, the alien symbiote must face a new enemy, Carnage, the alter ego of serial killer Cletus Kasady.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt15433956",
+      "title": "Hanu-Man",
+      "year": "2024",
+      "category": "Hindi Dub",
+      "duration": "2h 39m",
+      "channel": "Tollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt15433956",
+          "label": "Server 1 · Full Movie 1080p (HI, TA, TE, ML, KN)",
+          "embedUrl": "https://hdplay4u.tv/tt15433956",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt15433956",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt15433956",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt15433956?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt15433956",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/m1zq48rWSXxplzoJR8YtbXWnnHM.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "In a small village, Hanumanthu, a petty thief, finds a mysterious gem, that gives him god-like powers. Will he succeed in keeping these powers from falling into the wrong hands and save his village?",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt18411490",
+      "title": "Tiger 3",
+      "year": "2023",
+      "category": "Hindi Dub",
+      "duration": "2h 30m",
+      "channel": "Bollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt18411490",
+          "label": "Server 1 · Full Movie 1080p (HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt18411490",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt18411490",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt18411490",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt18411490?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt18411490",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/7wgED7Yx9VLcNWSO91VgwicHmMD.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Spy couple Tiger and Zoya face a ruthless enemy with a personal vendetta.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt13927994",
+      "title": "Salaar: Part 1 - Ceasefire",
+      "year": "2023",
+      "category": "Hindi Dub",
+      "duration": "2h 55m",
+      "channel": "Tollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt13927994",
+          "label": "Server 1 · Full Movie 1080p (HI, TA, TE, ML, KN)",
+          "embedUrl": "https://hdplay4u.tv/tt13927994",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt13927994",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt13927994",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt13927994?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt13927994",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/wjyUcWRVvXaZQ4iahA3TNvrsDls.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The fate of a violently contested kingdom hangs on the fraught bond between two friends-turned-foes.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt8178634",
+      "title": "RRR",
+      "year": "2022",
+      "category": "Hindi Dub",
+      "duration": "3h 07m",
+      "channel": "Tollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt8178634",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE, ML,",
+          "embedUrl": "https://hdplay4u.tv/tt8178634",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt8178634",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt8178634",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt8178634?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt8178634",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/wE0I6efAW4cDDmZQWtwZMOW44EJ.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "A fictional history of two legendary revolutionaries' journey away from home before they began fighting for their country in the 1920s.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt2386490",
+      "title": "How to Train Your Dragon: The Hidden World",
+      "year": "2019",
+      "category": "Animation",
+      "duration": "1h 44m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt2386490",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt2386490",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt2386490",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt2386490",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt2386490?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt2386490",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/xvx4Yhf0DVH8G4LzNISpMfFBDy2.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "As Hiccup fulfills his dream of creating a peaceful dragon utopia, Toothless’ discovery of an untamed, elusive mate draws the Night Fury away. When danger mounts at home and Hiccup’s reign as village chief is tested, both dragon and rider must make impossible decisions to save their kind.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
     {
       "id": "hp4u-tt26676489",
       "title": "The Madness",
@@ -1778,23 +2606,23 @@
   "autoIngest": {
     "enabled": true,
     "intervalMinutes": 15,
-    "lastRunAt": 1797298977904,
-    "lastAddedCount": 24,
-    "totalAutoUploaded": 48,
+    "lastRunAt": 1797299493318,
+    "lastAddedCount": 23,
+    "totalAutoUploaded": 71,
     "lastSourceSummary": "HDPlay(69) · Vega(25) · FilmyFly(24) · Archive(16) · Stream(4)"
   },
   "appRelease": {
-    "version": "3.2.42",
-    "buildNumber": 42,
+    "version": "3.2.44",
+    "buildNumber": 44,
     "title": "New GitHub Update Ready",
     "notes": "Fresh build synced from by7484040420-cell/Ai (1fda040). Tap Update to apply immediately.",
     "webAppUrl": "https://example.com",
     "otaManifestUrl": "https://raw.githubusercontent.com/by7484040420-cell/Ai/ota-dist/ota-manifest.json",
     "githubRepo": "by7484040420-cell/Ai",
     "githubBranch": "main",
-    "commitSha": "16ecf78",
-    "distHash": "16ecf78206b34c4e",
+    "commitSha": "826cb49",
+    "distHash": "826cb491adadc53d",
     "forceUpdate": true,
-    "updatedAt": 1797298968706
+    "updatedAt": 1797299606895
   }
 }
