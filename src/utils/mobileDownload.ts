@@ -92,6 +92,7 @@ function isDirectDownloadFileUrl(url: string): boolean {
   if (/^\/api\/party\/media\/[a-f0-9-]+\.(mp4|webm)$/i.test(url)) return true;
   if (url.startsWith('/api/vegamovies/stream?')) return true;
   if (url.startsWith('/api/filmyfly/stream?')) return true;
+  if (url.startsWith('/api/hdhub4u/stream?')) return true;
   if (url.startsWith('/api/stream/proxy?')) {
     try {
       const parsed = new URL(url, 'http://local');

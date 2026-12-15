@@ -314,6 +314,19 @@ export function parseEmbedInput(rawInput: string): ParsedEmbedResult | ParsedEmb
     };
   }
 
+  // HDHub4u rotating domains (new18.hdhub4u.cl, hdhub4u.*, etc.)
+  if (/^(?:[a-z0-9-]+\.)*hdhub4u\.[a-z.]{2,}$/i.test(host)) {
+    const cleanPath = `${parsed.pathname}${parsed.search}` || '/';
+    return {
+      ok: true,
+      embedUrl: `/api/hdhub4u/stream?path=${encodeURIComponent(cleanPath)}`,
+      sourceUrl: parsed.toString(),
+      sourceHost: 'hdhub4u',
+      providerLabel: 'HDHub4u Direct HD Stream',
+      kind: 'video',
+    };
+  }
+
   if (host === 'hotstar.com' || host.endsWith('.hotstar.com')) {
     return {
       ok: false,

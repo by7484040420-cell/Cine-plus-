@@ -172,6 +172,14 @@ export function AdminPanel({
     lastSourceSummary: '',
     running: false,
   });
+  const [discoveredDomains, setDiscoveredDomains] = useState<{
+    hdhub4u?: string;
+    vega?: string;
+    filmyfly?: string;
+    hdplay?: string;
+    updatedAt?: number;
+  }>({});
+  const [refreshingDomains, setRefreshingDomains] = useState(false);
   const [autoIngestBusy, setAutoIngestBusy] = useState(false);
   const [autoIngestFeedback, setAutoIngestFeedback] = useState<string | null>(null);
 
@@ -202,6 +210,13 @@ export function AdminPanel({
             totalAutoUploaded?: number;
             lastSourceSummary?: string;
             running?: boolean;
+            discoveredDomains?: {
+              hdhub4u?: string;
+              vega?: string;
+              filmyfly?: string;
+              hdplay?: string;
+              updatedAt?: number;
+            };
           } | null
         ) => {
           if (active && data && typeof data.enabled === 'boolean') {
@@ -214,6 +229,9 @@ export function AdminPanel({
               lastSourceSummary: String(data.lastSourceSummary || ''),
               running: Boolean(data.running),
             });
+            if (data.discoveredDomains) {
+              setDiscoveredDomains(data.discoveredDomains);
+            }
           }
         }
       )
@@ -1155,9 +1173,9 @@ export function AdminPanel({
                   </h2>
                 </div>
                 <p className="text-xs text-zinc-300 leading-relaxed">
-                  Automatically checks HDPlay4u, VegaMovies, FilmyFly, Internet Archive &amp;
-                  Dailymotion in the background and publishes new releases live without manual
-                  uploads.
+                  Automatically discovers rotating domains and scans HDHub4u, VegaMovies, FilmyFly,
+                  HDPlay4u, Internet Archive &amp; Dailymotion to publish new daily movies without
+                  breaking existing titles.
                 </p>
               </div>
 
@@ -1209,21 +1227,63 @@ export function AdminPanel({
                 )}
               </div>
 
-              <button
-                type="button"
-                disabled={autoIngestBusy || autoIngest.running}
-                onClick={() => void handleUpdateAutoIngest({ triggerNow: true })}
-                className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-600/20 px-4 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-600/30 disabled:opacity-50 whitespace-nowrap shrink-0"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${autoIngestBusy || autoIngest.running ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-                <span>
-                  {autoIngestBusy || autoIngest.running ? 'Scanning Feeds...' : 'Scan & Upload Now'}
-                </span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={refreshingDomains}
+                  onClick={() => void handleRefreshLiveDomains()}
+                  className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 disabled:opacity-50 whitespace-nowrap"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${refreshingDomains ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>{refreshingDomains ? 'Detecting...' : 'Refresh Live Domains'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={autoIngestBusy || autoIngest.running}
+                  onClick={() => void handleUpdateAutoIngest({ triggerNow: true })}
+                  className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-600/20 px-4 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-600/30 disabled:opacity-50 whitespace-nowrap"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${autoIngestBusy || autoIngest.running ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {autoIngestBusy || autoIngest.running ? 'Scanning Feeds...' : 'Scan & Upload Now'}
+                  </span>
+                </button>
+              </div>
             </div>
+
+            {(discoveredDomains.hdhub4u ||
+              discoveredDomains.vega ||
+              discoveredDomains.filmyfly ||
+              discoveredDomains.hdplay) && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-emerald-500/15 pt-3 text-[11px] font-mono-tabular text-zinc-400">
+                {discoveredDomains.hdhub4u && (
+                  <span>
+                    HDHub4u: <strong className="text-zinc-200">{discoveredDomains.hdhub4u.replace(/^https?:\/\//i, '')}</strong>
+                  </span>
+                )}
+                {discoveredDomains.vega && (
+                  <span>
+                    VegaMovies: <strong className="text-zinc-200">{discoveredDomains.vega.replace(/^https?:\/\//i, '')}</strong>
+                  </span>
+                )}
+                {discoveredDomains.filmyfly && (
+                  <span>
+                    FilmyFly: <strong className="text-zinc-200">{discoveredDomains.filmyfly.replace(/^https?:\/\//i, '')}</strong>
+                  </span>
+                )}
+                {discoveredDomains.hdplay && (
+                  <span>
+                    HDPlay4u: <strong className="text-zinc-200">{discoveredDomains.hdplay.replace(/^https?:\/\//i, '')}</strong>
+                  </span>
+                )}
+              </div>
+            )}
 
             {autoIngestFeedback && (
               <p className="text-xs text-emerald-300" role="status">

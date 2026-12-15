@@ -181,6 +181,7 @@ type ArchiveCollection = 'all' | 'hindi' | 'cartoons' | 'scifi' | 'world';
 type MovieSourceFilter =
   | 'all'
   | 'hdplay'
+  | 'hdhub4u'
   | 'vegamovies'
   | 'filmyfly'
   | 'cinema'
@@ -237,6 +238,7 @@ const AZ_LETTERS = [
 ] as const;
 
 interface OttShelvesPayload {
+  hdhubLatest?: VideoItem[];
   vegaLatest?: VideoItem[];
   filmyFlyLatest?: VideoItem[];
   hdCinema?: VideoItem[];
@@ -1130,6 +1132,7 @@ export default function App() {
   const [selectedCricketMatch, setSelectedCricketMatch] = useState<LiveCricketMatchCard | null>(null);
   const [cricketMatchDetail, setCricketMatchDetail] = useState<CricketMatchDetailPayload | null>(null);
   const [cricketMatchDetailLoading, setCricketMatchDetailLoading] = useState(false);
+  const [liveWatchLoadingId, setLiveWatchLoadingId] = useState<string | null>(null);
 
   // Live 24x7 News state
   const [newsSection, setNewsSection] = useState<NewsSection>('news_hindi');
@@ -1286,6 +1289,7 @@ export default function App() {
   const [ottShelves, setOttShelves] = useState<OttShelvesPayload>(
     () =>
       readApiCache<OttShelvesPayload>('ott-shelves:v15') ?? {
+        hdhubLatest: [],
         vegaLatest: STARTER_CATALOG.filter((v) => v.id.startsWith('vega-')),
         filmyFlyLatest: [],
         hdCinema: STARTER_CATALOG.filter((v) => v.id.startsWith('hp4u-')),
@@ -1372,6 +1376,39 @@ export default function App() {
       // Keep card open cleanly if detail fails
     } finally {
       setCricketMatchDetailLoading(false);
+    }
+  };
+
+  const handleWatchLiveCricketMatch = async (match: LiveCricketMatchCard) => {
+    if (liveWatchLoadingId) return;
+    setLiveWatchLoadingId(match.id);
+    try {
+      const q = encodeURIComponent(match.shortName || match.name);
+      const name = encodeURIComponent(match.name);
+      const isIpl = match.isIpl ? '1' : '0';
+      const res = await fetch(
+        apiUrl(`/api/cricket/watch-match?q=${q}&name=${name}&isIpl=${isIpl}`),
+        { signal: AbortSignal.timeout(12000) }
+      );
+      if (res.ok) {
+        const data = (await res.json()) as { item?: VideoItem };
+        if (data.item) {
+          const liveItem = data.item;
+          setVideos((prev) => (prev.some((x) => x.id === liveItem.id) ? prev : [liveItem, ...prev]));
+          setCricketStreams((prev) => mergeUniqueItems([liveItem], prev));
+          setActiveVideoId(liveItem.id);
+          return;
+        }
+      }
+      setCricketSection('cricket_live');
+      setCricketSearch(match.shortName);
+      void loadLiveHub('cricket_live', match.shortName, 1, false);
+    } catch {
+      setCricketSection('cricket_live');
+      setCricketSearch(match.shortName);
+      void loadLiveHub('cricket_live', match.shortName, 1, false);
+    } finally {
+      setLiveWatchLoadingId(null);
     }
   };
 
@@ -1694,9 +1731,13 @@ export default function App() {
         const encoded = encodeURIComponent(queryText.trim());
         const letterQs = `&letter=${encodeURIComponent(cleanLetter)}`;
         const yearQs = cleanYear !== 'ALL' ? `&year=${encodeURIComponent(cleanYear)}` : '';
-        const [hpRes, vgRes, ffRes, iaRes] = await Promise.allSettled([
+        const [hpRes, hubRes, vgRes, ffRes, iaRes] = await Promise.allSettled([
           fetch(
             apiUrl(`/api/hdplay/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
+            { signal: AbortSignal.timeout(9500) }
+          ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
+          fetch(
+            apiUrl(`/api/hdhub4u/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
             { signal: AbortSignal.timeout(9500) }
           ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
           fetch(
@@ -1719,6 +1760,7 @@ export default function App() {
           ),
         ]);
         const hpItems = hpRes.status === 'fulfilled' && Array.isArray(hpRes.value.items) ? hpRes.value.items : [];
+        const hubItems = hubRes.status === 'fulfilled' && Array.isArray(hubRes.value.items) ? hubRes.value.items : [];
         const vgItems = vgRes.status === 'fulfilled' && Array.isArray(vgRes.value.items) ? vgRes.value.items : [];
         const ffItems = ffRes.status === 'fulfilled' && Array.isArray(ffRes.value.items) ? ffRes.value.items : [];
         const iaItems = iaRes.status === 'fulfilled' && Array.isArray(iaRes.value.items) ? iaRes.value.items : [];
@@ -1728,15 +1770,17 @@ export default function App() {
         const pool =
           source === 'hdplay'
             ? hpItems
+            : source === 'hdhub4u'
+            ? hubItems
             : source === 'vegamovies'
             ? vgItems
             : source === 'filmyfly'
             ? ffItems
             : source === 'cinema'
-            ? [...hpItems, ...vgItems, ...ffItems]
+            ? [...hpItems, ...hubItems, ...vgItems, ...ffItems]
             : source === 'archive'
             ? iaItems
-            : [...hpItems, ...vgItems, ...ffItems, ...iaItems];
+            : [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...iaItems];
         fetched = deduplicateCinemaItems(pool).filter((v) => !v.id.startsWith('yt-'));
         hasMore = fetched.length > 0 && page < 2500;
       } catch {
@@ -2268,6 +2312,7 @@ export default function App() {
         Array.isArray(items) ? items.filter((v) => !v.id.startsWith('yt-')) : [];
       setOttShelves((prev) => {
         const payload: OttShelvesPayload = {
+          hdhubLatest: mergeUniqueItems(onlyCinema(data.hdhubLatest), onlyCinema(prev.hdhubLatest)),
           vegaLatest: mergeUniqueItems(onlyCinema(data.vegaLatest), onlyCinema(prev.vegaLatest)),
           filmyFlyLatest: mergeUniqueItems(
             onlyCinema(data.filmyFlyLatest),
@@ -2334,8 +2379,8 @@ export default function App() {
     if (clean.length < 2) return;
     setOnlineSearchLoading(true);
     try {
-      // If user pasted an hdplay4u.tv link, IMDb ID (tt...), VegaMovies, or FilmyFly URL, resolve and play immediately!
-      if (/hdplay4u\.tv|^tt\d{6,10}$|vegamovies\d*\.[a-z.]{2,}|filmyfly\.[a-z.]{2,}/i.test(clean)) {
+      // If user pasted an hdplay4u, IMDb ID (tt...), VegaMovies, FilmyFly, or HDHub4u URL, resolve and play immediately!
+      if (/hdplay4u\.[a-z.]{2,}|^tt\d{6,10}$|vegamovies\d*\.[a-z.]{2,}|filmyfly\.[a-z.]{2,}|hdhub4u\.[a-z.]{2,}/i.test(clean)) {
         const parsed = parseEmbedInput(clean);
         if (parsed.ok) {
           let resolvedTitle = 'Full HD Movie';
@@ -2412,9 +2457,12 @@ export default function App() {
 
       const encoded = encodeURIComponent(clean);
       const nativeParam = hasNativeYoutubeEngine() ? '&nativeYt=1' : '';
-      const [hdPlayRes, vegaRes, ffRes, movieRes, studyRes, tvRes, worldTvRes, songRes, liveRes] =
+      const [hdPlayRes, hubRes, vegaRes, ffRes, movieRes, studyRes, tvRes, worldTvRes, songRes, liveRes] =
         await Promise.allSettled([
           fetch(apiUrl(`/api/hdplay/catalog?q=${encoded}&page=1`)).then((r) =>
+            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+          ),
+          fetch(apiUrl(`/api/hdhub4u/catalog?q=${encoded}&page=1`)).then((r) =>
             r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
           ),
           fetch(apiUrl(`/api/vegamovies/catalog?q=${encoded}&page=1`)).then((r) =>
@@ -2443,7 +2491,7 @@ export default function App() {
           ),
         ]);
       const collected: VideoItem[] = [];
-      for (const settled of [hdPlayRes, vegaRes, ffRes, movieRes, songRes, liveRes, tvRes, studyRes, worldTvRes]) {
+      for (const settled of [hdPlayRes, hubRes, vegaRes, ffRes, movieRes, songRes, liveRes, tvRes, studyRes, worldTvRes]) {
         if (settled.status === 'fulfilled' && Array.isArray(settled.value.items)) {
           collected.push(...settled.value.items);
         }
@@ -2796,6 +2844,7 @@ export default function App() {
           ...customTopMovies,
           ...(ottShelves.netflixOriginals ?? []),
           ...(ottShelves.hdCinema ?? []),
+          ...(ottShelves.hdhubLatest ?? []),
           ...(ottShelves.vegaLatest ?? []),
           ...(ottShelves.filmyFlyLatest ?? []),
           ...(ottShelves.hotstarMix ?? []),
@@ -2848,6 +2897,9 @@ export default function App() {
 
     const hdCinemaItems = filterByHomeYear(
       (ottShelves.hdCinema ?? []).filter((v) => !v.id.startsWith('yt-'))
+    ).slice(0, 24);
+    const hdHubLatestItems = filterByHomeYear(
+      (ottShelves.hdhubLatest ?? []).filter((v) => !v.id.startsWith('yt-'))
     ).slice(0, 24);
     const vegaLatestItems = filterByHomeYear(
       (ottShelves.vegaLatest ?? []).filter((v) => !v.id.startsWith('yt-'))
@@ -3170,6 +3222,23 @@ export default function App() {
                 setMovieLetter('ALL');
                 jumpToExplorer('movies');
                 void loadHindiMovies('all', '', 1, false, 'ALL', 'hdplay', movieYear);
+              },
+            },
+          ]
+        : []),
+      ...(hdHubLatestItems.length > 0
+        ? [
+            {
+              title: 'HDHub4u · Daily Auto-Sync',
+              hub: 'archive' as const,
+              variant: 'poster' as const,
+              items: hdHubLatestItems,
+              onViewAll: () => {
+                setMovieCategory('all');
+                setMovieSource('hdhub4u');
+                setMovieLetter('ALL');
+                jumpToExplorer('movies');
+                void loadHindiMovies('all', '', 1, false, 'ALL', 'hdhub4u', movieYear);
               },
             },
           ]
@@ -5219,13 +5288,21 @@ export default function App() {
                                   {m.summary || m.statusDetail}
                                 </p>
 
-                                <div className="flex items-center gap-2 pt-1">
+                                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                  <button
+                                    type="button"
+                                    disabled={liveWatchLoadingId === m.id}
+                                    onClick={() => void handleWatchLiveCricketMatch(m)}
+                                    className="flex-1 min-h-[32px] rounded-lg bg-emerald-600 px-2.5 text-[11px] font-bold text-white hover:bg-emerald-500 disabled:opacity-60 whitespace-nowrap"
+                                  >
+                                    {liveWatchLoadingId === m.id ? 'Finding Live...' : 'Watch Live'}
+                                  </button>
                                   <button
                                     type="button"
                                     onClick={() => void loadCricketMatchDetail(m)}
-                                    className="flex-1 min-h-[32px] rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800"
+                                    className="flex-1 min-h-[32px] rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800 whitespace-nowrap"
                                   >
-                                    {isSelected ? 'Hide Scorecard' : 'Live Scorecard'}
+                                    {isSelected ? 'Hide Score' : 'Scorecard'}
                                   </button>
                                   <button
                                     type="button"
@@ -5234,9 +5311,9 @@ export default function App() {
                                       setCricketSearch(m.shortName);
                                       void loadLiveHub('cricket_highlights', m.shortName, 1, false);
                                     }}
-                                    className="flex-1 min-h-[32px] rounded-lg bg-rose-600/90 px-2.5 text-[11px] font-semibold text-white hover:bg-rose-500"
+                                    className="min-h-[32px] rounded-lg bg-rose-600/90 px-2.5 text-[11px] font-semibold text-white hover:bg-rose-500 whitespace-nowrap"
                                   >
-                                    Watch Clips
+                                    Clips
                                   </button>
                                 </div>
                               </div>
@@ -5935,6 +6012,7 @@ export default function App() {
                             [
                               ['all', `All Sources (${Math.max(100000, movieTotalCount).toLocaleString()}+)`],
                               ['hdplay', 'HDPlay4u'],
+                              ['hdhub4u', 'HDHub4u'],
                               ['vegamovies', 'VegaMovies'],
                               ['filmyfly', 'FilmyFly'],
                               ['cinema', 'All Cinema HD'],

@@ -203,6 +203,7 @@ export function prewarmStreamForVideo(
     if (
       !target.startsWith('/api/vegamovies/stream') &&
       !target.startsWith('/api/filmyfly/stream') &&
+      !target.startsWith('/api/hdhub4u/stream') &&
       !target.startsWith('/api/stream/dm-hls/') &&
       !/archive\.org|dailymotion\.com|dai\.ly|\.(mp4|m3u8|webm)(\?|$)/i.test(target)
     ) {

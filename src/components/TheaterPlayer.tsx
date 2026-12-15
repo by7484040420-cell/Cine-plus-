@@ -569,7 +569,8 @@ export function TheaterPlayer({
     const isManagedDirectMirror =
       activeServer.kind === 'video' &&
       (activeServer.embedUrl.startsWith('/api/vegamovies/stream') ||
-        activeServer.embedUrl.startsWith('/api/filmyfly/stream'));
+        activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
+        activeServer.embedUrl.startsWith('/api/hdhub4u/stream'));
     if (activeServer.kind !== 'iframe') {
       closeNativeYoutubePlayer();
       if (isManagedDirectMirror) {
@@ -719,6 +720,7 @@ export function TheaterPlayer({
       !raw.includes('/api/stream/dm-hls/') &&
       !raw.includes('/api/vegamovies/stream') &&
       !raw.includes('/api/filmyfly/stream') &&
+      !raw.includes('/api/hdhub4u/stream') &&
       !raw.startsWith('http://127.0.0.1:')
     ) {
       if (videoElRef.current && videoElRef.current.currentTime > 2) {
