@@ -198,12 +198,134 @@ export function resolveMediaUrl(url: string): string {
       if (url.startsWith('/api/stream/proxy?')) {
         return `${localBase}/proxy?${url.slice('/api/stream/proxy?'.length)}`;
       }
+      if (url.startsWith('/api/vega/poster?')) {
+        return `${localBase}/vega-poster?${url.slice('/api/vega/poster?'.length)}`;
+      }
     }
     if (url.startsWith('/api/')) {
       return `${getBackendOrigin()}${url}`;
     }
   }
   return url;
+}
+
+export async function fetchDirectHdPlayFallback(options: {
+  q?: string;
+  cat?: string;
+  letter?: string;
+  year?: string;
+  page?: number;
+}): Promise<{ items: import('../types/video.ts').VideoItem[]; hasMore: boolean }> {
+  const localBase = getNativeLocalStreamBaseUrl();
+  if (!localBase) return { items: [], hasMore: false };
+  try {
+    const params = new URLSearchParams();
+    const page = Math.max(1, options.page ?? 1);
+    params.set('page', String(page));
+    const qClean = (options.q || '').trim();
+    if (qClean) {
+      params.set('q', qClean);
+    } else {
+      const cat = (options.cat || 'all').toLowerCase();
+      if (cat === 'bollywood') params.set('industry', 'bollywood');
+      else if (cat === 'hollywood') params.set('industry', 'hollywood');
+      else if (cat === 'webseries') params.set('type', 'series');
+      else if (cat === 'action') params.set('genre', 'action');
+      else if (cat === 'thriller') params.set('genre', 'thriller');
+      else if (cat === 'comedy') params.set('genre', 'comedy');
+      else if (cat === 'horror') params.set('genre', 'horror');
+      else if (cat === 'anime') params.set('genre', 'animation');
+      else if (cat === 'punjabi') params.set('lang', 'pa');
+      else if (cat === 'bhojpuri_movies') params.set('lang', 'bho');
+      else params.set('lang', 'hi');
+    }
+    const res = await fetch(`${localBase}/hdplay-api?${params.toString()}`, {
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!res.ok) return { items: [], hasMore: false };
+    const data = (await res.json()) as {
+      pages?: number;
+      items?: Array<{
+        title?: string;
+        imdb_id?: string;
+        imdb?: string;
+        key?: string;
+        year?: string;
+        runtime_minutes?: number | null;
+        overview?: string;
+        poster?: string;
+        poster_url?: string;
+        watch?: string;
+        media_type?: string;
+        genre_names?: string[];
+      }>;
+    };
+    const rawItems = Array.isArray(data.items) ? data.items : [];
+    const mapped: import('../types/video.ts').VideoItem[] = [];
+    for (const raw of rawItems) {
+      const title = (raw.title || '').trim();
+      const imdb = (raw.imdb_id || raw.imdb || raw.key || '').trim();
+      const watchPath = (raw.watch || '').trim();
+      if (!title || (!imdb && !watchPath)) continue;
+      const isSeries = raw.media_type === 'series' || watchPath.startsWith('/series/');
+      const pathPart = watchPath || (isSeries ? `/series/${imdb}` : `/movie/${imdb}`);
+      const cleanPath = pathPart.startsWith('/') ? pathPart : `/${pathPart}`;
+      const genres = Array.isArray(raw.genre_names) ? raw.genre_names.join(' ').toLowerCase() : '';
+      const category = isSeries
+        ? 'Series'
+        : genres.includes('animation')
+        ? 'Animation'
+        : genres.includes('sci-fi')
+        ? 'Sci-Fi'
+        : 'Hindi Dub';
+      const mins = Number(raw.runtime_minutes || 0);
+      const duration =
+        mins > 0
+          ? `${Math.floor(mins / 60)}h ${mins % 60}m`
+          : isSeries
+          ? 'Full Series'
+          : 'Full Movie';
+      const idSlug = (imdb || cleanPath.replace(/[^a-zA-Z0-9]+/g, '-')).toLowerCase();
+      mapped.push({
+        id: `hp4u-${idSlug}`,
+        title,
+        year: raw.year || '2026',
+        category,
+        duration,
+        channel: 'HD Cinema · 1080p',
+        servers: [
+          {
+            id: `srv-hp4u-${idSlug}`,
+            label: 'Server 1 · HD Stream (Multi-Audio)',
+            embedUrl: `https://hdplay4u.tv${cleanPath}?embed=1`,
+            sourceUrl: `https://hdplay4u.tv${cleanPath}`,
+            sourceHost: 'hdplay4u.tv',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-hp4u-alt-${idSlug}`,
+            label: 'Server 2 · Mirror Player',
+            embedUrl: `https://hdplay4u.tv/${imdb || idSlug}`,
+            sourceUrl: `https://hdplay4u.tv${cleanPath}`,
+            sourceHost: 'hdplay4u.tv',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+        ],
+        downloads: [],
+        posterUrl: raw.poster || raw.poster_url || undefined,
+        fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+        description: raw.overview || `${title} — Watch full HD stream directly inside CinePulse.`,
+        addedAt: '2026-12-15',
+        published: true,
+      });
+    }
+    const pages = Number(data.pages || 1);
+    return { items: mapped, hasMore: page < pages && mapped.length > 0 };
+  } catch {
+    return { items: [], hasMore: false };
+  }
 }
 
 export function wsUrl(path: string): string {
@@ -412,12 +534,14 @@ export function isEffectiveDataSaver(mode: DataSaverMode): boolean {
 }
 
 export function optimizePosterUrl(url: string | undefined, dataSaver: boolean): string | undefined {
-  if (!url || !dataSaver) return url;
+  if (!url) return url;
+  const resolved = url.startsWith('/api/') ? resolveMediaUrl(url) : url;
+  if (!dataSaver) return resolved;
   // Use YouTube lightweight mqdefault (320x180, ~65% less data than hqdefault/maxresdefault)
-  if (url.includes('i.ytimg.com/vi/')) {
-    return url.replace(/\/(maxresdefault|sddefault|hqdefault)\.jpg/i, '/mqdefault.jpg');
+  if (resolved.includes('i.ytimg.com/vi/')) {
+    return resolved.replace(/\/(maxresdefault|sddefault|hqdefault)\.jpg/i, '/mqdefault.jpg');
   }
-  return url;
+  return resolved;
 }
 
 export function optimizeEmbedUrl(url: string, dataSaver: boolean): string {
@@ -760,9 +884,22 @@ export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.110';
-export const OPENFRAME_BUILD_NUMBER = 110;
+export const OPENFRAME_APP_VERSION = '3.3.200';
+export const OPENFRAME_BUILD_NUMBER = 200;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
+const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
+
+export function ensureBootCacheCoherence(): void {
+  try {
+    const prev = localStorage.getItem(BOOT_BUILD_STORAGE_KEY);
+    if (prev !== String(OPENFRAME_BUILD_NUMBER)) {
+      clearCatalogApiCaches();
+      localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(OPENFRAME_BUILD_NUMBER));
+    }
+  } catch {
+    // Ignore storage error
+  }
+}
 
 export function getSeenAppBuild(): number {
   try {

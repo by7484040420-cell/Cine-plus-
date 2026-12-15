@@ -1,6 +1,816 @@
 {
-  "catalogRevision": 10,
+  "catalogRevision": 11,
   "sharedCatalog": [
+    {
+      "id": "ia-tomris-hatun-1_20261215",
+      "title": "Tomris Hatun",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1842-tomris-hatun-1_20261215",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/tomris-hatun-1_20261215/Tomris%20Hatun%20(1).mp4",
+          "sourceUrl": "https://archive.org/details/tomris-hatun-1_20261215",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-tomris-hatun-1_20261215",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/tomris-hatun-1_20261215",
+          "sourceUrl": "https://archive.org/details/tomris-hatun-1_20261215",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1842-tomris-hatun-1_20261215",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/tomris-hatun-1_20261215/Tomris%20Hatun%20(1).mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/tomris-hatun-1_20261215",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Tomris Hatun",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-2008-indycars-at-australia-full-race",
+      "title": "2008 Nikon Indy 300 (Seven Network)",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-360-2008-indycars-at-australia-full-r",
+          "label": "Direct MP4 · 360p",
+          "embedUrl": "https://archive.org/download/2008-indycars-at-australia-full-race/2008%20INDYCARS%20at%20Australia%20(Full%20Race).mp4",
+          "sourceUrl": "https://archive.org/details/2008-indycars-at-australia-full-race",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "360p"
+        },
+        {
+          "id": "srv-ia-2008-indycars-at-australia-full-race",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/2008-indycars-at-australia-full-race",
+          "sourceUrl": "https://archive.org/details/2008-indycars-at-australia-full-race",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-360-2008-indycars-at-australia-full-race",
+          "label": "Download 360p (MP4)",
+          "quality": "360p",
+          "format": "MP4",
+          "url": "https://archive.org/download/2008-indycars-at-australia-full-race/2008%20INDYCARS%20at%20Australia%20(Full%20Race).mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/2008-indycars-at-australia-full-race",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Here's Seven Network's coverage of the 2008 Nikon Indy 300 IndyCar race at the Surfers Paradise street circuit in Queensland, Australia with Matthew White, Aaron Noonan, Scott Prue",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-indianapolis-500-parade-1983",
+      "title": "1983 Indianapolis 500 stuff outside the race itself",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-240-indianapolis-500-parade-1983",
+          "label": "Direct MP4 · 240p",
+          "embedUrl": "https://archive.org/download/indianapolis-500-parade-1983/Indianapolis%20500%20Parade%201983.mp4",
+          "sourceUrl": "https://archive.org/details/indianapolis-500-parade-1983",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "240p"
+        },
+        {
+          "id": "srv-ia-indianapolis-500-parade-1983",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/indianapolis-500-parade-1983",
+          "sourceUrl": "https://archive.org/details/indianapolis-500-parade-1983",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-240-indianapolis-500-parade-1983",
+          "label": "Download 240p (MP4)",
+          "quality": "240p",
+          "format": "MP4",
+          "url": "https://archive.org/download/indianapolis-500-parade-1983/Indianapolis%20500%20Parade%201983.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/indianapolis-500-parade-1983",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Here's stuff for the 1983 Indy 500 outside the race itself.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-largest-underground-business-city",
+      "title": "Largest Underground Business City",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-360-largest-underground-business-city",
+          "label": "Direct MP4 · 360p",
+          "embedUrl": "https://archive.org/download/largest-underground-business-city/Largest%20Underground%20Business%20City.mp4",
+          "sourceUrl": "https://archive.org/details/largest-underground-business-city",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "360p"
+        },
+        {
+          "id": "srv-ia-largest-underground-business-city",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/largest-underground-business-city",
+          "sourceUrl": "https://archive.org/details/largest-underground-business-city",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-360-largest-underground-business-city",
+          "label": "Download 360p (MP4)",
+          "quality": "360p",
+          "format": "MP4",
+          "url": "https://archive.org/download/largest-underground-business-city/Largest%20Underground%20Business%20City.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/largest-underground-business-city",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "lonegunman files - subtropolis - large underground city",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-p3randomsing",
+      "title": "Persona3R",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-p3randomsing",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/p3randomsing",
+          "sourceUrl": "https://archive.org/details/p3randomsing",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/p3randomsing",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "a",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-christvods-test-low-1797356417",
+      "title": "Test%20Title",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-720-christvods-test-low-1797356417",
+          "label": "Direct MP4 · 720p",
+          "embedUrl": "https://archive.org/download/christvods-test-low-1797356417/test.mp4",
+          "sourceUrl": "https://archive.org/details/christvods-test-low-1797356417",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "720p"
+        },
+        {
+          "id": "srv-ia-christvods-test-low-1797356417",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/christvods-test-low-1797356417",
+          "sourceUrl": "https://archive.org/details/christvods-test-low-1797356417",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-720-christvods-test-low-1797356417",
+          "label": "Download 720p (MP4)",
+          "quality": "720p",
+          "format": "MP4",
+          "url": "https://archive.org/download/christvods-test-low-1797356417/test.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/christvods-test-low-1797356417",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Open Cinema Archive feature film — stream or download in available HD qualities.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-theres-a-good-bit-of-march-madness-abc-cbs-nbc-fox-split-screen-credits-2027",
+      "title": "There's A Good Bit Of March Madness ABC CBS NBC FOX Split Screen Credits 2027! (An Edited Part)",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-360-theres-a-good-bit-of-march-madnes",
+          "label": "Direct MP4 · 360p",
+          "embedUrl": "https://archive.org/download/theres-a-good-bit-of-march-madness-abc-cbs-nbc-fox-split-screen-credits-2027/There's%20A%20good%20Bit%20of%20March%20Madness%20ABC_CBS_NBC_FOX%20Split%20Screen%20Credits%202027!.mp4",
+          "sourceUrl": "https://archive.org/details/theres-a-good-bit-of-march-madness-abc-cbs-nbc-fox-split-screen-credits-2027",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "360p"
+        },
+        {
+          "id": "srv-ia-theres-a-good-bit-of-march-madness-abc-cb",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/theres-a-good-bit-of-march-madness-abc-cbs-nbc-fox-split-screen-credits-2027",
+          "sourceUrl": "https://archive.org/details/theres-a-good-bit-of-march-madness-abc-cbs-nbc-fox-split-screen-credits-2027",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-360-theres-a-good-bit-of-march-madness-abc",
+          "label": "Download 360p (MP4)",
+          "quality": "360p",
+          "format": "MP4",
+          "url": "https://archive.org/download/theres-a-good-bit-of-march-madness-abc-cbs-nbc-fox-split-screen-credits-2027/There's%20A%20good%20Bit%20of%20March%20Madness%20ABC_CBS_NBC_FOX%20Split%20Screen%20Credits%202027!.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/theres-a-good-bit-of-march-madness-abc-cbs-nbc-fox-split-screen-credits-2027",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Enjoy!",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-2026-12-15-00-32-51",
+      "title": "I played DDLC with my best friend for the first time (Mishio Pt. I)",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-2026-12-15-00-32-51",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/2026-12-15-00-32-51/2026-12-15%2000-32-51.mp4",
+          "sourceUrl": "https://archive.org/details/2026-12-15-00-32-51",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-2026-12-15-00-32-51",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/2026-12-15-00-32-51",
+          "sourceUrl": "https://archive.org/details/2026-12-15-00-32-51",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-2026-12-15-00-32-51",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/2026-12-15-00-32-51/2026-12-15%2000-32-51.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/2026-12-15-00-32-51",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "I am a huge puss and never played Doki Doki Literature Club past the first act. I stopped when it got \"too scawy\" for my puss ahh to play at 3:00 a.m. Will my best friend comfort m",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-christmas-day-3-glutino-x-swiss-miss-hot-cocoa-sandwich-cookies-taste-test",
+      "title": "Glutino X Swiss Miss Hot Cocoa Sandwich Cookies Taste Test",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-christmas-day-3-glutino-x-swiss-",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/christmas-day-3-glutino-x-swiss-miss-hot-cocoa-sandwich-cookies-taste-test/CHRISTMAS%20DAY%203%20Glutino%20X%20Swiss%20Miss%20Hot%20Cocoa%20Sandwich%20Cookies%20Taste%20Test.mp4",
+          "sourceUrl": "https://archive.org/details/christmas-day-3-glutino-x-swiss-miss-hot-cocoa-sandwich-cookies-taste-test",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-christmas-day-3-glutino-x-swiss-miss-hot-",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/christmas-day-3-glutino-x-swiss-miss-hot-cocoa-sandwich-cookies-taste-test",
+          "sourceUrl": "https://archive.org/details/christmas-day-3-glutino-x-swiss-miss-hot-cocoa-sandwich-cookies-taste-test",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-christmas-day-3-glutino-x-swiss-miss-",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/christmas-day-3-glutino-x-swiss-miss-hot-cocoa-sandwich-cookies-taste-test/CHRISTMAS%20DAY%203%20Glutino%20X%20Swiss%20Miss%20Hot%20Cocoa%20Sandwich%20Cookies%20Taste%20Test.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/christmas-day-3-glutino-x-swiss-miss-hot-cocoa-sandwich-cookies-taste-test",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "✨ Unlock exclusive content and updates over on Locals: https://uchatspice.locals.com/",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-orio-c1_rhsflre3duztf8klxrhrjw",
+      "title": "Orio provider test c1_rHSFLRe3duZtf8KLXRHrJw",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-720-orio-c1_rhsflre3duztf8klxrhrjw",
+          "label": "Direct MP4 · 720p",
+          "embedUrl": "https://archive.org/download/orio-c1_rhsflre3duztf8klxrhrjw/c1_rHSFLRe3duZtf8KLXRHrJw.mp4",
+          "sourceUrl": "https://archive.org/details/orio-c1_rhsflre3duztf8klxrhrjw",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "720p"
+        },
+        {
+          "id": "srv-ia-orio-c1_rhsflre3duztf8klxrhrjw",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/orio-c1_rhsflre3duztf8klxrhrjw",
+          "sourceUrl": "https://archive.org/details/orio-c1_rhsflre3duztf8klxrhrjw",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-720-orio-c1_rhsflre3duztf8klxrhrjw",
+          "label": "Download 720p (MP4)",
+          "quality": "720p",
+          "format": "MP4",
+          "url": "https://archive.org/download/orio-c1_rhsflre3duztf8klxrhrjw/c1_rHSFLRe3duZtf8KLXRHrJw.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/orio-c1_rhsflre3duztf8klxrhrjw",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "BitCarrier BTCR v1 encrypted carrier fixture for Orio N2 provider validation",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-rw-sdwadlo-1280x-720-ep-2-tue-re-exp",
+      "title": "RW SDWADLO 1280x 720 EP 2 TUE ( RE EXP)",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-rw-sdwadlo-1280x-720-ep-2-tue-re-exp",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/rw-sdwadlo-1280x-720-ep-2-tue-re-exp",
+          "sourceUrl": "https://archive.org/details/rw-sdwadlo-1280x-720-ep-2-tue-re-exp",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/rw-sdwadlo-1280x-720-ep-2-tue-re-exp",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "SHOW",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-yojo-senki-ll-05sn",
+      "title": "Yōjo Senki Ll. 05〔s.n〕",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-yojo-senki-ll-05sn",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/yojo-senki-ll.-05s.n",
+          "sourceUrl": "https://archive.org/details/yojo-senki-ll.-05s.n",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/yojo-senki-ll.-05s.n",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "67",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-66f0cd2b-8b4a-42f8-9a0a-b8982bd8f2b4",
+      "title": "Ethan Klein Destroys Family to Say R-Word on Stream",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-66f0cd2b-8b4a-42f8-9a0a-b8982bd8f2b4",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/66f0cd2b-8b4a-42f8-9a0a-b8982bd8f2b4",
+          "sourceUrl": "https://archive.org/details/66f0cd2b-8b4a-42f8-9a0a-b8982bd8f2b4",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/66f0cd2b-8b4a-42f8-9a0a-b8982bd8f2b4",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Open Cinema Archive feature film — stream or download in available HD qualities.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-o-feitico-da-rainha-os-cisnes-selvagens-1962-vhsrip",
+      "title": "O Feitiço Da Rainha ( Os Cisnes Selvagens) 1962 VHSRip",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-o-feitico-da-rainha-os-cisnes-selvagens-1",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/o-feitico-da-rainha-os-cisnes-selvagens-1962-vhsrip",
+          "sourceUrl": "https://archive.org/details/o-feitico-da-rainha-os-cisnes-selvagens-1962-vhsrip",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/o-feitico-da-rainha-os-cisnes-selvagens-1962-vhsrip",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Open Cinema Archive feature film — stream or download in available HD qualities.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-20261215-Lokala-Nyheter-Dalarna-Tis-15-dec-09-33",
+      "title": "20261215-Lokala-Nyheter-Dalarna-Tis-15-dec-09-33",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-20261215-Lokala-Nyheter-Dalarna-Tis-15-de",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/20261215-Lokala-Nyheter-Dalarna-Tis-15-dec-09-33",
+          "sourceUrl": "https://archive.org/details/20261215-Lokala-Nyheter-Dalarna-Tis-15-dec-09-33",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/20261215-Lokala-Nyheter-Dalarna-Tis-15-dec-09-33",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Lokala Nyheter Dalarna 15 Dec 2026 kl. 09:33",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-this-pedophile-you-tuber-is-hiding-what-he-did-1",
+      "title": "This Pedophile You Tuber Is Hiding What He Did",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-this-pedophile-you-tuber-is-hiding-what-h",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/this-pedophile-you-tuber-is-hiding-what-he-did-1",
+          "sourceUrl": "https://archive.org/details/this-pedophile-you-tuber-is-hiding-what-he-did-1",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/this-pedophile-you-tuber-is-hiding-what-he-did-1",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "follow up video on the laramida storm chaser pedophile on youtube",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-strokes-last-nite-2001",
+      "title": "Strokes - Last Nite (2001)",
+      "year": "2001",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-strokes-last-nite-2001",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/strokes-last-nite-2001",
+          "sourceUrl": "https://archive.org/details/strokes-last-nite-2001",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/strokes-last-nite-2001",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Last Nite Is A Song By American Rock Band The Strokes Which Was Released As The Second Single From Their Debut Album Is This It.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-videoplayback_20261215_1720",
+      "title": "FELIZ NAVIDAD",
+      "year": "2017",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-videoplayback_20261215_1720",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/videoplayback_20261215_1720",
+          "sourceUrl": "https://archive.org/details/videoplayback_20261215_1720",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/videoplayback_20261215_1720",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Kahuna Games Killing Floor 2 Especial navidad",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-caligula-el-dios-de-xavier-valderas",
+      "title": "CALIGULA EL DIOS, De Xavier Valderas",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-caligula-el-dios-de-xavier-valderas",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/caligula-el-dios-de-xavier-valderas",
+          "sourceUrl": "https://archive.org/details/caligula-el-dios-de-xavier-valderas",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/caligula-el-dios-de-xavier-valderas",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Hecha con Inteligencia Artificial ( con todos sus defectos y sus censuras). La fascinante y trágica radiografía del poder absoluto en el Imperio Romano. El cine histórico y las gra",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-you-cut-20261215-173801861",
+      "title": "Toby college",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-you-cut-20261215-173801861",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/you-cut-20261215-173801861",
+          "sourceUrl": "https://archive.org/details/you-cut-20261215-173801861",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/you-cut-20261215-173801861",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Toby college",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ancient-aliens-season-11-episode-04-new-evidence-hindi-480p-documentary",
+      "title": "Ancient Aliens Season 11 Episode 04 New Evidence Hindi 480p @ Documentary",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-ancient-aliens-season-11-episode-04-new-e",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/ancient-aliens-season-11-episode-04-new-evidence-hindi-480p-documentary",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-11-episode-04-new-evidence-hindi-480p-documentary",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/ancient-aliens-season-11-episode-04-new-evidence-hindi-480p-documentary",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Ancient Aliens Season-11",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-oberidon-health-promo_202612",
+      "title": "Oberidon Health Promo",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-oberidon-health-promo_202612",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/oberidon-health-promo_202612",
+          "sourceUrl": "https://archive.org/details/oberidon-health-promo_202612",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/oberidon-health-promo_202612",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "At Oberidon Health, we take time to understand your symptoms, experiences, concerns, medical history, and treatment goals. Care is collaborative, with clear explanations and indivi",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-get-stylish-t-shirts-hoodies-only-at-sh-design",
+      "title": "Get Stylish T Shirts & Hoodies Only At SH Design",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-get-stylish-t-shirts-hoodies-only-at-sh-d",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/get-stylish-t-shirts-hoodies-only-at-sh-design",
+          "sourceUrl": "https://archive.org/details/get-stylish-t-shirts-hoodies-only-at-sh-design",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/get-stylish-t-shirts-hoodies-only-at-sh-design",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "At SH Design , we believe every design tells a story, every shirt represents an identity, and every promotional product creates an opportunity to make a lasting impression. Whether",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-c-1ea-07931766dcde-930cbfee-1dc-17c-94-1",
+      "title": "CECILIA",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-c-1ea-07931766dcde-930cbfee-1dc-17c-94-1",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/c-1ea-07931766dcde-930cbfee-1dc-17c-94-1",
+          "sourceUrl": "https://archive.org/details/c-1ea-07931766dcde-930cbfee-1dc-17c-94-1",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/c-1ea-07931766dcde-930cbfee-1dc-17c-94-1",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "CECILIA",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
     {
       "id": "ia-fascisms-democratic-core",
       "title": "Fascism's Democratic Core",
@@ -8846,10 +9656,10 @@
   "autoIngest": {
     "enabled": true,
     "intervalMinutes": 15,
-    "lastRunAt": 1797356089380,
+    "lastRunAt": 1797357325423,
     "lastAddedCount": 0,
-    "totalAutoUploaded": 271,
-    "lastSourceSummary": "HDHub4u(0) · Vega(100) · FilmyFly(72) · HDPlay(101) · Archive(24) · Stream(4)"
+    "totalAutoUploaded": 295,
+    "lastSourceSummary": "HDHub4u(0) · Vega(100) · FilmyFly(72) · HDPlay(100) · Archive(24) · Stream(3)"
   },
   "discoveredDomains": {
     "vega": "https://vegamovies29.co.in",
@@ -8859,16 +9669,16 @@
     "updatedAt": 1797353700183
   },
   "appRelease": {
-    "version": "3.3.105",
-    "buildNumber": 105,
-    "title": "CinePulse Cinema UI & Atomic Auto-Update",
-    "notes": "Auto-updating CinePulse bundle with Trending Top 30, Top 20 JioHotstar/Netflix, full movie auto-sync, and instant playback.",
+    "version": "3.3.122",
+    "buildNumber": 122,
+    "title": "New GitHub Update Ready",
+    "notes": "Fresh build synced from by7484040420-cell/Cine-plus- (bfc3db2). Tap Update to apply immediately.",
     "otaManifestUrl": "https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json",
     "githubRepo": "by7484040420-cell/Cine-plus-",
     "githubBranch": "main",
-    "commitSha": "ae8902e",
-    "distHash": "ae8902e84f78f3c6",
+    "commitSha": "4d34ff8",
+    "distHash": "4d34ff82eaab8d1b",
     "forceUpdate": true,
-    "updatedAt": 1797356142391
+    "updatedAt": 1797357483599
   }
 }

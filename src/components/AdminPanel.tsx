@@ -2254,7 +2254,7 @@ export function AdminPanel({
             <div className="flex flex-col sm:items-end gap-2 shrink-0">
               <div className="rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs font-mono-tabular text-zinc-300">
                 <div>
-                  Live Build: <span className="text-emerald-400 font-semibold">v{currentRelease?.version || OPENFRAME_APP_VERSION} (#{currentRelease?.buildNumber || 110})</span>
+                  Live Build: <span className="text-emerald-400 font-semibold">v{currentRelease?.version || OPENFRAME_APP_VERSION} (#{currentRelease?.buildNumber || 200})</span>
                 </div>
                 <div className="text-[11px] text-zinc-400 mt-0.5">
                   Online Users Connected: <span className="text-white font-semibold">{onlineUsersCount}</span>

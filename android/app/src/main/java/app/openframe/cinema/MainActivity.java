@@ -105,7 +105,7 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, DmCacheEntry> dmHlsCache = new HashMap<>();
 
     // Built-in In-App OTA Bundle Updater (Updates UI/Features/TV/Code inside APK with ZERO reinstall)
-    private static final int BUNDLED_APP_BUILD_NUMBER = 110;
+    private static final int BUNDLED_APP_BUILD_NUMBER = 200;
     private static final String OTA_PREFS_NAME = "CinePulseOtaPrefs";
     private static final String OTA_KEY_BUILD = "ota_build_number";
     private static final String OTA_KEY_VERSION = "ota_version";
@@ -978,6 +978,82 @@ public class MainActivity extends BridgeActivity {
                 );
                 out.write(body);
                 out.flush();
+                return;
+            }
+
+            if (rawTarget.startsWith("/vega-poster")) {
+                String pathParam = extractQueryParam(rawTarget, "path");
+                if (pathParam == null || pathParam.isEmpty() || !pathParam.startsWith("/")) {
+                    writeSimpleResponse(out, 400, "Invalid poster path");
+                    return;
+                }
+                String[] vegaHosts = new String[] {
+                    "https://vegamovies29.co.in",
+                    "https://vegamovies28.co.in",
+                    "https://vegamovies.pm"
+                };
+                for (String host : vegaHosts) {
+                    try {
+                        HttpURLConnection conn = (HttpURLConnection) new URL(host + pathParam).openConnection();
+                        conn.setConnectTimeout(6000);
+                        conn.setReadTimeout(8000);
+                        conn.setRequestProperty("User-Agent", MOBILE_CHROME_UA);
+                        conn.setRequestProperty("Referer", host + "/");
+                        int code = conn.getResponseCode();
+                        if (code >= 200 && code < 300) {
+                            byte[] imgBytes;
+                            try (InputStream in = new BufferedInputStream(conn.getInputStream())) {
+                                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                                byte[] buf = new byte[16384];
+                                int n;
+                                while ((n = in.read(buf)) != -1) baos.write(buf, 0, n);
+                                imgBytes = baos.toByteArray();
+                            } finally {
+                                conn.disconnect();
+                            }
+                            String ct = conn.getContentType() != null ? conn.getContentType() : "image/webp";
+                            writeHttpHeaders(out, 200, "OK", ct, imgBytes.length, null, null);
+                            out.write(imgBytes);
+                            out.flush();
+                            return;
+                        }
+                        conn.disconnect();
+                    } catch (Exception ignored) {}
+                }
+                writeSimpleResponse(out, 404, "Poster not found");
+                return;
+            }
+
+            if (rawTarget.startsWith("/hdplay-api")) {
+                int qIdx = rawTarget.indexOf('?');
+                String qs = qIdx >= 0 ? rawTarget.substring(qIdx) : "";
+                String[] hpHosts = new String[] {
+                    "https://hdplay4u.tv",
+                    "https://hdplay4u.cc",
+                    "https://hdplay4u.org"
+                };
+                for (String host : hpHosts) {
+                    try {
+                        HttpURLConnection conn = (HttpURLConnection) new URL(host + "/api/search.php" + qs).openConnection();
+                        conn.setConnectTimeout(7000);
+                        conn.setReadTimeout(9000);
+                        conn.setRequestProperty("User-Agent", MOBILE_CHROME_UA);
+                        conn.setRequestProperty("Accept", "application/json");
+                        conn.setRequestProperty("Referer", host + "/");
+                        int code = conn.getResponseCode();
+                        if (code >= 200 && code < 300) {
+                            String json = readStreamToString(conn.getInputStream());
+                            conn.disconnect();
+                            byte[] body = json.getBytes(StandardCharsets.UTF_8);
+                            writeHttpHeaders(out, 200, "OK", "application/json; charset=utf-8", body.length, null, null);
+                            out.write(body);
+                            out.flush();
+                            return;
+                        }
+                        conn.disconnect();
+                    } catch (Exception ignored) {}
+                }
+                writeSimpleResponse(out, 502, "HDPlay API unavailable");
                 return;
             }
 

@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -36,6 +38,32 @@ jobs:
 
       - name: Install dependencies
         run: npm ci || npm install
+
+      - name: Align APK & Web bundle build number with OTA
+        env:
+          BUILD_NUM: ${{ github.run_number }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const { execSync } = require("child_process");
+            let commitCount = 0;
+            try { commitCount = Number(execSync("git rev-list --count HEAD").toString().trim()) || 0; } catch {}
+            const num = (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 200;
+            const ver = "3.3." + num;
+            const patch = (file, fn) => fs.writeFileSync(file, fn(fs.readFileSync(file, "utf8")));
+            patch("src/utils/appRuntime.ts", (s) =>
+              s.replace(/OPENFRAME_APP_VERSION\s*=\s*[\x27"][^\x27"]+[\x27"]/, `OPENFRAME_APP_VERSION = \x27${ver}\x27`)
+               .replace(/OPENFRAME_BUILD_NUMBER\s*=\s*\d+/, `OPENFRAME_BUILD_NUMBER = ${num}`)
+            );
+            patch("android/app/src/main/java/app/openframe/cinema/MainActivity.java", (s) =>
+              s.replace(/BUNDLED_APP_BUILD_NUMBER\s*=\s*\d+/, `BUNDLED_APP_BUILD_NUMBER = ${num}`)
+            );
+            patch("android/app/build.gradle", (s) =>
+              s.replace(/versionCode\s+\d+/, `versionCode ${num}`)
+               .replace(/versionName\s+"[^"]+"/, `versionName "${ver}"`)
+            );
+            console.log("Aligned APK build to v" + ver + " (#" + num + ")");
+          '
 
       - name: Build web bundle and sync Android assets
         env:

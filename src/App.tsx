@@ -54,6 +54,7 @@ import { TheaterPlayer } from './components/TheaterPlayer.tsx';
 import { VideoCard } from './components/VideoCard.tsx';
 import { WatchPartyRoom } from './components/WatchPartyRoom.tsx';
 import { WhatsAppCallOverlay } from './components/WhatsAppCallOverlay.tsx';
+import { BUNDLED_CINEMA_MOVIES, BUNDLED_OTT_SHELVES } from './data/bundledCinemaCatalog.ts';
 import { STARTER_CATALOG } from './data/starterCatalog.ts';
 import {
   useSocialNetwork,
@@ -66,6 +67,8 @@ import {
   applyAppUpdateReload,
   applyViewportMode,
   closeNativeYoutubePlayer,
+  ensureBootCacheCoherence,
+  fetchDirectHdPlayFallback,
   getAppliedDistHash,
   getInstalledBuildNumber,
   getSavedDataSaverMode,
@@ -455,8 +458,10 @@ const isStaleYoutubeMovie = (item: Pick<VideoItem, 'id' | 'category'>) =>
     item.category === 'Animation');
 
 export default function App() {
+  ensureBootCacheCoherence();
   const [videos, setVideos] = useState<VideoItem[]>(() => {
-    const starterMap = new Map(STARTER_CATALOG.map((item) => [item.id, item]));
+    const baseCombined = deduplicateCinemaItems([...STARTER_CATALOG, ...BUNDLED_CINEMA_MOVIES]);
+    const starterMap = new Map(baseCombined.map((item) => [item.id, item]));
     try {
       const savedCustom = localStorage.getItem(STORAGE_VIDEOS_KEY);
       if (savedCustom) {
@@ -471,7 +476,7 @@ export default function App() {
           const customIds = new Set(customNormalized.map((v) => v.id));
           return [
             ...customNormalized,
-            ...STARTER_CATALOG.filter((s) => !customIds.has(s.id)),
+            ...baseCombined.filter((s) => !customIds.has(s.id)),
           ];
         }
       }
@@ -495,13 +500,13 @@ export default function App() {
           localStorage.removeItem('openframe_catalog_v2');
           localStorage.removeItem('openframe_catalog_v1');
           const customIds = new Set(customOnly.map((v) => v.id));
-          return [...customOnly, ...STARTER_CATALOG.filter((s) => !customIds.has(s.id))];
+          return [...customOnly, ...baseCombined.filter((s) => !customIds.has(s.id))];
         }
       }
     } catch {
-      // Fallback cleanly to starter catalog
+      // Fallback cleanly to starter + bundled catalog
     }
-    return STARTER_CATALOG;
+    return baseCombined;
   });
 
   const [watchlistIds, setWatchlistIds] = useState<string[]>(() => {
@@ -1214,14 +1219,18 @@ export default function App() {
   const [movieSource, setMovieSource] = useState<MovieSourceFilter>('all');
   const [movieTotalCount, setMovieTotalCount] = useState<number>(100000);
   const [movieSearch, setMovieSearch] = useState('');
-  const [liveMovies, setLiveMovies] = useState<VideoItem[]>(
-    () =>
-      readApiCache<VideoItem[]>('movies-multi-v3:all:all:ALL:') ??
-      STARTER_CATALOG.filter(
+  const [liveMovies, setLiveMovies] = useState<VideoItem[]>(() =>
+    deduplicateCinemaItems([
+      ...(readApiCache<VideoItem[]>('movies-multi-v4:all:all:ALL:ALL:') ??
+        readApiCache<VideoItem[]>('movies-multi-v3:all:all:ALL:') ??
+        []),
+      ...BUNDLED_CINEMA_MOVIES,
+      ...STARTER_CATALOG.filter(
         (v) =>
           !v.id.startsWith('yt-') &&
           (v.category === 'Hindi Dub' || v.category === 'Sci-Fi' || v.category === 'Series' || v.category === 'Classic')
-      )
+      ),
+    ])
   );
   const [moviePage, setMoviePage] = useState(1);
   const [movieHasMore, setMovieHasMore] = useState(true);
@@ -1289,37 +1298,36 @@ export default function App() {
   const [iaError, setIaError] = useState<string | null>(null);
 
   // Curated OTT Multi-Genre Shelves + Live Online Search State
-  const [ottShelves, setOttShelves] = useState<OttShelvesPayload>(
-    () =>
-      readApiCache<OttShelvesPayload>('ott-shelves:v15') ?? {
-        hdhubLatest: [],
-        vegaLatest: STARTER_CATALOG.filter((v) => v.id.startsWith('vega-')),
-        filmyFlyLatest: [],
-        hdCinema: STARTER_CATALOG.filter((v) => v.id.startsWith('hp4u-')),
-        hotstarMix: [],
-        netflixOriginals: [],
-        actionHits: [],
-        comedyRomance: [],
-        horrorMystery: [],
-        cricketLiveTv: [],
-        southHindi: [],
-        bollywoodHits: [],
-        worldLiveTv: [],
-        studyLive: STARTER_CATALOG.filter((v) => v.category === 'Study & Live'),
-        webSeries: STARTER_CATALOG.filter((v) => !v.id.startsWith('yt-') && v.category === 'Series'),
-        tvShows: STARTER_CATALOG.filter((v) => v.category === 'TV Shows'),
-        crimeThriller: STARTER_CATALOG.filter(
-          (v) =>
-            !v.id.startsWith('yt-') &&
-            /thriller|crime|mystery|suspense|horror|squad|dexter|signal/i.test(
-              `${v.title} ${v.description}`
-            )
-        ),
-        hollywoodSciFi: STARTER_CATALOG.filter((v) => !v.id.startsWith('yt-') && v.category === 'Sci-Fi'),
-        animeFamily: STARTER_CATALOG.filter((v) => !v.id.startsWith('yt-') && v.category === 'Animation'),
-        bhojpuriMovies: [],
-      }
-  );
+  const [ottShelves, setOttShelves] = useState<OttShelvesPayload>(() => {
+    const cached = readApiCache<OttShelvesPayload>('ott-shelves:v15');
+    const pick = (key: keyof typeof BUNDLED_OTT_SHELVES) => {
+      const c = cached?.[key];
+      const b = BUNDLED_OTT_SHELVES[key] ?? [];
+      return Array.isArray(c) && c.length > 0 ? deduplicateCinemaItems([...c, ...b]) : b;
+    };
+    return {
+      hdhubLatest: pick('hdhubLatest'),
+      vegaLatest: pick('vegaLatest'),
+      filmyFlyLatest: pick('filmyFlyLatest'),
+      hdCinema: pick('hdCinema'),
+      hotstarMix: pick('hotstarMix'),
+      netflixOriginals: pick('netflixOriginals'),
+      actionHits: pick('actionHits'),
+      comedyRomance: pick('comedyRomance'),
+      horrorMystery: pick('horrorMystery'),
+      cricketLiveTv: pick('cricketLiveTv'),
+      southHindi: pick('southHindi'),
+      bollywoodHits: pick('bollywoodHits'),
+      worldLiveTv: pick('worldLiveTv'),
+      studyLive: pick('studyLive'),
+      webSeries: pick('webSeries'),
+      tvShows: pick('tvShows'),
+      crimeThriller: pick('crimeThriller'),
+      hollywoodSciFi: pick('hollywoodSciFi'),
+      animeFamily: pick('animeFamily'),
+      bhojpuriMovies: pick('bhojpuriMovies'),
+    };
+  });
   const [onlineSearchResults, setOnlineSearchResults] = useState<VideoItem[]>([]);
   const [onlineSearchLoading, setOnlineSearchLoading] = useState(false);
 
@@ -1791,10 +1799,38 @@ export default function App() {
       }
     }
 
+    let usedDirectFallback = false;
+    if (fetched.length === 0) {
+      const directHp = await fetchDirectHdPlayFallback({
+        q: queryText,
+        cat,
+        letter: cleanLetter,
+        year: cleanYear,
+        page,
+      });
+      if (directHp.items.length > 0) {
+        usedDirectFallback = true;
+        fetched = directHp.items;
+        hasMore = directHp.hasMore;
+      }
+    }
+
     if (fetched.length > 0) {
+      const isDefaultUnfilteredPage1 =
+        page === 1 &&
+        !append &&
+        cat === 'all' &&
+        source === 'all' &&
+        cleanLetter === 'ALL' &&
+        cleanYear === 'ALL' &&
+        !queryText.trim();
+      const mergedBatch =
+        isDefaultUnfilteredPage1 || (usedDirectFallback && !append && !queryText.trim() && cat === 'all')
+          ? mergeUniqueItems(fetched, BUNDLED_CINEMA_MOVIES)
+          : fetched;
       setLiveMovies((prev) => {
-        const next = mergeUniqueItems(append ? prev : [], fetched);
-        writeApiCache(cacheKey, next.slice(0, 80));
+        const next = mergeUniqueItems(append ? prev : [], mergedBatch);
+        writeApiCache(cacheKey, next.slice(0, 120));
         return next;
       });
       setMoviePage(page);
@@ -1802,7 +1838,8 @@ export default function App() {
       if (totalAvailable > 0) setMovieTotalCount((prev) => Math.max(prev, totalAvailable));
     } else if (!append) {
       const qClean = queryText.trim().toLowerCase();
-      const starterBackup = STARTER_CATALOG.filter((v) => {
+      const backupPool = deduplicateCinemaItems([...BUNDLED_CINEMA_MOVIES, ...STARTER_CATALOG]);
+      const starterBackup = backupPool.filter((v) => {
         if (v.id.startsWith('yt-')) return false;
         if (
           v.category !== 'Hindi Dub' &&
@@ -1822,6 +1859,13 @@ export default function App() {
         if (cat === 'webseries') return v.category === 'Series';
         if (cat === 'hollywood') return v.category === 'Sci-Fi' || /hollywood|english/i.test(hay);
         if (cat === 'anime') return v.category === 'Animation';
+        if (cat === 'south') return /south|telugu|tamil|kannada|malayalam|allu|prabhas|kgf|salaar|pushpa/i.test(hay);
+        if (cat === 'bollywood') return /bollywood|hindi|pathaan|jawan|animal|kapoor/i.test(hay);
+        if (cat === 'action') return /action|fight|war|commando|mission/i.test(hay);
+        if (cat === 'thriller') return /thriller|crime|mystery|suspense/i.test(hay);
+        if (cat === 'comedy') return /comedy|romance|love|family/i.test(hay);
+        if (cat === 'horror') return /horror|ghost|bhoot|haunted/i.test(hay);
+        if (cat === 'bhojpuri_movies') return /bhojpuri|khesari|pawan|nirahua/i.test(hay);
         return true;
       });
       setLiveMovies(starterBackup);
@@ -2498,11 +2542,16 @@ export default function App() {
         }
       }
       if (collected.length === 0) {
+        const directHpSearch = await fetchDirectHdPlayFallback({ q: clean, page: 1 });
+        if (directHpSearch.items.length > 0) {
+          collected.push(...directHpSearch.items);
+        }
         const qLower = clean.toLowerCase();
+        const localPool = deduplicateCinemaItems([...BUNDLED_CINEMA_MOVIES, ...STARTER_CATALOG]);
         collected.push(
-          ...STARTER_CATALOG.filter((v) =>
+          ...localPool.filter((v) =>
             `${v.title} ${v.category} ${v.imdbId ?? ''} ${v.description}`.toLowerCase().includes(qLower)
-          ).slice(0, 30)
+          ).slice(0, 48)
         );
       }
       setOnlineSearchResults((prev) => mergeUniqueItems(collected, prev).slice(0, 80));

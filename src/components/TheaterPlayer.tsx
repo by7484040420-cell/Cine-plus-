@@ -45,6 +45,7 @@ import {
 import {
   apiUrl,
   closeNativeYoutubePlayer,
+  fetchDirectHdPlayFallback,
   hasNativeYoutubeEngine,
   isNativeCapacitorApp,
   launchNativeYoutubeApp,
@@ -484,7 +485,29 @@ export function TheaterPlayer({
         if (forceFindMirrors) params.set('findMirrors', '1');
 
         const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`));
-        if (!res.ok) return;
+        if (!res.ok) {
+          const cleanTitle = sanitizeDisplayTitle(video.title).replace(/\([^)]*\)/g, ' ').trim();
+          if (cleanTitle.length >= 2) {
+            const directHp = await fetchDirectHdPlayFallback({ q: cleanTitle, page: 1 });
+            const altServers = directHp.items[0]?.servers ?? [];
+            if (altServers.length > 0) {
+              setResolvedServers((prev) => {
+                const map = new Map<string, EmbedServer>();
+                for (const s of prev) map.set(s.embedUrl, s);
+                for (const s of altServers) {
+                  if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+                }
+                return Array.from(map.values());
+              });
+              if (forceFindMirrors) {
+                setSelectedServerId(altServers[0].id);
+                setEmbedBlocked(false);
+                setFallbackNotice('Switched to HDPlay4u Direct Stream Mirror.');
+              }
+            }
+          }
+          return;
+        }
         const data = (await res.json()) as {
           embedAllowed?: boolean;
           reason?: string;
