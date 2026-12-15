@@ -1,0 +1,193 @@
+{
+  "version": "3.2.5",
+  "buildNumber": 36,
+  "commitSha": "398a258",
+  "generatedAt": 1797302109450,
+  "files": [
+    {
+      "path": "apple-touch-icon.png",
+      "url": "apple-touch-icon.png",
+      "size": 34916
+    },
+    {
+      "path": "assets/aistudio/Screenshot_2026-12-07-00-00-55-56_40deb401b9ffe8e1df2f1cc5ba480b12_f4bbc715.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-07-00-00-55-56_40deb401b9ffe8e1df2f1cc5ba480b12_f4bbc715.jpg",
+      "size": 447961
+    },
+    {
+      "path": "assets/aistudio/Screenshot_2026-12-07-00-07-16-59_40deb401b9ffe8e1df2f1cc5ba480b12_e63214dc.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-07-00-07-16-59_40deb401b9ffe8e1df2f1cc5ba480b12_e63214dc.jpg",
+      "size": 393774
+    },
+    {
+      "path": "assets/aistudio/Screenshot_2026-12-07-01-07-05-60_40deb401b9ffe8e1df2f1cc5ba480b12_d5949423.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-07-01-07-05-60_40deb401b9ffe8e1df2f1cc5ba480b12_d5949423.jpg",
+      "size": 330568
+    },
+    {
+      "path": "assets/aistudio/Screenshot_2026-12-07-22-56-48-23_40deb401b9ffe8e1df2f1cc5ba480b12_28d191d5.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-07-22-56-48-23_40deb401b9ffe8e1df2f1cc5ba480b12_28d191d5.jpg",
+      "size": 565029
+    },
+    {
+      "path": "assets/aistudio/Screenshot_2026-12-08-20-16-53-53_e32da878483a88eede2a096f2706203c_89577b18.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-08-20-16-53-53_e32da878483a88eede2a096f2706203c_89577b18.jpg",
+      "size": 433751
+    },
+    {
+      "path": "assets/aistudio/Screenshot_2026-12-08-20-17-08-11_e32da878483a88eede2a096f2706203c_4bb622f4.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-08-20-17-08-11_e32da878483a88eede2a096f2706203c_4bb622f4.jpg",
+      "size": 207501
+    },
+    {
+      "path": "assets/aistudio/Screenshot_2026-12-08-20-17-58-76_e32da878483a88eede2a096f2706203c_da291452.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-08-20-17-58-76_e32da878483a88eede2a096f2706203c_da291452.jpg",
+      "size": 203592
+    },
+    {
+      "path": "assets/aistudio/Screenshot_2026-12-09-01-24-45-94_e32da878483a88eede2a096f2706203c_c1714be7.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-09-01-24-45-94_e32da878483a88eede2a096f2706203c_c1714be7.jpg",
+      "size": 300360
+    },
+    {
+      "path": "assets/aistudio/Screenshot_2026-12-09-16-33-59-94_e32da878483a88eede2a096f2706203c_c164796c.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-09-16-33-59-94_e32da878483a88eede2a096f2706203c_c164796c.jpg",
+      "size": 399151
+    },
+    {
+      "path": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
+      "url": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
+      "size": 2204605
+    },
+    {
+      "path": "assets/cinema_cosmos_nebula_1796580939645-BD3BEKGX.jpg",
+      "url": "assets/cinema_cosmos_nebula_1796580939645-BD3BEKGX.jpg",
+      "size": 941421
+    },
+    {
+      "path": "assets/cinema_hero_scifi_1796580939279-I4_uc-yr.jpg",
+      "url": "assets/cinema_hero_scifi_1796580939279-I4_uc-yr.jpg",
+      "size": 820317
+    },
+    {
+      "path": "assets/cinema_nature_forest_1796580940005-BrFnHiBo.jpg",
+      "url": "assets/cinema_nature_forest_1796580940005-BrFnHiBo.jpg",
+      "size": 985460
+    },
+    {
+      "path": "assets/cinema_ocean_expedition_1796580941330-o29gHaBq.jpg",
+      "url": "assets/cinema_ocean_expedition_1796580941330-o29gHaBq.jpg",
+      "size": 717388
+    },
+    {
+      "path": "assets/cricket_stadium_hero_1796662536401-Kz0WI8d1.jpg",
+      "url": "assets/cricket_stadium_hero_1796662536401-Kz0WI8d1.jpg",
+      "size": 1009935
+    },
+    {
+      "path": "assets/hls-DjuXTrWY.js",
+      "url": "assets/hls-DjuXTrWY.js",
+      "size": 578784
+    },
+    {
+      "path": "assets/index-0ZBs82DW.js",
+      "url": "assets/index-0ZBs82DW.js",
+      "size": 1604861
+    },
+    {
+      "path": "assets/index-C5k2XH2h.css",
+      "url": "assets/index-C5k2XH2h.css",
+      "size": 119697
+    },
+    {
+      "path": "assets/live_news_desk_1796662538667-zdM8GpeQ.jpg",
+      "url": "assets/live_news_desk_1796662538667-zdM8GpeQ.jpg",
+      "size": 793007
+    },
+    {
+      "path": "assets/workbox-window.prod.es5-Bd17z0YL.js",
+      "url": "assets/workbox-window.prod.es5-Bd17z0YL.js",
+      "size": 5653
+    },
+    {
+      "path": "icon.svg",
+      "url": "icon.svg",
+      "size": 1304
+    },
+    {
+      "path": "index.html",
+      "url": "index.html",
+      "size": 2269
+    },
+    {
+      "path": "manifest.webmanifest",
+      "url": "manifest.webmanifest",
+      "size": 562
+    },
+    {
+      "path": "pwa-192x192.png",
+      "url": "pwa-192x192.png",
+      "size": 38800
+    },
+    {
+      "path": "pwa-512x512.png",
+      "url": "pwa-512x512.png",
+      "size": 229489
+    },
+    {
+      "path": "pwa-maskable-512x512.png",
+      "url": "pwa-maskable-512x512.png",
+      "size": 229489
+    },
+    {
+      "path": "src/assets/images/cinema_animation_workshop_1796580941785.jpg",
+      "url": "src/assets/images/cinema_animation_workshop_1796580941785.jpg",
+      "size": 840692
+    },
+    {
+      "path": "src/assets/images/cinema_cosmos_nebula_1796580939645.jpg",
+      "url": "src/assets/images/cinema_cosmos_nebula_1796580939645.jpg",
+      "size": 941421
+    },
+    {
+      "path": "src/assets/images/cinema_hero_scifi_1796580939279.jpg",
+      "url": "src/assets/images/cinema_hero_scifi_1796580939279.jpg",
+      "size": 820317
+    },
+    {
+      "path": "src/assets/images/cinema_nature_forest_1796580940005.jpg",
+      "url": "src/assets/images/cinema_nature_forest_1796580940005.jpg",
+      "size": 985460
+    },
+    {
+      "path": "src/assets/images/cinema_ocean_expedition_1796580941330.jpg",
+      "url": "src/assets/images/cinema_ocean_expedition_1796580941330.jpg",
+      "size": 717388
+    },
+    {
+      "path": "src/assets/images/cinepulse_app_icon_1796918588209.jpg",
+      "url": "src/assets/images/cinepulse_app_icon_1796918588209.jpg",
+      "size": 396374
+    },
+    {
+      "path": "src/assets/images/cricket_stadium_hero_1796662536401.jpg",
+      "url": "src/assets/images/cricket_stadium_hero_1796662536401.jpg",
+      "size": 1009935
+    },
+    {
+      "path": "src/assets/images/live_news_desk_1796662538667.jpg",
+      "url": "src/assets/images/live_news_desk_1796662538667.jpg",
+      "size": 793007
+    },
+    {
+      "path": "sw.js",
+      "url": "sw.js",
+      "size": 2951
+    },
+    {
+      "path": "workbox-5a76e2bc.js",
+      "url": "workbox-5a76e2bc.js",
+      "size": 22311
+    }
+  ]
+}

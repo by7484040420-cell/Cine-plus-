@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="cpPlay" x1="120" y1="88" x2="400" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f43f5e"/>
+      <stop offset="55%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#be123c"/>
+    </linearGradient>
+    <linearGradient id="cpRibbon" x1="190" y1="200" x2="365" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#09090b"/>
+  <path d="M150 96 L392 246 C400 251 400 261 392 266 L150 416 C142 421 132 415 132 406 L132 106 C132 97 142 91 150 96 Z" fill="url(#cpPlay)"/>
+  <path d="M132 106 L256 256 L132 406" fill="none" stroke="#09090b" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M356 218 C320 202 272 214 240 242 C216 264 216 296 244 312 C272 328 318 314 358 286" fill="none" stroke="#09090b" stroke-width="34" stroke-linecap="round"/>
+  <path d="M356 218 C320 202 272 214 240 242 C216 264 216 296 244 312 C272 328 318 314 358 286" fill="none" stroke="url(#cpRibbon)" stroke-width="18" stroke-linecap="round"/>
+</svg>
