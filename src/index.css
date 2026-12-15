@@ -93,6 +93,18 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
+  .cp-shelf-section {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 320px;
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .cp-btn-glass,
+    .cp-btn-emerald {
+      backdrop-filter: none;
+    }
+  }
+
   /* Subtle clean scrollbar hide for OTT shelves & category rails */
   .no-scrollbar::-webkit-scrollbar {
     display: none;

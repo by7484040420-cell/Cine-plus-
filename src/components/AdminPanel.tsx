@@ -306,6 +306,41 @@ export function AdminPanel({
     }
   };
 
+  const handleRefreshLiveDomains = async () => {
+    if (refreshingDomains) return;
+    setRefreshingDomains(true);
+    setAutoIngestFeedback(null);
+    try {
+      const res = await fetch(apiUrl('/api/catalog/refresh-domains'), {
+        method: 'POST',
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        discoveredDomains?: {
+          hdhub4u?: string;
+          vega?: string;
+          filmyfly?: string;
+          hdplay?: string;
+          updatedAt?: number;
+        };
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Could not refresh live domains.');
+      }
+      if (data.discoveredDomains) {
+        setDiscoveredDomains(data.discoveredDomains);
+      }
+      setAutoIngestFeedback('Refreshed live upstream domains.');
+    } catch (err) {
+      setAutoIngestFeedback(
+        err instanceof Error ? err.message : 'Failed to refresh live domains.'
+      );
+    } finally {
+      setRefreshingDomains(false);
+    }
+  };
+
   // Editor state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<VideoItem>(createEmptyDraft);

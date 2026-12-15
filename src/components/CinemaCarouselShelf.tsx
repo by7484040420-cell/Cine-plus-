@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Loader2, Plus } from 'lucide-react';
 import type { VideoItem } from '../types/video.ts';
 import { deduplicateCinemaItems } from '../utils/movieDedupe.ts';
@@ -24,7 +24,7 @@ interface CinemaCarouselShelfProps {
   rankedTop10?: boolean;
 }
 
-export function CinemaCarouselShelf({
+export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
   title,
   items,
   activeVideoId,
@@ -49,9 +49,12 @@ export function CinemaCarouselShelf({
   const [autoSlide] = useState<boolean>(() => {
     if (!autoSlideDefault) return false;
     if (typeof window !== 'undefined' && window.matchMedia) {
-      return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      return (
+        window.matchMedia('(hover: hover)').matches &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      );
     }
-    return true;
+    return false;
   });
   const [isPaused, setIsPaused] = useState(false);
 
@@ -120,7 +123,7 @@ export function CinemaCarouselShelf({
   };
 
   const uniqueItems = useMemo(
-    () => deduplicateCinemaItems(items, { dedupeByTitle: variant !== 'continue' }),
+    () => deduplicateCinemaItems(items, { dedupeByTitle: variant !== 'continue' }).slice(0, 24),
     [items, variant]
   );
 
@@ -135,7 +138,7 @@ export function CinemaCarouselShelf({
 
   return (
     <section
-      className="space-y-3"
+      className="cp-shelf-section space-y-3"
       onMouseEnter={pauseTemporarily}
       onMouseLeave={() => scheduleResume(1200)}
       onTouchStart={pauseTemporarily}
@@ -239,4 +242,4 @@ export function CinemaCarouselShelf({
       </div>
     </section>
   );
-}
+});

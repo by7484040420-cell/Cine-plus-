@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Bookmark, Download, Film, Play, Slash, Star, Trash2, Users } from 'lucide-react';
 import type { VideoItem } from '../types/video.ts';
 import { optimizePosterUrl, prewarmStreamForVideo } from '../utils/appRuntime.ts';
 import { isLiveStreamItem, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
 import { OpenFrameEmblem } from './OpenFrameLogo.tsx';
+
+const CAN_HOVER =
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(hover: hover)').matches;
 
 interface VideoCardProps {
   video: VideoItem;
@@ -19,7 +24,7 @@ interface VideoCardProps {
   onRemove?: (id: string) => void;
 }
 
-export function VideoCard({
+export const VideoCard = memo(function VideoCard({
   video,
   isActive,
   isSaved,
@@ -50,8 +55,7 @@ export function VideoCard({
       >
         <button
           type="button"
-          onPointerDown={() => prewarmStreamForVideo(video.servers)}
-          onMouseEnter={() => prewarmStreamForVideo(video.servers)}
+          onMouseEnter={CAN_HOVER ? () => prewarmStreamForVideo(video.servers) : undefined}
           onClick={() => onPlay(video)}
           className="relative aspect-video w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           aria-label={`Continue watching ${displayTitle}`}
@@ -106,8 +110,7 @@ export function VideoCard({
       >
         <button
           type="button"
-          onPointerDown={() => prewarmStreamForVideo(video.servers)}
-          onMouseEnter={() => prewarmStreamForVideo(video.servers)}
+          onMouseEnter={CAN_HOVER ? () => prewarmStreamForVideo(video.servers) : undefined}
           onClick={() => onPlay(video)}
           className="relative aspect-[4/5] w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           aria-label={`Watch ${displayTitle}`}
@@ -220,8 +223,7 @@ export function VideoCard({
     >
       <button
         type="button"
-        onPointerDown={() => prewarmStreamForVideo(video.servers)}
-        onMouseEnter={() => prewarmStreamForVideo(video.servers)}
+        onMouseEnter={CAN_HOVER ? () => prewarmStreamForVideo(video.servers) : undefined}
         onClick={() => onPlay(video)}
         className="relative aspect-video w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
         aria-label={`Watch ${displayTitle}`}
@@ -260,7 +262,7 @@ export function VideoCard({
               : 'opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100'
           }`}
         >
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-400/50 bg-zinc-950/85 shadow-[0_10px_28px_rgba(225,29,72,0.5)] backdrop-blur-md">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-400/50 bg-zinc-950/90 shadow-[0_10px_28px_rgba(225,29,72,0.5)]">
             <OpenFrameEmblem className="h-8 w-8" />
           </div>
         </div>
@@ -383,4 +385,4 @@ export function VideoCard({
       </div>
     </article>
   );
-}
+});

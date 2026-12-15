@@ -1,9 +1,11 @@
 import type { AppReleaseInfo } from '../types/video.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-3tlkitq3fsgabhcxgewgdc-384253300801.asia-northeast1.run.app';
-const LEGACY_CLOUD_API_ORIGIN =
-  'https://ais-pre-jdj7y2gsh3rumyeasmujlr-110169053172.asia-east1.run.app';
+  'https://ais-pre-zs4u56eregkqxdv2kfd7rm-110169053172.asia-east1.run.app';
+const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-jdj7y2gsh3rumyeasmujlr-110169053172.asia-east1.run.app',
+  'https://ais-pre-3tlkitq3fsgabhcxgewgdc-384253300801.asia-northeast1.run.app',
+]);
 export const GITHUB_OTA_FALLBACK_MANIFEST =
   'https://raw.githubusercontent.com/by7484040420-cell/Ai/ota-dist/ota-manifest.json';
 
@@ -88,7 +90,12 @@ export function setSharedCustomDomain(url: string): void {
 
 export function getSavedBackendOrigin(): string {
   try {
-    return localStorage.getItem(BACKEND_ORIGIN_STORAGE_KEY)?.trim() ?? '';
+    const saved = localStorage.getItem(BACKEND_ORIGIN_STORAGE_KEY)?.trim() ?? '';
+    if (saved && LEGACY_CLOUD_API_ORIGINS.has(saved.replace(/\/+$/, ''))) {
+      localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
+      return '';
+    }
+    return saved;
   } catch {
     return '';
   }
@@ -97,7 +104,7 @@ export function getSavedBackendOrigin(): string {
 export function setSavedBackendOrigin(url: string): void {
   try {
     const clean = normalizeDomainToOrigin(url);
-    if (clean) {
+    if (clean && !LEGACY_CLOUD_API_ORIGINS.has(clean)) {
       localStorage.setItem(BACKEND_ORIGIN_STORAGE_KEY, clean);
     } else {
       localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
@@ -120,9 +127,10 @@ export function getBackendOrigin(): string {
     const saved = localStorage.getItem(BACKEND_ORIGIN_STORAGE_KEY)?.trim();
     if (saved && /^https?:\/\//i.test(saved)) {
       const clean = saved.replace(/\/+$/, '');
-      if (clean !== LEGACY_CLOUD_API_ORIGIN) {
+      if (!LEGACY_CLOUD_API_ORIGINS.has(clean)) {
         return clean;
       }
+      localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
     }
   } catch {
     // Ignore storage read errors
@@ -130,7 +138,10 @@ export function getBackendOrigin(): string {
   const envOrigin = (import.meta as unknown as { env?: { VITE_API_BASE_URL?: string } })?.env
     ?.VITE_API_BASE_URL;
   if (envOrigin && /^https?:\/\//i.test(envOrigin)) {
-    return envOrigin.replace(/\/+$/, '');
+    const cleanEnv = envOrigin.replace(/\/+$/, '');
+    if (!LEGACY_CLOUD_API_ORIGINS.has(cleanEnv)) {
+      return cleanEnv;
+    }
   }
   if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
     const host = window.location.hostname.toLowerCase();
@@ -197,28 +208,27 @@ export function prewarmStreamForVideo(
   servers?: Array<{ embedUrl?: string; sourceUrl?: string; kind?: string }>
 ): void {
   if (!servers || servers.length === 0 || typeof window === 'undefined') return;
-  for (const srv of servers.slice(0, 2)) {
-    const target = (srv?.embedUrl || srv?.sourceUrl || '').trim();
-    if (!target) continue;
-    if (
-      !target.startsWith('/api/vegamovies/stream') &&
-      !target.startsWith('/api/filmyfly/stream') &&
-      !target.startsWith('/api/hdhub4u/stream') &&
-      !target.startsWith('/api/stream/dm-hls/') &&
-      !/archive\.org|dailymotion\.com|dai\.ly|\.(mp4|m3u8|webm)(\?|$)/i.test(target)
-    ) {
-      continue;
-    }
-    if (prewarmedKeys.has(target)) continue;
-    if (prewarmedKeys.size > 240) prewarmedKeys.clear();
-    prewarmedKeys.add(target);
-    try {
-      void fetch(apiUrl(`/api/stream/prewarm?url=${encodeURIComponent(target)}`), {
-        keepalive: true,
-      }).catch(() => {});
-    } catch {
-      // Ignore prewarm network failure
-    }
+  const primary = servers[0];
+  const target = (primary?.embedUrl || primary?.sourceUrl || '').trim();
+  if (!target) return;
+  if (
+    !target.startsWith('/api/vegamovies/stream') &&
+    !target.startsWith('/api/filmyfly/stream') &&
+    !target.startsWith('/api/hdhub4u/stream') &&
+    !target.startsWith('/api/stream/dm-hls/') &&
+    !/archive\.org|dailymotion\.com|dai\.ly|\.(mp4|m3u8|webm)(\?|$)/i.test(target)
+  ) {
+    return;
+  }
+  if (prewarmedKeys.has(target)) return;
+  if (prewarmedKeys.size > 240) prewarmedKeys.clear();
+  prewarmedKeys.add(target);
+  try {
+    void fetch(apiUrl(`/api/stream/prewarm?url=${encodeURIComponent(target)}`), {
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Ignore prewarm network failure
   }
 }
 

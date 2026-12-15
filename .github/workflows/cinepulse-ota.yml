@@ -29,7 +29,7 @@ jobs:
 
       - name: Install dependencies & build web bundle
         env:
-          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-3tlkitq3fsgabhcxgewgdc-384253300801.asia-northeast1.run.app' }}
+          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-zs4u56eregkqxdv2kfd7rm-110169053172.asia-east1.run.app' }}
         run: |
           npm install --no-audit --no-fund
           npm run build
@@ -96,7 +96,7 @@ jobs:
           BUILD_NUM: ${{ github.run_number }}
         run: |
           node -e '
-            const url = (process.env.SERVER_URL || "https://ais-pre-3tlkitq3fsgabhcxgewgdc-384253300801.asia-northeast1.run.app").replace(/\/+$/, "") + "/api/github/webhook";
+            const url = (process.env.SERVER_URL || "https://ais-pre-zs4u56eregkqxdv2kfd7rm-110169053172.asia-east1.run.app").replace(/\/+$/, "") + "/api/github/webhook";
             const repo = process.env.REPO_NAME;
             const buildNum = Number(process.env.BUILD_NUM || 1) + 31;
             fetch(url, {

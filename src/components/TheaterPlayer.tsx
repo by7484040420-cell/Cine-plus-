@@ -566,20 +566,8 @@ export function TheaterPlayer({
       closeNativeYoutubePlayer();
       return;
     }
-    const isManagedDirectMirror =
-      activeServer.kind === 'video' &&
-      (activeServer.embedUrl.startsWith('/api/vegamovies/stream') ||
-        activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
-        activeServer.embedUrl.startsWith('/api/hdhub4u/stream'));
     if (activeServer.kind !== 'iframe') {
       closeNativeYoutubePlayer();
-      if (isManagedDirectMirror) {
-        const key = `multi:${video.id}`;
-        if (!checkedServerIdsRef.current.has(key)) {
-          checkedServerIdsRef.current.add(key);
-          void runStreamResolver(activeServer, false);
-        }
-      }
       return;
     }
     if (
@@ -588,10 +576,14 @@ export function TheaterPlayer({
     ) {
       return;
     }
+    // Keep HDPlay4u / OpenTube / Archive embeds directly on their own server without auto-hopping unless user clicks Auto-Fix
+    if (/(?:^|\.)hdplay4u\.[a-z.]{2,}/i.test(activeServer.embedUrl)) {
+      return;
+    }
     if (checkedServerIdsRef.current.has(activeServer.id)) return;
     checkedServerIdsRef.current.add(activeServer.id);
     void runStreamResolver(activeServer, false);
-  }, [activeServer, runStreamResolver, video.id]);
+  }, [activeServer, runStreamResolver]);
 
   // Fetch YouTube-style category & keyword related items in background
   useEffect(() => {
@@ -661,12 +653,6 @@ export function TheaterPlayer({
     }
     return Array.from(map.values()).slice(0, 16);
   }, [relatedCatalog, remoteRelated, video.id, video.category, video.title]);
-
-  useEffect(() => {
-    for (const rel of relatedItems.slice(0, 2)) {
-      prewarmStreamForVideo(rel.servers);
-    }
-  }, [relatedItems]);
 
   const handleAttachCustomDirectUrl = (e: FormEvent) => {
     e.preventDefault();
@@ -1099,13 +1085,17 @@ export function TheaterPlayer({
     if (srv.kind !== 'video') setSelectedLang('en');
   }, [stopSpeech]);
 
-  // Fast watchdog only if direct <video> genuinely fails with NETWORK_NO_SOURCE or media error
+  // Watchdog only if direct <video> genuinely fails with NETWORK_NO_SOURCE or media error
   useEffect(() => {
     if (loadWatchdogRef.current !== null) {
       window.clearTimeout(loadWatchdogRef.current);
       loadWatchdogRef.current = null;
     }
     if (!activeServer || activeServer.kind !== 'video') return;
+    const isManagedDirect =
+      activeServer.embedUrl.startsWith('/api/vegamovies/stream') ||
+      activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
+      activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (
@@ -1115,7 +1105,7 @@ export function TheaterPlayer({
       ) {
         handleVideoElementError();
       }
-    }, 5500);
+    }, isManagedDirect ? 11500 : 6500);
     return () => {
       if (loadWatchdogRef.current !== null) {
         window.clearTimeout(loadWatchdogRef.current);

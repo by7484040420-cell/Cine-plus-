@@ -3731,7 +3731,6 @@ async function startServer() {
         totalCount: matched.length,
       };
       vegaCatalogCache.set(cacheKey, { expiresAt: Date.now() + 5 * 60 * 1000, payload });
-      prewarmVegaItemsInBackground(sliced.slice(0, 3));
       return payload;
     }
 
@@ -3762,8 +3761,6 @@ async function startServer() {
           totalCount: Math.max(vegaMasterCache?.items.length ?? 0, items.length),
         };
         vegaCatalogCache.set(cacheKey, { expiresAt: Date.now() + 5 * 60 * 1000, payload });
-        // Background warm top 3 items so first click starts streaming in milliseconds
-        prewarmVegaItemsInBackground(items.slice(0, 3));
         return payload;
       } catch {
         cachedVegaOrigin = null;
@@ -3773,20 +3770,29 @@ async function startServer() {
     return { items: [], hasMore: false, domain: cachedVegaOrigin?.origin ?? '', totalCount: 0 };
   }
 
-  function prewarmVegaItemsInBackground(
-    items: Array<{ servers?: Array<{ embedUrl?: string }> }>
-  ): void {
-    const paths = items
-      .map((it) => {
-        const em = it.servers?.[0]?.embedUrl ?? '';
-        const m = em.match(/[?&]path=([^&]+)/i);
-        return m ? normalizeVegaPath(decodeURIComponent(m[1])) : '';
-      })
-      .filter((p) => p && p !== '/');
-    if (paths.length === 0) return;
-    void Promise.allSettled(
-      paths.slice(0, 3).map((postPath) => resolveVegaFastStreamUrl(postPath, 0))
-    );
+  async function raceFirstTruthy<T>(tasks: Array<() => Promise<T | null>>): Promise<T | null> {
+    if (tasks.length === 0) return null;
+    return new Promise((resolve) => {
+      let pending = tasks.length;
+      let settled = false;
+      for (const task of tasks) {
+        Promise.resolve()
+          .then(task)
+          .then((res) => {
+            if (!settled && res !== null && res !== undefined) {
+              settled = true;
+              resolve(res);
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            pending -= 1;
+            if (!settled && pending <= 0) {
+              resolve(null);
+            }
+          });
+      }
+    });
   }
 
   async function resolveFastDlDirectUrl(fastDlUrl: string): Promise<{ url: string; filename?: string } | null> {
@@ -4062,40 +4068,54 @@ async function startServer() {
       const details = await resolveVegaPostDetails(postPath, { skipHdPlayProbe: true, titleHint });
       if (!details || details.nexdriveLinks.length === 0) return null;
 
-      const ordered = [
-        details.nexdriveLinks[linkIndex],
-        ...details.nexdriveLinks.filter((_, idx) => idx !== linkIndex),
-      ].filter(Boolean);
-
-      for (const entry of ordered) {
+      const resolveEntry = async (entry: { label: string; url: string }) => {
         const hosts = await resolveNexdriveDirectLinks(entry.url);
-        const fastDlCandidates = hosts.filter((h) => /fast-dl\./i.test(h.url)).slice(0, 2);
-        if (fastDlCandidates.length === 0) continue;
-        const direct = await new Promise<{ url: string; filename?: string } | null>((resolve) => {
-          let pending = fastDlCandidates.length;
-          let settled = false;
-          for (const candidate of fastDlCandidates) {
-            void resolveFastDlDirectUrl(candidate.url)
-              .then((res) => {
-                if (!settled && res?.url) {
-                  settled = true;
-                  resolve(res);
-                }
-              })
-              .finally(() => {
-                pending -= 1;
-                if (!settled && pending <= 0) resolve(null);
-              });
+        const fastDlCandidates = hosts.filter((h) => /fast-dl\./i.test(h.url)).slice(0, 3);
+        const directMedia = hosts.find((h) => /\.(?:mp4|mkv|webm|m3u8)(?:\?|$)/i.test(h.url));
+        const pdHost = hosts.find((h) => /pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)/i.test(h.url));
+        const tasks: Array<() => Promise<{ url: string; qualityLabel: string } | null>> = fastDlCandidates.map(
+          (candidate) => async () => {
+            const res = await resolveFastDlDirectUrl(candidate.url);
+            return res?.url ? { url: res.url, qualityLabel: entry.label } : null;
           }
-        });
-        if (direct?.url) {
+        );
+        if (pdHost) {
+          const m = pdHost.url.match(/pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)/i);
+          if (m?.[1]) {
+            tasks.push(async () => ({
+              url: `https://pixeldrain.dev/api/file/${m[1]}`,
+              qualityLabel: entry.label,
+            }));
+          }
+        }
+        if (directMedia) {
+          tasks.push(async () => ({ url: directMedia.url, qualityLabel: entry.label }));
+        }
+        return raceFirstTruthy(tasks);
+      };
+
+      const primaryEntry = details.nexdriveLinks[linkIndex] ?? details.nexdriveLinks[0];
+      if (primaryEntry) {
+        const primaryHit = await resolveEntry(primaryEntry);
+        if (primaryHit?.url) {
           vegaStreamUrlCache.set(cacheKey, {
-            url: direct.url,
-            filename: entry.label,
+            url: primaryHit.url,
+            filename: primaryHit.qualityLabel,
             expiresAt: Date.now() + 30 * 60 * 1000,
           });
-          return { url: direct.url, qualityLabel: entry.label };
+          return primaryHit;
         }
+      }
+
+      const fallbackEntries = details.nexdriveLinks.filter((_, idx) => idx !== linkIndex).slice(0, 2);
+      const fallbackHit = await raceFirstTruthy(fallbackEntries.map((entry) => () => resolveEntry(entry)));
+      if (fallbackHit?.url) {
+        vegaStreamUrlCache.set(cacheKey, {
+          url: fallbackHit.url,
+          filename: fallbackHit.qualityLabel,
+          expiresAt: Date.now() + 30 * 60 * 1000,
+        });
+        return fallbackHit;
       }
       return null;
     })();
@@ -4253,29 +4273,27 @@ async function startServer() {
       }
 
       let upstream: globalThis.Response | null = null;
-      const tryOrder = [qIdx, 0, 1, 2].filter((v, i, a) => a.indexOf(v) === i);
-      for (const tryIdx of tryOrder) {
-        const resolved = await resolveVegaFastStreamUrl(postPath, tryIdx, titleHint);
-        if (!resolved) continue;
+      const allowFallback = req.query.fallback === '1';
+      const resolved = await resolveVegaFastStreamUrl(postPath, qIdx, titleHint);
+      if (resolved?.url) {
         const candidate = await safeExternalFetch(resolved.url, {
           headers,
           signal: controller.signal,
-        }, 4).catch(() => null);
+        }, 3).catch(() => null);
         const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
         if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
           upstream = candidate;
-          break;
         }
       }
 
-      // Cross-source title fallback if Vega post expired/moved
-      if (!upstream && titleHint) {
+      // Cross-source fallback only when explicitly requested via ?fallback=1
+      if (!upstream && allowFallback && titleHint) {
         const ffFallback = await resolveFilmyFlyFastStreamUrl(titleHint, 0, titleHint).catch(() => null);
         if (ffFallback?.url) {
           const candidate = await safeExternalFetch(ffFallback.url, {
             headers,
             signal: controller.signal,
-          }, 4).catch(() => null);
+          }, 3).catch(() => null);
           const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
           if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
             upstream = candidate;
@@ -4883,30 +4901,53 @@ async function startServer() {
         ...details.links.filter((_, idx) => idx !== linkIndex),
       ].filter(Boolean);
 
-      for (const link of ordered.slice(0, 4)) {
+      const probeLink = async (link: { label: string; url: string }): Promise<{ url: string; qualityLabel: string } | null> => {
         const candidates = await extractDirectMediaFromFilesDl(link.url);
-        for (const cand of candidates) {
-          try {
-            await assertSafeExternalUrl(cand);
-            const probe = await safeExternalFetch(cand, {
-              headers: { 'User-Agent': DM_UA, Range: 'bytes=0-1023' },
-              signal: AbortSignal.timeout(4800),
-            }, 4);
-            const ctype = (probe.headers.get('content-type') ?? '').toLowerCase();
-            await probe.body?.cancel().catch(() => {});
-            if (probe.ok && !ctype.includes('text/html') && !ctype.includes('application/json')) {
-              filmyFlyStreamCache.set(cacheKey, {
-                url: cand,
-                qualityLabel: link.label,
-                contentTypeHint: ctype,
-                expiresAt: Date.now() + 25 * 60 * 1000,
-              });
-              return { url: cand, qualityLabel: link.label };
+        if (candidates.length === 0) return null;
+        return raceFirstTruthy(
+          candidates.slice(0, 4).map((cand) => async () => {
+            try {
+              await assertSafeExternalUrl(cand);
+              const probe = await safeExternalFetch(cand, {
+                headers: { 'User-Agent': DM_UA, Range: 'bytes=0-1023' },
+                signal: AbortSignal.timeout(3400),
+              }, 3);
+              const ctype = (probe.headers.get('content-type') ?? '').toLowerCase();
+              await probe.body?.cancel().catch(() => {});
+              if (probe.ok && !ctype.includes('text/html') && !ctype.includes('application/json')) {
+                return { url: cand, qualityLabel: link.label };
+              }
+            } catch {
+              // Ignore failed probe candidate
             }
-          } catch {
-            // Try next candidate
-          }
+            return null;
+          })
+        );
+      };
+
+      const primaryLink = ordered[0];
+      if (primaryLink) {
+        const hit = await probeLink(primaryLink);
+        if (hit) {
+          filmyFlyStreamCache.set(cacheKey, {
+            url: hit.url,
+            qualityLabel: hit.qualityLabel,
+            contentTypeHint: 'video/mp4',
+            expiresAt: Date.now() + 25 * 60 * 1000,
+          });
+          return hit;
         }
+      }
+
+      const fallbackHit = await raceFirstTruthy(ordered.slice(1, 3).map((link) => () => probeLink(link)));
+      if (fallbackHit) {
+        filmyFlyStreamCache.set(cacheKey, {
+          url: fallbackHit.url,
+          qualityLabel: fallbackHit.qualityLabel,
+          contentTypeHint: 'video/mp4',
+          expiresAt: Date.now() + 25 * 60 * 1000,
+        });
+        return fallbackHit;
       }
       return null;
     })();
@@ -4917,21 +4958,6 @@ async function startServer() {
     } finally {
       filmyFlyStreamInflight.delete(cacheKey);
     }
-  }
-
-  function prewarmFilmyFlyItemsInBackground(
-    items: Array<{ id?: string; servers?: Array<{ embedUrl?: string }> }>
-  ): void {
-    const ids = items
-      .map((it) => {
-        if (it.id && it.id.startsWith('ff-')) return it.id;
-        const em = it.servers?.[0]?.embedUrl ?? '';
-        const m = em.match(/[?&]id=([^&]+)/i);
-        return m ? decodeURIComponent(m[1]) : '';
-      })
-      .filter((id) => id.startsWith('ff-'));
-    if (ids.length === 0) return;
-    void Promise.allSettled(ids.slice(0, 3).map((id) => resolveFilmyFlyFastStreamUrl(id, 0)));
   }
 
   async function fetchFilmyFlyCatalog(opts: {
@@ -4971,7 +4997,6 @@ async function startServer() {
 
     const pageSize = 24;
     const sliced = filtered.slice((page - 1) * pageSize, page * pageSize);
-    prewarmFilmyFlyItemsInBackground(sliced.slice(0, 3));
     return {
       items: sliced,
       hasMore: page * pageSize < filtered.length,
@@ -5056,23 +5081,21 @@ async function startServer() {
       }
 
       let upstream: globalThis.Response | null = null;
-      const tryOrder = [qIdx, 0, 1, 2].filter((v, i, a) => a.indexOf(v) === i);
-      for (const tryIdx of tryOrder) {
-        const resolved = await resolveFilmyFlyFastStreamUrl(target, tryIdx, titleHint);
-        if (!resolved) continue;
+      const allowFallback = req.query.fallback === '1';
+      const resolved = await resolveFilmyFlyFastStreamUrl(target, qIdx, titleHint);
+      if (resolved?.url) {
         const candidate = await safeExternalFetch(resolved.url, {
           headers,
           signal: controller.signal,
-        }, 4).catch(() => null);
+        }, 3).catch(() => null);
         const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
         if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
           upstream = candidate;
-          break;
         }
       }
 
-      // Cross-source fallback to VegaMovies if FilmyFly post moved/expired
-      if (!upstream && titleHint) {
+      // Cross-source fallback only when explicitly requested via ?fallback=1
+      if (!upstream && allowFallback && titleHint) {
         const vegaHits = await fetchVegaMoviesCatalog({ q: titleHint, page: 1 }).catch(() => ({ items: [] }));
         const firstPath = vegaHits.items?.[0]?.servers?.[0]?.sourceUrl;
         if (firstPath) {
@@ -5081,7 +5104,7 @@ async function startServer() {
             const candidate = await safeExternalFetch(vgResolved.url, {
               headers,
               signal: controller.signal,
-            }, 4).catch(() => null);
+            }, 3).catch(() => null);
             const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
             if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
               upstream = candidate;
@@ -5172,6 +5195,7 @@ async function startServer() {
   ];
   let cachedHdHubOrigin: { origin: string; expiresAt: number } | null = null;
   let hdHubOriginInflight: Promise<string> | null = null;
+  let hdHubUnavailableUntil = 0;
   const hdHubCatalogCache = new Map<
     string,
     { expiresAt: number; payload: { items: ReturnType<typeof parseHdHubArticlesFromHtml>; hasMore: boolean; domain: string; totalCount?: number } }
@@ -5204,6 +5228,9 @@ async function startServer() {
     if (!forceRefresh && cachedHdHubOrigin && cachedHdHubOrigin.expiresAt > Date.now()) {
       return cachedHdHubOrigin.origin;
     }
+    if (!forceRefresh && hdHubUnavailableUntil > Date.now()) {
+      return persistedDiscoveredDomains.hdhub4u || 'https://hdhub4u.tv';
+    }
     if (hdHubOriginInflight && !forceRefresh) {
       return hdHubOriginInflight;
     }
@@ -5215,7 +5242,7 @@ async function startServer() {
           try {
             const bRes = await fetch(bUrl, {
               headers: { 'User-Agent': DM_UA, Accept: 'application/json' },
-              signal: AbortSignal.timeout(3500),
+              signal: AbortSignal.timeout(2400),
             });
             if (!bRes.ok) return null;
             const json = (await bRes.json().catch(() => null)) as { c?: string; h?: string; host?: string; url?: string } | null;
@@ -5245,14 +5272,14 @@ async function startServer() {
             ...HDHUB_STATIC_CANDIDATES,
           ].filter((x): x is string => Boolean(x))
         )
-      );
+      ).slice(0, 8);
 
       const probeCandidate = async (candidate: string): Promise<string | null> => {
         try {
           const resp = await safeExternalFetch(candidate, {
             headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
-            signal: AbortSignal.timeout(4200),
-          }, 5);
+            signal: AbortSignal.timeout(2500),
+          }, 3);
           if (!resp.ok) return null;
           const html = (await resp.text()).slice(0, 140000);
           if (!looksLikeHdHubHtml(html)) return null;
@@ -5262,19 +5289,17 @@ async function startServer() {
         }
       };
 
-      for (let i = 0; i < prioritizedCandidates.length; i += 6) {
-        const batch = prioritizedCandidates.slice(i, i + 6);
-        const results = await Promise.all(batch.map((c) => probeCandidate(c)));
-        const winner = results.find(Boolean);
-        if (winner) {
-          cachedHdHubOrigin = { origin: winner, expiresAt: Date.now() + 15 * 60 * 1000 };
-          recordDiscoveredDomain('hdhub4u', winner);
-          return winner;
-        }
+      const winner = await raceFirstTruthy(prioritizedCandidates.map((c) => () => probeCandidate(c)));
+      if (winner) {
+        hdHubUnavailableUntil = 0;
+        cachedHdHubOrigin = { origin: winner, expiresAt: Date.now() + 15 * 60 * 1000 };
+        recordDiscoveredDomain('hdhub4u', winner);
+        return winner;
       }
 
+      hdHubUnavailableUntil = Date.now() + 10 * 60 * 1000;
       const fallback = cachedHdHubOrigin?.origin || persistedDiscoveredDomains.hdhub4u || 'https://hdhub4u.tv';
-      cachedHdHubOrigin = { origin: fallback, expiresAt: Date.now() + 2 * 60 * 1000 };
+      cachedHdHubOrigin = { origin: fallback, expiresAt: Date.now() + 10 * 60 * 1000 };
       return fallback;
     })();
 
@@ -5551,22 +5576,27 @@ async function startServer() {
       return payload;
     }
 
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const origin = await resolveActiveHdHubDomain(attempt > 0);
+    if (hdHubUnavailableUntil > Date.now()) {
+      return { items: [], hasMore: false, domain: cachedHdHubOrigin?.origin ?? '', totalCount: 0 };
+    }
+
+    for (let attempt = 0; attempt < 1; attempt++) {
+      const origin = await resolveActiveHdHubDomain(false);
+      if (hdHubUnavailableUntil > Date.now()) break;
       const targetUrl = buildTargetUrl(origin);
       try {
         const resp = await safeExternalFetch(targetUrl, {
           headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
-          signal: AbortSignal.timeout(7000),
-        }, 4);
+          signal: AbortSignal.timeout(3500),
+        }, 3);
         if (!resp.ok) {
-          cachedHdHubOrigin = null;
+          hdHubUnavailableUntil = Date.now() + 10 * 60 * 1000;
           continue;
         }
         const effectiveOrigin = new URL(resp.url || origin).origin;
         const html = await resp.text();
         if (!looksLikeHdHubHtml(html)) {
-          cachedHdHubOrigin = null;
+          hdHubUnavailableUntil = Date.now() + 10 * 60 * 1000;
           continue;
         }
         cachedHdHubOrigin = { origin: effectiveOrigin, expiresAt: Date.now() + 15 * 60 * 1000 };
@@ -5579,10 +5609,9 @@ async function startServer() {
           totalCount: Math.max(hdHubMasterCache?.items.length ?? 0, items.length),
         };
         hdHubCatalogCache.set(cacheKey, { expiresAt: Date.now() + 6 * 60 * 1000, payload });
-        prewarmHdHubItemsInBackground(items.slice(0, 3));
         return payload;
       } catch {
-        cachedHdHubOrigin = null;
+        hdHubUnavailableUntil = Date.now() + 10 * 60 * 1000;
       }
     }
 
@@ -5764,55 +5793,40 @@ async function startServer() {
         ...details.directLinks.filter((_, idx) => idx !== linkIndex),
       ].filter(Boolean);
 
-      for (const link of ordered.slice(0, 5)) {
-        // Direct Pixeldrain / Fast-DL / FilesDL shortcuts
+      const resolveLink = async (link: { label: string; url: string }): Promise<{ url: string; qualityLabel: string } | null> => {
         const pdMatch = link.url.match(/pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)/i);
         if (pdMatch?.[1]) {
-          const pdApi = `https://pixeldrain.dev/api/file/${pdMatch[1]}`;
-          vegaStreamUrlCache.set(cacheKey, { url: pdApi, filename: link.label, expiresAt: Date.now() + 25 * 60 * 1000 });
-          return { url: pdApi, qualityLabel: link.label };
+          return { url: `https://pixeldrain.dev/api/file/${pdMatch[1]}`, qualityLabel: link.label };
         }
         if (/fast-dl\./i.test(link.url)) {
           const fastRes = await resolveFastDlDirectUrl(link.url);
-          if (fastRes?.url) {
-            vegaStreamUrlCache.set(cacheKey, { url: fastRes.url, filename: link.label, expiresAt: Date.now() + 25 * 60 * 1000 });
-            return { url: fastRes.url, qualityLabel: link.label };
-          }
+          if (fastRes?.url) return { url: fastRes.url, qualityLabel: link.label };
         }
         if (/filesdl\./i.test(link.url)) {
           const dlList = await extractDirectMediaFromFilesDl(link.url);
-          if (dlList[0]) {
-            vegaStreamUrlCache.set(cacheKey, { url: dlList[0], filename: link.label, expiresAt: Date.now() + 25 * 60 * 1000 });
-            return { url: dlList[0], qualityLabel: link.label };
-          }
+          if (dlList[0]) return { url: dlList[0], qualityLabel: link.label };
         }
         if (/hubdrive\.|gadgetsweb\.|hblinks\.|hubcloud\./i.test(link.url)) {
           try {
             const pageRes = await safeExternalFetch(link.url, {
               headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
-              signal: AbortSignal.timeout(5000),
-            }, 4);
+              signal: AbortSignal.timeout(4000),
+            }, 3);
             if (pageRes.ok) {
               const html = await pageRes.text();
               const subPd = html.match(/https?:\/\/[^"'\s]*pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)/i);
               if (subPd?.[1]) {
-                const pdApi = `https://pixeldrain.dev/api/file/${subPd[1]}`;
-                vegaStreamUrlCache.set(cacheKey, { url: pdApi, filename: link.label, expiresAt: Date.now() + 25 * 60 * 1000 });
-                return { url: pdApi, qualityLabel: link.label };
+                return { url: `https://pixeldrain.dev/api/file/${subPd[1]}`, qualityLabel: link.label };
               }
               const subFastDl = html.match(/https?:\/\/[^"'\s]*fast-dl\.[^"'\s]+/i);
               if (subFastDl?.[0]) {
                 const fastRes = await resolveFastDlDirectUrl(decodeHtmlEntities(subFastDl[0]));
-                if (fastRes?.url) {
-                  vegaStreamUrlCache.set(cacheKey, { url: fastRes.url, filename: link.label, expiresAt: Date.now() + 25 * 60 * 1000 });
-                  return { url: fastRes.url, qualityLabel: link.label };
-                }
+                if (fastRes?.url) return { url: fastRes.url, qualityLabel: link.label };
               }
               const rawMedia = html.match(/https?:\/\/[^"'\s<>]+\.(?:mp4|mkv|webm)(?:\?[^"'\s<>]*)?/i);
               if (rawMedia?.[0]) {
                 const mediaUrl = decodeHtmlEntities(rawMedia[0]);
                 await assertSafeExternalUrl(mediaUrl);
-                vegaStreamUrlCache.set(cacheKey, { url: mediaUrl, filename: link.label, expiresAt: Date.now() + 25 * 60 * 1000 });
                 return { url: mediaUrl, qualityLabel: link.label };
               }
             }
@@ -5820,6 +5834,22 @@ async function startServer() {
             // Try next HDHub4u mirror
           }
         }
+        return null;
+      };
+
+      const primary = ordered[0];
+      if (primary) {
+        const hit = await resolveLink(primary);
+        if (hit) {
+          vegaStreamUrlCache.set(cacheKey, { url: hit.url, filename: hit.qualityLabel, expiresAt: Date.now() + 25 * 60 * 1000 });
+          return hit;
+        }
+      }
+
+      const fallbackHit = await raceFirstTruthy(ordered.slice(1, 4).map((l) => () => resolveLink(l)));
+      if (fallbackHit) {
+        vegaStreamUrlCache.set(cacheKey, { url: fallbackHit.url, filename: fallbackHit.qualityLabel, expiresAt: Date.now() + 25 * 60 * 1000 });
+        return fallbackHit;
       }
       return null;
     })();
@@ -5830,20 +5860,6 @@ async function startServer() {
     } finally {
       vegaStreamInflight.delete(cacheKey);
     }
-  }
-
-  function prewarmHdHubItemsInBackground(
-    items: Array<{ servers?: Array<{ embedUrl?: string }> }>
-  ): void {
-    const paths = items
-      .map((it) => {
-        const em = it.servers?.[0]?.embedUrl ?? '';
-        const m = em.match(/[?&]path=([^&]+)/i);
-        return m ? normalizeVegaPath(decodeURIComponent(m[1])) : '';
-      })
-      .filter((p) => p && p !== '/');
-    if (paths.length === 0) return;
-    void Promise.allSettled(paths.slice(0, 2).map((p) => resolveHdHubPostDetails(p, { skipHdPlayProbe: true })));
   }
 
   app.get('/api/hdhub4u/catalog', async (req: Request, res: Response) => {
@@ -5946,29 +5962,27 @@ async function startServer() {
       }
 
       let upstream: globalThis.Response | null = null;
-      const tryOrder = [qIdx, 0, 1, 2].filter((v, i, a) => a.indexOf(v) === i);
-      for (const tryIdx of tryOrder) {
-        const resolved = await resolveHdHubFastStreamUrl(postPath, tryIdx, titleHint);
-        if (!resolved) continue;
+      const allowFallback = req.query.fallback === '1';
+      const resolved = await resolveHdHubFastStreamUrl(postPath, qIdx, titleHint);
+      if (resolved?.url) {
         const candidate = await safeExternalFetch(resolved.url, {
           headers,
           signal: controller.signal,
-        }, 4).catch(() => null);
+        }, 3).catch(() => null);
         const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
         if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
           upstream = candidate;
-          break;
         }
       }
 
-      // Cross-source title fallback to VegaMovies / FilmyFly if direct HDHub4u link failed
-      if (!upstream && titleHint) {
+      // Cross-source title fallback only when explicitly requested via ?fallback=1
+      if (!upstream && allowFallback && titleHint) {
         const vegaHits = await fetchVegaMoviesCatalog({ q: titleHint, page: 1 }).catch(() => ({ items: [] }));
         const vgSrc = vegaHits.items?.[0]?.servers?.[0]?.sourceUrl;
         if (vgSrc) {
           const vgRes = await resolveVegaFastStreamUrl(normalizeVegaPath(vgSrc), 0, titleHint).catch(() => null);
           if (vgRes?.url) {
-            const candidate = await safeExternalFetch(vgRes.url, { headers, signal: controller.signal }, 4).catch(() => null);
+            const candidate = await safeExternalFetch(vgRes.url, { headers, signal: controller.signal }, 3).catch(() => null);
             const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
             if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
               upstream = candidate;
@@ -5978,7 +5992,7 @@ async function startServer() {
         if (!upstream) {
           const ffRes = await resolveFilmyFlyFastStreamUrl(titleHint, 0, titleHint).catch(() => null);
           if (ffRes?.url) {
-            const candidate = await safeExternalFetch(ffRes.url, { headers, signal: controller.signal }, 4).catch(() => null);
+            const candidate = await safeExternalFetch(ffRes.url, { headers, signal: controller.signal }, 3).catch(() => null);
             const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
             if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
               upstream = candidate;
@@ -6525,11 +6539,6 @@ async function startServer() {
       const archiveItems = filterItems(archiveRes.items ?? []);
       const ptItems = filterItems(ptRes);
       const dmFiltered = filterItems(dmItems);
-
-      // Background pre-warm fast direct streams so clicking any movie starts instantly
-      prewarmHdHubItemsInBackground(hdHubItems.slice(0, 3));
-      prewarmVegaItemsInBackground(vegaItems.slice(0, 3));
-      prewarmFilmyFlyItemsInBackground(filmyFlyItems.slice(0, 3));
 
       const interleaved: Array<{
         id: string;
@@ -7924,30 +7933,18 @@ async function startServer() {
 
       const isHdPlayUrl = /(?:^|\.)hdplay4u\.[a-z.]{2,}/i.test(rawUrl);
       if (isHdPlayUrl && req.query.findMirrors !== '1') {
-        const activeHpOrigin = await resolveActiveHdPlayDomain().catch(() => getCurrentHdPlayOrigin());
+        const activeHpOrigin = getCurrentHdPlayOrigin();
         const normalizedHpUrl = rawUrl.replace(/^https?:\/\/(?:[a-z0-9-]+\.)*hdplay4u\.[a-z.]{2,}/i, activeHpOrigin);
-        try {
-          const hpRes = await fetch(normalizedHpUrl, {
-            headers: { 'User-Agent': DM_UA },
-            signal: AbortSignal.timeout(1500),
+        if (normalizedHpUrl !== rawUrl) {
+          directServers.push({
+            id: `srv-hp-relocated-${Date.now().toString(36)}`,
+            label: 'Server 1 · Active HDPlay4u Stream',
+            embedUrl: normalizedHpUrl,
+            sourceUrl: normalizedHpUrl,
+            sourceHost: activeHpOrigin.replace(/^https?:\/\//i, ''),
+            kind: 'iframe',
+            quality: '1080p',
           });
-          if (!hpRes.ok) {
-            embedAllowed = false;
-            reason = 'Primary stream temporarily unavailable — switched automatically to backup mirror.';
-          } else if (normalizedHpUrl !== rawUrl) {
-            directServers.push({
-              id: `srv-hp-relocated-${Date.now().toString(36)}`,
-              label: 'Server 1 · Active HDPlay4u Stream',
-              embedUrl: normalizedHpUrl,
-              sourceUrl: normalizedHpUrl,
-              sourceHost: activeHpOrigin.replace(/^https?:\/\//i, ''),
-              kind: 'iframe',
-              quality: '1080p',
-            });
-          }
-        } catch {
-          embedAllowed = false;
-          reason = 'Primary stream timed out — switched automatically to backup mirror.';
         }
       }
       const isVegaUrl =
@@ -7965,7 +7962,7 @@ async function startServer() {
           if (vegaDetails) {
             if (!title) title = vegaDetails.title;
             let hdPlayEmbed = vegaDetails.hdPlayEmbed;
-            if (!hdPlayEmbed && vegaDetails.title) {
+            if (!hdPlayEmbed && vegaDetails.title && req.query.findMirrors === '1') {
               const hpMatches = await fetchHdPlay4uCatalog({ q: vegaDetails.title, page: 1 }).catch(() => ({
                 items: [],
               }));
@@ -8041,7 +8038,7 @@ async function startServer() {
               quality: link.quality,
             });
           });
-          if (ffDetails.entry.title) {
+          if (ffDetails.entry.title && req.query.findMirrors === '1') {
             const hpMatches = await fetchHdPlay4uCatalog({ q: ffDetails.entry.title, page: 1 }).catch(() => ({
               items: [],
             }));
@@ -8195,9 +8192,9 @@ async function startServer() {
         !isVegaUrl &&
         !isFilmyFlyUrl &&
         (!isHdHubUrl || (directServers.length === 0 && backupServers.length === 0)) &&
-        (!isHdPlayUrl || !embedAllowed || forceMirrors) &&
+        (!isHdPlayUrl || forceMirrors) &&
         Boolean(cleanTitleKeywords || fallbackCategoryQuery) &&
-        (!embedAllowed || forceMirrors || Boolean(title));
+        (!embedAllowed || forceMirrors);
 
       if (shouldResolveMirrors) {
         const isSong = category.toLowerCase().includes('song');
@@ -12054,6 +12051,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
   app.post('/api/catalog/refresh-domains', async (_req: Request, res: Response) => {
     try {
+      hdHubUnavailableUntil = 0;
       const domains = await refreshAllRotatingDomains(true);
       sharedState.discoveredDomains = domains;
       saveSharedState();
