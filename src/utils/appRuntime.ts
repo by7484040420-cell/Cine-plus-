@@ -7,7 +7,33 @@ const LEGACY_CLOUD_API_ORIGINS = new Set([
   'https://ais-pre-3tlkitq3fsgabhcxgewgdc-384253300801.asia-northeast1.run.app',
 ]);
 export const GITHUB_OTA_FALLBACK_MANIFEST =
-  'https://raw.githubusercontent.com/by7484040420-cell/Ai/ota-dist/ota-manifest.json';
+  'https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json';
+
+export function sanitizeOtaManifestUrl(rawUrl?: string): string | undefined {
+  if (!rawUrl || typeof rawUrl !== 'string') return undefined;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return undefined;
+  if (/by7484040420-cell\/Ai(?:\/|$)/i.test(trimmed)) {
+    return GITHUB_OTA_FALLBACK_MANIFEST;
+  }
+  return trimmed;
+}
+
+export function sanitizeAppReleaseInfo<T extends { otaManifestUrl?: string; githubRepo?: string; notes?: string }>(
+  release: T
+): T {
+  const next = { ...release };
+  if (typeof next.githubRepo === 'string' && /^by7484040420-cell\/Ai$/i.test(next.githubRepo.trim())) {
+    next.githubRepo = 'by7484040420-cell/Cine-plus-';
+  }
+  if (next.otaManifestUrl) {
+    next.otaManifestUrl = sanitizeOtaManifestUrl(next.otaManifestUrl);
+  }
+  if (typeof next.notes === 'string' && next.notes.includes('by7484040420-cell/Ai')) {
+    next.notes = next.notes.replace(/by7484040420-cell\/Ai/g, 'by7484040420-cell/Cine-plus-');
+  }
+  return next;
+}
 
 const BACKEND_ORIGIN_STORAGE_KEY = 'openframe_backend_url_v1';
 const SHARED_DOMAIN_STORAGE_KEY = 'openframe_shared_domain_v1';
@@ -534,12 +560,17 @@ export function triggerNativeOtaUpdate(
     return Promise.resolve({ ok: false, message: 'Native OTA engine unavailable' });
   }
 
+  if (release.buildNumber <= getInstalledBuildNumber()) {
+    return Promise.resolve({ ok: true, message: 'Already running latest build.' });
+  }
+
+  const safeManifestUrl = sanitizeOtaManifestUrl(release.otaManifestUrl);
   const rawCandidates = [
     apiUrl('/api/ota/manifest'),
     `${DEFAULT_CLOUD_API_ORIGIN}/api/ota/manifest`,
-    release.otaManifestUrl?.trim() || '',
+    safeManifestUrl || '',
     GITHUB_OTA_FALLBACK_MANIFEST,
-  ].filter(Boolean);
+  ].filter((u) => Boolean(u) && !/by7484040420-cell\/Ai(?:\/|$)/i.test(u));
   const manifestCandidates = Array.from(new Set(rawCandidates));
 
   const runOnce = (manifestUrl: string): Promise<{ ok: boolean; message: string }> =>
@@ -729,8 +760,8 @@ export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.2.0';
-export const OPENFRAME_BUILD_NUMBER = 31;
+export const OPENFRAME_APP_VERSION = '3.3.110';
+export const OPENFRAME_BUILD_NUMBER = 110;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 
 export function getSeenAppBuild(): number {

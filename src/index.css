@@ -96,12 +96,16 @@
   .cp-shelf-section {
     content-visibility: auto;
     contain-intrinsic-size: 1px 320px;
+    contain: layout style;
   }
 
   @media (hover: none) and (pointer: coarse) {
     .cp-btn-glass,
     .cp-btn-emerald {
       backdrop-filter: none;
+    }
+    .group:hover .group-hover\:scale-105 {
+      transform: none;
     }
   }
 

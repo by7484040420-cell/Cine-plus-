@@ -22,6 +22,8 @@ interface CinemaCarouselShelfProps {
   onLoadMore?: () => void;
   loadingMore?: boolean;
   rankedTop10?: boolean;
+  rankedCount?: number;
+  maxItems?: number;
 }
 
 export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
@@ -42,6 +44,8 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
   onLoadMore,
   loadingMore = false,
   rankedTop10 = false,
+  rankedCount = 10,
+  maxItems = 24,
 }: CinemaCarouselShelfProps) {
   const railRef = useRef<HTMLDivElement | null>(null);
   const resumeTimerRef = useRef<number | null>(null);
@@ -123,8 +127,12 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
   };
 
   const uniqueItems = useMemo(
-    () => deduplicateCinemaItems(items, { dedupeByTitle: variant !== 'continue' }).slice(0, 24),
-    [items, variant]
+    () =>
+      deduplicateCinemaItems(items, { dedupeByTitle: variant !== 'continue' }).slice(
+        0,
+        Math.max(1, maxItems)
+      ),
+    [items, variant, maxItems]
   );
 
   if (uniqueItems.length === 0) return null;
@@ -189,11 +197,11 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
 
       <div
         ref={railRef}
-        className="flex gap-3 sm:gap-4 overflow-x-auto pb-1.5 scroll-smooth no-scrollbar"
+        className="flex gap-3 sm:gap-4 overflow-x-auto overscroll-x-contain pb-1.5 no-scrollbar touch-pan-x"
       >
         {uniqueItems.map((video, idx) => (
           <div key={`${title}-${video.id}`} className={`${cardWidthClass} shrink-0 relative`}>
-            {rankedTop10 && idx < 10 && (
+            {rankedTop10 && idx < rankedCount && (
               <span
                 aria-label={`Rank ${idx + 1}`}
                 className="pointer-events-none absolute -top-1.5 -left-1.5 z-20 inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border border-rose-400/70 bg-gradient-to-br from-rose-600 to-rose-800 px-1.5 font-mono-tabular text-xs font-black text-white shadow-lg"

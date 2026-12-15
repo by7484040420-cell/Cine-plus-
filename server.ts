@@ -3834,7 +3834,7 @@ async function startServer() {
       vegaStreamUrlCache.set(cacheKey, {
         url: payload.url,
         filename: payload.filename,
-        expiresAt: Date.now() + 30 * 60 * 1000,
+        expiresAt: Date.now() + 120 * 60 * 1000,
       });
       return { url: payload.url, filename: payload.filename };
     } catch {
@@ -4101,7 +4101,7 @@ async function startServer() {
           vegaStreamUrlCache.set(cacheKey, {
             url: primaryHit.url,
             filename: primaryHit.qualityLabel,
-            expiresAt: Date.now() + 30 * 60 * 1000,
+            expiresAt: Date.now() + 120 * 60 * 1000,
           });
           return primaryHit;
         }
@@ -4113,7 +4113,7 @@ async function startServer() {
         vegaStreamUrlCache.set(cacheKey, {
           url: fallbackHit.url,
           filename: fallbackHit.qualityLabel,
-          expiresAt: Date.now() + 30 * 60 * 1000,
+          expiresAt: Date.now() + 120 * 60 * 1000,
         });
         return fallbackHit;
       }
@@ -4933,7 +4933,7 @@ async function startServer() {
             url: hit.url,
             qualityLabel: hit.qualityLabel,
             contentTypeHint: 'video/mp4',
-            expiresAt: Date.now() + 25 * 60 * 1000,
+            expiresAt: Date.now() + 120 * 60 * 1000,
           });
           return hit;
         }
@@ -4945,7 +4945,7 @@ async function startServer() {
           url: fallbackHit.url,
           qualityLabel: fallbackHit.qualityLabel,
           contentTypeHint: 'video/mp4',
-          expiresAt: Date.now() + 25 * 60 * 1000,
+          expiresAt: Date.now() + 120 * 60 * 1000,
         });
         return fallbackHit;
       }
@@ -5841,14 +5841,14 @@ async function startServer() {
       if (primary) {
         const hit = await resolveLink(primary);
         if (hit) {
-          vegaStreamUrlCache.set(cacheKey, { url: hit.url, filename: hit.qualityLabel, expiresAt: Date.now() + 25 * 60 * 1000 });
+          vegaStreamUrlCache.set(cacheKey, { url: hit.url, filename: hit.qualityLabel, expiresAt: Date.now() + 120 * 60 * 1000 });
           return hit;
         }
       }
 
       const fallbackHit = await raceFirstTruthy(ordered.slice(1, 4).map((l) => () => resolveLink(l)));
       if (fallbackHit) {
-        vegaStreamUrlCache.set(cacheKey, { url: fallbackHit.url, filename: fallbackHit.qualityLabel, expiresAt: Date.now() + 25 * 60 * 1000 });
+        vegaStreamUrlCache.set(cacheKey, { url: fallbackHit.url, filename: fallbackHit.qualityLabel, expiresAt: Date.now() + 120 * 60 * 1000 });
         return fallbackHit;
       }
       return null;
@@ -7610,6 +7610,11 @@ async function startServer() {
 
       payload.worldLiveTv = worldLiveTvRes.items;
       ottShelvesCache.set(cacheKey, { expiresAt: Date.now() + 5 * 60 * 1000, payload });
+      scheduleTopShelfStreamPrewarm([
+        ...(payload.vegaLatest ?? []).slice(0, 4),
+        ...(payload.filmyFlyLatest ?? []).slice(0, 4),
+        ...(payload.hdCinema ?? []).slice(0, 4),
+      ]);
       res.json({ ...payload, cached: false });
     } catch (err) {
       res.status(502).json({ error: getErrorMessage(err) });
@@ -8370,7 +8375,7 @@ async function startServer() {
     }
   });
 
-  // Zero-latency Stream Pre-Warmer (triggers background CDN resolution + edge byte warm-up on hover/tap so play starts in ms)
+  // Zero-latency Stream Pre-Warmer (triggers background CDN resolution + edge byte warm-up so top movies start in <300ms)
   const warmStreamEdgeRange = (targetUrl: string) => {
     void safeExternalFetch(
       targetUrl,
@@ -8381,6 +8386,48 @@ async function startServer() {
       3
     ).catch(() => {});
   };
+  const prewarmedShelfStreamUrls = new Map<string, number>();
+  let shelfPrewarmRunning = false;
+  function scheduleTopShelfStreamPrewarm(items: unknown[]): void {
+    if (shelfPrewarmRunning || !Array.isArray(items) || items.length === 0) return;
+    const targets: Array<{ url: string; title: string }> = [];
+    for (const raw of items) {
+      if (!raw || typeof raw !== 'object') continue;
+      const rec = raw as { title?: string; servers?: Array<{ embedUrl?: string }> };
+      const u = rec.servers?.[0]?.embedUrl;
+      if (!u || (!u.startsWith('/api/vegamovies/stream') && !u.startsWith('/api/filmyfly/stream'))) continue;
+      const lastWarmed = prewarmedShelfStreamUrls.get(u) ?? 0;
+      if (Date.now() - lastWarmed < 45 * 60 * 1000) continue;
+      prewarmedShelfStreamUrls.set(u, Date.now());
+      targets.push({ url: u, title: rec.title || '' });
+      if (targets.length >= 10) break;
+    }
+    if (targets.length === 0) return;
+    if (prewarmedShelfStreamUrls.size > 200) prewarmedShelfStreamUrls.clear();
+    shelfPrewarmRunning = true;
+    void (async () => {
+      try {
+        for (const t of targets) {
+          if (t.url.startsWith('/api/vegamovies/stream')) {
+            const pMatch = t.url.match(/[?&]path=([^&]+)/i);
+            if (pMatch?.[1]) {
+              const r = await resolveVegaFastStreamUrl(normalizeVegaPath(decodeURIComponent(pMatch[1])), 0, t.title).catch(() => null);
+              if (r?.url) warmStreamEdgeRange(r.url);
+            }
+          } else if (t.url.startsWith('/api/filmyfly/stream')) {
+            const idMatch = t.url.match(/[?&]id=([^&]+)/i);
+            if (idMatch?.[1]) {
+              const r = await resolveFilmyFlyFastStreamUrl(decodeURIComponent(idMatch[1]), 0, t.title).catch(() => null);
+              if (r?.url) warmStreamEdgeRange(r.url);
+            }
+          }
+          await new Promise((r) => setTimeout(r, 300));
+        }
+      } finally {
+        shelfPrewarmRunning = false;
+      }
+    })();
+  }
   app.get('/api/stream/prewarm', (req: Request, res: Response) => {
     const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
     const rawPath = typeof req.query.path === 'string' ? req.query.path.trim() : '';
@@ -11008,7 +11055,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
   const DEFAULT_AUTO_INGEST_CONFIG: SharedAutoIngestConfig = {
     enabled: true,
-    intervalMinutes: 15,
+    intervalMinutes: 10,
     lastRunAt: 0,
     lastAddedCount: 0,
     totalAutoUploaded: 0,
@@ -11078,14 +11125,16 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   const SHARED_STATE_PATH = resolveSharedStatePath();
 
   const DEFAULT_APP_RELEASE: SharedAppRelease = {
-    version: '3.2.0',
-    buildNumber: 31,
+    version: '3.3.110',
+    buildNumber: 110,
     title: 'CinePulse Cinema UI & Atomic Auto-Update',
     notes:
-      'Auto-updating CinePulse bundle with deduplicated movies, Bhojpuri full movies, slower scrolling, and live Watch Party fixes.',
-    githubRepo: 'by7484040420-cell/Ai',
+      'Auto-updating CinePulse bundle with Trending Top 30, Top 20 JioHotstar/Netflix, full movie auto-sync, and instant playback.',
+    githubRepo: 'by7484040420-cell/Cine-plus-',
     githubBranch: 'main',
-    forceUpdate: true,
+    otaManifestUrl:
+      'https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json',
+    forceUpdate: false,
     updatedAt: Date.now(),
   };
 
@@ -11210,76 +11259,105 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
             raw.appRelease &&
             typeof raw.appRelease.version === 'string' &&
             Number(raw.appRelease.buildNumber || 0) >= DEFAULT_APP_RELEASE.buildNumber
-              ? {
-                  version: raw.appRelease.version.slice(0, 24),
-                  buildNumber: Math.max(
-                    DEFAULT_APP_RELEASE.buildNumber,
-                    Number(raw.appRelease.buildNumber) || DEFAULT_APP_RELEASE.buildNumber
-                  ),
-                  title: String(raw.appRelease.title || DEFAULT_APP_RELEASE.title).slice(0, 120),
-                  notes: String(raw.appRelease.notes || DEFAULT_APP_RELEASE.notes).slice(0, 500),
-                  apkUrl:
-                    typeof raw.appRelease.apkUrl === 'string' && /^https:\/\//i.test(raw.appRelease.apkUrl)
-                      ? raw.appRelease.apkUrl.slice(0, 500)
-                      : undefined,
-                  webAppUrl:
-                    typeof raw.appRelease.webAppUrl === 'string' &&
-                    /^https:\/\//i.test(raw.appRelease.webAppUrl)
-                      ? raw.appRelease.webAppUrl.slice(0, 500)
-                      : undefined,
-                  otaManifestUrl:
+              ? (() => {
+                  const rawRepo =
+                    typeof raw.appRelease.githubRepo === 'string'
+                      ? raw.appRelease.githubRepo.trim().slice(0, 120)
+                      : undefined;
+                  const cleanRepo =
+                    rawRepo && /^by7484040420-cell\/Ai$/i.test(rawRepo)
+                      ? DEFAULT_APP_RELEASE.githubRepo
+                      : rawRepo || DEFAULT_APP_RELEASE.githubRepo;
+                  const rawOta =
                     typeof raw.appRelease.otaManifestUrl === 'string' &&
                     /^https:\/\//i.test(raw.appRelease.otaManifestUrl)
                       ? raw.appRelease.otaManifestUrl.slice(0, 500)
-                      : undefined,
-                  githubRepo:
-                    typeof raw.appRelease.githubRepo === 'string'
-                      ? raw.appRelease.githubRepo.slice(0, 120)
-                      : undefined,
-                  githubBranch:
-                    typeof raw.appRelease.githubBranch === 'string'
-                      ? raw.appRelease.githubBranch.slice(0, 60)
-                      : undefined,
-                  commitSha:
-                    typeof raw.appRelease.commitSha === 'string'
-                      ? raw.appRelease.commitSha.slice(0, 40)
-                      : undefined,
-                  distHash:
-                    typeof raw.appRelease.distHash === 'string'
-                      ? raw.appRelease.distHash.slice(0, 64)
-                      : undefined,
-                  forceUpdate: raw.appRelease.forceUpdate !== false,
-                  updatedAt: Number(raw.appRelease.updatedAt) || Date.now(),
-                }
-              : {
-                  ...DEFAULT_APP_RELEASE,
-                  apkUrl:
-                    typeof raw.appRelease?.apkUrl === 'string' && /^https:\/\//i.test(raw.appRelease.apkUrl)
-                      ? raw.appRelease.apkUrl.slice(0, 500)
-                      : undefined,
-                  webAppUrl:
-                    typeof raw.appRelease?.webAppUrl === 'string' &&
-                    /^https:\/\//i.test(raw.appRelease.webAppUrl)
+                      : undefined;
+                  const cleanOta =
+                    rawOta && /by7484040420-cell\/Ai(?:\/|$)/i.test(rawOta)
+                      ? DEFAULT_APP_RELEASE.otaManifestUrl
+                      : rawOta || DEFAULT_APP_RELEASE.otaManifestUrl;
+                  const rawWeb =
+                    typeof raw.appRelease.webAppUrl === 'string' &&
+                    /^https:\/\//i.test(raw.appRelease.webAppUrl) &&
+                    !/^https:\/\/example\.com\/?$/i.test(raw.appRelease.webAppUrl.trim())
                       ? raw.appRelease.webAppUrl.slice(0, 500)
-                      : undefined,
-                  otaManifestUrl:
+                      : undefined;
+                  return {
+                    version: raw.appRelease.version.slice(0, 24),
+                    buildNumber: Math.max(
+                      DEFAULT_APP_RELEASE.buildNumber,
+                      Number(raw.appRelease.buildNumber) || DEFAULT_APP_RELEASE.buildNumber
+                    ),
+                    title: String(raw.appRelease.title || DEFAULT_APP_RELEASE.title).slice(0, 120),
+                    notes: String(raw.appRelease.notes || DEFAULT_APP_RELEASE.notes).slice(0, 500),
+                    apkUrl:
+                      typeof raw.appRelease.apkUrl === 'string' &&
+                      /^https:\/\//i.test(raw.appRelease.apkUrl)
+                        ? raw.appRelease.apkUrl.slice(0, 500)
+                        : undefined,
+                    webAppUrl: rawWeb,
+                    otaManifestUrl: cleanOta,
+                    githubRepo: cleanRepo,
+                    githubBranch:
+                      typeof raw.appRelease.githubBranch === 'string'
+                        ? raw.appRelease.githubBranch.slice(0, 60)
+                        : DEFAULT_APP_RELEASE.githubBranch,
+                    commitSha:
+                      typeof raw.appRelease.commitSha === 'string'
+                        ? raw.appRelease.commitSha.slice(0, 40)
+                        : undefined,
+                    distHash:
+                      typeof raw.appRelease.distHash === 'string'
+                        ? raw.appRelease.distHash.slice(0, 64)
+                        : undefined,
+                    forceUpdate: Boolean(raw.appRelease.forceUpdate),
+                    updatedAt: Number(raw.appRelease.updatedAt) || Date.now(),
+                  };
+                })()
+              : (() => {
+                  const rawRepo =
+                    typeof raw.appRelease?.githubRepo === 'string'
+                      ? raw.appRelease.githubRepo.trim().slice(0, 120)
+                      : undefined;
+                  const cleanRepo =
+                    rawRepo && !/^by7484040420-cell\/Ai$/i.test(rawRepo)
+                      ? rawRepo
+                      : DEFAULT_APP_RELEASE.githubRepo;
+                  const rawOta =
                     typeof raw.appRelease?.otaManifestUrl === 'string' &&
                     /^https:\/\//i.test(raw.appRelease.otaManifestUrl)
                       ? raw.appRelease.otaManifestUrl.slice(0, 500)
-                      : undefined,
-                  githubRepo:
-                    typeof raw.appRelease?.githubRepo === 'string' && raw.appRelease.githubRepo.trim()
-                      ? raw.appRelease.githubRepo.slice(0, 120)
-                      : DEFAULT_APP_RELEASE.githubRepo,
-                  githubBranch:
-                    typeof raw.appRelease?.githubBranch === 'string' && raw.appRelease.githubBranch.trim()
-                      ? raw.appRelease.githubBranch.slice(0, 60)
-                      : DEFAULT_APP_RELEASE.githubBranch,
-                  commitSha:
-                    typeof raw.appRelease?.commitSha === 'string'
-                      ? raw.appRelease.commitSha.slice(0, 40)
-                      : undefined,
-                },
+                      : undefined;
+                  const cleanOta =
+                    rawOta && !/by7484040420-cell\/Ai(?:\/|$)/i.test(rawOta)
+                      ? rawOta
+                      : DEFAULT_APP_RELEASE.otaManifestUrl;
+                  const rawWeb =
+                    typeof raw.appRelease?.webAppUrl === 'string' &&
+                    /^https:\/\//i.test(raw.appRelease.webAppUrl) &&
+                    !/^https:\/\/example\.com\/?$/i.test(raw.appRelease.webAppUrl.trim())
+                      ? raw.appRelease.webAppUrl.slice(0, 500)
+                      : undefined;
+                  return {
+                    ...DEFAULT_APP_RELEASE,
+                    apkUrl:
+                      typeof raw.appRelease?.apkUrl === 'string' && /^https:\/\//i.test(raw.appRelease.apkUrl)
+                        ? raw.appRelease.apkUrl.slice(0, 500)
+                        : undefined,
+                    webAppUrl: rawWeb,
+                    otaManifestUrl: cleanOta,
+                    githubRepo: cleanRepo,
+                    githubBranch:
+                      typeof raw.appRelease?.githubBranch === 'string' && raw.appRelease.githubBranch.trim()
+                        ? raw.appRelease.githubBranch.slice(0, 60)
+                        : DEFAULT_APP_RELEASE.githubBranch,
+                    commitSha:
+                      typeof raw.appRelease?.commitSha === 'string'
+                        ? raw.appRelease.commitSha.slice(0, 40)
+                        : undefined,
+                  };
+                })(),
         };
       }
     } catch {
@@ -11351,7 +11429,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         const assetNames = fs.readdirSync(assetsDir).sort();
         for (const name of assetNames) {
           const st = fs.statSync(path.join(assetsDir, name));
-          hash.update(`${name}:${st.size}:${Math.floor(st.mtimeMs)};`);
+          hash.update(`${name}:${st.size};`);
         }
       }
       return hash.digest('hex').slice(0, 16);
@@ -11381,7 +11459,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       buildNumber: nextBuild,
       distHash,
       commitSha: distHash.slice(0, 7),
-      forceUpdate: true,
+      forceUpdate: Boolean(prevHash && broadcastIfChanged),
       updatedAt: Date.now(),
     };
     saveSharedState();
@@ -11857,29 +11935,53 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         await refreshAllRotatingDomains(true).catch(() => {});
       }
 
-      const [hpRes, hpNetRes, hubP1Res, hubP2Res, vgRes, vgBollyRes, ffRes, iaRes, dmList] = await Promise.allSettled([
+      const [
+        hpRes,
+        hpP2Res,
+        hpNetRes,
+        hubP1Res,
+        vgRes,
+        vgP2Res,
+        vgBollyRes,
+        vgSouthRes,
+        ffRes,
+        ffP2Res,
+        ffBollyRes,
+        iaRes,
+        dmList,
+      ] = await Promise.allSettled([
         fetchHdPlay4uCatalog({ cat: 'all', page: 1 }),
+        fetchHdPlay4uCatalog({ cat: 'all', page: 2 }),
         fetchHdPlay4uCatalog({ cat: 'netflix', page: 1 }),
         fetchHdHub4uCatalog({ cat: 'all', page: 1 }),
-        fetchHdHub4uCatalog({ cat: 'all', page: 2 }),
         fetchVegaMoviesCatalog({ cat: 'all', page: 1 }),
+        fetchVegaMoviesCatalog({ cat: 'all', page: 2 }),
         fetchVegaMoviesCatalog({ cat: 'bollywood', page: 1 }),
+        fetchVegaMoviesCatalog({ cat: 'south', page: 1 }),
         fetchFilmyFlyCatalog({ cat: 'all', page: 1 }),
-        fetchArchiveMoviesCatalog({ collection: 'all', page: 1, rows: 16, sort: 'addeddate+desc' }),
+        fetchFilmyFlyCatalog({ cat: 'all', page: 2 }),
+        fetchFilmyFlyCatalog({ cat: 'bollywood', page: 1 }),
+        fetchArchiveMoviesCatalog({ collection: 'all', page: 1, rows: 24, sort: 'addeddate+desc' }),
         fetchRecentDailymotionMovies(),
       ]);
 
-      const hpItems = hpRes.status === 'fulfilled' ? hpRes.value.items : [];
-      const hpNetItems = hpNetRes.status === 'fulfilled' ? hpNetRes.value.items : [];
-      const hubItems = [
-        ...(hubP1Res.status === 'fulfilled' ? hubP1Res.value.items : []),
-        ...(hubP2Res.status === 'fulfilled' ? hubP2Res.value.items : []),
+      const hpItems = [
+        ...(hpRes.status === 'fulfilled' ? hpRes.value.items : []),
+        ...(hpP2Res.status === 'fulfilled' ? hpP2Res.value.items : []),
       ];
+      const hpNetItems = hpNetRes.status === 'fulfilled' ? hpNetRes.value.items : [];
+      const hubItems = hubP1Res.status === 'fulfilled' ? hubP1Res.value.items : [];
       const vgItems = [
         ...(vgRes.status === 'fulfilled' ? vgRes.value.items : []),
+        ...(vgP2Res.status === 'fulfilled' ? vgP2Res.value.items : []),
         ...(vgBollyRes.status === 'fulfilled' ? vgBollyRes.value.items : []),
+        ...(vgSouthRes.status === 'fulfilled' ? vgSouthRes.value.items : []),
       ];
-      const ffItems = ffRes.status === 'fulfilled' ? ffRes.value.items : [];
+      const ffItems = [
+        ...(ffRes.status === 'fulfilled' ? ffRes.value.items : []),
+        ...(ffP2Res.status === 'fulfilled' ? ffP2Res.value.items : []),
+        ...(ffBollyRes.status === 'fulfilled' ? ffBollyRes.value.items : []),
+      ];
       const iaItems = iaRes.status === 'fulfilled' ? iaRes.value.items : [];
       const dmItems = dmList.status === 'fulfilled' ? dmList.value : [];
 
@@ -11906,7 +12008,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
       const today = new Date().toISOString().slice(0, 10);
       const newlyAdded: SharedVideoRecord[] = [];
-      const maxPerCycle = 60;
+      const maxPerCycle = 120;
 
       for (const raw of combinedPool) {
         if (newlyAdded.length >= maxPerCycle) break;

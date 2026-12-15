@@ -51,6 +51,7 @@ import {
   openNativeYoutubeBackup,
   openNativeYoutubePlayer,
   openNativeYoutubeLogin,
+  optimizePosterUrl,
   prewarmStreamForVideo,
   resolveMediaUrl,
   setNativeImmersiveMode,
@@ -1388,7 +1389,7 @@ export function TheaterPlayer({
               ref={videoElRef}
               key={`${activeServer.id}-${activeDirectSrc}`}
               src={isActiveDirectHls ? undefined : activeDirectSrc}
-              poster={video.posterUrl}
+              poster={optimizePosterUrl(video.posterUrl, dataSaver)}
               preload="auto"
               autoPlay
               controls
@@ -1423,8 +1424,18 @@ export function TheaterPlayer({
                 }
                 void el.play().catch(() => {});
               }}
+              onLoadedData={() => {
+                const el = videoElRef.current;
+                if (el && el.paused) {
+                  void el.play().catch(() => {});
+                }
+              }}
               onCanPlay={() => {
                 setIsBuffering(false);
+                const el = videoElRef.current;
+                if (el && el.paused) {
+                  void el.play().catch(() => {});
+                }
                 if (stallTimerRef.current !== null) {
                   window.clearTimeout(stallTimerRef.current);
                   stallTimerRef.current = null;

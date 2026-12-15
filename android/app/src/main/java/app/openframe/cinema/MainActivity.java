@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -104,9 +105,11 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, DmCacheEntry> dmHlsCache = new HashMap<>();
 
     // Built-in In-App OTA Bundle Updater (Updates UI/Features/TV/Code inside APK with ZERO reinstall)
+    private static final int BUNDLED_APP_BUILD_NUMBER = 110;
     private static final String OTA_PREFS_NAME = "CinePulseOtaPrefs";
     private static final String OTA_KEY_BUILD = "ota_build_number";
     private static final String OTA_KEY_VERSION = "ota_version";
+    private static final String OTA_KEY_APK_UPDATE_TIME = "ota_apk_update_time";
     private ExecutorService otaExecutor = null;
     private volatile boolean otaDownloading = false;
 
@@ -585,23 +588,63 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    private void cleanupAllOtaDirectories() {
+        try {
+            File[] children = getFilesDir().listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    String nm = child.getName();
+                    if (nm.startsWith("ota_live_") || nm.startsWith("ota_stage_")) {
+                        deleteRecursive(child);
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
     private void verifyOrRecoverOtaBundleBeforeLoad() {
         try {
             SharedPreferences capPrefs = getSharedPreferences(
                 com.getcapacitor.plugin.WebView.WEBVIEW_PREFS_NAME,
                 Context.MODE_PRIVATE
             );
+            SharedPreferences otaPrefs = getSharedPreferences(OTA_PREFS_NAME, Context.MODE_PRIVATE);
+
+            long apkUpdateTime = 0L;
+            try {
+                PackageInfo pkg = getPackageManager().getPackageInfo(getPackageName(), 0);
+                if (pkg != null) apkUpdateTime = pkg.lastUpdateTime;
+            } catch (Exception ignored) {}
+
+            long savedApkUpdateTime = otaPrefs.getLong(OTA_KEY_APK_UPDATE_TIME, 0L);
+            int storedOtaBuild = otaPrefs.getInt(OTA_KEY_BUILD, 0);
+            boolean apkWasReinstalledOrUpgraded =
+                (apkUpdateTime > 0L && savedApkUpdateTime != apkUpdateTime) ||
+                (storedOtaBuild > 0 && storedOtaBuild <= BUNDLED_APP_BUILD_NUMBER);
+
+            if (apkWasReinstalledOrUpgraded) {
+                capPrefs.edit().remove(com.getcapacitor.plugin.WebView.CAP_SERVER_PATH).commit();
+                otaPrefs
+                    .edit()
+                    .remove(OTA_KEY_BUILD)
+                    .remove(OTA_KEY_VERSION)
+                    .putLong(OTA_KEY_APK_UPDATE_TIME, apkUpdateTime)
+                    .commit();
+                cleanupAllOtaDirectories();
+                return;
+            }
+
             String capPath = capPrefs.getString(com.getcapacitor.plugin.WebView.CAP_SERVER_PATH, null);
             if (capPath != null && !capPath.isEmpty()) {
                 File dir = new File(capPath);
                 File idx = new File(dir, "index.html");
                 if (!dir.exists() || !idx.exists() || idx.length() < 150L) {
-                    capPrefs.edit().remove(com.getcapacitor.plugin.WebView.CAP_SERVER_PATH).apply();
-                    getSharedPreferences(OTA_PREFS_NAME, Context.MODE_PRIVATE)
+                    capPrefs.edit().remove(com.getcapacitor.plugin.WebView.CAP_SERVER_PATH).commit();
+                    otaPrefs
                         .edit()
                         .remove(OTA_KEY_BUILD)
                         .remove(OTA_KEY_VERSION)
-                        .apply();
+                        .commit();
                 }
             }
         } catch (Exception ignored) {}
@@ -617,12 +660,14 @@ public class MainActivity extends BridgeActivity {
             if (capPath != null && !capPath.isEmpty()) {
                 File idx = new File(capPath, "index.html");
                 if (!idx.exists() || idx.length() < 150L) {
-                    return 0;
+                    return BUNDLED_APP_BUILD_NUMBER;
                 }
+                int stored = getSharedPreferences(OTA_PREFS_NAME, Context.MODE_PRIVATE).getInt(OTA_KEY_BUILD, 0);
+                return Math.max(BUNDLED_APP_BUILD_NUMBER, stored);
             }
-            return getSharedPreferences(OTA_PREFS_NAME, Context.MODE_PRIVATE).getInt(OTA_KEY_BUILD, 0);
+            return BUNDLED_APP_BUILD_NUMBER;
         } catch (Exception ignored) {
-            return 0;
+            return BUNDLED_APP_BUILD_NUMBER;
         }
     }
 
@@ -714,6 +759,10 @@ public class MainActivity extends BridgeActivity {
             emitOtaResultToWebView(false, "Invalid OTA update server address.");
             return;
         }
+        if (manifestUrl.contains("by7484040420-cell/Ai/") || targetBuild <= getInstalledOtaBuild()) {
+            emitOtaResultToWebView(true, "Already running latest build.");
+            return;
+        }
         otaDownloading = true;
         if (otaExecutor == null || otaExecutor.isShutdown()) {
             otaExecutor = Executors.newSingleThreadExecutor();
@@ -724,6 +773,12 @@ public class MainActivity extends BridgeActivity {
                 emitOtaProgressToWebView(6, "Connecting to CinePulse update server...");
                 byte[] manifestBytes = downloadBytesFollowingRedirects(manifestUrl);
                 JSONObject manifestJson = new JSONObject(new String(manifestBytes, StandardCharsets.UTF_8));
+                int manifestBuild = manifestJson.optInt("buildNumber", targetBuild);
+                if (manifestBuild > 0 && manifestBuild <= getInstalledOtaBuild()) {
+                    emitOtaProgressToWebView(100, "Already on latest build.");
+                    emitOtaResultToWebView(true, "Already running latest build.");
+                    return;
+                }
                 JSONArray files = manifestJson.optJSONArray("files");
                 if (files == null || files.length() == 0) {
                     throw new IOException("Update package has no app files.");

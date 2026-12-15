@@ -130,23 +130,24 @@ export function useHlsVideo(
       const hls = new Hls({
         enableWorker: !isNativeCapacitorApp(),
         capLevelToPlayerSize: true,
-        // Start from level 0 for sub-second first-frame startup, then ramp up smoothly via ABR
+        // Start from level 0 + prefetch first fragment for instant YouTube/Netflix-style startup
         startLevel: 0,
+        startFragPrefetch: true,
         abrEwmaDefaultEstimate: getInitialAbrEstimateBps(dataSaver),
         abrEwmaFastLive: 2.0,
         abrEwmaSlowLive: 6.0,
         abrBandWidthFactor: 0.85,
         abrBandWidthUpFactor: 0.72,
         abrMaxWithRealBitrate: true,
-        maxBufferLength: slowNet ? 14 : 22,
-        maxMaxBufferLength: slowNet ? 32 : 54,
+        maxBufferLength: slowNet ? 12 : 18,
+        maxMaxBufferLength: slowNet ? 28 : 45,
         maxBufferHole: 0.8,
         lowLatencyMode: false,
-        manifestLoadingTimeOut: 7000,
-        levelLoadingTimeOut: 7000,
-        fragLoadingTimeOut: 12000,
+        manifestLoadingTimeOut: 5500,
+        levelLoadingTimeOut: 5500,
+        fragLoadingTimeOut: 10000,
         fragLoadingMaxRetry: 5,
-        fragLoadingRetryDelay: 200,
+        fragLoadingRetryDelay: 150,
       });
       hlsRef.current = hls;
 

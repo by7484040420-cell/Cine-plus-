@@ -79,6 +79,7 @@ import {
   optimizePosterUrl,
   prewarmStreamForVideo,
   readApiCache,
+  sanitizeAppReleaseInfo,
   setAppliedDistHash,
   setSavedBackendOrigin,
   setSavedDataSaverMode,
@@ -630,7 +631,7 @@ export default function App() {
         );
       }
       if (data.appRelease && typeof data.appRelease.buildNumber === 'number') {
-        setLatestRelease(data.appRelease);
+        setLatestRelease(sanitizeAppReleaseInfo(data.appRelease));
       }
       if (data.adConfig) {
         setAdConfig(data.adConfig);
@@ -650,7 +651,7 @@ export default function App() {
   const handleSystemSyncEvent = useCallback(
     (evt: SystemSyncEvent) => {
       if (evt.type === 'init_sync') {
-        if (evt.appRelease) setLatestRelease(evt.appRelease);
+        if (evt.appRelease) setLatestRelease(sanitizeAppReleaseInfo(evt.appRelease));
         if (evt.adConfig) setAdConfig(evt.adConfig);
         if (evt.domainConfig) {
           setDomainConfig(evt.domainConfig);
@@ -685,8 +686,11 @@ export default function App() {
         );
         mergeSharedCatalogItems([], [evt.id]);
       } else if (evt.type === 'app_update') {
-        setLatestRelease(evt.release);
-        setUpdateBannerDismissed(false);
+        const cleanRelease = sanitizeAppReleaseInfo(evt.release);
+        setLatestRelease(cleanRelease);
+        if (cleanRelease.buildNumber > getInstalledBuildNumber()) {
+          setUpdateBannerDismissed(false);
+        }
       } else if (evt.type === 'ads_update') {
         setAdConfig(evt.adConfig);
       } else if (evt.type === 'domain_update') {
@@ -728,8 +732,9 @@ export default function App() {
         };
         if (data.release && typeof data.release.buildNumber === 'number') {
           appliedRelease = true;
-          setLatestRelease(data.release);
-          if (data.release.forceUpdate !== false) {
+          const cleanRelease = sanitizeAppReleaseInfo(data.release);
+          setLatestRelease(cleanRelease);
+          if (cleanRelease.buildNumber > getInstalledBuildNumber() && cleanRelease.forceUpdate !== false) {
             setUpdateBannerDismissed(false);
           }
         }
@@ -777,7 +782,7 @@ export default function App() {
             updatedAt: Date.now(),
             forceUpdate: m.forceUpdate !== false,
           });
-          if (m.forceUpdate !== false) {
+          if (m.buildNumber > getInstalledBuildNumber() && m.forceUpdate !== false) {
             setUpdateBannerDismissed(false);
           }
         }
@@ -2507,7 +2512,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    // Hydrate shared catalog, OTT shelves, and full live movie catalog on startup (so APK matches web)
+    // Automatically sync all live movies, shared auto-uploads, and OTT shelves into APK on boot + every 5m
     let cancelled = false;
     let retryTimer: number | undefined;
     void syncSharedFromServer();
@@ -2518,19 +2523,38 @@ export default function App() {
           void loadOttShelves();
         }, 2500);
       }
-    }, 150);
-    const moviesTimer = window.setTimeout(() => {
+    }, 120);
+    const p1Timer = window.setTimeout(() => {
       if (!cancelled) {
         void loadHindiMovies('all', '', 1, false, 'ALL', 'all', 'ALL');
       }
-    }, 450);
+    }, 350);
+    const p2Timer = window.setTimeout(() => {
+      if (!cancelled && !actionStateRef.current.activeVideoId) {
+        void loadHindiMovies('all', '', 2, true, 'ALL', 'all', 'ALL');
+      }
+    }, 2600);
+    const p3Timer = window.setTimeout(() => {
+      if (!cancelled && !actionStateRef.current.activeVideoId) {
+        void loadHindiMovies('all', '', 3, true, 'ALL', 'all', 'ALL');
+      }
+    }, 5400);
+    const p4Timer = window.setTimeout(() => {
+      if (!cancelled && !actionStateRef.current.activeVideoId) {
+        void loadHindiMovies('all', '', 4, true, 'ALL', 'all', 'ALL');
+      }
+    }, 8400);
     const autoSyncId = window.setInterval(() => {
+      void syncSharedFromServer();
       void loadOttShelves();
-    }, 10 * 60 * 1000);
+    }, 5 * 60 * 1000);
     return () => {
       cancelled = true;
       window.clearTimeout(ottTimer);
-      window.clearTimeout(moviesTimer);
+      window.clearTimeout(p1Timer);
+      window.clearTimeout(p2Timer);
+      window.clearTimeout(p3Timer);
+      window.clearTimeout(p4Timer);
       if (retryTimer) window.clearTimeout(retryTimer);
       window.clearInterval(autoSyncId);
     };
@@ -2910,7 +2934,27 @@ export default function App() {
       ).filter((v) => !v.id.startsWith('yt-'))
     );
 
-    const top10Items = allMoviePool.slice(0, 10);
+    const trending30Items = allMoviePool.slice(0, 30);
+
+    const top20Pool: VideoItem[] = [];
+    const jioHotstarList = filterByHomeYear(
+      mergeUniqueItems(
+        ottShelves.hotstarMix ?? [],
+        [...(ottShelves.bollywoodHits ?? []), ...(ottShelves.southHindi ?? [])]
+      )
+    );
+    const netflixList = filterByHomeYear(
+      mergeUniqueItems(
+        ottShelves.netflixOriginals ?? [],
+        [...(ottShelves.actionHits ?? []), ...(ottShelves.hollywoodSciFi ?? [])]
+      )
+    );
+    const maxTopLen = Math.max(jioHotstarList.length, netflixList.length);
+    for (let i = 0; i < maxTopLen; i++) {
+      if (jioHotstarList[i]) top20Pool.push(jioHotstarList[i]);
+      if (netflixList[i]) top20Pool.push(netflixList[i]);
+    }
+    const top20Items = mergeUniqueItems(top20Pool, allMoviePool).slice(0, 20);
 
     const netflixOriginalsItems = filterByHomeYear(
       mergeUniqueItems(
@@ -2952,7 +2996,6 @@ export default function App() {
     const filmyFlyItems = filterByHomeYear(
       (ottShelves.filmyFlyLatest ?? []).filter((v) => !v.id.startsWith('yt-'))
     ).slice(0, 24);
-    const trendingMoviesItems = allMoviePool.slice(0, 24);
     const ottHitsItems = filterByHomeYear(
       mergeUniqueItems(
         ottShelves.hotstarMix ?? [],
@@ -3079,6 +3122,8 @@ export default function App() {
       hub: 'netflix' | 'hotstar' | 'both' | 'archive';
       variant: 'default' | 'poster' | 'continue';
       rankedTop10?: boolean;
+      rankedCount?: number;
+      maxItems?: number;
       items: VideoItem[];
       onViewAll?: () => void;
       onLoadMore?: () => void;
@@ -3086,14 +3131,36 @@ export default function App() {
     };
 
     const rawShelves: ShelfSpec[] = [
-      ...(top10Items.length > 0
+      ...(trending30Items.length > 0
         ? [
             {
-              title: 'Top 10 Today · Netflix & JioHotstar',
+              title: 'Trending Movies · Top 30',
+              hub: 'both' as const,
+              variant: 'poster' as const,
+              maxItems: 30,
+              items: trending30Items,
+              onViewAll: () => {
+                setMovieCategory('all');
+                jumpToExplorer('movies');
+                void loadHindiMovies('all', '', 1, false, movieLetter, movieSource, movieYear);
+              },
+              onLoadMore: movieHasMore
+                ? () => void loadHindiMovies(movieCategory, movieSearch, moviePage + 1, true, movieLetter, movieSource, movieYear)
+                : undefined,
+              loadingKey: 'movie' as const,
+            },
+          ]
+        : []),
+      ...(top20Items.length > 0
+        ? [
+            {
+              title: 'Top 20 · JioHotstar & Netflix',
               hub: 'both' as const,
               variant: 'poster' as const,
               rankedTop10: true,
-              items: top10Items,
+              rankedCount: 20,
+              maxItems: 20,
+              items: top20Items,
               onViewAll: () => {
                 setMovieCategory('all');
                 jumpToExplorer('movies');
@@ -3333,17 +3400,17 @@ export default function App() {
           ]
         : []),
       {
-        title: 'Trending Movies & Web Series',
+        title: 'Latest Web Series & Episodes',
         hub: 'both' as const,
         variant: 'poster' as const,
-        items: mergeUniqueItems(trendingMoviesItems, seriesItems),
+        items: seriesItems,
         onViewAll: () => {
-          setMovieCategory('all');
+          setMovieCategory('webseries');
           jumpToExplorer('movies');
-          void loadHindiMovies('all', '', 1, false, movieLetter, movieSource, movieYear);
+          void loadHindiMovies('webseries', '', 1, false, movieLetter, movieSource, movieYear);
         },
         onLoadMore: movieHasMore
-          ? () => void loadHindiMovies(movieCategory, movieSearch, moviePage + 1, true, movieLetter, movieSource, movieYear)
+          ? () => void loadHindiMovies('webseries', movieSearch, moviePage + 1, true, movieLetter, movieSource, movieYear)
           : undefined,
         loadingKey: 'movie' as const,
       },
@@ -4775,6 +4842,8 @@ export default function App() {
                     dataSaver={effectiveDataSaver}
                     variant={shelf.variant}
                     rankedTop10={Boolean(shelf.rankedTop10)}
+                    rankedCount={shelf.rankedCount}
+                    maxItems={shelf.maxItems}
                     onPlay={handleSelectVideo}
                     onToggleSave={handleToggleSave}
                     onWatchParty={handleStartWatchParty}
@@ -4824,6 +4893,8 @@ export default function App() {
                     dataSaver={effectiveDataSaver}
                     variant={shelf.variant}
                     rankedTop10={Boolean(shelf.rankedTop10)}
+                    rankedCount={shelf.rankedCount}
+                    maxItems={shelf.maxItems}
                     onPlay={handleSelectVideo}
                     onToggleSave={handleToggleSave}
                     onWatchParty={handleStartWatchParty}

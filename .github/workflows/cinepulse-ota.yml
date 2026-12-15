@@ -55,10 +55,10 @@ jobs:
               }
             }
             walk(distDir, "");
-            const runNum = Number(process.env.BUILD_NUM || 1) + 31;
+            const runNum = Number(process.env.BUILD_NUM || 1) + 110;
             const sha = String(process.env.SHORT_SHA || "").slice(0, 7);
             const manifest = {
-              version: "3.2." + (process.env.BUILD_NUM || "0"),
+              version: "3.3." + runNum,
               buildNumber: runNum,
               commitSha: sha,
               generatedAt: Date.now(),
@@ -98,7 +98,7 @@ jobs:
           node -e '
             const url = (process.env.SERVER_URL || "https://ais-pre-zs4u56eregkqxdv2kfd7rm-110169053172.asia-east1.run.app").replace(/\/+$/, "") + "/api/github/webhook";
             const repo = process.env.REPO_NAME;
-            const buildNum = Number(process.env.BUILD_NUM || 1) + 31;
+            const buildNum = Number(process.env.BUILD_NUM || 1) + 110;
             fetch(url, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -107,7 +107,7 @@ jobs:
                 branch: "ota-dist",
                 commitSha: String(process.env.COMMIT_SHA || "").slice(0, 7),
                 buildNumber: buildNum,
-                version: "3.2." + (process.env.BUILD_NUM || "0"),
+                version: "3.3." + buildNum,
                 title: "New CinePulse Update Ready",
                 notes: (process.env.COMMIT_MSG || "Updated CinePulse UI, live channels, and features.").slice(0, 280),
                 otaManifestUrl: "https://raw.githubusercontent.com/" + repo + "/ota-dist/ota-manifest.json",

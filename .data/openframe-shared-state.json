@@ -1,6 +1,2398 @@
 {
-  "catalogRevision": 8,
+  "catalogRevision": 10,
   "sharedCatalog": [
+    {
+      "id": "ia-fascisms-democratic-core",
+      "title": "Fascism's Democratic Core",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-fascisms-democratic-core",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/fascisms-democratic-core/Fascism's%20Democratic%20Core.mp4",
+          "sourceUrl": "https://archive.org/details/fascisms-democratic-core",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-fascisms-democratic-core",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/fascisms-democratic-core",
+          "sourceUrl": "https://archive.org/details/fascisms-democratic-core",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-fascisms-democratic-core",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/fascisms-democratic-core/Fascism's%20Democratic%20Core.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/fascisms-democratic-core",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Far from taking over and destroying it, fascism completed a process that liberal democracy began, preserving and working through the same state structure after arising directly out",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "dm-xc5nyke",
+      "title": "Book Of Life & Death | Part 5 [Multi-Sub]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "2:00:00",
+      "channel": "CinePulse Auto Cinema",
+      "servers": [
+        {
+          "id": "srv-dm-hls-xc5nyke",
+          "label": "Direct Stream · Auto HD",
+          "embedUrl": "/api/stream/dm-hls/xc5nyke.m3u8",
+          "sourceUrl": "https://www.dailymotion.com/video/xc5nyke",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://s1.dmcdn.net/v/hqEE-1h8NWlF-GBzE/x360",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Book Of Life & Death | Part 5 [Multi-Sub] — Auto-uploaded latest stream.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-video_doc-truyen-online_chap_126640_1797355028_Z9ZB",
+      "title": "chuong-163-cam-hoa-ma-dau-tay-mac",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-720-video_doc-truyen-online_chap_1266",
+          "label": "Direct MP4 · 720p",
+          "embedUrl": "https://archive.org/download/video_doc-truyen-online_chap_126640_1797355028_Z9ZB/video_126640.mp4",
+          "sourceUrl": "https://archive.org/details/video_doc-truyen-online_chap_126640_1797355028_Z9ZB",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "720p"
+        },
+        {
+          "id": "srv-ia-video_doc-truyen-online_chap_126640_17973",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/video_doc-truyen-online_chap_126640_1797355028_Z9ZB",
+          "sourceUrl": "https://archive.org/details/video_doc-truyen-online_chap_126640_1797355028_Z9ZB",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-720-video_doc-truyen-online_chap_126640_17",
+          "label": "Download 720p (MP4)",
+          "quality": "720p",
+          "format": "MP4",
+          "url": "https://archive.org/download/video_doc-truyen-online_chap_126640_1797355028_Z9ZB/video_126640.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/video_doc-truyen-online_chap_126640_1797355028_Z9ZB",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Open Cinema Archive feature film — stream or download in available HD qualities.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-screen-recording-12-15-2026-11-57-43-am",
+      "title": "Philly ABC Split Screen Credits 1/22/02",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-530-screen-recording-12-15-2026-11-57",
+          "label": "Direct MP4 · 480p",
+          "embedUrl": "https://archive.org/download/screen-recording-12-15-2026-11-57-43-am/Screen%20Recording%20(12-15-2026%2011-57-43%20AM).mp4",
+          "sourceUrl": "https://archive.org/details/screen-recording-12-15-2026-11-57-43-am",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "480p"
+        },
+        {
+          "id": "srv-ia-screen-recording-12-15-2026-11-57-43-am",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/screen-recording-12-15-2026-11-57-43-am",
+          "sourceUrl": "https://archive.org/details/screen-recording-12-15-2026-11-57-43-am",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-530-screen-recording-12-15-2026-11-57-43-a",
+          "label": "Download 480p (MP4)",
+          "quality": "480p",
+          "format": "MP4",
+          "url": "https://archive.org/download/screen-recording-12-15-2026-11-57-43-am/Screen%20Recording%20(12-15-2026%2011-57-43%20AM).mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/screen-recording-12-15-2026-11-57-43-am",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Special Thanks to Bryan Cradle/ChenowethRules and Henry Hanson's House of Home Video Recordings. Taken from Two ABC Stations: WEWS and WJLA.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-coleccionalos-todos-2005-2025",
+      "title": "Colecciónalos Todos 2005-2025",
+      "year": "2005",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-480-coleccionalos-todos-2005-2025",
+          "label": "Direct MP4 · 480p",
+          "embedUrl": "https://archive.org/download/coleccionalos-todos-2005-2025/Colecci%C3%B3nalos%20Todos%202005-2025.ia.mp4",
+          "sourceUrl": "https://archive.org/details/coleccionalos-todos-2005-2025",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "480p"
+        },
+        {
+          "id": "srv-ia-mp4-1080-coleccionalos-todos-2005-2025",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/coleccionalos-todos-2005-2025/Colecci%C3%B3nalos%20Todos%202005-2025.mp4",
+          "sourceUrl": "https://archive.org/details/coleccionalos-todos-2005-2025",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-coleccionalos-todos-2005-2025",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/coleccionalos-todos-2005-2025",
+          "sourceUrl": "https://archive.org/details/coleccionalos-todos-2005-2025",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-480-coleccionalos-todos-2005-2025",
+          "label": "Download 480p (MP4)",
+          "quality": "480p",
+          "format": "MP4",
+          "url": "https://archive.org/download/coleccionalos-todos-2005-2025/Colecci%C3%B3nalos%20Todos%202005-2025.ia.mp4",
+          "license": "Open Cinema Archive"
+        },
+        {
+          "id": "dl-ia-1080-coleccionalos-todos-2005-2025",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/coleccionalos-todos-2005-2025/Colecci%C3%B3nalos%20Todos%202005-2025.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/coleccionalos-todos-2005-2025",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "From 2005-2025",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-indy-500-parade-1985",
+      "title": "Indy 500 Parade 1985",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-360-indy-500-parade-1985",
+          "label": "Direct MP4 · 360p",
+          "embedUrl": "https://archive.org/download/indy-500-parade-1985/Indy%20500%20Parade%201985.mp4",
+          "sourceUrl": "https://archive.org/details/indy-500-parade-1985",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "360p"
+        },
+        {
+          "id": "srv-ia-indy-500-parade-1985",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/indy-500-parade-1985",
+          "sourceUrl": "https://archive.org/details/indy-500-parade-1985",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-360-indy-500-parade-1985",
+          "label": "Download 360p (MP4)",
+          "quality": "360p",
+          "format": "MP4",
+          "url": "https://archive.org/download/indy-500-parade-1985/Indy%20500%20Parade%201985.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/indy-500-parade-1985",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Here's the festival parade for the 1985 Indy 500.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-the-steamer-capsized",
+      "title": "The Steamer Capsized",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-720-the-steamer-capsized",
+          "label": "Direct MP4 · 720p",
+          "embedUrl": "https://archive.org/download/the-steamer-capsized/The%20Steamer%20Capsized.mp4",
+          "sourceUrl": "https://archive.org/details/the-steamer-capsized",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "720p"
+        },
+        {
+          "id": "srv-ia-the-steamer-capsized",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/the-steamer-capsized",
+          "sourceUrl": "https://archive.org/details/the-steamer-capsized",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-720-the-steamer-capsized",
+          "label": "Download 720p (MP4)",
+          "quality": "720p",
+          "format": "MP4",
+          "url": "https://archive.org/download/the-steamer-capsized/The%20Steamer%20Capsized.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/the-steamer-capsized",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Capsized",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-music-words_202612",
+      "title": "Music Words (Omni Flash)",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1280-music-words_202612",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/music-words_202612/beat.mp4",
+          "sourceUrl": "https://archive.org/details/music-words_202612",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-music-words_202612",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/music-words_202612",
+          "sourceUrl": "https://archive.org/details/music-words_202612",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1280-music-words_202612",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/music-words_202612/beat.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/music-words_202612",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Omni Flash",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-dubverse-black-butler-book-of-circus-s01-e005",
+      "title": "Black Butler: Book Of Circus — Capítulo 5: Ese mayordomo, vuela",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-dubverse-black-butler-book-of-ci",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/dubverse-black-butler-book-of-circus-s01-e005/dubverse-black-butler-book-of-circus-s01-e005.mp4",
+          "sourceUrl": "https://archive.org/details/dubverse-black-butler-book-of-circus-s01-e005",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-dubverse-black-butler-book-of-circus-s01-",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/dubverse-black-butler-book-of-circus-s01-e005",
+          "sourceUrl": "https://archive.org/details/dubverse-black-butler-book-of-circus-s01-e005",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-dubverse-black-butler-book-of-circus-",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/dubverse-black-butler-book-of-circus-s01-e005/dubverse-black-butler-book-of-circus-s01-e005.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/dubverse-black-butler-book-of-circus-s01-e005",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Ciel y Sebastian se separan para investigar el circo, y Ciel encuentra una pista inquietante.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-caroline-0204-ks-and-qc-hijack-flash-sentrys-car-grounded",
+      "title": "KS And QC Hijack Flash Sentry's Car/Grounded",
+      "year": "2014",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-360-caroline-0204-ks-and-qc-hijack-fl",
+          "label": "Direct MP4 · 360p",
+          "embedUrl": "https://archive.org/download/caroline-0204-ks-and-qc-hijack-flash-sentrys-car-grounded/Caroline0204%20-%20KS%20And%20QC%20Hijack%20Flash%20Sentry's%20Car_Grounded.mp4",
+          "sourceUrl": "https://archive.org/details/caroline-0204-ks-and-qc-hijack-flash-sentrys-car-grounded",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "360p"
+        },
+        {
+          "id": "srv-ia-caroline-0204-ks-and-qc-hijack-flash-sent",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/caroline-0204-ks-and-qc-hijack-flash-sentrys-car-grounded",
+          "sourceUrl": "https://archive.org/details/caroline-0204-ks-and-qc-hijack-flash-sentrys-car-grounded",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-360-caroline-0204-ks-and-qc-hijack-flash-s",
+          "label": "Download 360p (MP4)",
+          "quality": "360p",
+          "format": "MP4",
+          "url": "https://archive.org/download/caroline-0204-ks-and-qc-hijack-flash-sentrys-car-grounded/Caroline0204%20-%20KS%20And%20QC%20Hijack%20Flash%20Sentry's%20Car_Grounded.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/caroline-0204-ks-and-qc-hijack-flash-sentrys-car-grounded",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Credit to everyone Full Title: King Sombra And Queen Chrysalis Hijack Flash Sentry's Car And Get Arrested And Grounded - created at http://goanimate.com/",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-welcome-to-hell-oc-map",
+      "title": "Welcome to hell [ COMPLETED OC MAP]",
+      "year": "2021",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-360-welcome-to-hell-oc-map",
+          "label": "Direct MP4 · 360p",
+          "embedUrl": "https://archive.org/download/welcome-to-hell-oc-map/welcome%20to%20hell%20oc%20map.mp4",
+          "sourceUrl": "https://archive.org/details/welcome-to-hell-oc-map",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "360p"
+        },
+        {
+          "id": "srv-ia-welcome-to-hell-oc-map",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/welcome-to-hell-oc-map",
+          "sourceUrl": "https://archive.org/details/welcome-to-hell-oc-map",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-360-welcome-to-hell-oc-map",
+          "label": "Download 360p (MP4)",
+          "quality": "360p",
+          "format": "MP4",
+          "url": "https://archive.org/download/welcome-to-hell-oc-map/welcome%20to%20hell%20oc%20map.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/welcome-to-hell-oc-map",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "No description provided",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ocktoroto-redhead-bcb-1080",
+      "title": "OCKTOROTO Redhead BCB( 1080)",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-ocktoroto-redhead-bcb-1080",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/ocktoroto-redhead-bcb-1080",
+          "sourceUrl": "https://archive.org/details/ocktoroto-redhead-bcb-1080",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/ocktoroto-redhead-bcb-1080",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "OCKTOROTO Redhead BCB( 1080) Anal",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-david-lee-goth-band-more",
+      "title": "DAVID LEE GOTH BAND MORE",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-david-lee-goth-band-more",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/david-lee-goth-band-more",
+          "sourceUrl": "https://archive.org/details/david-lee-goth-band-more",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/david-lee-goth-band-more",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "MORE",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-assistir-agentes-vanguard-online-gratis-3c28ba52",
+      "title": "Assistir Agentes Vanguard Online Gratis",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-assistir-agentes-vanguard-online-gratis-3",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/assistir-agentes-vanguard-online-gratis-3c28ba52",
+          "sourceUrl": "https://archive.org/details/assistir-agentes-vanguard-online-gratis-3c28ba52",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/assistir-agentes-vanguard-online-gratis-3c28ba52",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Open Cinema Archive feature film — stream or download in available HD qualities.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-coleccionalos-todos-1994-2003",
+      "title": "Colecciónalos Todos 1994-2003",
+      "year": "1994",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-coleccionalos-todos-1994-2003",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/coleccionalos-todos-1994-2003",
+          "sourceUrl": "https://archive.org/details/coleccionalos-todos-1994-2003",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/coleccionalos-todos-1994-2003",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "From 1994-2003 (2004 Reissue)",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-reality-kings-group-grabbing-abogadas-vs-bl-4-cks-1080",
+      "title": "REALITY KINGS Group Grabbing ABOGADAS VS BL 4 CKS ( 1080)",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-reality-kings-group-grabbing-abogadas-vs-",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/reality-kings-group-grabbing-abogadas-vs-bl-4-cks-1080",
+          "sourceUrl": "https://archive.org/details/reality-kings-group-grabbing-abogadas-vs-bl-4-cks-1080",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/reality-kings-group-grabbing-abogadas-vs-bl-4-cks-1080",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "REALITY KINGS Group Grabbing ABOGADAS VS BL 4 CKS ( 1080)",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-webtv-public-20261215-272b0b5ae149",
+      "title": "Vasco e Nike lancam novos uniformes",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-webtv-public-20261215-272b0b5ae149",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/webtv-public-20261215-272b0b5ae149",
+          "sourceUrl": "https://archive.org/details/webtv-public-20261215-272b0b5ae149",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/webtv-public-20261215-272b0b5ae149",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "O clube carioca divulgou sua nova linha de treino para a proxima temporada, com pecas ja disponiveis para venda no site oficial. — Matéria completa: https://webtvbrasil.tv.br/notic",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-my-favourite-logos-sparta-remix-v16",
+      "title": "My Favourite Logos Sparta Remix (V16)",
+      "year": "2019",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-my-favourite-logos-sparta-remix-v16",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/my-favourite-logos-sparta-remix-v16",
+          "sourceUrl": "https://archive.org/details/my-favourite-logos-sparta-remix-v16",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/my-favourite-logos-sparta-remix-v16",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Hugo Teh Spartan 588",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-km_20261215_1080p_30f_20261215_203426",
+      "title": "Happy Story Of Undertale",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-km_20261215_1080p_30f_20261215_203426",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/km_20261215_1080p_30f_20261215_203426",
+          "sourceUrl": "https://archive.org/details/km_20261215_1080p_30f_20261215_203426",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/km_20261215_1080p_30f_20261215_203426",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "No Description",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-las-muchos-mas-studio-clasicos-logo-1994-present",
+      "title": "Las Muchos Más Studio Clasicos Logo 1994-Present",
+      "year": "1994",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-las-muchos-mas-studio-clasicos-logo-1994-",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/las-muchos-mas-studio-clasicos-logo-1994-present",
+          "sourceUrl": "https://archive.org/details/las-muchos-mas-studio-clasicos-logo-1994-present",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/las-muchos-mas-studio-clasicos-logo-1994-present",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Argentina/Mexican/Colombia Release",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-dora-a-aventureira-4a-temporada-completa",
+      "title": "Dora, a Aventureira 4a Temporada Completa",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-dora-a-aventureira-4a-temporada-completa",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/dora-a-aventureira-4a-temporada-completa",
+          "sourceUrl": "https://archive.org/details/dora-a-aventureira-4a-temporada-completa",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/dora-a-aventureira-4a-temporada-completa",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Dora, a Aventureira 4a Temporada Completa",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-vid-20261215-073706",
+      "title": "VID 20261215 073706",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-vid-20261215-073706",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/vid-20261215-073706",
+          "sourceUrl": "https://archive.org/details/vid-20261215-073706",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/vid-20261215-073706",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Q",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-Sinnen-ep00077",
+      "title": "Sinnen ep00077",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-Sinnen-ep00077",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/Sinnen-ep00077",
+          "sourceUrl": "https://archive.org/details/Sinnen-ep00077",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/Sinnen-ep00077",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Sinnen",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-dpaust-how-to-convert-vhs-to-dvd",
+      "title": "How to Convert VHS to DVD: Your Options, Explained Simply | Document Production Australia",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-dpaust-how-to-convert-vhs-to-dvd",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/dpaust-how-to-convert-vhs-to-dvd",
+          "sourceUrl": "https://archive.org/details/dpaust-how-to-convert-vhs-to-dvd",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/dpaust-how-to-convert-vhs-to-dvd",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "How to convert VHS to DVD: the at-home options, what you need, how long it takes, and when a professional VHS to DVD conversion is the safer, easier choice. Companion video to the",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-2016490331285109838",
+      "title": "Drishyam 3 - The Conclusion (2026) HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-2016490331285109838",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-2016490331285109838&title=Drishyam+3+-+The+Conclusion+%282026%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/11/drishyam-3-the-conclusion-2026-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/RGmrgdpN/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Drishyam 3 - The Conclusion (2026) Bollywood Hindi Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20318",
+      "title": "12 12 12 2026 Season 1 Apple TV English Audio [EP - 06 Added]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20318",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F60954-12-12-12-2026-season-1-apple-tv-english-audio-web-dl-720p-ep-02-added.html&title=12+12+12+2026+Season+1+Apple+TV+English+Audio+%5BEP+-+06+Added%5D",
+          "sourceUrl": "https://vegamovies29.co.in/60954-12-12-12-2026-season-1-apple-tv-english-audio-web-dl-720p-ep-02-added.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2F12-12-12-2026-1.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "12 12 12 2026 Season 1 Apple TV English Audio Web-DL 720p [EP - 06 Added] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-894661633464808829",
+      "title": "Cult (2026) [Hindi + Telugu] & Watch Online",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-894661633464808829",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-894661633464808829&title=Cult+%282026%29+%5BHindi+%2B+Telugu%5D+%26+Watch+Online",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/11/cult-2026-hindi-telugu-dual-audio-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/YBf4chkX/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Cult (2026) Dual Audio [Hindi + Telugu] South Movie Download & Watch Online — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-19648",
+      "title": "The Great Indian Kapil Show 2026 Season 5 Hindi [EP- 12 Added]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-19648",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F58944-the-great-indian-kapil-show-2026-season-5-hindi-web-dl-720p-480p-1080p-ep-01-added.html&title=The+Great+Indian+Kapil+Show+2026+Season+5+Hindi+%5BEP-+12+Added%5D",
+          "sourceUrl": "https://vegamovies29.co.in/58944-the-great-indian-kapil-show-2026-season-5-hindi-web-dl-720p-480p-1080p-ep-01-added.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FThe.Great.Indian.Kapil.Show.2026.Season.5.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Great Indian Kapil Show 2026 Season 5 Hindi WEB-DL 720p - 480p - 1080p [EP- 12 Added] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-671649916393983255",
+      "title": "O.M - Operation Mole (2026) South Hindi Dubbed Movie HQCam",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-671649916393983255",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-671649916393983255&title=O.M+-+Operation+Mole+%282026%29+South+Hindi+Dubbed+Movie+HQCam",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/11/om-operation-mole-2026-south-hindi-dubbed-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/DmmG3bP/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "O.M - Operation Mole (2026) South Hindi Dubbed Movie HQCam — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-19568",
+      "title": "Family Full House with Rohit Sharma 2026 Season 1 Hindi TV-Show Audio [EP – 25 Added]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-19568",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F58704-family-full-house-with-rohit-sharma-2026-season-1-hindi-tv-show-audio-web-dl-720p-480p-1080p-ep-02-added.html&title=Family+Full+House+with+Rohit+Sharma+2026+Season+1+Hindi+TV-Show+Audio+%5BEP+%E2%80%93+25+Added%5D",
+          "sourceUrl": "https://vegamovies29.co.in/58704-family-full-house-with-rohit-sharma-2026-season-1-hindi-tv-show-audio-web-dl-720p-480p-1080p-ep-02-added.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FFamily-Full-House-with-Rohit-Sharma-2026-1.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Family Full House with Rohit Sharma 2026 Season 1 Hindi TV-Show Audio WEB-DL 720p - 480p - 1080p [EP – 25 Added] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-3482335035043603980",
+      "title": "The Vvaan (2026) HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-3482335035043603980",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-3482335035043603980&title=The+Vvaan+%282026%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/11/the-vvaan-2026-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/ccPs6HfT/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Vvaan (2026) Bollywood Hindi Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20715",
+      "title": "Promising Young Woman 2020 Hindi Dual Audio",
+      "year": "2020",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20715",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62145-promising-young-woman-2020-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=Promising+Young+Woman+2020+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/62145-promising-young-woman-2020-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-promising-young-woman-2020.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Promising Young Woman 2020 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-8715156419862820505",
+      "title": "Dilwali Diwali (2026) HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-8715156419862820505",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-8715156419862820505&title=Dilwali+Diwali+%282026%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/11/dilwali-diwali-2026-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/VYDZ6v0h/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dilwali Diwali (2026) Bollywood Hindi Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20716",
+      "title": "The Abandon 2022 Hindi Dual Audio",
+      "year": "2022",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20716",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62148-the-abandon-2022-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=The+Abandon+2022+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/62148-the-abandon-2022-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-the-abandon-2024.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Abandon 2022 Hindi Dual Audio WEB-DL 720p - 480p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-8107355062449588269",
+      "title": "Resident Evil (2026) (Hindi + English) HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-8107355062449588269",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-8107355062449588269&title=Resident+Evil+%282026%29+%28Hindi+%2B+English%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/11/resident-evil-2026-hindi-english-dual-audio-hollywood-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/CNJQY4F/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Resident Evil (2026) (Hindi + English) Dual Audio Hollywood Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20718",
+      "title": "SAS: Rise of the Black Swan 2021 Hindi Dual Audio",
+      "year": "2021",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20718",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62154-sas-rise-of-the-black-swan-2021-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=SAS%3A+Rise+of+the+Black+Swan+2021+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/62154-sas-rise-of-the-black-swan-2021-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-sas-red-notice-2021.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "SAS: Rise of the Black Swan 2021 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-1045137519594333203",
+      "title": "Possible Love (2026) (Hindi + English) HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-1045137519594333203",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-1045137519594333203&title=Possible+Love+%282026%29+%28Hindi+%2B+English%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/11/possible-love-2026-hindi-english-dual-audio-hollywood-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/8LWJMpQc/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Possible Love (2026) (Hindi + English) Dual Audio Hollywood Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20717",
+      "title": "Lucid 2018 Hindi Dual Audio",
+      "year": "2018",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20717",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62151-lucid-2018-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=Lucid+2018+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/62151-lucid-2018-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-lucid-2018.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Lucid 2018 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-4657182416945194710",
+      "title": "Godzilla Minus One (2023) (Hindi + Japanese) Movie HD",
+      "year": "2023",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-4657182416945194710",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-4657182416945194710&title=Godzilla+Minus+One+%282023%29+%28Hindi+%2B+Japanese%29+Movie+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/11/godzilla-minus-one-2023-hindi-japanese-dual-audio-bluray-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/R4zRQgkx/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Godzilla Minus One (2023) (Hindi + Japanese) Dual Audio Movie BluRay HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20712",
+      "title": "Buoyancy 2020 Hindi Dual Audio",
+      "year": "2020",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20712",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62136-buoyancy-2020-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=Buoyancy+2020+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/62136-buoyancy-2020-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-buoyancy-2020.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Buoyancy 2020 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-9156497101242409142",
+      "title": "Ramayana - Rise of a Legend V2 (2026) HQCam",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-9156497101242409142",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-9156497101242409142&title=Ramayana+-+Rise+of+a+Legend+V2+%282026%29+HQCam",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/11/ramayana-rise-of-a-legend-v2-2026-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://flyfilm.pro/uploads/posts/covers/photo_ramayana-rise-of-a-legend-v2-2026-bollywood-hindi-movie-hqcam.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Ramayana - Rise of a Legend V2 (2026) Bollywood Hindi Movie HQCam — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-4177337255443301149",
+      "title": "The Death of Robin Hood (2026) (Hindi + English) HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-4177337255443301149",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-4177337255443301149&title=The+Death+of+Robin+Hood+%282026%29+%28Hindi+%2B+English%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/11/the-death-of-robin-hood-2026-hindi-english-dual-audio-hollywood-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://filmux.pro/uploads/posts/covers/photo_the-death-of-robin-hood-2026-hindi-english-dual-audio-hollywood-movie-hd-esub.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Death of Robin Hood (2026) (Hindi + English) Dual Audio Hollywood Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20130",
+      "title": "Dexter: Resurrection 2026 Season 02 Hindi - English Audio [EP – 07 Added]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20130",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F60390-dexter-resurrection-2026-season-02-hindi-english-audio-web-dl-720p-480p-1080p-ep-01-added.html&title=Dexter%3A+Resurrection+2026+Season+02+Hindi+-+English+Audio+%5BEP+%E2%80%93+07+Added%5D",
+          "sourceUrl": "https://vegamovies29.co.in/60390-dexter-resurrection-2026-season-02-hindi-english-audio-web-dl-720p-480p-1080p-ep-01-added.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fdexter.hindi.2026.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dexter: Resurrection 2026 Season 02 Hindi - English Audio WEB-DL 720p - 480p - 1080p [EP – 07 Added] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-5612144856274695055",
+      "title": "The Bad Boy And Me 2 (2025) (Hindi + English) HD",
+      "year": "2025",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-5612144856274695055",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-5612144856274695055&title=The+Bad+Boy+And+Me+2+%282025%29+%28Hindi+%2B+English%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/11/the-bad-boy-and-me-2-2025-hindi-english-dual-audio-hollywood-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Bad Boy And Me 2 (2025) (Hindi + English) Dual Audio Hollywood Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-6725951364725362108",
+      "title": "Udta Teer (2026) HQCam",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-6725951364725362108",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-6725951364725362108&title=Udta+Teer+%282026%29+HQCam",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/10/udta-teer-2026-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/679LjSNP/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Udta Teer (2026) Bollywood Hindi Movie HQCam — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20696",
+      "title": "Tantara 2026 Season 1 Hindi - Korean Audio [ ]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20696",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62088-tantara-2026-season-1-hindi-korean-audio-web-dl-720p-480p-1080p-all-episodes.html&title=Tantara+2026+Season+1+Hindi+-+Korean+Audio+%5B+%5D",
+          "sourceUrl": "https://vegamovies29.co.in/62088-tantara-2026-season-1-hindi-korean-audio-web-dl-720p-480p-1080p-all-episodes.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FTantara.1.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Tantara 2026 Season 1 Hindi - Korean Audio WEB-DL 720p - 480p - 1080p [ALL Episodes] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-8996343249699582501",
+      "title": "Street Fighter (2026) Hindi Dubbed",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-8996343249699582501",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-8996343249699582501&title=Street+Fighter+%282026%29+Hindi+Dubbed",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/10/street-fighter-2026-hindi-dubbed-hollywood-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/F4wKwfSM/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Street Fighter (2026) Hindi Dubbed Hollywood Movie PreDvD — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-5458005814595391867",
+      "title": "Clayface (2026) (Hindi + English) HQCam",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-5458005814595391867",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-5458005814595391867&title=Clayface+%282026%29+%28Hindi+%2B+English%29+HQCam",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/10/clayface-2026-hindi-english-dual-audio-hollywood-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/JRQ6rmsH/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Clayface (2026) (Hindi + English) Dual Audio Hollywood Movie HQCam — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-19815",
+      "title": "Dhammal with Pati Patni Aur Panga – Jodiyon Ka Reality Check 2026 Season 2 Hindi [EP- 20 Added]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-19815",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F59445-dhammal-with-pati-patni-aur-panga-jodiyon-ka-reality-check-2026-season-2-hindi-web-dl-720p-480p-1080p-ep-01-added.html&title=Dhammal+with+Pati+Patni+Aur+Panga+%E2%80%93+Jodiyon+Ka+Reality+Check+2026+Season+2+Hindi+%5BEP-+20+Added%5D",
+          "sourceUrl": "https://vegamovies29.co.in/59445-dhammal-with-pati-patni-aur-panga-jodiyon-ka-reality-check-2026-season-2-hindi-web-dl-720p-480p-1080p-ep-01-added.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FDhamaal-with-Pati-Patni-Aur-Pang.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dhammal with Pati Patni Aur Panga – Jodiyon Ka Reality Check 2026 Season 2 Hindi WEB-DL 720p - 480p - 1080p [EP- 20 Added] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-1584062033386951324",
+      "title": "Jailer 2 (2026) South Hindi Dubbed Movie HQCam",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-1584062033386951324",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-1584062033386951324&title=Jailer+2+%282026%29+South+Hindi+Dubbed+Movie+HQCam",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/10/jailer-2-2026-south-hindi-dubbed-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/4wFxY6v9/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Jailer 2 (2026) South Hindi Dubbed Movie HQCam — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20690",
+      "title": "Bhogi 2026 Hindi Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20690",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62070-bhogi-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=Bhogi+2026+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/62070-bhogi-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-bhogi-2026.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Bhogi 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-6925952060784402857",
+      "title": "Spider-Man - Brand New Day (2026) (Hindi + English) MCU HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-6925952060784402857",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-6925952060784402857&title=Spider-Man+-+Brand+New+Day+%282026%29+%28Hindi+%2B+English%29+MCU+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/10/spider-man-brand-new-day-2026-hindi-english-dual-audio-mcu-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/PGtJ7p4h/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Spider-Man - Brand New Day (2026) (Hindi + English) Dual Audio MCU Hollywood Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20692",
+      "title": "Bad Day 2026 Hindi Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20692",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62076-bad-day-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=Bad+Day+2026+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/62076-bad-day-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-bad-day-2026.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Bad Day 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-4025283490723415212",
+      "title": "Minions And Monsters (2026) (Hindi + English) Animation Movie HD",
+      "year": "2026",
+      "category": "Animation",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-4025283490723415212",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-4025283490723415212&title=Minions+And+Monsters+%282026%29+%28Hindi+%2B+English%29+Animation+Movie+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/10/minions-and-monsters-2026-hindi-english-dual-audio-animation-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/JFRSD69r/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Minions And Monsters (2026) (Hindi + English) Dual Audio Animation Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20691",
+      "title": "Proxies 2026 Hindi Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20691",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62073-proxies-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=Proxies+2026+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/62073-proxies-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-proxies-2026.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Proxies 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-4857637257463836017",
+      "title": "Evil Dead Burn (2026) (Hindi + English) HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-4857637257463836017",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-4857637257463836017&title=Evil+Dead+Burn+%282026%29+%28Hindi+%2B+English%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/10/evil-dead-burn-2026-hindi-english-dual-audio-hollywood-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/nss5hbk2/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Evil Dead Burn (2026) (Hindi + English) Dual Audio Hollywood Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20695",
+      "title": "Jean-Michel Basquiat 2026 Hindi Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20695",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62085-jeanmichel-basquiat-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Jean-Michel+Basquiat+2026+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/62085-jeanmichel-basquiat-2026-hindi-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fjeanmichel-basquiat-2026-hindi-dual-audio-webdl-720p--480p--1080p.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Jean-Michel Basquiat 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-5662324883776649679",
+      "title": "Obsession (2025) (Hindi + English) HD",
+      "year": "2025",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-5662324883776649679",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-5662324883776649679&title=Obsession+%282025%29+%28Hindi+%2B+English%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/10/obsession-2025-hindi-english-dual-audio-hollywood-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/BHTcWnJD/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Obsession (2025) (Hindi + English) Dual Audio Hollywood Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-5626571219630516478",
+      "title": "The Vvaan (2026) HQCam",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-5626571219630516478",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-5626571219630516478&title=The+Vvaan+%282026%29+HQCam",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/09/the-vvaan-2026-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/Y49wRHKN/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Vvaan (2026) Bollywood Hindi Movie HQCam — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-4691467379375861036",
+      "title": "Mahakavya - Shri Ramayan Katha (2026) HQCam",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-4691467379375861036",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-4691467379375861036&title=Mahakavya+-+Shri+Ramayan+Katha+%282026%29+HQCam",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/09/mahakavya-shri-ramayan-katha-2026-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/LXN51cjy/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Mahakavya - Shri Ramayan Katha (2026) Bollywood Hindi Movie HQCam — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-5982561975119855748",
+      "title": "The Paradise (2026) South Hindi Dubbed Movie HQCam",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-5982561975119855748",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-5982561975119855748&title=The+Paradise+%282026%29+South+Hindi+Dubbed+Movie+HQCam",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/09/the-paradise-2026-south-hindi-dubbed-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/GfdR3fcB/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Paradise (2026) South Hindi Dubbed Movie HQCam — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-888424779036913741",
+      "title": "Awarapan 2 (2026) HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-888424779036913741",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-888424779036913741&title=Awarapan+2+%282026%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/09/awarapan-2-2026-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/YTZ8q9zD/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Awarapan 2 (2026) Bollywood Hindi Movie HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-7317881212924565247",
+      "title": "Hanuman Ansh (2026) HQCam",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-7317881212924565247",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-7317881212924565247&title=Hanuman+Ansh+%282026%29+HQCam",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/09/hanuman-ansh-2026-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/PsmFDLxd/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Hanuman Ansh (2026) Bollywood Hindi Movie HQCam Download — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt32058735",
+      "title": "Bhool Chuk Maaf",
+      "year": "2025",
+      "category": "Hindi Dub",
+      "duration": "2h 01m",
+      "channel": "Bollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt32058735",
+          "label": "Server 1 · Full Movie 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/tt32058735",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt32058735",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt32058735",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt32058735?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt32058735",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/xcJ5awcJHdtGIueaNAFnktiGmog.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Ranjan, a small-town romantic boy from Banaras, lands a government job to marry Titli, but forgets to vow to Lord Shiva, causing him to be trapped in a time loop. A tale of love, fate, and redemption unfolds, as Ranjan tries to end the loop and get married.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt0126029",
+      "title": "Shrek",
+      "year": "2001",
+      "category": "Animation",
+      "duration": "1h 30m",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt0126029",
+          "label": "Server 1 · Full Movie 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/tt0126029",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0126029",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt0126029",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt0126029?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt0126029",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/zscUsmzDJFZjUY8f8BQqMSWlmNQ.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "It ain't easy bein' green -- especially if you're a likable (albeit smelly) ogre named Shrek. On a mission to retrieve a gorgeous princess from the clutches of a fire-breathing dragon, Shrek teams up with an unlikely compatriot -- a wisecracking donkey.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt21935200",
+      "title": "Siren",
+      "year": "2024",
+      "category": "Hindi Dub",
+      "duration": "2h 34m",
+      "channel": "Kollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt21935200",
+          "label": "Server 1 · Full Movie 1080p (HI, TA, TE, ML, KN)",
+          "embedUrl": "https://hdplay4u.tv/tt21935200",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt21935200",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt21935200",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt21935200?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt21935200",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/gpHjWVPf8h8i40zOLBWKbkZGvW5.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "After being in jail for 14 years, Thilagavarman gets out of prison on parole. A cat-and-mouse chase unfolds as Nandhini, a tainted police officer zeroes in on him as suspect in a spate of murders",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt34515768",
+      "title": "O.M: Operation Mole - Hindi (LINE)",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "2h 58m",
+      "channel": "Kollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt34515768",
+          "label": "Server 1 · Full Movie 1080p (HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt34515768",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt34515768",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt34515768",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt34515768?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt34515768",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/mDZvQNZbDe61PVkx6jTRWh1I4OQ.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Set across the temple corridors of Tirupati and Tiruvannamalai, an elite undercover operative infiltrates a sprawling transnational red sanders syndicate. As criminal politics escalate, a covert task force launches Operation Mole to dismantle the cartel from within.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-868774967182214574",
+      "title": "Mirzapur - The Movie (2026)",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-868774967182214574",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-868774967182214574&title=Mirzapur+-+The+Movie+%282026%29",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/09/mirzapur-the-movie-2026-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://i.ibb.co/d4QLxMjj/image.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Mirzapur - The Movie (2026) Bollywood Hindi Movie PreDVD Download — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-6851956212285795364",
+      "title": "Governor (2026) HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-6851956212285795364",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-6851956212285795364&title=Governor+%282026%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/07/governor-2026-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5463.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Governor (2026) Bollywood Hindi Movie HD ESub Download — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-2317262448870802570",
+      "title": "Dacoit - A Love Story (2026) HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-2317262448870802570",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-2317262448870802570&title=Dacoit+-+A+Love+Story+%282026%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/07/dacoit-a-love-story-2026-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5176.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dacoit - A Love Story (2026) Bollywood Hindi Movie HD ESub Download — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-4775921717383489390",
+      "title": "Article 370 (2024) HD",
+      "year": "2024",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-4775921717383489390",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-4775921717383489390&title=Article+370+%282024%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/07/article-370-2024-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_2963.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Article 370 (2024) Bollywood Hindi Movie HD ESub Download — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-3878280320185246889",
+      "title": "Dhamaal 4 (2026) HQCam",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-3878280320185246889",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-3878280320185246889&title=Dhamaal+4+%282026%29+HQCam",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/07/dhamaal-4-2026-bollywood-hindi-movie-hqcam-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5356.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dhamaal 4 (2026) Bollywood Hindi Movie HQCam Download — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-3825963976911451780",
+      "title": "Double Dhamaal (2011) HD",
+      "year": "2011",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-3825963976911451780",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-3825963976911451780&title=Double+Dhamaal+%282011%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/07/double-dhamaal-2011-bollywood-hindi-movie-bluray-hd-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5247.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Double Dhamaal (2011) Bollywood Hindi Movie BluRay HD ESub Download — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-9154900723598514797",
+      "title": "Dhamaal (2007) HD",
+      "year": "2007",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-9154900723598514797",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-9154900723598514797&title=Dhamaal+%282007%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/07/dhamaal-2007-bollywood-hindi-movie-hd-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5245.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dhamaal (2007) Bollywood Hindi Movie HD ESub Download — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-1498845719862479414",
+      "title": "Raja Shivaji (2026) HD",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-1498845719862479414",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-1498845719862479414&title=Raja+Shivaji+%282026%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/07/raja-shivaji-2026-bollywood-hindi-movie-hd-esub.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5256.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Raja Shivaji (2026) Bollywood Hindi Movie HD ESub Download — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ff-3497222242702380957",
+      "title": "Cocktail (2012) HD",
+      "year": "2012",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "FilmyFly · 4K",
+      "servers": [
+        {
+          "id": "srv-ff-ff-3497222242702380957",
+          "label": "Server 1 · FilmyFly Direct (4K)",
+          "embedUrl": "/api/filmyfly/stream?id=ff-3497222242702380957&title=Cocktail+%282012%29+HD",
+          "sourceUrl": "https://www.filmyfly.gifts/2026/07/ocktail-2012-bollywood-hindi-movie-download.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5243.png",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Cocktail (2012) Bollywood Hindi Movie BluRay HD ESub — Watch & download 4K fast direct stream inside CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20570",
+      "title": "Mookuthi Amman 2 2026 Hindi - Tamil Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20570",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F61710-mookuthi-amman-2-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html&title=Mookuthi+Amman+2+2026+Hindi+-+Tamil+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/61710-mookuthi-amman-2-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FMookuthi1.Amman.2.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Mookuthi Amman 2 2026 Hindi - Tamil Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20593",
+      "title": "Eetha 2026 Hindi (Clean) Audio HQ",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · HDTC",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20593",
+          "label": "Server 1 · Direct HD (HDTC)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F61779-eetha-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=Eetha+2026+Hindi+%28Clean%29+Audio+HQ",
+          "sourceUrl": "https://vegamovies29.co.in/61779-eetha-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "HDTC"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Feetha-2026-hindi-audio-hq-hdtc-720p--480p--1080p.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Eetha 2026 Hindi (Clean) Audio HQ HDTC 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20567",
+      "title": "Scene 2026 Hindi - Tamil Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20567",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F61701-scene-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html&title=Scene+2026+Hindi+-+Tamil+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/61701-scene-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FSce2ne.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Scene 2026 Hindi - Tamil Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20566",
+      "title": "Dalimb 2026 Hindi Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20566",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F61698-dalimb-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Dalimb+2026+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies29.co.in/61698-dalimb-2026-hindi-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FDalimb.2.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dalimb 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-15",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
     {
       "id": "ia-km_20261215_1080p_30f_20261215_203221",
       "title": "Story Of Undertale Intro In Crying Squared",
@@ -6454,10 +8846,10 @@
   "autoIngest": {
     "enabled": true,
     "intervalMinutes": 15,
-    "lastRunAt": 1797354565292,
-    "lastAddedCount": 60,
-    "totalAutoUploaded": 191,
-    "lastSourceSummary": "HDHub4u(0) · Vega(50) · FilmyFly(24) · HDPlay(59) · Archive(16) · Stream(4)"
+    "lastRunAt": 1797356089380,
+    "lastAddedCount": 0,
+    "totalAutoUploaded": 271,
+    "lastSourceSummary": "HDHub4u(0) · Vega(100) · FilmyFly(72) · HDPlay(101) · Archive(24) · Stream(4)"
   },
   "discoveredDomains": {
     "vega": "https://vegamovies29.co.in",
@@ -6467,17 +8859,16 @@
     "updatedAt": 1797353700183
   },
   "appRelease": {
-    "version": "3.0.51",
-    "buildNumber": 51,
-    "title": "GitHub Push Update Ready",
-    "notes": "feat: add live cricket TV streaming and Firestore security rules\n\nImplement comprehensive Firestore security rules along with a blueprint and lint configuration. Add backend server support for fetching and caching live cricket TV streams with associated metadata. (cddbd9d)",
-    "webAppUrl": "https://example.com",
-    "otaManifestUrl": "https://raw.githubusercontent.com/by7484040420-cell/Ai/ota-dist/ota-manifest.json",
-    "githubRepo": "by7484040420-cell/Ai",
+    "version": "3.3.105",
+    "buildNumber": 105,
+    "title": "CinePulse Cinema UI & Atomic Auto-Update",
+    "notes": "Auto-updating CinePulse bundle with Trending Top 30, Top 20 JioHotstar/Netflix, full movie auto-sync, and instant playback.",
+    "otaManifestUrl": "https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json",
+    "githubRepo": "by7484040420-cell/Cine-plus-",
     "githubBranch": "main",
-    "commitSha": "5fb182c",
-    "distHash": "5fb182c80d29481a",
+    "commitSha": "ae8902e",
+    "distHash": "ae8902e84f78f3c6",
     "forceUpdate": true,
-    "updatedAt": 1797354516660
+    "updatedAt": 1797356142391
   }
 }
