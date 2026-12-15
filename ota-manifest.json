@@ -1,8 +1,8 @@
 {
-  "version": "3.2.5",
-  "buildNumber": 36,
-  "commitSha": "398a258",
-  "generatedAt": 1797302109450,
+  "version": "3.2.6",
+  "buildNumber": 37,
+  "commitSha": "40bbdeb",
+  "generatedAt": 1797302271164,
   "files": [
     {
       "path": "apple-touch-icon.png",
