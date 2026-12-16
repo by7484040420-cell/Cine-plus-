@@ -151,10 +151,10 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
 
   const cardWidthClass =
     variant === 'poster'
-      ? 'w-[164px] sm:w-[178px] md:w-[calc(25%-12px)] lg:w-[calc(18%-13px)]'
+      ? 'w-[205px] sm:w-[228px] md:w-[calc(32%-11px)] lg:w-[calc(24%-12px)]'
       : variant === 'continue'
-      ? 'w-[248px] sm:w-[calc(42%-11px)] md:w-[calc(33.333%-11px)] lg:w-[calc(33.333%-11px)]'
-      : 'w-[228px] sm:w-[calc(40%-11px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]';
+      ? 'w-[272px] sm:w-[calc(48%-11px)] md:w-[calc(44%-11px)] lg:w-[calc(36%-12px)]'
+      : 'w-[258px] sm:w-[calc(48%-11px)] md:w-[calc(44%-11px)] lg:w-[calc(31%-12px)]';
 
   return (
     <section

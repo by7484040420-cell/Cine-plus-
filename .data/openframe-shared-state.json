@@ -1,6 +1,78 @@
 {
-  "catalogRevision": 14,
+  "catalogRevision": 15,
   "sharedCatalog": [
+    {
+      "id": "hp4u-tt39227595",
+      "title": "The Night Mother Returns Home",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt39227595",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt39227595",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt39227595",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt39227595",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt39227595?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt39227595",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/a0SQm1YLYvzBGbigpFWzLWjPX9v.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Night Mother Returns Home — Watch full movie in 1080p (EN, HI, TA, TE audio).",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt52803314",
+      "title": "Modern Missamma",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt52803314",
+          "label": "Server 1 · Full Movie 1080p (HI, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt52803314",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt52803314",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt52803314",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt52803314?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt52803314",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/ydzcGS9KTMbifTeShHGOPdOd7k3.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Modern Missamma — Watch full movie in 1080p (HI, TE audio).",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
     {
       "id": "ia-virupaksha-hindi-2023",
       "title": "Virupaksha Hindi 2023",
@@ -12758,10 +12830,10 @@
   "autoIngest": {
     "enabled": true,
     "intervalMinutes": 15,
-    "lastRunAt": 1797412357954,
-    "lastAddedCount": 17,
-    "totalAutoUploaded": 388,
-    "lastSourceSummary": "HDHub4u(0) · Vega(100) · FilmyFly(72) · HDPlay(123) · Archive(24) · Stream(2)"
+    "lastRunAt": 1797431501124,
+    "lastAddedCount": 0,
+    "totalAutoUploaded": 390,
+    "lastSourceSummary": "HDHub4u(0) · Vega(100) · FilmyFly(72) · HDPlay(123) · Archive(24) · Stream(0)"
   },
   "discoveredDomains": {
     "vega": "https://vegamovies31.co.in",
@@ -12771,16 +12843,16 @@
     "updatedAt": 1797411362300
   },
   "appRelease": {
-    "version": "3.3.215",
-    "buildNumber": 215,
+    "version": "3.3.220",
+    "buildNumber": 220,
     "title": "New GitHub Update Ready",
-    "notes": "Fresh build synced from by7484040420-cell/Cine-plus- (84bcbac). Tap Update to apply immediately.",
+    "notes": "Fresh build synced from by7484040420-cell/Cine-plus- (7e8051f). Tap Update to apply immediately.",
     "otaManifestUrl": "https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json",
     "githubRepo": "by7484040420-cell/Cine-plus-",
     "githubBranch": "main",
-    "commitSha": "69eff95",
-    "distHash": "69eff95c2959350e",
+    "commitSha": "6017762",
+    "distHash": "601776237f0f691b",
     "forceUpdate": true,
-    "updatedAt": 1797412310001
+    "updatedAt": 1797431490301
   }
 }

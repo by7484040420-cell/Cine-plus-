@@ -550,7 +550,7 @@ export function detectSlowNetwork(): boolean {
   if (typeof navigator === 'undefined') return false;
   const conn = (
     navigator as unknown as {
-      connection?: { saveData?: boolean; effectiveType?: string; downlink?: number };
+      connection?: { saveData?: boolean; effectiveType?: string; downlink?: number; rtt?: number };
     }
   ).connection;
   if (!conn) return false;
@@ -562,7 +562,10 @@ export function detectSlowNetwork(): boolean {
   ) {
     return true;
   }
-  if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 1.8) {
+  if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 4.0) {
+    return true;
+  }
+  if (typeof conn.rtt === 'number' && conn.rtt > 280) {
     return true;
   }
   return false;
@@ -578,7 +581,7 @@ export function optimizePosterUrl(url: string | undefined, dataSaver: boolean): 
   if (!url) return url;
   const resolved = url.startsWith('/api/') ? resolveMediaUrl(url) : url;
   if (resolved.includes('image.tmdb.org/t/p/')) {
-    const targetSize = dataSaver ? '/t/p/w185/' : '/t/p/w342/';
+    const targetSize = dataSaver ? '/t/p/w342/' : '/t/p/w500/';
     return resolved.replace(/\/t\/p\/(?:original|w780|w500|w342|w185)\//i, targetSize);
   }
   if (!dataSaver) return resolved;
@@ -590,21 +593,23 @@ export function optimizePosterUrl(url: string | undefined, dataSaver: boolean): 
 }
 
 export function optimizeEmbedUrl(url: string, dataSaver: boolean): string {
-  if (!url || !dataSaver) return url;
+  if (!url) return url;
+  const slow = dataSaver || detectSlowNetwork();
   try {
     const parsed = new URL(url, window.location.origin);
     if (
       parsed.hostname.includes('youtube-nocookie.com') ||
       parsed.hostname.includes('youtube.com')
     ) {
-      if (!parsed.searchParams.has('vq')) {
+      parsed.searchParams.set('playsinline', '1');
+      if (slow && !parsed.searchParams.has('vq')) {
         parsed.searchParams.set('vq', 'small');
       }
       return parsed.toString();
     }
     if (parsed.hostname.includes('dailymotion.com')) {
       if (!parsed.searchParams.has('quality')) {
-        parsed.searchParams.set('quality', '360');
+        parsed.searchParams.set('quality', slow ? '360' : '480');
       }
       return parsed.toString();
     }

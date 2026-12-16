@@ -42,8 +42,10 @@ import { AdminPanel, type AdminSection } from './components/AdminPanel.tsx';
 import { CinemaCarouselShelf } from './components/CinemaCarouselShelf.tsx';
 import { DownloadQualityModal } from './components/DownloadQualityModal.tsx';
 import { FeedManagerModal } from './components/FeedManagerModal.tsx';
+import { FloatingMiniPlayer, type MiniPlayerSession } from './components/FloatingMiniPlayer.tsx';
 import { HeroSpotlight } from './components/HeroSpotlight.tsx';
 import { LiveDubStudio } from './components/LiveDubStudio.tsx';
+import { NetflixIntroSplash } from './components/NetflixIntroSplash.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
 import { OpenFrameEmblem } from './components/OpenFrameLogo.tsx';
 import { PWAInstallButton } from './components/PWAInstallButton.tsx';
@@ -55,6 +57,7 @@ import { VideoCard } from './components/VideoCard.tsx';
 import { WatchPartyRoom } from './components/WatchPartyRoom.tsx';
 import { WhatsAppCallOverlay } from './components/WhatsAppCallOverlay.tsx';
 import { BUNDLED_CINEMA_MOVIES, BUNDLED_OTT_SHELVES } from './data/bundledCinemaCatalog.ts';
+import { BUNDLED_MASS_CATALOG } from './data/bundledMassCatalog.ts';
 import { STARTER_CATALOG } from './data/starterCatalog.ts';
 import {
   useSocialNetwork,
@@ -309,7 +312,11 @@ interface CricketMatchDetailPayload {
 
 const STORAGE_VIDEOS_KEY = 'openframe_custom_videos_v3';
 const STORAGE_WATCHLIST_KEY = 'openframe_watchlist_v1';
-const STARTER_ID_SET = new Set(STARTER_CATALOG.map((item) => item.id));
+const STARTER_ID_SET = new Set([
+  ...STARTER_CATALOG.map((item) => item.id),
+  ...BUNDLED_CINEMA_MOVIES.map((item) => item.id),
+  ...BUNDLED_MASS_CATALOG.map((item) => item.id),
+]);
 
 const GLOWING_CATEGORIES: Array<{
   id: string;
@@ -452,6 +459,7 @@ function normalizeCatalogItem(
 
 const isStaleYoutubeMovie = (item: Pick<VideoItem, 'id' | 'category'>) =>
   item.id.startsWith('yt-') &&
+  !STARTER_ID_SET.has(item.id) &&
   (item.category === 'Hindi Dub' ||
     item.category === 'Sci-Fi' ||
     item.category === 'Series' ||
@@ -460,7 +468,11 @@ const isStaleYoutubeMovie = (item: Pick<VideoItem, 'id' | 'category'>) =>
 export default function App() {
   ensureBootCacheCoherence();
   const [videos, setVideos] = useState<VideoItem[]>(() => {
-    const baseCombined = deduplicateCinemaItems([...STARTER_CATALOG, ...BUNDLED_CINEMA_MOVIES]);
+    const baseCombined = deduplicateCinemaItems([
+      ...STARTER_CATALOG,
+      ...BUNDLED_CINEMA_MOVIES,
+      ...BUNDLED_MASS_CATALOG,
+    ]);
     const starterMap = new Map(baseCombined.map((item) => [item.id, item]));
     try {
       const savedCustom = localStorage.getItem(STORAGE_VIDEOS_KEY);
@@ -536,6 +548,10 @@ export default function App() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
   const [activeSeekSec, setActiveSeekSec] = useState<number | undefined>(undefined);
+  const [activeServerId, setActiveServerId] = useState<string | undefined>(undefined);
+  const [showIntroSplash, setShowIntroSplash] = useState<boolean>(true);
+  const [miniPlayer, setMiniPlayer] = useState<MiniPlayerSession | null>(null);
+  const activePlaybackRef = useRef<{ videoId: string; serverId?: string; timeSec: number } | null>(null);
   const [visibleGridLimit, setVisibleGridLimit] = useState<number>(36);
   const [dubTargetVideo, setDubTargetVideo] = useState<VideoItem | null>(null);
   const [partyTargetVideo, setPartyTargetVideo] = useState<VideoItem | null>(null);
@@ -1018,8 +1034,24 @@ export default function App() {
       return true;
     }
     if (activeVideoId !== null) {
+      const stateSnap = actionStateRef.current;
+      const vid =
+        stateSnap.partyCatalog.find((v) => v.id === activeVideoId) ??
+        stateSnap.videos.find((v) => v.id === activeVideoId);
+      closeNativeYoutubePlayer();
+      setPlayerFullDisplay(false);
       setActiveVideoId(null);
       setActiveSeekSec(undefined);
+      setActiveServerId(undefined);
+      if (vid) {
+        const tick =
+          activePlaybackRef.current?.videoId === vid.id ? activePlaybackRef.current : null;
+        setMiniPlayer({
+          video: vid,
+          serverId: tick?.serverId,
+          seekSec: tick && tick.timeSec > 1 ? tick.timeSec : undefined,
+        });
+      }
       return true;
     }
     if (activeTab === 'social' && social.activeChatPartnerId) {
@@ -1227,10 +1259,13 @@ export default function App() {
         readApiCache<VideoItem[]>('movies-multi-v3:all:all:ALL:') ??
         []),
       ...BUNDLED_CINEMA_MOVIES,
+      ...BUNDLED_MASS_CATALOG,
       ...STARTER_CATALOG.filter(
         (v) =>
-          !v.id.startsWith('yt-') &&
-          (v.category === 'Hindi Dub' || v.category === 'Sci-Fi' || v.category === 'Series' || v.category === 'Classic')
+          v.category === 'Hindi Dub' ||
+          v.category === 'Sci-Fi' ||
+          v.category === 'Series' ||
+          v.category === 'Classic'
       ),
     ])
   );
@@ -1284,8 +1319,8 @@ export default function App() {
   const [peertubeLoading, setPeertubeLoading] = useState(false);
   const [peertubeError, setPeertubeError] = useState<string | null>(null);
 
-  // Open Cinema Archive (Hindi & Dubbed movies) state
-  const [iaCollection, setIaCollection] = useState<ArchiveCollection>('hindi');
+  // Open Cinema Archive (1L+ Movies & Hindi Classics) state
+  const [iaCollection, setIaCollection] = useState<ArchiveCollection>('all');
   const [iaLetter, setIaLetter] = useState<string>('ALL');
   const [iaSearch, setIaSearch] = useState('');
   const [iaMovies, setIaMovies] = useState<VideoItem[]>(() =>
@@ -1731,7 +1766,7 @@ export default function App() {
           totalAvailable?: number;
         };
         fetched = Array.isArray(data.items)
-          ? data.items.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
+          ? data.items.filter((v) => source === 'archive' || isHindiCinemaVideo(v))
           : [];
         if (typeof data.hasMore === 'boolean') hasMore = data.hasMore;
         if (typeof data.totalAvailable === 'number' && data.totalAvailable > 0) {
@@ -1766,7 +1801,7 @@ export default function App() {
           ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
           fetch(
             apiUrl(
-              `/api/archive/movies?cat=${encodeURIComponent(cat)}&letter=${encodeURIComponent(cleanLetter)}&page=${page}&rows=24${
+              `/api/archive/movies?collection=${source === 'archive' ? 'all' : 'hindi'}&cat=${encodeURIComponent(cat)}&letter=${encodeURIComponent(cleanLetter)}&page=${page}&rows=36${
                 encoded ? `&q=${encoded}` : ''
               }`
             ),
@@ -1798,11 +1833,11 @@ export default function App() {
             ? iaItems
             : [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...iaItems];
         fetched = deduplicateCinemaItems(pool).filter(
-          (v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v)
+          (v) => source === 'archive' || isHindiCinemaVideo(v)
         );
         hasMore = fetched.length > 0 && page < 2500;
       } catch {
-        // Proceed to local non-YouTube starter cinema fallback
+        // Proceed to bundled + starter cinema fallback
       }
     }
 
@@ -1833,7 +1868,7 @@ export default function App() {
         !queryText.trim();
       const mergedBatch =
         isDefaultUnfilteredPage1 || (usedDirectFallback && !append && !queryText.trim() && cat === 'all')
-          ? mergeUniqueItems(fetched, BUNDLED_CINEMA_MOVIES)
+          ? mergeUniqueItems(fetched, [...BUNDLED_CINEMA_MOVIES, ...BUNDLED_MASS_CATALOG])
           : fetched;
       setLiveMovies((prev) => {
         const next = mergeUniqueItems(append ? prev : [], mergedBatch);
@@ -1845,9 +1880,12 @@ export default function App() {
       if (totalAvailable > 0) setMovieTotalCount((prev) => Math.max(prev, totalAvailable));
     } else if (!append) {
       const qClean = queryText.trim().toLowerCase();
-      const backupPool = deduplicateCinemaItems([...BUNDLED_CINEMA_MOVIES, ...STARTER_CATALOG]);
+      const backupPool = deduplicateCinemaItems([
+        ...BUNDLED_CINEMA_MOVIES,
+        ...BUNDLED_MASS_CATALOG,
+        ...STARTER_CATALOG,
+      ]);
       const starterBackup = backupPool.filter((v) => {
-        if (v.id.startsWith('yt-')) return false;
         if (
           v.category !== 'Hindi Dub' &&
           v.category !== 'Series' &&
@@ -2964,7 +3002,6 @@ export default function App() {
     const customTopMovies = publishedVideos.filter(
       (v) =>
         (v.isCustom || v.id.startsWith('auto-')) &&
-        !v.id.startsWith('yt-') &&
         isHindiCinemaVideo(v) &&
         (v.category === 'Custom' ||
           v.category === 'Hindi Dub' ||
@@ -2988,7 +3025,6 @@ export default function App() {
           ...(ottShelves.bollywoodHits ?? []),
           ...publishedVideos.filter(
             (v) =>
-              !v.id.startsWith('yt-') &&
               isHindiCinemaVideo(v) &&
               (v.category === 'Hindi Dub' ||
                 v.category === 'Sci-Fi' ||
@@ -2999,10 +3035,67 @@ export default function App() {
           ),
         ],
         liveMovies
-      ).filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
+      ).filter((v) => isHindiCinemaVideo(v))
     );
 
-    const trending30Items = allMoviePool.slice(0, 30);
+    // Trending Movies = New Releases (2024–2027) in Hindi Dubbed, newest year first
+    const trendingNewHindiDubbed = mergeUniqueItems(
+      [
+        ...customTopMovies,
+        ...(ottShelves.hdCinema ?? []),
+        ...(ottShelves.vegaLatest ?? []),
+        ...(ottShelves.hdhubLatest ?? []),
+        ...(ottShelves.filmyFlyLatest ?? []),
+        ...(ottShelves.southHindi ?? []),
+        ...liveMovies,
+        ...BUNDLED_MASS_CATALOG,
+      ],
+      allMoviePool
+    )
+      .map((v) => {
+        const hay = `${v.title} ${v.description} ${v.channel}`;
+        const explicitYearMatch = `${v.year} ${v.title}`.match(/\b(19\d{2}|20\d{2})\b/);
+        const yearNum = explicitYearMatch ? Number(explicitYearMatch[1]) : 0;
+        const isStrictHindiDub =
+          /\b(hindi\s*dub(?:bed|ing)?|dubbed\s*(?:in\s*)?hindi|dual\s*audio|hindi\s*audio)\b/i.test(
+            hay
+          );
+        const hasHindiSignal =
+          isStrictHindiDub || v.category === 'Hindi Dub' || /\bhindi\b/i.test(hay);
+        return { v, yearNum, isStrictHindiDub, hasHindiSignal };
+      })
+      .filter(({ v, yearNum, hasHindiSignal }) => {
+        if (!hasHindiSignal) return false;
+        if (
+          v.category === 'Live Cricket' ||
+          v.category === 'Live News' ||
+          v.category === 'TV Shows' ||
+          v.category === 'Hindi Songs' ||
+          v.category === 'Bhojpuri Songs' ||
+          v.category === 'Study & Live'
+        ) {
+          return false;
+        }
+        return yearNum >= 2024 && yearNum <= 2027;
+      })
+      .sort((a, b) => {
+        if (b.yearNum !== a.yearNum) return b.yearNum - a.yearNum;
+        if (a.isStrictHindiDub !== b.isStrictHindiDub) return a.isStrictHindiDub ? -1 : 1;
+        return 0;
+      })
+      .map(({ v }) => v);
+
+    const trending30Items =
+      trendingNewHindiDubbed.length >= 12
+        ? trendingNewHindiDubbed.slice(0, 30)
+        : mergeUniqueItems(
+            trendingNewHindiDubbed,
+            allMoviePool.filter(
+              (v) =>
+                v.category === 'Hindi Dub' &&
+                !/\b(19\d{2}|200\d|201\d|2020|2021)\b/.test(`${v.year} ${v.title}`)
+            )
+          ).slice(0, 30);
 
     const top20Pool: VideoItem[] = [];
     const jioHotstarList = filterByHomeYear(
@@ -3203,7 +3296,7 @@ export default function App() {
       ...(trending30Items.length > 0
         ? [
             {
-              title: 'Trending Movies · Top 30',
+              title: 'Trending New Hindi Dubbed · Top 30',
               hub: 'both' as const,
               variant: 'poster' as const,
               maxItems: 30,
@@ -3790,22 +3883,50 @@ export default function App() {
     setCategoryFilter('All');
   };
 
-  const handleSelectVideo = useCallback((video: VideoItem, seekSec?: number) => {
-    prewarmStreamForVideo(video.servers);
-    if (!actionStateRef.current.videos.some((x) => x.id === video.id)) {
-      setVideos((prev) => (prev.some((x) => x.id === video.id) ? prev : [...prev, video]));
+  const minimizeActivePlayerToPop = useCallback(() => {
+    const curId = actionStateRef.current.activeVideoId;
+    if (!curId) return;
+    const vid =
+      actionStateRef.current.partyCatalog.find((v) => v.id === curId) ??
+      actionStateRef.current.videos.find((v) => v.id === curId);
+    closeNativeYoutubePlayer();
+    setPlayerFullDisplay(false);
+    setActiveVideoId(null);
+    setActiveSeekSec(undefined);
+    setActiveServerId(undefined);
+    if (vid) {
+      const tick =
+        activePlaybackRef.current?.videoId === vid.id ? activePlaybackRef.current : null;
+      setMiniPlayer({
+        video: vid,
+        serverId: tick?.serverId,
+        seekSec: tick && tick.timeSec > 1 ? tick.timeSec : undefined,
+      });
     }
-    setActiveSeekSec(seekSec);
-    setActiveVideoId(video.id);
-    setHistoryEntries(recordWatchHistory(video, seekSec));
-    if (
-      actionStateRef.current.activeTab === 'library' &&
-      actionStateRef.current.librarySubTab === 'downloads'
-    ) {
-      setActiveTab('browse');
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+
+  const handleSelectVideo = useCallback(
+    (video: VideoItem, seekSec?: number, serverId?: string) => {
+      prewarmStreamForVideo(video.servers);
+      setMiniPlayer(null);
+      activePlaybackRef.current = { videoId: video.id, serverId, timeSec: seekSec ?? 0 };
+      if (!actionStateRef.current.videos.some((x) => x.id === video.id)) {
+        setVideos((prev) => (prev.some((x) => x.id === video.id) ? prev : [...prev, video]));
+      }
+      setActiveSeekSec(seekSec);
+      setActiveServerId(serverId);
+      setActiveVideoId(video.id);
+      setHistoryEntries(recordWatchHistory(video, seekSec));
+      if (
+        actionStateRef.current.activeTab === 'library' &&
+        actionStateRef.current.librarySubTab === 'downloads'
+      ) {
+        setActiveTab('browse');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    []
+  );
 
   const handleContinuePlay = useCallback(
     (v: VideoItem) => {
@@ -3887,10 +4008,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
+                if (activeVideoId) minimizeActivePlayerToPop();
                 setActiveTab('browse');
                 setCategoryFilter('All');
                 setSearchQuery('');
-                setActiveVideoId(null);
               }}
               className="inline-flex items-center gap-2 font-display text-lg md:text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 rounded"
             >
@@ -3914,7 +4035,10 @@ export default function App() {
           <div className="relative flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setActiveTab('party')}
+              onClick={() => {
+                if (activeVideoId) minimizeActivePlayerToPop();
+                setActiveTab('party');
+              }}
               className={`hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-all whitespace-nowrap ${
                 activeTab === 'party'
                   ? 'border-amber-400 bg-amber-500 text-zinc-950'
@@ -3941,7 +4065,10 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setActiveTab('library')}
+              onClick={() => {
+                if (activeVideoId) minimizeActivePlayerToPop();
+                setActiveTab('library');
+              }}
               aria-label="Profile and Library"
               title={`${social.me.displayName} · My List & Settings`}
               className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white/25 text-xs font-extrabold text-white shadow hover:border-rose-400 transition-colors"
@@ -4041,6 +4168,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
+                if (activeVideoId) minimizeActivePlayerToPop();
                 setActiveTab('browse');
                 setCategoryFilter('All');
               }}
@@ -4055,6 +4183,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
+                if (activeVideoId) minimizeActivePlayerToPop();
                 setActiveTab('browse');
                 handleSelectCategoryDock('Hindi Dub', 'movies', { movieCat: 'all' });
               }}
@@ -4069,6 +4198,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
+                if (activeVideoId) minimizeActivePlayerToPop();
                 setActiveTab('browse');
                 handleSelectCategoryDock('Series', 'movies', { movieCat: 'webseries' });
               }}
@@ -4082,7 +4212,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('reels')}
+              onClick={() => {
+                if (activeVideoId) minimizeActivePlayerToPop();
+                setActiveTab('reels');
+              }}
               className={`py-1 transition-colors ${
                 activeTab === 'reels' ? 'text-rose-400' : 'text-zinc-400 hover:text-white'
               }`}
@@ -4091,7 +4224,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('social')}
+              onClick={() => {
+                if (activeVideoId) minimizeActivePlayerToPop();
+                setActiveTab('social');
+              }}
               className={`inline-flex items-center gap-1.5 py-1 transition-colors ${
                 activeTab === 'social' ? 'text-rose-400' : 'text-zinc-400 hover:text-white'
               }`}
@@ -4105,7 +4241,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('party')}
+              onClick={() => {
+                if (activeVideoId) minimizeActivePlayerToPop();
+                setActiveTab('party');
+              }}
               className={`py-1 transition-colors ${
                 activeTab === 'party' ? 'text-rose-400' : 'text-zinc-400 hover:text-white'
               }`}
@@ -4114,7 +4253,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('library')}
+              onClick={() => {
+                if (activeVideoId) minimizeActivePlayerToPop();
+                setActiveTab('library');
+              }}
               className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'library' && librarySubTab !== 'admin'
                   ? 'text-rose-400'
@@ -4137,7 +4279,29 @@ export default function App() {
             </button>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex items-center gap-3.5 shrink-0">
+            <button
+              type="button"
+              onClick={cycleDataSaverMode}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                effectiveDataSaver
+                  ? 'border-emerald-500/50 bg-emerald-950/50 text-emerald-300'
+                  : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white'
+              }`}
+              title="3G/4G Fast Adaptive Mode avoids buffering on weak connections"
+            >
+              <Zap className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+              <span>
+                {dataSaverMode === 'auto'
+                  ? effectiveDataSaver
+                    ? '3G/4G Fast (Auto)'
+                    : 'Auto Net'
+                  : dataSaverMode === 'on'
+                  ? '3G/4G Fast ON'
+                  : 'HD Mode'}
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={() => setDesktopMode((v) => !v)}
@@ -4457,7 +4621,7 @@ export default function App() {
               <h3 className="font-display text-base font-semibold text-white">
                 Instant MP4 Mobile Download Ready
               </h3>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                 {partyCatalog
                   .filter(
                     (v) =>
@@ -4515,6 +4679,7 @@ export default function App() {
                 relatedCatalog={partyCatalog}
                 watchlistIds={watchlistIds}
                 initialSeekSec={activeSeekSec}
+                initialServerId={activeServerId}
                 onToggleSave={handleToggleSave}
                 onToggleUnavailable={handleToggleUnavailable}
                 onOpenAiDub={(v) => {
@@ -4527,12 +4692,27 @@ export default function App() {
                 onRequestQualityDownload={handleOpenDownloadModal}
                 onOfflineVaultChanged={() => setOfflineFiles(listOfflineCopies())}
                 onFullDisplayChange={setPlayerFullDisplay}
+                onPlaybackTick={(timeSec, srvId) => {
+                  activePlaybackRef.current = {
+                    videoId: activeVideo.id,
+                    serverId: srvId,
+                    timeSec,
+                  };
+                }}
+                onMinimizeToPop={(payload) => {
+                  setPlayerFullDisplay(false);
+                  setActiveVideoId(null);
+                  setActiveSeekSec(undefined);
+                  setActiveServerId(undefined);
+                  setMiniPlayer(payload);
+                }}
                 hideNativeOverlay={addModalOpen || feedModalOpen || Boolean(downloadModalVideo) || activeTab !== 'browse'}
                 onClose={() => {
                   closeNativeYoutubePlayer();
                   setPlayerFullDisplay(false);
                   setActiveVideoId(null);
                   setActiveSeekSec(undefined);
+                  setActiveServerId(undefined);
                 }}
               />
             )}
@@ -4996,7 +5176,7 @@ export default function App() {
               <div className="space-y-4">
                 <section
                   aria-label="Stream catalog grid"
-                  className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4"
+                  className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5"
                 >
                   {filteredVideos.slice(0, visibleGridLimit).map((video) => (
                     <VideoCard
@@ -5552,7 +5732,7 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {cricketStreams.map((item) => (
                             <VideoCard
                               key={`cric-${item.id}`}
@@ -5675,7 +5855,7 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {newsStreams.map((item) => (
                             <VideoCard
                               key={`news-${item.id}`}
@@ -5798,7 +5978,7 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {tvShowStreams.map((tvItem) => (
                             <VideoCard
                               key={`tv-live-${tvItem.id}`}
@@ -5921,7 +6101,7 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {worldTvStreams.map((wtv) => (
                             <VideoCard
                               key={`wtv-${wtv.id}`}
@@ -6155,7 +6335,7 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {liveMovies.map((item) => (
                             <VideoCard
                               key={`mov-live-${item.id}`}
@@ -6287,7 +6467,7 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {liveSongs.map((songItem) => (
                             <VideoCard
                               key={`song-live-${songItem.id}`}
@@ -6408,7 +6588,7 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {studyStreams.map((studyItem) => (
                             <VideoCard
                               key={`study-live-${studyItem.id}`}
@@ -6535,7 +6715,7 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {youtubeAllStreams.map((ytItem) => (
                             <VideoCard
                               key={`yt-all-${ytItem.id}`}
@@ -6657,7 +6837,7 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {dmMovies.map((dmItem) => (
                             <VideoCard
                               key={`dm-live-${dmItem.id}`}
@@ -6778,7 +6958,7 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {peertubeVideos.map((ptItem) => (
                             <VideoCard
                               key={`pt-live-${ptItem.id}`}
@@ -6931,7 +7111,7 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {iaMovies.map((iaItem) => (
                             <VideoCard
                               key={`ia-live-${iaItem.id}`}
@@ -7035,9 +7215,9 @@ export default function App() {
         <button
           type="button"
           onClick={() => {
+            if (activeVideoId) minimizeActivePlayerToPop();
             setActiveTab('browse');
             setCategoryFilter('All');
-            setActiveVideoId(null);
           }}
           className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] transition-colors ${
             activeTab === 'browse' && categoryFilter === 'All'
@@ -7055,8 +7235,8 @@ export default function App() {
         <button
           type="button"
           onClick={() => {
+            if (activeVideoId) minimizeActivePlayerToPop();
             setActiveTab('browse');
-            setActiveVideoId(null);
             handleSelectCategoryDock('Hindi Dub', 'movies', { movieCat: 'all' });
           }}
           className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] transition-colors ${
@@ -7074,7 +7254,10 @@ export default function App() {
 
         <button
           type="button"
-          onClick={() => setActiveTab('reels')}
+          onClick={() => {
+            if (activeVideoId) minimizeActivePlayerToPop();
+            setActiveTab('reels');
+          }}
           className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] transition-colors ${
             activeTab === 'reels' ? 'text-rose-400' : 'text-zinc-400'
           }`}
@@ -7088,7 +7271,10 @@ export default function App() {
 
         <button
           type="button"
-          onClick={() => setActiveTab('social')}
+          onClick={() => {
+            if (activeVideoId) minimizeActivePlayerToPop();
+            setActiveTab('social');
+          }}
           className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] transition-colors ${
             activeTab === 'social' ? 'text-rose-400' : 'text-zinc-400'
           }`}
@@ -7107,7 +7293,10 @@ export default function App() {
 
         <button
           type="button"
-          onClick={() => setActiveTab('party')}
+          onClick={() => {
+            if (activeVideoId) minimizeActivePlayerToPop();
+            setActiveTab('party');
+          }}
           className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] transition-colors ${
             activeTab === 'party' ? 'text-rose-400' : 'text-zinc-400'
           }`}
@@ -7121,7 +7310,10 @@ export default function App() {
 
         <button
           type="button"
-          onClick={() => setActiveTab('library')}
+          onClick={() => {
+            if (activeVideoId) minimizeActivePlayerToPop();
+            setActiveTab('library');
+          }}
           className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] transition-colors ${
             activeTab === 'library' ? 'text-rose-400' : 'text-zinc-400'
           }`}
@@ -7263,6 +7455,22 @@ export default function App() {
         onClose={() => setDownloadModalVideo(null)}
         onOfflineVaultChanged={() => setOfflineFiles(listOfflineCopies())}
       />
+
+      {miniPlayer && !activeVideo && (
+        <FloatingMiniPlayer
+          session={miniPlayer}
+          dataSaver={effectiveDataSaver}
+          onExpand={(resumeSec, srvId) => {
+            const vid = miniPlayer.video;
+            setMiniPlayer(null);
+            setActiveTab('browse');
+            handleSelectVideo(vid, resumeSec, srvId);
+          }}
+          onClose={() => setMiniPlayer(null)}
+        />
+      )}
+
+      {showIntroSplash && <NetflixIntroSplash onFinish={() => setShowIntroSplash(false)} />}
 
       <OfflineIndicator />
     </div>

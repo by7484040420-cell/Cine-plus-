@@ -52,13 +52,13 @@ import {
   openNativeYoutubeBackup,
   openNativeYoutubePlayer,
   openNativeYoutubeLogin,
-  optimizePosterUrl,
   prewarmStreamForVideo,
   resolveMediaUrl,
   searchArchiveHindiDirectFallback,
   setNativeImmersiveMode,
 } from '../utils/appRuntime.ts';
 import { getCleanServerLabel, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
+import { derivePrimaryPosterUrl, getGenreFallbackBackdrop } from '../utils/posterFallback.ts';
 import { parseEmbedInput } from '../utils/embedParser.ts';
 import {
   downloadToPhoneFiles,
@@ -84,6 +84,7 @@ interface TheaterPlayerProps {
   relatedCatalog?: VideoItem[];
   watchlistIds?: string[];
   initialSeekSec?: number;
+  initialServerId?: string;
   onToggleSave: (id: string, item?: VideoItem) => void;
   onToggleUnavailable: (id: string) => void;
   onOpenAiDub: (video: VideoItem) => void;
@@ -92,6 +93,8 @@ interface TheaterPlayerProps {
   onRequestQualityDownload?: (video: VideoItem) => void;
   onOfflineVaultChanged?: () => void;
   onFullDisplayChange?: (active: boolean) => void;
+  onMinimizeToPop?: (payload: { video: VideoItem; serverId?: string; seekSec?: number }) => void;
+  onPlaybackTick?: (timeSec: number, serverId?: string) => void;
   hideNativeOverlay?: boolean;
   onClose: () => void;
 }
@@ -136,6 +139,7 @@ export function TheaterPlayer({
   relatedCatalog = [],
   watchlistIds = [],
   initialSeekSec,
+  initialServerId,
   onToggleSave,
   onToggleUnavailable,
   onOpenAiDub,
@@ -144,6 +148,8 @@ export function TheaterPlayer({
   onRequestQualityDownload,
   onOfflineVaultChanged,
   onFullDisplayChange,
+  onMinimizeToPop,
+  onPlaybackTick,
   hideNativeOverlay = false,
   onClose,
 }: TheaterPlayerProps) {
@@ -250,8 +256,11 @@ export function TheaterPlayer({
   useEffect(() => {
     const slowNet = isSlowNetworkConnection(dataSaver);
     const directCandidates = video.servers.filter((s) => s.kind === 'video');
-    let initialPick = video.servers[0];
-    if (directCandidates.length > 0) {
+    const requestedServer = initialServerId
+      ? video.servers.find((s) => s.id === initialServerId)
+      : undefined;
+    let initialPick = requestedServer ?? video.servers[0];
+    if (!requestedServer && directCandidates.length > 0) {
       const hlsPick = directCandidates.find((s) => isHlsStreamUrl(s.embedUrl));
       if (hlsPick) {
         initialPick = hlsPick;
@@ -329,6 +338,7 @@ export function TheaterPlayer({
   }, [
     video.id,
     video.servers,
+    initialServerId,
     dataSaver,
     inferServerQualityRank,
     stopSpeech,
@@ -609,14 +619,14 @@ export function TheaterPlayer({
     ) {
       return;
     }
-    // Keep HDPlay4u / OpenTube / Archive embeds directly on their own server without auto-hopping unless user clicks Auto-Fix
-    if (/(?:^|\.)hdplay4u\.[a-z.]{2,}/i.test(activeServer.embedUrl)) {
+    // On normal networks keep HDPlay4u embeds untouched; on 3G/4G slow net still discover fast adaptive direct mirrors in background
+    if (/(?:^|\.)hdplay4u\.[a-z.]{2,}/i.test(activeServer.embedUrl) && !isSlowNetworkConnection(dataSaver)) {
       return;
     }
     if (checkedServerIdsRef.current.has(activeServer.id)) return;
     checkedServerIdsRef.current.add(activeServer.id);
     void runStreamResolver(activeServer, false);
-  }, [activeServer, runStreamResolver]);
+  }, [activeServer, runStreamResolver, dataSaver]);
 
   // If primary video is a managed /api/vegamovies|filmyfly|hdhub4u proxy stream, pre-warm direct CORS mirrors in parallel so failover is instant
   useEffect(() => {
@@ -860,6 +870,7 @@ export function TheaterPlayer({
     if (!el) return;
     const t = el.currentTime;
     setCurrentTimeSec(t);
+    onPlaybackTick?.(t, activeServer?.id);
 
     if (Math.abs(t - lastHistoryWriteSecRef.current) >= 5) {
       lastHistoryWriteSecRef.current = t;
@@ -1153,7 +1164,7 @@ export function TheaterPlayer({
     if (srv.kind !== 'video') setSelectedLang('en');
   }, [stopSpeech]);
 
-  // Watchdog only if direct <video> genuinely fails with NETWORK_NO_SOURCE or media error
+  // Watchdog only if direct <video> genuinely fails after generous 3G/4G connect window
   useEffect(() => {
     if (loadWatchdogRef.current !== null) {
       window.clearTimeout(loadWatchdogRef.current);
@@ -1164,6 +1175,8 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/vegamovies/stream') ||
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
+    const slow = isSlowNetworkConnection(dataSaver);
+    const watchdogMs = slow ? 13000 : isManagedDirect ? 9500 : 8500;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (
@@ -1173,14 +1186,14 @@ export function TheaterPlayer({
       ) {
         handleVideoElementError();
       }
-    }, isManagedDirect ? 4200 : 3800);
+    }, watchdogMs);
     return () => {
       if (loadWatchdogRef.current !== null) {
         window.clearTimeout(loadWatchdogRef.current);
         loadWatchdogRef.current = null;
       }
     };
-  }, [activeServer, activeDirectSrc, handleVideoElementError]);
+  }, [activeServer, activeDirectSrc, dataSaver, handleVideoElementError]);
 
   const currentQualityButtonLabel = useMemo(() => {
     if (isActiveDirectHls && hlsLevels.length > 0) {
@@ -1210,13 +1223,23 @@ export function TheaterPlayer({
           <button
             type="button"
             onClick={() => {
+              const resumeTime = videoElRef.current?.currentTime ?? currentTimeSec;
               stopSpeech();
               closeNativeYoutubePlayer();
               exitFullDisplay();
-              onClose();
+              if (onMinimizeToPop) {
+                onMinimizeToPop({
+                  video,
+                  serverId: activeServer?.id,
+                  seekSec: resumeTime > 1 ? resumeTime : undefined,
+                });
+              } else {
+                onClose();
+              }
             }}
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-600 hover:border-rose-500 transition-colors whitespace-nowrap shrink-0 mr-1"
-            aria-label="Back to browse"
+            aria-label="Back to browse with mini player"
+            title="Back (keeps video playing in top-right popup)"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back</span>
@@ -1316,6 +1339,28 @@ export function TheaterPlayer({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {onMinimizeToPop && (
+            <button
+              type="button"
+              onClick={() => {
+                const resumeTime = videoElRef.current?.currentTime ?? currentTimeSec;
+                stopSpeech();
+                closeNativeYoutubePlayer();
+                exitFullDisplay();
+                onMinimizeToPop({
+                  video,
+                  serverId: activeServer?.id,
+                  seekSec: resumeTime > 1 ? resumeTime : undefined,
+                });
+              }}
+              title="Minimize to floating resizable popup"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              <PictureInPicture2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Mini Pop</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={toggleFullDisplay}
@@ -1456,7 +1501,7 @@ export function TheaterPlayer({
               ref={videoElRef}
               key={`${activeServer.id}-${activeDirectSrc}`}
               src={isActiveDirectHls ? undefined : activeDirectSrc}
-              poster={optimizePosterUrl(video.posterUrl, dataSaver)}
+              poster={derivePrimaryPosterUrl(video, dataSaver) ?? getGenreFallbackBackdrop(video)}
               preload="auto"
               autoPlay
               controls
@@ -1534,11 +1579,14 @@ export function TheaterPlayer({
                       .find((s) => s.id !== activeServer.id && inferServerQualityRank(s) < curRank);
                   if (fasterAlternative) {
                     setFallbackNotice(
-                      `Slow network detected — auto-switched to ${fasterAlternative.quality || 'fast'} stream.`
+                      `3G/4G network detected — switched to ${fasterAlternative.quality || 'fast'} stream.`
                     );
                     handleSelectServerWithResume(fasterAlternative, true);
+                  } else if (activeServer) {
+                    setLocalSlowNet(true);
+                    void runStreamResolver(activeServer, true);
                   }
-                }, 2200);
+                }, 4200);
               }}
               onTimeUpdate={handleVideoTimeUpdate}
               onError={handleVideoElementError}

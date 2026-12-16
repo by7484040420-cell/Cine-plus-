@@ -6142,12 +6142,15 @@ async function startServer() {
     const hindiCinemaScope =
       'mediatype:movies AND format:MPEG4 AND (hindi OR bollywood OR hindustani OR "hindi dubbed" OR "indian film") AND (film OR movie OR cinema OR bollywood OR collection:feature_films OR collection:moviesandfilms) AND NOT (jadootv OR "bundle deal" OR capcut OR template OR tiktok)';
 
+    const full1LakhArchiveScope =
+      'mediatype:movies AND format:MPEG4 AND (collection:feature_films OR collection:moviesandfilms OR collection:opensource_movies OR hindi OR bollywood OR "hindi dubbed" OR action OR thriller OR sci-fi) AND NOT (jadootv OR "bundle deal" OR capcut OR template OR tiktok)';
+
     const collectionClauses: Record<string, string> = {
-      all: hindiCinemaScope,
+      all: full1LakhArchiveScope,
       hindi: hindiCinemaScope,
-      cartoons: `${hindiCinemaScope} AND (collection:animationandcartoons OR cartoon OR animation OR anime)`,
-      scifi: `${hindiCinemaScope} AND (collection:sci-fi_horror OR "sci-fi" OR thriller OR horror)`,
-      world: hindiCinemaScope,
+      cartoons: 'mediatype:movies AND format:MPEG4 AND (collection:animationandcartoons OR cartoon OR animation OR anime) AND NOT (jadootv OR "bundle deal" OR capcut OR template OR tiktok)',
+      scifi: 'mediatype:movies AND format:MPEG4 AND (collection:sci-fi_horror OR "sci-fi" OR thriller OR horror) AND NOT (jadootv OR "bundle deal" OR capcut OR template OR tiktok)',
+      world: full1LakhArchiveScope,
     };
 
     const catClauses: Record<string, string> = {
@@ -6472,6 +6475,7 @@ async function startServer() {
         wantArchive
           ? fetchArchiveMoviesCatalog({
               q: archiveQueryWithYear,
+              collection: source === 'archive' ? 'all' : 'hindi',
               cat,
               letter,
               page,
@@ -6540,10 +6544,13 @@ async function startServer() {
           : Promise.resolve([]),
       ]);
 
-      const filterItems = <T extends { id: string; title: string; year?: string; category?: string; description?: string; channel?: string }>(arr: T[]): T[] => {
+      const filterItems = <T extends { id: string; title: string; year?: string; category?: string; description?: string; channel?: string }>(
+        arr: T[],
+        allowGlobalArchive = false
+      ): T[] => {
         return arr.filter(
           (it) =>
-            isHindiCinemaVideo(it) &&
+            (allowGlobalArchive || isHindiCinemaVideo(it)) &&
             matchesAZLetter(it.title, letter) &&
             matchesYearFilter(it.year, it.title, year)
         );
@@ -6553,7 +6560,7 @@ async function startServer() {
       const hdHubItems = filterItems(hdHubRes.items ?? []);
       const vegaItems = filterItems(vegaRes.items ?? []);
       const filmyFlyItems = filterItems(filmyFlyRes.items ?? []);
-      const archiveItems = filterItems(archiveRes.items ?? []);
+      const archiveItems = filterItems(archiveRes.items ?? [], source === 'archive');
       const ptItems = filterItems(ptRes);
       const dmFiltered = filterItems(dmItems);
 
@@ -8907,9 +8914,9 @@ async function startServer() {
       return;
     }
 
-    // Use a header-only connect timeout + client-close abort so long video streams NEVER get killed after 9s!
+    // Use a generous 22s connect timeout for 3G/4G mobile networks + client-close abort so long video streams never get killed prematurely
     const controller = new AbortController();
-    const connectTimer = setTimeout(() => controller.abort(), 12000);
+    const connectTimer = setTimeout(() => controller.abort(), 22000);
     req.on('close', () => {
       clearTimeout(connectTimer);
       controller.abort();
@@ -9000,6 +9007,45 @@ async function startServer() {
       if (!res.headersSent) {
         res.status(502).json({ error: getErrorMessage(err) });
       }
+    }
+  });
+
+  // SSRF-Safe Poster / Banner Image Proxy (fixes hotlink-blocked movie posters on 3G/4G and WebView)
+  app.get('/api/poster/proxy', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+      res.status(400).end();
+      return;
+    }
+    try {
+      const parsed = new URL(rawUrl);
+      const upstream = await safeExternalFetch(
+        rawUrl,
+        {
+          headers: {
+            'User-Agent': DM_UA,
+            Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+            Referer: `${parsed.origin}/`,
+          },
+          signal: AbortSignal.timeout(8500),
+        },
+        3
+      );
+      if (!upstream.ok || !upstream.body) {
+        res.status(404).end();
+        return;
+      }
+      const ctype = (upstream.headers.get('content-type') || 'image/jpeg').toLowerCase();
+      if (!ctype.startsWith('image/') && !ctype.includes('octet-stream')) {
+        res.status(415).end();
+        return;
+      }
+      res.setHeader('Content-Type', ctype.startsWith('image/') ? ctype : 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      const { Readable } = await import('node:stream');
+      Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]).pipe(res);
+    } catch {
+      if (!res.headersSent) res.status(404).end();
     }
   });
 
@@ -10330,7 +10376,7 @@ async function startServer() {
     }
     try {
       const [iaRes, hpMaster, hubMaster, vgMaster, ffMaster] = await Promise.all([
-        fetchArchiveMoviesCatalog({ collection: 'hindi', page: 1, rows: 12 }).catch(() => ({ numFound: 12500 })),
+        fetchArchiveMoviesCatalog({ collection: 'all', page: 1, rows: 12 }).catch(() => ({ numFound: 150000 })),
         getHdPlay4uMasterIndex().catch(() => []),
         getHdHubMasterIndex().catch(() => ({ items: [] })),
         getVegaMasterIndex().catch(() => ({ items: [] })),

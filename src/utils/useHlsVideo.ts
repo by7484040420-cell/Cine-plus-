@@ -20,6 +20,7 @@ export function isHlsStreamUrl(url: string): boolean {
 interface NetworkInformationLike {
   effectiveType?: string;
   downlink?: number;
+  rtt?: number;
   saveData?: boolean;
 }
 
@@ -30,20 +31,27 @@ export function isSlowNetworkConnection(dataSaver = false): boolean {
   if (!conn) return false;
   if (conn.saveData) return true;
   if (conn.effectiveType && /^(slow-2g|2g|3g)$/i.test(conn.effectiveType)) return true;
-  if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 1.8) return true;
+  if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 4.0) return true;
+  if (typeof conn.rtt === 'number' && conn.rtt > 280) return true;
   return false;
 }
 
 export function getInitialAbrEstimateBps(dataSaver = false): number {
-  if (typeof navigator === 'undefined') return 420_000;
+  if (typeof navigator === 'undefined') return 320_000;
   const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
-  if (dataSaver || conn?.saveData) return 180_000;
-  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 160_000;
-  if (conn?.effectiveType === '3g') return 260_000;
-  if (typeof conn?.downlink === 'number' && conn.downlink > 0) {
-    return Math.max(180_000, Math.min(2_000_000, Math.round(conn.downlink * 380_000)));
+  if (dataSaver || conn?.saveData) return 160_000;
+  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 140_000;
+  if (conn?.effectiveType === '3g') return 220_000;
+  if (conn?.effectiveType === '4g') {
+    if (typeof conn.downlink === 'number' && conn.downlink > 0) {
+      return Math.max(220_000, Math.min(1_200_000, Math.round(conn.downlink * 260_000)));
+    }
+    return 360_000;
   }
-  return 420_000;
+  if (typeof conn?.downlink === 'number' && conn.downlink > 0) {
+    return Math.max(180_000, Math.min(1_600_000, Math.round(conn.downlink * 300_000)));
+  }
+  return 320_000;
 }
 
 function formatHlsLevelLabel(height: number, bitrate: number, index: number): string {
@@ -129,25 +137,29 @@ export function useHlsVideo(
       const hls = new Hls({
         enableWorker: !isNativeCapacitorApp(),
         capLevelToPlayerSize: true,
-        // Start from level 0 + prefetch first fragment for instant YouTube/Netflix-style startup
+        // Start from lowest bitrate + prefetch first fragment for instant YouTube-style startup even on 3G/4G
         startLevel: 0,
         startFragPrefetch: true,
         abrEwmaDefaultEstimate: getInitialAbrEstimateBps(dataSaver),
-        abrEwmaFastLive: 2.0,
-        abrEwmaSlowLive: 6.0,
-        abrBandWidthFactor: 0.85,
-        abrBandWidthUpFactor: 0.72,
+        abrEwmaFastLive: 1.8,
+        abrEwmaSlowLive: 5.5,
+        abrBandWidthFactor: slowNet ? 0.7 : 0.8,
+        abrBandWidthUpFactor: slowNet ? 0.55 : 0.68,
         abrMaxWithRealBitrate: true,
-        maxBufferLength: slowNet ? 10 : 16,
-        maxMaxBufferLength: slowNet ? 24 : 38,
-        backBufferLength: 12,
-        maxBufferHole: 0.8,
+        maxBufferLength: slowNet ? 8 : 14,
+        maxMaxBufferLength: slowNet ? 18 : 30,
+        backBufferLength: 10,
+        maxBufferHole: 1.0,
         lowLatencyMode: false,
-        manifestLoadingTimeOut: 4000,
-        levelLoadingTimeOut: 4500,
-        fragLoadingTimeOut: 8500,
-        fragLoadingMaxRetry: 6,
-        fragLoadingRetryDelay: 120,
+        manifestLoadingTimeOut: 12000,
+        manifestLoadingMaxRetry: 4,
+        manifestLoadingRetryDelay: 350,
+        levelLoadingTimeOut: 12000,
+        levelLoadingMaxRetry: 4,
+        levelLoadingRetryDelay: 350,
+        fragLoadingTimeOut: 18000,
+        fragLoadingMaxRetry: 8,
+        fragLoadingRetryDelay: 250,
       });
       hlsRef.current = hls;
 
@@ -177,10 +189,16 @@ export function useHlsVideo(
       hls.attachMedia(el);
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (data.fatal) {
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 3) {
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 5) {
             networkRetries += 1;
-            hls.startLoad();
-          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 2) {
+            window.setTimeout(() => {
+              try {
+                hls.startLoad();
+              } catch {
+                // Ignore if already destroyed
+              }
+            }, networkRetries * 400);
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 3) {
             mediaRetries += 1;
             hls.recoverMediaError();
           } else {

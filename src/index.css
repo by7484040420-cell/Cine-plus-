@@ -124,6 +124,74 @@
   }
 }
 
+@keyframes cp-netflix-ribbon {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.18) scaleX(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: scaleY(1.06) scaleX(1.05);
+  }
+  70% {
+    opacity: 0.95;
+    transform: scaleY(1) scaleX(1);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scaleY(1.25) scaleX(2.4);
+  }
+}
+
+@keyframes cp-netflix-emblem {
+  0% {
+    opacity: 0;
+    transform: scale(0.68);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes cp-netflix-wordmark {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.55em;
+    transform: scale(0.92);
+  }
+  40% {
+    opacity: 1;
+    letter-spacing: 0.28em;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.24em;
+    transform: scale(1.02);
+  }
+}
+
+.cp-intro-ribbon {
+  animation: cp-netflix-ribbon 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cp-intro-emblem {
+  animation: cp-netflix-emblem 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.cp-intro-wordmark {
+  animation: cp-netflix-wordmark 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
