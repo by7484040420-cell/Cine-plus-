@@ -1,8 +1,8 @@
 {
-  "version": "3.3.213",
-  "buildNumber": 213,
-  "commitSha": "4138828",
-  "generatedAt": 1797431605734,
+  "version": "3.3.214",
+  "buildNumber": 214,
+  "commitSha": "abe39a9",
+  "generatedAt": 1797433913105,
   "files": [
     {
       "path": "apple-touch-icon.png",
@@ -60,29 +60,19 @@
       "size": 573917
     },
     {
+      "path": "assets/aistudio/Screenshot_2026-12-16-20-15-32-90_3d9111e2d3171bf4882369f490c087b4_d6dd4310.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-16-20-15-32-90_3d9111e2d3171bf4882369f490c087b4_d6dd4310.jpg",
+      "size": 465444
+    },
+    {
+      "path": "assets/aistudio/Screenshot_2026-12-16-20-15-52-92_e32da878483a88eede2a096f2706203c_c0326ecf.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-16-20-15-52-92_e32da878483a88eede2a096f2706203c_c0326ecf.jpg",
+      "size": 409367
+    },
+    {
       "path": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "url": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "size": 2204605
-    },
-    {
-      "path": "assets/cinema_cosmos_nebula_1796580939645-BD3BEKGX.jpg",
-      "url": "assets/cinema_cosmos_nebula_1796580939645-BD3BEKGX.jpg",
-      "size": 941421
-    },
-    {
-      "path": "assets/cinema_hero_scifi_1796580939279-I4_uc-yr.jpg",
-      "url": "assets/cinema_hero_scifi_1796580939279-I4_uc-yr.jpg",
-      "size": 820317
-    },
-    {
-      "path": "assets/cinema_nature_forest_1796580940005-BrFnHiBo.jpg",
-      "url": "assets/cinema_nature_forest_1796580940005-BrFnHiBo.jpg",
-      "size": 985460
-    },
-    {
-      "path": "assets/cinema_ocean_expedition_1796580941330-o29gHaBq.jpg",
-      "url": "assets/cinema_ocean_expedition_1796580941330-o29gHaBq.jpg",
-      "size": 717388
     },
     {
       "path": "assets/cricket_stadium_hero_1796662536401-Kz0WI8d1.jpg",
@@ -95,14 +85,14 @@
       "size": 578195
     },
     {
-      "path": "assets/index-BdhJ9STG.css",
-      "url": "assets/index-BdhJ9STG.css",
-      "size": 128747
+      "path": "assets/index-4htGVsRa.css",
+      "url": "assets/index-4htGVsRa.css",
+      "size": 129872
     },
     {
-      "path": "assets/index-oJz9el00.js",
-      "url": "assets/index-oJz9el00.js",
-      "size": 2862748
+      "path": "assets/index-CTMndFz5.js",
+      "url": "assets/index-CTMndFz5.js",
+      "size": 2866482
     },
     {
       "path": "assets/live_news_desk_1796662538667-zdM8GpeQ.jpg",
