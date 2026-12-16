@@ -328,6 +328,43 @@ export async function fetchDirectHdPlayFallback(options: {
   }
 }
 
+export async function searchArchiveHindiDirectFallback(
+  query: string,
+  limit = 4
+): Promise<Array<{ id: string; label: string; embedUrl: string; sourceUrl: string; sourceHost: string; kind: 'video' | 'iframe'; quality: string }>> {
+  const cleanQ = query.replace(/[()[\]{}:"]/g, ' ').replace(/\b(19\d{2}|20\d{2}|hindi|dubbed|full\s*movie|1080p|720p|480p|hd)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  if (cleanQ.length < 2) return [];
+  try {
+    const q = `mediatype:movies AND format:MPEG4 AND (hindi OR bollywood OR hindustani OR "indian film") AND (${cleanQ})`;
+    const res = await fetch(
+      `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier,title&sort[]=downloads+desc&rows=${limit}&output=json`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      response?: { docs?: Array<{ identifier?: string; title?: string }> };
+    };
+    const docs = Array.isArray(data?.response?.docs) ? data.response!.docs : [];
+    const servers: Array<{ id: string; label: string; embedUrl: string; sourceUrl: string; sourceHost: string; kind: 'video' | 'iframe'; quality: string }> = [];
+    for (const d of docs) {
+      const id = (d.identifier || '').trim();
+      if (!id) continue;
+      servers.push({
+        id: `srv-ia-mp4-${id}`,
+        label: 'Fast Mirror · Direct MP4',
+        embedUrl: `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(id)}_512kb.mp4`,
+        sourceUrl: `https://archive.org/details/${encodeURIComponent(id)}`,
+        sourceHost: 'archive.org',
+        kind: 'video',
+        quality: '480p',
+      });
+    }
+    return servers;
+  } catch {
+    return [];
+  }
+}
+
 export function wsUrl(path: string): string {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   if (isNativeCapacitorApp()) {
@@ -518,10 +555,14 @@ export function detectSlowNetwork(): boolean {
   ).connection;
   if (!conn) return false;
   if (conn.saveData) return true;
-  if (conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g') {
+  if (
+    conn.effectiveType === 'slow-2g' ||
+    conn.effectiveType === '2g' ||
+    conn.effectiveType === '3g'
+  ) {
     return true;
   }
-  if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 0.6) {
+  if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 1.8) {
     return true;
   }
   return false;
@@ -536,6 +577,10 @@ export function isEffectiveDataSaver(mode: DataSaverMode): boolean {
 export function optimizePosterUrl(url: string | undefined, dataSaver: boolean): string | undefined {
   if (!url) return url;
   const resolved = url.startsWith('/api/') ? resolveMediaUrl(url) : url;
+  if (resolved.includes('image.tmdb.org/t/p/')) {
+    const targetSize = dataSaver ? '/t/p/w185/' : '/t/p/w342/';
+    return resolved.replace(/\/t\/p\/(?:original|w780|w500|w342|w185)\//i, targetSize);
+  }
   if (!dataSaver) return resolved;
   // Use YouTube lightweight mqdefault (320x180, ~65% less data than hqdefault/maxresdefault)
   if (resolved.includes('i.ytimg.com/vi/')) {

@@ -61,7 +61,6 @@ export const HeroSpotlight = memo(function HeroSpotlight({
     >
       {posterSrc && !heroImgFailed ? (
         <>
-          {/* Lightweight ambient color backdrop so portrait posters frame cleanly without heavy WebView blur */}
           <img
             src={posterSrc}
             alt=""
@@ -69,7 +68,7 @@ export const HeroSpotlight = memo(function HeroSpotlight({
             loading="eager"
             decoding="async"
             referrerPolicy="no-referrer"
-            className="absolute inset-0 h-full w-full object-cover scale-105 blur-sm opacity-35"
+            className="absolute inset-0 h-full w-full object-cover sm:scale-105 sm:blur-sm opacity-30"
           />
           {heroPosterOrientation === 'landscape' && (
             <img

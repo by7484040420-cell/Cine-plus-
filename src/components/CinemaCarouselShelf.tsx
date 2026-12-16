@@ -9,6 +9,7 @@ interface CinemaCarouselShelfProps {
   items: VideoItem[];
   activeVideoId: string | null;
   watchlistIds: string[];
+  watchlistSet?: Set<string>;
   dataSaver?: boolean;
   autoSlideDefault?: boolean;
   variant?: 'default' | 'poster' | 'continue';
@@ -31,6 +32,7 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
   items,
   activeVideoId,
   watchlistIds,
+  watchlistSet,
   dataSaver = false,
   autoSlideDefault = false,
   variant = 'default',
@@ -49,6 +51,7 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
 }: CinemaCarouselShelfProps) {
   const railRef = useRef<HTMLDivElement | null>(null);
   const resumeTimerRef = useRef<number | null>(null);
+  const [expandedCount, setExpandedCount] = useState(10);
 
   const [autoSlide] = useState<boolean>(() => {
     if (!autoSlideDefault) return false;
@@ -109,9 +112,27 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
     return () => window.clearInterval(timer);
   }, [autoSlide, isPaused, items.length]);
 
+  const uniqueItems = useMemo(
+    () =>
+      deduplicateCinemaItems(items, { dedupeByTitle: variant !== 'continue' }).slice(
+        0,
+        Math.max(1, maxItems)
+      ),
+    [items, variant, maxItems]
+  );
+
+  const visibleItems = useMemo(
+    () =>
+      uniqueItems.length > expandedCount ? uniqueItems.slice(0, expandedCount) : uniqueItems,
+    [uniqueItems, expandedCount]
+  );
+
   const slideByDirection = (direction: -1 | 1) => {
     pauseTemporarily();
     scheduleResume(5500);
+    if (direction === 1 && expandedCount < uniqueItems.length) {
+      setExpandedCount(uniqueItems.length);
+    }
     const rail = railRef.current;
     if (!rail) return;
     const step = Math.max(220, Math.round(rail.clientWidth * 0.62));
@@ -125,15 +146,6 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
     }
     rail.scrollBy({ left: direction * step, behavior: 'smooth' });
   };
-
-  const uniqueItems = useMemo(
-    () =>
-      deduplicateCinemaItems(items, { dedupeByTitle: variant !== 'continue' }).slice(
-        0,
-        Math.max(1, maxItems)
-      ),
-    [items, variant, maxItems]
-  );
 
   if (uniqueItems.length === 0) return null;
 
@@ -197,9 +209,16 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
 
       <div
         ref={railRef}
+        onScroll={(e) => {
+          if (expandedCount >= uniqueItems.length) return;
+          const el = e.currentTarget;
+          if (el.scrollLeft + el.clientWidth >= el.scrollWidth * 0.55) {
+            setExpandedCount((prev) => Math.min(uniqueItems.length, prev + 10));
+          }
+        }}
         className="flex gap-3 sm:gap-4 overflow-x-auto overscroll-x-contain pb-1.5 no-scrollbar touch-pan-x"
       >
-        {uniqueItems.map((video, idx) => (
+        {visibleItems.map((video, idx) => (
           <div key={`${title}-${video.id}`} className={`${cardWidthClass} shrink-0 relative`}>
             {rankedTop10 && idx < rankedCount && (
               <span
@@ -212,12 +231,12 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
             <VideoCard
               video={video}
               isActive={activeVideoId === video.id}
-              isSaved={watchlistIds.includes(video.id)}
+              isSaved={watchlistSet ? watchlistSet.has(video.id) : watchlistIds.includes(video.id)}
               dataSaver={dataSaver}
               variant={variant}
               progressPercent={progressMap?.[video.id]}
               onPlay={onPlay}
-              onToggleSave={(id) => onToggleSave(id, video)}
+              onToggleSave={onToggleSave}
               onWatchParty={onWatchParty}
               onDownload={onDownload}
               onRemove={video.isCustom ? onRemove : undefined}
@@ -225,7 +244,20 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
           </div>
         ))}
 
-        {onLoadMore && (
+        {visibleItems.length < uniqueItems.length && (
+          <button
+            type="button"
+            onClick={() => setExpandedCount(uniqueItems.length)}
+            className={`flex ${cardWidthClass} shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-zinc-800 cp-card-surface p-4 text-center text-zinc-200 hover:border-rose-500/60`}
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 text-rose-400">
+              <Plus className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <span className="text-xs font-bold">+{uniqueItems.length - visibleItems.length} More</span>
+          </button>
+        )}
+
+        {visibleItems.length >= uniqueItems.length && onLoadMore && (
           <button
             type="button"
             disabled={loadingMore}

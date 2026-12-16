@@ -1,6 +1,3108 @@
 {
-  "catalogRevision": 11,
+  "catalogRevision": 14,
   "sharedCatalog": [
+    {
+      "id": "ia-virupaksha-hindi-2023",
+      "title": "Virupaksha Hindi 2023",
+      "year": "2023",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-804-virupaksha-hindi-2023",
+          "label": "Direct MP4 · 720p",
+          "embedUrl": "https://archive.org/download/virupaksha-hindi-2023/southfreak_d049b1ab4fe48d5d64f2767fc305e329.mp4",
+          "sourceUrl": "https://archive.org/details/virupaksha-hindi-2023",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "720p"
+        },
+        {
+          "id": "srv-ia-virupaksha-hindi-2023",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/virupaksha-hindi-2023",
+          "sourceUrl": "https://archive.org/details/virupaksha-hindi-2023",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-804-virupaksha-hindi-2023",
+          "label": "Download 720p (MP4)",
+          "quality": "720p",
+          "format": "MP4",
+          "url": "https://archive.org/download/virupaksha-hindi-2023/southfreak_d049b1ab4fe48d5d64f2767fc305e329.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/virupaksha-hindi-2023",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Virupaksha 2023 Full movie in HIndi Dubbing.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-movie-ghamasaan-master-3ea9f04551e3dfaba2f6",
+      "title": "Ghamasaan (Master)",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-movie-ghamasaan-master-3ea9f04551e3dfaba2",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/movie-ghamasaan-master-3ea9f04551e3dfaba2f6",
+          "sourceUrl": "https://archive.org/details/movie-ghamasaan-master-3ea9f04551e3dfaba2f6",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/movie-ghamasaan-master-3ea9f04551e3dfaba2f6",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "A cat-and-mouse tale set in the Hindi heartland, where male friendships and rivalries unveil homoerotic tensions. Men on both sides of the law traverse arid lands, creating a sense",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-movie-hindi-medium-master-25ad6a1971c54830ec2b",
+      "title": "Hindi Medium (Master)",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-720-movie-hindi-medium-master-25ad6a1",
+          "label": "Direct MP4 · 720p",
+          "embedUrl": "https://archive.org/download/movie-hindi-medium-master-25ad6a1971c54830ec2b/Hindi.Medium.mp4",
+          "sourceUrl": "https://archive.org/details/movie-hindi-medium-master-25ad6a1971c54830ec2b",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "720p"
+        },
+        {
+          "id": "srv-ia-movie-hindi-medium-master-25ad6a1971c5483",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/movie-hindi-medium-master-25ad6a1971c54830ec2b",
+          "sourceUrl": "https://archive.org/details/movie-hindi-medium-master-25ad6a1971c54830ec2b",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-720-movie-hindi-medium-master-25ad6a1971c5",
+          "label": "Download 720p (MP4)",
+          "quality": "720p",
+          "format": "MP4",
+          "url": "https://archive.org/download/movie-hindi-medium-master-25ad6a1971c54830ec2b/Hindi.Medium.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/movie-hindi-medium-master-25ad6a1971c54830ec2b",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "A couple from Chandni Chowk aspire to give their daughter the best education and thus be a part of and accepted by the elite of Delhi.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-movie-jeet-ki-zid-master-2c5d2306e53cf7c4d2c3",
+      "title": "Jeet Ki Zid (Master)",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-movie-jeet-ki-zid-master-2c5d2306e53cf7c4",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/movie-jeet-ki-zid-master-2c5d2306e53cf7c4d2c3",
+          "sourceUrl": "https://archive.org/details/movie-jeet-ki-zid-master-2c5d2306e53cf7c4d2c3",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/movie-jeet-ki-zid-master-2c5d2306e53cf7c4d2c3",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Jeet Ki Zid (2026) is a Hindi Action Drama film directed by Vishal Mangalorkar, starring Amit Sadh, Amrita Puri, Sushant Singh. It released on 16 October 2026. Certified A.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-dhaakad-2022_202612",
+      "title": "Dhaakad 2022",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-544-dhaakad-2022_202612",
+          "label": "Direct MP4 · 480p",
+          "embedUrl": "https://archive.org/download/dhaakad-2022_202612/Dhaakad%202022.mp4",
+          "sourceUrl": "https://archive.org/details/dhaakad-2022_202612",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "480p"
+        },
+        {
+          "id": "srv-ia-dhaakad-2022_202612",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/dhaakad-2022_202612",
+          "sourceUrl": "https://archive.org/details/dhaakad-2022_202612",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-544-dhaakad-2022_202612",
+          "label": "Download 480p (MP4)",
+          "quality": "480p",
+          "format": "MP4",
+          "url": "https://archive.org/download/dhaakad-2022_202612/Dhaakad%202022.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/dhaakad-2022_202612",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "DHAAKAD (2022) She is fierce, feisty & fearless! *Kangana Ranaut* as *Agent Agni* - Bollywood’s first female-led high-octane spy thriller! 🕵️‍♀️🔫 Agni is on a deadly mission to d",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-deewani-mastani-trending-bollywood-song-semi-classical-dance-shadow-dance-bol",
+      "title": "Deewani Mastani Trending Bollywood Song Semi Classical Dance Shadow Dance Bollywood Dance",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-deewani-mastani-trending-bollywood-song-s",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/deewani-mastani-trending-bollywood-song-semi-classical-dance-shadow-dance-bollywood-dance",
+          "sourceUrl": "https://archive.org/details/deewani-mastani-trending-bollywood-song-semi-classical-dance-shadow-dance-bollywood-dance",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/deewani-mastani-trending-bollywood-song-semi-classical-dance-shadow-dance-bollywood-dance",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Bollywood Dance",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-dbz-hindi-movie-08-broly-the-legendary-super-saiyan",
+      "title": "DBZ Hindi Movie 08 Broly The Legendary Super Saiyan",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-dbz-hindi-movie-08-broly-the-legendary-su",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/dbz-hindi-movie-08-broly-the-legendary-super-saiyan",
+          "sourceUrl": "https://archive.org/details/dbz-hindi-movie-08-broly-the-legendary-super-saiyan",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/dbz-hindi-movie-08-broly-the-legendary-super-saiyan",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Just what title says",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-dbz-hindi-movie-03-tree-of-might-edited-saban-dub",
+      "title": "DBZ Hindi Movie 03 Tree Of Might (शक्ती का पेड़)",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-dbz-hindi-movie-03-tree-of-might-edited-s",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/dbz-hindi-movie-03-tree-of-might-edited-saban-dub",
+          "sourceUrl": "https://archive.org/details/dbz-hindi-movie-03-tree-of-might-edited-saban-dub",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/dbz-hindi-movie-03-tree-of-might-edited-saban-dub",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Hindi dub of Dragon Ball Z movie 3 Tree of Might which was based on the edited saban Version of the movie",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-rani-hindustani-1995-dv-drip-x-264-aac-3-wansxz",
+      "title": "Rani Hindustani 1995 Dv Drip X 264 AAC 3 Wansxz",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-rani-hindustani-1995-dv-drip-x-264-aac-3-",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/rani-hindustani-1995-dv-drip-x-264-aac-3-wansxz",
+          "sourceUrl": "https://archive.org/details/rani-hindustani-1995-dv-drip-x-264-aac-3-wansxz",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/rani-hindustani-1995-dv-drip-x-264-aac-3-wansxz",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Rani Hindustani",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-hero-hindustani-1998-dv-drip-x-264-aac-3-wansxz",
+      "title": "Hero Hindustani 1998 Dv Drip X 264 AAC 3 Wansxz",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-hero-hindustani-1998-dv-drip-x-264-aac-3-",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/hero-hindustani-1998-dv-drip-x-264-aac-3-wansxz",
+          "sourceUrl": "https://archive.org/details/hero-hindustani-1998-dv-drip-x-264-aac-3-wansxz",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/hero-hindustani-1998-dv-drip-x-264-aac-3-wansxz",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Hero Hindustani",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-hindustani-1996-dv-drip-x-264-aac-3-wansxz",
+      "title": "Hindustani 1996 Dv Drip X 264 AAC 3 Wansxz",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-hindustani-1996-dv-drip-x-264-aac-3-wansx",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/hindustani-1996-dv-drip-x-264-aac-3-wansxz",
+          "sourceUrl": "https://archive.org/details/hindustani-1996-dv-drip-x-264-aac-3-wansxz",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/hindustani-1996-dv-drip-x-264-aac-3-wansxz",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Hindustani",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-phir-bhi-dil-hai-hindustani-2000-dv-drip-x-264-aac-3-wansxz",
+      "title": "Phir Bhi Dil Hai Hindustani 2000 Dv Drip X 264 AAC 3 Wansxz",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-phir-bhi-dil-hai-hindustani-2000-dv-drip-",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/phir-bhi-dil-hai-hindustani-2000-dv-drip-x-264-aac-3-wansxz",
+          "sourceUrl": "https://archive.org/details/phir-bhi-dil-hai-hindustani-2000-dv-drip-x-264-aac-3-wansxz",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/phir-bhi-dil-hai-hindustani-2000-dv-drip-x-264-aac-3-wansxz",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Phir Bhi Dil Hai Hindustani",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-raja-hindustani-1996-dv-drip-x-264-aac-3-xenskz",
+      "title": "Raja Hindustani 1996 Dv Drip X 264 AAC 3 Xenskz",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-raja-hindustani-1996-dv-drip-x-264-aac-3-",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/raja-hindustani-1996-dv-drip-x-264-aac-3-xenskz",
+          "sourceUrl": "https://archive.org/details/raja-hindustani-1996-dv-drip-x-264-aac-3-xenskz",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/raja-hindustani-1996-dv-drip-x-264-aac-3-xenskz",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Raja Hindustani",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-raja-hindustani-1996-dv-drip-x-264-aac-3-wansxz",
+      "title": "Raja Hindustani 1996 Dv Drip X 264 AAC 3 Wansxz",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-raja-hindustani-1996-dv-drip-x-264-aac-3-",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/raja-hindustani-1996-dv-drip-x-264-aac-3-wansxz",
+          "sourceUrl": "https://archive.org/details/raja-hindustani-1996-dv-drip-x-264-aac-3-wansxz",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/raja-hindustani-1996-dv-drip-x-264-aac-3-wansxz",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Raja Hindustani",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ain-kageweb-robbed-s-class-demon-system-hindi-dub-anime",
+      "title": "Baap Ne Haath Tod Diya, Bhai Ne S-Class Chheena! Demon System Ka Badla | Hindi Dub Anime",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-ain-kageweb-robbed-s-class-demon-system-h",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/ain-kageweb-robbed-s-class-demon-system-hindi-dub-anime",
+          "sourceUrl": "https://archive.org/details/ain-kageweb-robbed-s-class-demon-system-hindi-dub-anime",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/ain-kageweb-robbed-s-class-demon-system-hindi-dub-anime",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Chen Ming ko desh ki EKLAUTI S-Rank class milti hai... aur usi pal uska APNA BAAP uska haath tod deta hai, jabki uski maa hukum deti hai: 'Ye apne bhai ko de do!' 💔 Uska nakli mas",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ain-kageweb-trash-to-legend-hindi-dub-anime",
+      "title": "Sabne Kaha Trash! Aunt System Ne Use Legend Bana Diya | Hindi Dub Anime",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-ain-kageweb-trash-to-legend-hindi-dub-ani",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/ain-kageweb-trash-to-legend-hindi-dub-anime",
+          "sourceUrl": "https://archive.org/details/ain-kageweb-trash-to-legend-hindi-dub-anime",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/ain-kageweb-trash-to-legend-hindi-dub-anime",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Ek kamzor student jise sab trash kehte hain... jab tak ek ajeeb system use uski Aunt Rou ki khoi hui cheezon ke badle legendary rewards dene lagta hai! 🔥 Ek aisi duniya mein jahan",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ain-kageweb-ice-queen-ceo-secret-husband-hindi-dub-anime",
+      "title": "Ice Queen CEO Se Shaadi! 20 Saal Se Chhupke Pyaar Karti Thi | Hindi Dub Anime",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-ain-kageweb-ice-queen-ceo-secret-husband-",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/ain-kageweb-ice-queen-ceo-secret-husband-hindi-dub-anime",
+          "sourceUrl": "https://archive.org/details/ain-kageweb-ice-queen-ceo-secret-husband-hindi-dub-anime",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/ain-kageweb-ice-queen-ceo-secret-husband-hindi-dub-anime",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Ek raat mein sab kuch bikhar gaya. 💔 Gareeb lekin gifted songwriter Aarav Sharma ko Titli Dreams Entertainment ki barf jaisi thandi CEO Pari Singhania ne ek hotel room mein bandh",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ancient-aliens-season-12-episode-05-pharaohs-curse-hindi-720p-documentary",
+      "title": "Ancient Aliens Season 12 Episode 05 Pharaoh's Curse Hindi 720p @ Documentary",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-360-ancient-aliens-season-12-episode-",
+          "label": "Direct MP4 · 360p",
+          "embedUrl": "https://archive.org/download/ancient-aliens-season-12-episode-05-pharaohs-curse-hindi-720p-documentary/Ancient_Aliens_Season_12_Episode_06_The_Science_Wars_Hindi_720p.mp4",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-12-episode-05-pharaohs-curse-hindi-720p-documentary",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "360p"
+        },
+        {
+          "id": "srv-ia-mp4-720-ancient-aliens-season-12-episode-",
+          "label": "Direct MP4 · 720p",
+          "embedUrl": "https://archive.org/download/ancient-aliens-season-12-episode-05-pharaohs-curse-hindi-720p-documentary/Ancient_Aliens_Season_12_Episode_05_Pharaoh's_Curse_Hindi_720p_%40Documentary.mp4",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-12-episode-05-pharaohs-curse-hindi-720p-documentary",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "720p"
+        },
+        {
+          "id": "srv-ia-ancient-aliens-season-12-episode-05-phara",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/ancient-aliens-season-12-episode-05-pharaohs-curse-hindi-720p-documentary",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-12-episode-05-pharaohs-curse-hindi-720p-documentary",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-360-ancient-aliens-season-12-episode-05-ph",
+          "label": "Download 360p (MP4)",
+          "quality": "360p",
+          "format": "MP4",
+          "url": "https://archive.org/download/ancient-aliens-season-12-episode-05-pharaohs-curse-hindi-720p-documentary/Ancient_Aliens_Season_12_Episode_06_The_Science_Wars_Hindi_720p.mp4",
+          "license": "Open Cinema Archive"
+        },
+        {
+          "id": "dl-ia-720-ancient-aliens-season-12-episode-05-ph",
+          "label": "Download 720p (MP4)",
+          "quality": "720p",
+          "format": "MP4",
+          "url": "https://archive.org/download/ancient-aliens-season-12-episode-05-pharaohs-curse-hindi-720p-documentary/Ancient_Aliens_Season_12_Episode_05_Pharaoh's_Curse_Hindi_720p_%40Documentary.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/ancient-aliens-season-12-episode-05-pharaohs-curse-hindi-720p-documentary",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Ancient Aliens Season-12",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ancient-aliens-season-13-episode-10-the-sentinels-hindi-720p-documentary",
+      "title": "Ancient Aliens Season 13 Episode 10 The Sentinels Hindi 720p @ Documentary",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-720-ancient-aliens-season-13-episode-",
+          "label": "Direct MP4 · 720p",
+          "embedUrl": "https://archive.org/download/ancient-aliens-season-13-episode-10-the-sentinels-hindi-720p-documentary/Ancient_Aliens_Season_13_Episode_02_Da_Vinci's_Forbidden_Codes_Hindi.mp4",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-13-episode-10-the-sentinels-hindi-720p-documentary",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "720p"
+        },
+        {
+          "id": "srv-ia-ancient-aliens-season-13-episode-10-the-s",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/ancient-aliens-season-13-episode-10-the-sentinels-hindi-720p-documentary",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-13-episode-10-the-sentinels-hindi-720p-documentary",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-720-ancient-aliens-season-13-episode-10-th",
+          "label": "Download 720p (MP4)",
+          "quality": "720p",
+          "format": "MP4",
+          "url": "https://archive.org/download/ancient-aliens-season-13-episode-10-the-sentinels-hindi-720p-documentary/Ancient_Aliens_Season_13_Episode_02_Da_Vinci's_Forbidden_Codes_Hindi.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/ancient-aliens-season-13-episode-10-the-sentinels-hindi-720p-documentary",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Ancient Aliens Season-13",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ancient-aliens-season-08-episode-08-mysterious-structures-hindi",
+      "title": "Ancient Aliens Season 08 Episode 08 Mysterious Structures Hindi",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-720-ancient-aliens-season-08-episode-",
+          "label": "Direct MP4 · 720p",
+          "embedUrl": "https://archive.org/download/ancient-aliens-season-08-episode-08-mysterious-structures-hindi/Ancient_Aliens_Season_08_Episode_01_The_Reptilians_Hindi_720p_%40Documentary.mp4",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-08-episode-08-mysterious-structures-hindi",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "720p"
+        },
+        {
+          "id": "srv-ia-mp4-1080-ancient-aliens-season-08-episode",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/ancient-aliens-season-08-episode-08-mysterious-structures-hindi/Ancient_Aliens_Season_08_Episode_02_The_Tesla_Experiment_Hindi_720p.mp4",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-08-episode-08-mysterious-structures-hindi",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-ancient-aliens-season-08-episode-08-myste",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/ancient-aliens-season-08-episode-08-mysterious-structures-hindi",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-08-episode-08-mysterious-structures-hindi",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-720-ancient-aliens-season-08-episode-08-my",
+          "label": "Download 720p (MP4)",
+          "quality": "720p",
+          "format": "MP4",
+          "url": "https://archive.org/download/ancient-aliens-season-08-episode-08-mysterious-structures-hindi/Ancient_Aliens_Season_08_Episode_01_The_Reptilians_Hindi_720p_%40Documentary.mp4",
+          "license": "Open Cinema Archive"
+        },
+        {
+          "id": "dl-ia-1080-ancient-aliens-season-08-episode-08-m",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/ancient-aliens-season-08-episode-08-mysterious-structures-hindi/Ancient_Aliens_Season_08_Episode_02_The_Tesla_Experiment_Hindi_720p.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/ancient-aliens-season-08-episode-08-mysterious-structures-hindi",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Ancient Aliens Season-08",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ancient-aliens-season-05-episode-11-the-viking-gods-hindi-720p-documentary-2",
+      "title": "Ancient Aliens Season 05 Episode 11 The Viking Gods Hindi 720p @ Documentary ( 2)",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-ancient-aliens-season-05-episode-11-the-v",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/ancient-aliens-season-05-episode-11-the-viking-gods-hindi-720p-documentary-2",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-05-episode-11-the-viking-gods-hindi-720p-documentary-2",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/ancient-aliens-season-05-episode-11-the-viking-gods-hindi-720p-documentary-2",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Ancient Aliens Season-05",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ancient-aliens-season-06-episode-10-aliens-and-the-lost-ark-hindi",
+      "title": "Ancient Aliens Season 06 Episode 10 Aliens And The Lost Ark Hindi",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-ancient-aliens-season-06-episode-10-alien",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/ancient-aliens-season-06-episode-10-aliens-and-the-lost-ark-hindi",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-06-episode-10-aliens-and-the-lost-ark-hindi",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/ancient-aliens-season-06-episode-10-aliens-and-the-lost-ark-hindi",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Ancient Aliens Season-06",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ancient-aliens-s-03-e-04-web-rip-480p-x-265-hevc-10bit-hindi-english-esub-mkv",
+      "title": "Ancient Aliens S 03 E 04 Web Rip 480p X 265 HEVC 10bit Hindi English ESub Mkv Cinemas",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-ancient-aliens-s-03-e-04-web-rip-480p-x-2",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/ancient-aliens-s-03-e-04-web-rip-480p-x-265-hevc-10bit-hindi-english-esub-mkv-cinemas",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-s-03-e-04-web-rip-480p-x-265-hevc-10bit-hindi-english-esub-mkv-cinemas",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/ancient-aliens-s-03-e-04-web-rip-480p-x-265-hevc-10bit-hindi-english-esub-mkv-cinemas",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Ancient Aliens Season-03",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ancient-aliens-season-04-episode-03-the-greys-hindi-480p-documentary",
+      "title": "Ancient Aliens Season 04 Episode 03 The Greys Hindi 480p @ Documentary",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-ancient-aliens-season-04-episode-03-the-g",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/ancient-aliens-season-04-episode-03-the-greys-hindi-480p-documentary",
+          "sourceUrl": "https://archive.org/details/ancient-aliens-season-04-episode-03-the-greys-hindi-480p-documentary",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/ancient-aliens-season-04-episode-03-the-greys-hindi-480p-documentary",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Ancient Aliens Season-04",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-ham-aapke-hain-kaun-hindi-movie-salman-khan-madhuri-dixit",
+      "title": "Ham Aapke Hain Kaun Hindi Movie Salman Khan & Madhuri Dixit.",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-ham-aapke-hain-kaun-hindi-movie-salman-kh",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/ham-aapke-hain-kaun-hindi-movie-salman-khan-madhuri-dixit.",
+          "sourceUrl": "https://archive.org/details/ham-aapke-hain-kaun-hindi-movie-salman-khan-madhuri-dixit.",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/ham-aapke-hain-kaun-hindi-movie-salman-khan-madhuri-dixit.",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "ham aapke Hain Kaun Hindi movie salman khan & Madhuri Dixit.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-spider-man-brand-new-day-hindi-full-movie-360-p",
+      "title": "Spider Man Brand New Day[ Hindi] [ Full Movie] 360 P",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-spider-man-brand-new-day-hindi-full-movie",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/spider-man-brand-new-day-hindi-full-movie-360-p",
+          "sourceUrl": "https://archive.org/details/spider-man-brand-new-day-hindi-full-movie-360-p",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/spider-man-brand-new-day-hindi-full-movie-360-p",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Jdbenndndndndn",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-lv_0_20261210155745",
+      "title": "I want to eat your pancreas hindi 480p",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-lv_0_20261210155745",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/lv_0_20261210155745",
+          "sourceUrl": "https://archive.org/details/lv_0_20261210155745",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/lv_0_20261210155745",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "I want to eat your pancreas hindi fan dubb Dubbed by the official dubbers 480p",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-a-couple-of-cuckoos-hindi-s-1-e-12-720-p",
+      "title": "A Couple Of Cuckoos [ Hindi] S 1 E 12 720 P",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-a-couple-of-cuckoos-hindi-s-1-e-12-720-p",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/a-couple-of-cuckoos-hindi-s-1-e-12-720-p",
+          "sourceUrl": "https://archive.org/details/a-couple-of-cuckoos-hindi-s-1-e-12-720-p",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/a-couple-of-cuckoos-hindi-s-1-e-12-720-p",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "ANIME",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-a-couple-of-cuckoos-hindi-s-1-e-9-720-p_202612",
+      "title": "A Couple Of Cuckoos [ Hindi] S 1 E 9 720 P",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-a-couple-of-cuckoos-hindi-s-1-e-9-720-p_2",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/a-couple-of-cuckoos-hindi-s-1-e-9-720-p_202612",
+          "sourceUrl": "https://archive.org/details/a-couple-of-cuckoos-hindi-s-1-e-9-720-p_202612",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/a-couple-of-cuckoos-hindi-s-1-e-9-720-p_202612",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "ANIME",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-a-couple-of-cuckoos-hindi-s-1-e-7-720-p",
+      "title": "A Couple Of Cuckoos [ Hindi] S 1 E 7 720 P",
+      "year": "Classic",
+      "category": "Hindi Dub",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-a-couple-of-cuckoos-hindi-s-1-e-7-720-p",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/a-couple-of-cuckoos-hindi-s-1-e-7-720-p",
+          "sourceUrl": "https://archive.org/details/a-couple-of-cuckoos-hindi-s-1-e-7-720-p",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/a-couple-of-cuckoos-hindi-s-1-e-7-720-p",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "ANIME",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt28804856",
+      "title": "Scam 2003: The Telgi Story",
+      "year": "2023",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Bollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt28804856",
+          "label": "Server 1 · Full Series 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt28804856?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt28804856",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt28804856",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt28804856",
+          "sourceUrl": "https://hdplay4u.tv/series/tt28804856",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/wsTVqPNNOOvUXKRJv0DstHUDIw8.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "It will follow the life of Telgi, born in Khanapur in the state of Karnataka, as he became the mastermind behind one of India’s most ingenious scams, which spread across 18 states and shook the entire country",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt30003786",
+      "title": "The Great Indian Kapil Show",
+      "year": "2026",
+      "category": "Series",
+      "duration": "1h 00m",
+      "channel": "Bollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt30003786",
+          "label": "Server 1 · Full Series 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt30003786?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt30003786",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt30003786",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt30003786",
+          "sourceUrl": "https://hdplay4u.tv/series/tt30003786",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/3KMCmGDlYLlJ8zGOhCs6f3FZcnj.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Comedian Kapil Sharma hosts this laugh-out-loud variety talk show with celebrity guests, hilarious antics and his signature supporting cast.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt5332206",
+      "title": "Signal",
+      "year": "2026",
+      "category": "Series",
+      "duration": "S01-S02 EP03",
+      "channel": "Korean · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt5332206",
+          "label": "Server 1 · Full Series 1080p (HI, TA, TE, KO)",
+          "embedUrl": "https://hdplay4u.tv/series/tt5332206?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt5332206",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt5332206",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt5332206",
+          "sourceUrl": "https://hdplay4u.tv/series/tt5332206",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/9icDiP3TCTade5zGO6BizxaIp1o.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Detectives from the present and a detective from the past communicate via walkie-talkie to solve a long-time unsolved case.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tmdb-tv-302330",
+      "title": "Too Young To Love",
+      "year": "2026",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Chinese · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tmdb-tv-302330",
+          "label": "Server 1 · Full Series 1080p (HI, ZH)",
+          "embedUrl": "https://hdplay4u.tv/series/tmdb-tv-302330?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tmdb-tv-302330",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tmdb-tv-302330",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tmdb-tv-302330",
+          "sourceUrl": "https://hdplay4u.tv/series/tmdb-tv-302330",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/65LzVJmK8XMHE6QH8XvU1l3OLd7.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Gifted cellist Yi Lan, inspired by her mother’s influence and her childhood friend Tong Xiaole, forms a trio in her first week of high school to challenge the school orchestra and perform at the annual festival. Her fiery passion for music reignites Tong Xiaole’s own dream, and as they chase their ambitions together, love, friendship, and youth blend into a heartfelt symphony of growth and hope.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt27792190",
+      "title": "Maxton Hall – The World Between Us",
+      "year": "2025",
+      "category": "Series",
+      "duration": "S01-S02",
+      "channel": "Other · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt27792190",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE, ML",
+          "embedUrl": "https://hdplay4u.tv/series/tt27792190?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt27792190",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt27792190",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt27792190",
+          "sourceUrl": "https://hdplay4u.tv/series/tt27792190",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/slKAbvY2CjAIyJFqoLSh1WICzg6.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "When Ruby unwittingly witnesses an explosive secret at Maxton Hall private school, the arrogant millionaire heir James Beaufort has to deal with the quick-witted scholarship student for better or worse: He is determined to silence Ruby. Their passionate exchange of words unexpectedly ignites a spark...",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt33043892",
+      "title": "Dexter: Resurrection",
+      "year": "2026",
+      "category": "Series",
+      "duration": "S01-S02 EP07",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt33043892",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt33043892?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt33043892",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt33043892",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt33043892",
+          "sourceUrl": "https://hdplay4u.tv/series/tt33043892",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/o2Oyi3boT100bY5kCP4MBiTeetO.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Set 10 weeks after Dexter: New Blood, Dexter Morgan chases a missing Harrison to New York City, where Captain Angel Batista is hot on their trail from way down in Miami.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt35685457",
+      "title": "Tantara",
+      "year": "2026",
+      "category": "Series",
+      "duration": "S01 EP08",
+      "channel": "Korean · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt35685457",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE, KO",
+          "embedUrl": "https://hdplay4u.tv/series/tt35685457?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt35685457",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt35685457",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt35685457",
+          "sourceUrl": "https://hdplay4u.tv/series/tt35685457",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/63basY5kmrmqYRsgV2K6WToZdnl.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "In years of crackdowns and fear, Korea's show world kept the lights on and the dream alive — fighting for a stage where grit could turn to glory.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt41743360",
+      "title": "Nine to Six",
+      "year": "2026",
+      "category": "Series",
+      "duration": "S01 EP06",
+      "channel": "Korean · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt41743360",
+          "label": "Server 1 · Full Series 1080p (EN, HI, KO)",
+          "embedUrl": "https://hdplay4u.tv/series/tt41743360?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt41743360",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt41743360",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt41743360",
+          "sourceUrl": "https://hdplay4u.tv/series/tt41743360",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/1iVlL2Prt9Q5BWMfeZQ6d1ZAZBy.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Falsely blamed for a car fire, Chronic Motors Senior Manager Kang Yi-ji faces demotion. Can she find love and happiness amid office politics?",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt31614143",
+      "title": "The Murder of JonBenét Ramsey",
+      "year": "2026",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt31614143",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt31614143?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt31614143",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt31614143",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt31614143",
+          "sourceUrl": "https://hdplay4u.tv/series/tt31614143",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/3kfAjdFEwozdlU341uDnyTpqmVh.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Patsy and John Ramsey navigate grief and scrutiny after their daughter's murder — while a flawed investigation unravels amid conflict and media frenzy.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt4925000",
+      "title": "Descendants of the Sun",
+      "year": "2016",
+      "category": "Series",
+      "duration": "1h 00m",
+      "channel": "Korean · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt4925000",
+          "label": "Server 1 · Full Series 1080p (HI, KO)",
+          "embedUrl": "https://hdplay4u.tv/series/tt4925000?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt4925000",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt4925000",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt4925000",
+          "sourceUrl": "https://hdplay4u.tv/series/tt4925000",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/xxGomfml0x9iyPBS4StBjbRRu65.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "After a chance meeting in a hospital, an ardent soldier falls for a gifted surgeon. Opposing philosophies tear them apart, but fate has other plans.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt0445883",
+      "title": "Koffee with Karan",
+      "year": "2026",
+      "category": "Series",
+      "duration": "1h 00m",
+      "channel": "Bollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt0445883",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt0445883?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt0445883",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt0445883",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt0445883",
+          "sourceUrl": "https://hdplay4u.tv/series/tt0445883",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/xyaDqO917xzA0iQwtdMPHC5oJVV.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Koffee with Karan is an Indian talk show hosted by filmmaker and television personality Karan Johar and produced by Dharmatic Entertainment, the digital content division of Johar's production company Dharma Productions",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt15198870",
+      "title": "The Leopard",
+      "year": "2025",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Other · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt15198870",
+          "label": "Server 1 · Full Series 1080p (EN, HI, IT)",
+          "embedUrl": "https://hdplay4u.tv/series/tt15198870?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt15198870",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt15198870",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt15198870",
+          "sourceUrl": "https://hdplay4u.tv/series/tt15198870",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/7mbS9n5d98ULdTZREUf8TlgNNoD.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Amid the unification of 1860s Italy, a Sicilian prince grapples with the collision between his family's ancient privilege and revolutionary change.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt4158110",
+      "title": "Mr. Robot",
+      "year": "2019",
+      "category": "Series",
+      "duration": "S01-S04",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt4158110",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt4158110?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt4158110",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt4158110",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt4158110",
+          "sourceUrl": "https://hdplay4u.tv/series/tt4158110",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/kv1nRqgebSsREnd7vdC2pSGjpLo.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "A young programmer, Elliot, suffers from a debilitating anti-social disorder and decides that he can only connect to people by hacking them. He wields his skills as a weapon to protect the people that he cares about. Elliot finds himself in the intersection between a cybersecurity firm he works for and the underworld organizations that are recruiting him to bring down corporate America.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt5788792",
+      "title": "The Marvelous Mrs. Maisel",
+      "year": "2023",
+      "category": "Series",
+      "duration": "S01-S05",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt5788792",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt5788792?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt5788792",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt5788792",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt5788792",
+          "sourceUrl": "https://hdplay4u.tv/series/tt5788792",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/zS7fQiOZiKCVH2vlYSiIsFWW8hh.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "It’s 1958 Manhattan and Miriam “Midge” Maisel has everything she’s ever wanted - the perfect husband, kids, and Upper West Side apartment. But when her life suddenly takes a turn and Midge must start over, she discovers a previously unknown talent - one that will take her all the way from the comedy clubs of Greenwich Village to a spot on Johnny Carson’s couch.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt2442560",
+      "title": "Peaky Blinders",
+      "year": "2022",
+      "category": "Series",
+      "duration": "S01-S06",
+      "channel": "British · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt2442560",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt2442560?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt2442560",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt2442560",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt2442560",
+          "sourceUrl": "https://hdplay4u.tv/series/tt2442560",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/vUUqzWa2LnHIVqkaKVlVGkVcZIW.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "A gangster family epic set in 1919 Birmingham, England and centered on a gang who sew razor blades in the peaks of their caps, and their fierce boss Tommy Shelby, who means to move up in the world.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt2085059",
+      "title": "Black Mirror",
+      "year": "2025",
+      "category": "Series",
+      "duration": "S01-S07",
+      "channel": "British · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt2085059",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt2085059?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt2085059",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt2085059",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt2085059",
+          "sourceUrl": "https://hdplay4u.tv/series/tt2085059",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/seN6rRfN0I6n8iDXjlSMk1QjNcq.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Twisted tales run wild in this mind-bending anthology series that reveals humanity's worst traits, greatest innovations and more.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt8714904",
+      "title": "Narcos: Mexico",
+      "year": "2020",
+      "category": "Series",
+      "duration": "S01-S02",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt8714904",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt8714904?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt8714904",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt8714904",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt8714904",
+          "sourceUrl": "https://hdplay4u.tv/series/tt8714904",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/aXwMx8OvRFMfI1RmkbJm6Bq1jVg.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "See the rise of the Guadalajara Cartel as an American DEA agent learns the danger of targeting narcos in 1980s Mexico.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt12392504",
+      "title": "Scam 1992: The Harshad Mehta Story",
+      "year": "2020",
+      "category": "Series",
+      "duration": "55m",
+      "channel": "Bollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt12392504",
+          "label": "Server 1 · Full Series 1080p (HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt12392504?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt12392504",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt12392504",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt12392504",
+          "sourceUrl": "https://hdplay4u.tv/series/tt12392504",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/cBVPwBSVNSVtQocQfyHPFqoIohj.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Set in 1980's & 90's Bombay, Scam 1992 follows the life of Harshad Mehta - a stockbroker who single-handedly took the stock market to dizzying heights & his catastrophic downfall. Being directed by National Award-winning filmmaker Hansal Mehta, the series is based on journalist Debashis Basu & Sucheta Dalal's book \"The Scam\".",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt2707408",
+      "title": "Narcos",
+      "year": "2017",
+      "category": "Series",
+      "duration": "S01-S03",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt2707408",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt2707408?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt2707408",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt2707408",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt2707408",
+          "sourceUrl": "https://hdplay4u.tv/series/tt2707408",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/rTmal9fDbwh5F0waol2hq35U4ah.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "A gritty chronicle of the war against Colombia's infamously violent and powerful drug cartels.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt16030542",
+      "title": "The Recruit",
+      "year": "2025",
+      "category": "Series",
+      "duration": "S01-S02",
+      "channel": "Hollywood · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt16030542",
+          "label": "Server 1 · Full Series 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/series/tt16030542?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt16030542",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt16030542",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt16030542",
+          "sourceUrl": "https://hdplay4u.tv/series/tt16030542",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/mLbFg0u2DPYuB5CILzwWk3kdI8b.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Recruited out of law school by the CIA, a daredevil young attorney leaps unprepared into the dangerous world of international espionage.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt22073352",
+      "title": "Burning Body",
+      "year": "2023",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Other · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt22073352",
+          "label": "Server 1 · Full Series 1080p (EN, HI, ES)",
+          "embedUrl": "https://hdplay4u.tv/series/tt22073352?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt22073352",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt22073352",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt22073352",
+          "sourceUrl": "https://hdplay4u.tv/series/tt22073352",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/zkhSH1uzB0shrjfrU7SWLNGrQBV.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "When a police officer is murdered and set on fire, all eyes focus on two other agents: his girlfriend and her lover.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt28314144",
+      "title": "Vivant",
+      "year": "2023",
+      "category": "Series",
+      "duration": "S01",
+      "channel": "Japanese · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt28314144",
+          "label": "Server 1 · Full Series 1080p (EN, HI, JA)",
+          "embedUrl": "https://hdplay4u.tv/series/tt28314144?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt28314144",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt28314144",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt28314144",
+          "sourceUrl": "https://hdplay4u.tv/series/tt28314144",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/aut8zs5YypvT5chQUuFhActLkHF.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Yusuke Nogi of Ryosho's Energy Development Division said that 10 times the official down payment was mistakenly sent to GFL, a local infrastructure company involved in a solar energy plant to be built in the Balkan Republic in Central Asia. Suspected of involvement, he heads to the Balkan Republic to collect the difference of $90 million. With the cooperation of his CIA friend Sam, Nogi obtained information that the terrorist al-Zaer had laundered the full amount of the contract money into diamo",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20765",
+      "title": "Shyam Sharan Mein Aaja Re 2026 Hindi Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · HDTC",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20765",
+          "label": "Server 1 · Direct HD (HDTC)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62295-shyam-sharan-mein-aaja-re-2026-hindi-audio-hdtc-720p-480p-1080p.html&title=Shyam+Sharan+Mein+Aaja+Re+2026+Hindi+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62295-shyam-sharan-mein-aaja-re-2026-hindi-audio-hdtc-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "HDTC"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FShyam.Sharan.1.mien.2026.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Shyam Sharan Mein Aaja Re 2026 Hindi Audio HDTC 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-doki-discovery-kids-id-iflip-in-deaf-major",
+      "title": "Doki Discovery Kids Id Iflip in Deaf Major",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-480-doki-discovery-kids-id-iflip-in-d",
+          "label": "Direct MP4 · 480p",
+          "embedUrl": "https://archive.org/download/doki-discovery-kids-id-iflip-in-deaf-major/InShot_20261216_054623532.ia.mp4",
+          "sourceUrl": "https://archive.org/details/doki-discovery-kids-id-iflip-in-deaf-major",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "480p"
+        },
+        {
+          "id": "srv-ia-mp4-1080-doki-discovery-kids-id-iflip-in-",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/doki-discovery-kids-id-iflip-in-deaf-major/InShot_20261216_054623532.mp4",
+          "sourceUrl": "https://archive.org/details/doki-discovery-kids-id-iflip-in-deaf-major",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-doki-discovery-kids-id-iflip-in-deaf-majo",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/doki-discovery-kids-id-iflip-in-deaf-major",
+          "sourceUrl": "https://archive.org/details/doki-discovery-kids-id-iflip-in-deaf-major",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-480-doki-discovery-kids-id-iflip-in-deaf-m",
+          "label": "Download 480p (MP4)",
+          "quality": "480p",
+          "format": "MP4",
+          "url": "https://archive.org/download/doki-discovery-kids-id-iflip-in-deaf-major/InShot_20261216_054623532.ia.mp4",
+          "license": "Open Cinema Archive"
+        },
+        {
+          "id": "dl-ia-1080-doki-discovery-kids-id-iflip-in-deaf-",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/doki-discovery-kids-id-iflip-in-deaf-major/InShot_20261216_054623532.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/doki-discovery-kids-id-iflip-in-deaf-major",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Request",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "dm-xc5tfdy",
+      "title": "Padayappa Full Movie Tamil (1999) Part-1 Rajinikanth | Ramya Krishnan | Soundarya | Nassar | Senthil | Prakash Raj",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "1:59:48",
+      "channel": "CinePulse Auto Cinema",
+      "servers": [
+        {
+          "id": "srv-dm-hls-xc5tfdy",
+          "label": "Direct Stream · Auto HD",
+          "embedUrl": "/api/stream/dm-hls/xc5tfdy.m3u8",
+          "sourceUrl": "https://www.dailymotion.com/video/xc5tfdy",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://s2.dmcdn.net/v/hrCWc1h8b0t86z_bl/x360",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Padayappa Full Movie Tamil (1999) Part-1 Rajinikanth | Ramya Krishnan | Soundarya | Nassar | Senthil | Prakash Raj — Auto-uploaded latest stream.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20769",
+      "title": "Bandaa Singh Chaudhary 2024 Hindi Dual Audio",
+      "year": "2024",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20769",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62307-bandaa-singh-chaudhary-2024-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Bandaa+Singh+Chaudhary+2024+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62307-bandaa-singh-chaudhary-2024-hindi-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fbandaa-singh-chaudhary-2024-hindi-dual-audio-webdl-720p--480p--1080p.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Bandaa Singh Chaudhary 2024 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-pf-jung-joins-harrison-smith-to-call-for-aligning-with-fairness-christianity-",
+      "title": "PF Jung Joins Harrison Smith To Call For Aligning With Fairness, Christianity And Traditional American Values And Lays Out To Blueprint To D",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-pf-jung-joins-harrison-smith-to-",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/pf-jung-joins-harrison-smith-to-call-for-aligning-with-fairness-christianity-and/PF%20Jung%20Joins%20Harrison%20Smith%20To%20Call%20For%20Aligning%20With%20Fairness%2C%20Christianity%20And%20Traditional%20American%20Values%20And%20Lays%20Out%20To%20Blueprint%20To%20Do%20So%20In%20This%20MUST%20WATCH%20Exclusive%20Interview!.mp4",
+          "sourceUrl": "https://archive.org/details/pf-jung-joins-harrison-smith-to-call-for-aligning-with-fairness-christianity-and",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-pf-jung-joins-harrison-smith-to-call-for-",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/pf-jung-joins-harrison-smith-to-call-for-aligning-with-fairness-christianity-and",
+          "sourceUrl": "https://archive.org/details/pf-jung-joins-harrison-smith-to-call-for-aligning-with-fairness-christianity-and",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-pf-jung-joins-harrison-smith-to-call-",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/pf-jung-joins-harrison-smith-to-call-for-aligning-with-fairness-christianity-and/PF%20Jung%20Joins%20Harrison%20Smith%20To%20Call%20For%20Aligning%20With%20Fairness%2C%20Christianity%20And%20Traditional%20American%20Values%20And%20Lays%20Out%20To%20Blueprint%20To%20Do%20So%20In%20This%20MUST%20WATCH%20Exclusive%20Interview!.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/pf-jung-joins-harrison-smith-to-call-for-aligning-with-fairness-christianity-and",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "EXCLUSIVE: In A World Hyper-Divided Along The Lines Of Race, Identity And Left Vs Right, PF Jung Joins Harrison Smith To Call For Aligning With Fairness, Christianity And Tradition",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "dm-xc5tbve",
+      "title": "Till The End Of The Moon Episode 21 Hindi Dubbed | New Chinese Drama | TTEOTM EP 21 (360P)",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "53:45",
+      "channel": "CinePulse Auto Cinema",
+      "servers": [
+        {
+          "id": "srv-dm-hls-xc5tbve",
+          "label": "Direct Stream · Auto HD",
+          "embedUrl": "/api/stream/dm-hls/xc5tbve.m3u8",
+          "sourceUrl": "https://www.dailymotion.com/video/xc5tbve",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://s2.dmcdn.net/v/hrBPQ1h8asNtsJ31Y/x360",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Till The End Of The Moon Episode 21 Hindi Dubbed | New Chinese Drama | TTEOTM EP 21 (360P) — Auto-uploaded latest stream.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20767",
+      "title": "Kill Me Again 2025 Hindi - English Dual Audio",
+      "year": "2025",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20767",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62301-kill-me-again-2025-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=Kill+Me+Again+2025+Hindi+-+English+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62301-kill-me-again-2025-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fkill-me-again-2025-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Kill Me Again 2025 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-sapiones-phan-tich-nhan-luc-theo-co-cau-to-chuc",
+      "title": "Sapiones — Phân tích nhân lực theo cơ cấu tổ chức",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-sapiones-phan-tich-nhan-luc-theo",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/sapiones-phan-tich-nhan-luc-theo-co-cau-to-chuc/Sapiones-phan-tich-nhan-luc-theo-co-cau-to-chuc.mp4",
+          "sourceUrl": "https://archive.org/details/sapiones-phan-tich-nhan-luc-theo-co-cau-to-chuc",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-sapiones-phan-tich-nhan-luc-theo-co-cau-t",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/sapiones-phan-tich-nhan-luc-theo-co-cau-to-chuc",
+          "sourceUrl": "https://archive.org/details/sapiones-phan-tich-nhan-luc-theo-co-cau-to-chuc",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-sapiones-phan-tich-nhan-luc-theo-co-c",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/sapiones-phan-tich-nhan-luc-theo-co-cau-to-chuc/Sapiones-phan-tich-nhan-luc-theo-co-cau-to-chuc.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/sapiones-phan-tich-nhan-luc-theo-co-cau-to-chuc",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Phân tích nhân lực theo đúng cơ cấu tổ chức của doanh nghiệp: chọn một khối, một xưởng hay một chuyền trên cây đơn vị, Sapiones hợp nhất tức thì quân số so với định biên, biến động",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20766",
+      "title": "Torment 2025 Hindi - Spanish Dual Audio",
+      "year": "2025",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20766",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62298-torment-2025-hindi-spanish-dual-audio-webdl-720p-480p-1080p.html&title=Torment+2025+Hindi+-+Spanish+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62298-torment-2025-hindi-spanish-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Ftorment-2025-hindi--spanish-dual-audio-webdl-720p--480p--1080p.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Torment 2025 Hindi - Spanish Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-e57bde06-f50e-4e0b-a6ed-c00657479e90",
+      "title": "Tamara's side of the story (and yes, I'll address the leak)",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-480-e57bde06-f50e-4e0b-a6ed-c00657479",
+          "label": "Direct MP4 · 480p",
+          "embedUrl": "https://archive.org/download/e57bde06-f50e-4e0b-a6ed-c00657479e90/IVZ65rAU0u8_joined.mp4",
+          "sourceUrl": "https://archive.org/details/e57bde06-f50e-4e0b-a6ed-c00657479e90",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "480p"
+        },
+        {
+          "id": "srv-ia-e57bde06-f50e-4e0b-a6ed-c00657479e90",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/e57bde06-f50e-4e0b-a6ed-c00657479e90",
+          "sourceUrl": "https://archive.org/details/e57bde06-f50e-4e0b-a6ed-c00657479e90",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-480-e57bde06-f50e-4e0b-a6ed-c00657479e90",
+          "label": "Download 480p (MP4)",
+          "quality": "480p",
+          "format": "MP4",
+          "url": "https://archive.org/download/e57bde06-f50e-4e0b-a6ed-c00657479e90/IVZ65rAU0u8_joined.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/e57bde06-f50e-4e0b-a6ed-c00657479e90",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Open Cinema Archive feature film — stream or download in available HD qualities.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20768",
+      "title": "500 Miles 2026 Hindi - English Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20768",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62304-500-miles-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=500+Miles+2026+Hindi+-+English+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62304-500-miles-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2F500-miles-2026-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "500 Miles 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-sharilewisxmas",
+      "title": "Christmas with Shari Lewis",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-360-sharilewisxmas",
+          "label": "Direct MP4 · 360p",
+          "embedUrl": "https://archive.org/download/sharilewisxmas/videoplayback%20(1).mp4",
+          "sourceUrl": "https://archive.org/details/sharilewisxmas",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "360p"
+        },
+        {
+          "id": "srv-ia-sharilewisxmas",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/sharilewisxmas",
+          "sourceUrl": "https://archive.org/details/sharilewisxmas",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-360-sharilewisxmas",
+          "label": "Download 360p (MP4)",
+          "quality": "360p",
+          "format": "MP4",
+          "url": "https://archive.org/download/sharilewisxmas/videoplayback%20(1).mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/sharilewisxmas",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Christmas Episodes of Shari Lewis's lost tv show \"The Shari Lewis Show\"",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20770",
+      "title": "Avengers Doomsday World Premiere 2026 English Dual Audio",
+      "year": "2026",
+      "category": "Sci-Fi",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20770",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62310-avengers-doomsday-world-premiere-2026-english-dual-audio-webdl-720p-480p-1080p.html&title=Avengers+Doomsday+World+Premiere+2026+English+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62310-avengers-doomsday-world-premiere-2026-english-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Favengers-doomsday-world-premiere-2026-english-dual-audio-webdl-720p--480p--1080p.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Avengers Doomsday World Premiere 2026 English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-future-get-rich-360p",
+      "title": "Future Get Rich [ 360p]",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-360-future-get-rich-360p",
+          "label": "Direct MP4 · 360p",
+          "embedUrl": "https://archive.org/download/future-get-rich-360p/Future%20-%20Get%20Rich%20%5B360p%5D.mp4",
+          "sourceUrl": "https://archive.org/details/future-get-rich-360p",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "360p"
+        },
+        {
+          "id": "srv-ia-future-get-rich-360p",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/future-get-rich-360p",
+          "sourceUrl": "https://archive.org/details/future-get-rich-360p",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-360-future-get-rich-360p",
+          "label": "Download 360p (MP4)",
+          "quality": "360p",
+          "format": "MP4",
+          "url": "https://archive.org/download/future-get-rich-360p/Future%20-%20Get%20Rich%20%5B360p%5D.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/future-get-rich-360p",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "ss",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-c1dc4c3e-e847-4d56-b6df-ff78d25a364c",
+      "title": "drama nuke pepelaugh",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-480-c1dc4c3e-e847-4d56-b6df-ff78d25a3",
+          "label": "Direct MP4 · 480p",
+          "embedUrl": "https://archive.org/download/c1dc4c3e-e847-4d56-b6df-ff78d25a364c/01a27d63-5aa8-7282-8b50-bbfde83cc18c.mp4",
+          "sourceUrl": "https://archive.org/details/c1dc4c3e-e847-4d56-b6df-ff78d25a364c",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "480p"
+        },
+        {
+          "id": "srv-ia-c1dc4c3e-e847-4d56-b6df-ff78d25a364c",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/c1dc4c3e-e847-4d56-b6df-ff78d25a364c",
+          "sourceUrl": "https://archive.org/details/c1dc4c3e-e847-4d56-b6df-ff78d25a364c",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-480-c1dc4c3e-e847-4d56-b6df-ff78d25a364c",
+          "label": "Download 480p (MP4)",
+          "quality": "480p",
+          "format": "MP4",
+          "url": "https://archive.org/download/c1dc4c3e-e847-4d56-b6df-ff78d25a364c/01a27d63-5aa8-7282-8b50-bbfde83cc18c.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/c1dc4c3e-e847-4d56-b6df-ff78d25a364c",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Open Cinema Archive feature film — stream or download in available HD qualities.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt31812476",
+      "title": "Beast Games",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt31812476",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/series/tt31812476?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt31812476",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt31812476",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt31812476",
+          "sourceUrl": "https://hdplay4u.tv/series/tt31812476",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/pxuXTR0iyBm2bMVzP5U9W9JA1JF.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Beast Games — Watch full web series in 1080p (EN, HI, TA, TE audio).",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-making-the-world-liminal-minecraft-64",
+      "title": "MAKING THE WORLD LIMINAL Minecraft 64",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-making-the-world-liminal-minecra",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/making-the-world-liminal-minecraft-64/MAKING%20THE%20WORLD%20LIMINAL%20Minecraft%2064.mp4",
+          "sourceUrl": "https://archive.org/details/making-the-world-liminal-minecraft-64",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-making-the-world-liminal-minecraft-64",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/making-the-world-liminal-minecraft-64",
+          "sourceUrl": "https://archive.org/details/making-the-world-liminal-minecraft-64",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-making-the-world-liminal-minecraft-64",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/making-the-world-liminal-minecraft-64/MAKING%20THE%20WORLD%20LIMINAL%20Minecraft%2064.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/making-the-world-liminal-minecraft-64",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Let's Play.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt13186482",
+      "title": "Mufasa: The Lion King",
+      "year": "2024",
+      "category": "Animation",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt13186482",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt13186482",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt13186482",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt13186482",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt13186482?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt13186482",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/jbOSUAWMGzGL1L4EaUF8K6zYFo7.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Mufasa: The Lion King — Watch full movie in 1080p (EN, HI, TA, TE audio).",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-abu-dhabi-layover-tour-price-guide-what-is-included-and-what-costs-extra",
+      "title": "Book Abu Dhabi Layover Tours With a USD 25 Deposit",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-578-abu-dhabi-layover-tour-price-guid",
+          "label": "Direct MP4 · 480p",
+          "embedUrl": "https://archive.org/download/abu-dhabi-layover-tour-price-guide-what-is-included-and-what-costs-extra/Abu%20Dhabi%20Layover%20Tour%20Price%20Guide%20What%20Is%20Included%20and%20What%20Costs%20Extra.mp4",
+          "sourceUrl": "https://archive.org/details/abu-dhabi-layover-tour-price-guide-what-is-included-and-what-costs-extra",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "480p"
+        },
+        {
+          "id": "srv-ia-abu-dhabi-layover-tour-price-guide-what-i",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/abu-dhabi-layover-tour-price-guide-what-is-included-and-what-costs-extra",
+          "sourceUrl": "https://archive.org/details/abu-dhabi-layover-tour-price-guide-what-is-included-and-what-costs-extra",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-578-abu-dhabi-layover-tour-price-guide-wha",
+          "label": "Download 480p (MP4)",
+          "quality": "480p",
+          "format": "MP4",
+          "url": "https://archive.org/download/abu-dhabi-layover-tour-price-guide-what-is-included-and-what-costs-extra/Abu%20Dhabi%20Layover%20Tour%20Price%20Guide%20What%20Is%20Included%20and%20What%20Costs%20Extra.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/abu-dhabi-layover-tour-price-guide-what-is-included-and-what-costs-extra",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Reserve your Abu Dhabi layover tour with a USD 25 deposit and pay the balance after meeting your driver.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt2274648",
+      "title": "Hellboy",
+      "year": "2019",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt2274648",
+          "label": "Server 1 · Full Movie 1080p (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/tt2274648",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt2274648",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt2274648",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt2274648?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt2274648",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/bk8LyaMqUtaQ9hUShuvFznQYQKR.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Hellboy — Watch full movie in 1080p (EN, HI audio).",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-20261214-Lokala-Nyheter-Vasterbotten-Man-14-dec-07-07",
+      "title": "20261214-Lokala-Nyheter-Vasterbotten-Man-14-dec-07-07",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-mp4-1080-20261214-Lokala-Nyheter-Vasterbo",
+          "label": "Direct MP4 · 1080p",
+          "embedUrl": "https://archive.org/download/20261214-Lokala-Nyheter-Vasterbotten-Man-14-dec-07-07/Lokala%20Nyheter%20V%C3%A4sterbotten-20261214-M%C3%A5n%2014%20dec%2007_07.mp4",
+          "sourceUrl": "https://archive.org/details/20261214-Lokala-Nyheter-Vasterbotten-Man-14-dec-07-07",
+          "sourceHost": "openframe-direct",
+          "kind": "video",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-ia-20261214-Lokala-Nyheter-Vasterbotten-Man-",
+          "label": "Backup Server · Archive Player",
+          "embedUrl": "https://archive.org/embed/20261214-Lokala-Nyheter-Vasterbotten-Man-14-dec-07-07",
+          "sourceUrl": "https://archive.org/details/20261214-Lokala-Nyheter-Vasterbotten-Man-14-dec-07-07",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [
+        {
+          "id": "dl-ia-1080-20261214-Lokala-Nyheter-Vasterbotten-",
+          "label": "Download 1080p (MP4)",
+          "quality": "1080p",
+          "format": "MP4",
+          "url": "https://archive.org/download/20261214-Lokala-Nyheter-Vasterbotten-Man-14-dec-07-07/Lokala%20Nyheter%20V%C3%A4sterbotten-20261214-M%C3%A5n%2014%20dec%2007_07.mp4",
+          "license": "Open Cinema Archive"
+        }
+      ],
+      "posterUrl": "https://archive.org/services/img/20261214-Lokala-Nyheter-Vasterbotten-Man-14-dec-07-07",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Lokala Nyheter Västerbotten 14 Dec 2026 kl. 07:07",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt26757462",
+      "title": "Hellboy: The Crooked Man",
+      "year": "2024",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt26757462",
+          "label": "Server 1 · Full Movie 1080p (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt26757462",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt26757462",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt26757462",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt26757462?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt26757462",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/iz2GabtToVB05gLTVSH7ZvFtsMM.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Hellboy: The Crooked Man — Watch full movie in 1080p (EN, HI, TA, TE audio).",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-20261216-Lokala-Nyheter-Smaland-Ons-16-dec-08-07",
+      "title": "20261216-Lokala-Nyheter-Smaland-Ons-16-dec-08-07",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-20261216-Lokala-Nyheter-Smaland-Ons-16-de",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/20261216-Lokala-Nyheter-Smaland-Ons-16-dec-08-07",
+          "sourceUrl": "https://archive.org/details/20261216-Lokala-Nyheter-Smaland-Ons-16-dec-08-07",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/20261216-Lokala-Nyheter-Smaland-Ons-16-dec-08-07",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Lokala Nyheter Småland 16 Dec 2026 kl. 08:07",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-20230520-ttrpg-gun-the-dunces-of-the-dying-west-one-shot-session",
+      "title": "HoloSALT",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-20230520-ttrpg-gun-the-dunces-of-the-dyin",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/20230520-ttrpg-gun-the-dunces-of-the-dying-west-one-shot-session",
+          "sourceUrl": "https://archive.org/details/20230520-ttrpg-gun-the-dunces-of-the-dying-west-one-shot-session",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/20230520-ttrpg-gun-the-dunces-of-the-dying-west-one-shot-session",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "https://www.youtube.com/playlist?list=PLwM1CX-4e9VZoUEw0WxGieMU8XKnx21_g",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt6105098",
+      "title": "The Lion King",
+      "year": "2019",
+      "category": "Animation",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 4K",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt6105098",
+          "label": "Server 1 · Full Movie 4K (EN, HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt6105098",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt6105098",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "4K"
+        },
+        {
+          "id": "srv-hp4u-alt-tt6105098",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt6105098?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt6105098",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/dzBtMocZuJbjLOXvrl4zGYigDzh.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Lion King — Watch full movie in 4K (EN, HI, TA, TE audio).",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-e4fd31bb-27ac-4a46-a3c5-f659540eef6b",
+      "title": "[DROPS ON] BIG DAY HUGE DRAMA NEWS+MAYBE GAMES MULTISTREAMING BIG NEWS+GAMES+REACTS | Follow",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-e4fd31bb-27ac-4a46-a3c5-f659540eef6b",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/e4fd31bb-27ac-4a46-a3c5-f659540eef6b",
+          "sourceUrl": "https://archive.org/details/e4fd31bb-27ac-4a46-a3c5-f659540eef6b",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/e4fd31bb-27ac-4a46-a3c5-f659540eef6b",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Open Cinema Archive feature film — stream or download in available HD qualities.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-20261216-Lokala-Nyheter-Smaland-Ons-16-dec-07-33",
+      "title": "20261216-Lokala-Nyheter-Smaland-Ons-16-dec-07-33",
+      "year": "2026",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-20261216-Lokala-Nyheter-Smaland-Ons-16-de",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/20261216-Lokala-Nyheter-Smaland-Ons-16-dec-07-33",
+          "sourceUrl": "https://archive.org/details/20261216-Lokala-Nyheter-Smaland-Ons-16-dec-07-33",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/20261216-Lokala-Nyheter-Smaland-Ons-16-dec-07-33",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Lokala Nyheter Småland 16 Dec 2026 kl. 07:33",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt33529930",
+      "title": "Bandaa Singh Chaudhary",
+      "year": "2024",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 4K",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt33529930",
+          "label": "Server 1 · Full Movie 4K (HI)",
+          "embedUrl": "https://hdplay4u.tv/tt33529930",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt33529930",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "4K"
+        },
+        {
+          "id": "srv-hp4u-alt-tt33529930",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt33529930?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt33529930",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/dnWvZsgNFwc5auAvChSeQhlGPAq.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Bandaa Singh Chaudhary — Watch full movie in 4K (HI audio).",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-video_doc-truyen-online_chap_127827_1797409957_IG5A",
+      "title": "chuong-277-loi-khuyen-cuoi-cung",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-video_doc-truyen-online_chap_127827_17974",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/video_doc-truyen-online_chap_127827_1797409957_IG5A",
+          "sourceUrl": "https://archive.org/details/video_doc-truyen-online_chap_127827_1797409957_IG5A",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/video_doc-truyen-online_chap_127827_1797409957_IG5A",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Open Cinema Archive feature film — stream or download in available HD qualities.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-0be4ceb6-d44a-47ad-9b89-7b2b35b95728",
+      "title": "Tamara Statement On Ethan Klein!!",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-0be4ceb6-d44a-47ad-9b89-7b2b35b95728",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/0be4ceb6-d44a-47ad-9b89-7b2b35b95728",
+          "sourceUrl": "https://archive.org/details/0be4ceb6-d44a-47ad-9b89-7b2b35b95728",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/0be4ceb6-d44a-47ad-9b89-7b2b35b95728",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Open Cinema Archive feature film — stream or download in available HD qualities.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-jwre_20261216",
+      "title": "JWRE",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-jwre_20261216",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/jwre_20261216",
+          "sourceUrl": "https://archive.org/details/jwre_20261216",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/jwre_20261216",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "JWRE",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-kronoviisor26",
+      "title": "Chronovisor",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-kronoviisor26",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/kronoviisor26",
+          "sourceUrl": "https://archive.org/details/kronoviisor26",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/kronoviisor26",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "chronovisor",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-liwa-desert-safari-from-abu-dhabi-travel-time-and-trip-planning",
+      "title": "Book a Private Liwa Desert Safari | Custom Empty Quarter Adventures",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-liwa-desert-safari-from-abu-dhabi-travel-",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/liwa-desert-safari-from-abu-dhabi-travel-time-and-trip-planning",
+          "sourceUrl": "https://archive.org/details/liwa-desert-safari-from-abu-dhabi-travel-time-and-trip-planning",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/liwa-desert-safari-from-abu-dhabi-travel-time-and-trip-planning",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Plan your custom Liwa Desert Safari with dedicated 4x4 guides, camel rides, sandboarding, and private desert dining",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-vid-20261215-232021",
+      "title": "VID 20261215 232021",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-vid-20261215-232021",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/vid-20261215-232021",
+          "sourceUrl": "https://archive.org/details/vid-20261215-232021",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/vid-20261215-232021",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Q",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-remotely-funny-series-2-mumbles",
+      "title": "Remotely Funny: Series 2: Mumbles",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-remotely-funny-series-2-mumbles",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/remotely-funny-series-2-mumbles",
+          "sourceUrl": "https://archive.org/details/remotely-funny-series-2-mumbles",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/remotely-funny-series-2-mumbles",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Contestants: Nerys, Dylan & Hacker T. Dog. Winner: Dylan",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-marine-le-pen-radio-freedom-replay",
+      "title": "marine-le-pen-radio-freedom-replay",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-marine-le-pen-radio-freedom-replay",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/marine-le-pen-radio-freedom-replay",
+          "sourceUrl": "https://archive.org/details/marine-le-pen-radio-freedom-replay",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/marine-le-pen-radio-freedom-replay",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "HGFD",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-halalweb-darood-e-ibrahimi-egzon-ibrahimi-7663368430560496918",
+      "title": "Darood e Ibrahimi | Egzon Ibrahimi | Halalweb",
+      "year": "2020",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-halalweb-darood-e-ibrahimi-egzon-ibrahimi",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/halalweb-darood-e-ibrahimi-egzon-ibrahimi-7663368430560496918",
+          "sourceUrl": "https://archive.org/details/halalweb-darood-e-ibrahimi-egzon-ibrahimi-7663368430560496918",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/halalweb-darood-e-ibrahimi-egzon-ibrahimi-7663368430560496918",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "A brief Islamic clip: Darood e Ibrahimi | Egzon Ibrahimi. Themes in this clip include Darood, Ibrahimi and Egzon. More from Halalweb: hwTravel, our halal travel project, the Muslim",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "ia-animelk-black_clover_e1",
+      "title": "Black_Clover_E1",
+      "year": "Classic",
+      "category": "Classic",
+      "duration": "Feature",
+      "channel": "OpenFrame Archive · HD/4K",
+      "servers": [
+        {
+          "id": "srv-ia-animelk-black_clover_e1",
+          "label": "Server 1 · Cinema HD",
+          "embedUrl": "https://archive.org/embed/animelk-black_clover_e1",
+          "sourceUrl": "https://archive.org/details/animelk-black_clover_e1",
+          "sourceHost": "cinema-archive",
+          "kind": "iframe",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://archive.org/services/img/animelk-black_clover_e1",
+      "fallbackGradient": "from-zinc-800 via-zinc-900 to-zinc-950",
+      "description": "Open Cinema Archive feature film — stream or download in available HD qualities.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20758",
+      "title": "The Golem 2018 Hindi Dual Audio",
+      "year": "2018",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20758",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62274-the-golem-2018-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=The+Golem+2018+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62274-the-golem-2018-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-the-golem-2018.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Golem 2018 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20760",
+      "title": "Giallo 2009 Hindi Dual Audio",
+      "year": "2009",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20760",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62280-giallo-2009-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=Giallo+2009+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62280-giallo-2009-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-giallo-2010.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Giallo 2009 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20759",
+      "title": "Devil in a Blue Dress 1995 Hindi Dual Audio",
+      "year": "1995",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20759",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62277-devil-in-a-blue-dress-1995-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=Devil+in+a+Blue+Dress+1995+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62277-devil-in-a-blue-dress-1995-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-devil-in-a-blue-dress-1995.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Devil in a Blue Dress 1995 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-16",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
     {
       "id": "ia-tomris-hatun-1_20261215",
       "title": "Tomris Hatun",
@@ -9656,29 +12758,29 @@
   "autoIngest": {
     "enabled": true,
     "intervalMinutes": 15,
-    "lastRunAt": 1797357325423,
-    "lastAddedCount": 0,
-    "totalAutoUploaded": 295,
-    "lastSourceSummary": "HDHub4u(0) · Vega(100) · FilmyFly(72) · HDPlay(100) · Archive(24) · Stream(3)"
+    "lastRunAt": 1797412357954,
+    "lastAddedCount": 17,
+    "totalAutoUploaded": 388,
+    "lastSourceSummary": "HDHub4u(0) · Vega(100) · FilmyFly(72) · HDPlay(123) · Archive(24) · Stream(2)"
   },
   "discoveredDomains": {
-    "vega": "https://vegamovies29.co.in",
+    "vega": "https://vegamovies31.co.in",
     "filmyfly": "https://www.filmyfly.gifts",
     "hdhub4u": "https://hdhub4u.tv",
     "hdplay": "https://hdplay4u.tv",
-    "updatedAt": 1797353700183
+    "updatedAt": 1797411362300
   },
   "appRelease": {
-    "version": "3.3.122",
-    "buildNumber": 122,
+    "version": "3.3.215",
+    "buildNumber": 215,
     "title": "New GitHub Update Ready",
-    "notes": "Fresh build synced from by7484040420-cell/Cine-plus- (bfc3db2). Tap Update to apply immediately.",
+    "notes": "Fresh build synced from by7484040420-cell/Cine-plus- (84bcbac). Tap Update to apply immediately.",
     "otaManifestUrl": "https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json",
     "githubRepo": "by7484040420-cell/Cine-plus-",
     "githubBranch": "main",
-    "commitSha": "4d34ff8",
-    "distHash": "4d34ff82eaab8d1b",
+    "commitSha": "69eff95",
+    "distHash": "69eff95c2959350e",
     "forceUpdate": true,
-    "updatedAt": 1797357483599
+    "updatedAt": 1797412310001
   }
 }

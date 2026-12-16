@@ -39,3 +39,67 @@ export function isLiveStreamItem(duration: string, category: string): boolean {
   if (/live/i.test(duration)) return true;
   return category === 'Live Cricket' || category === 'Live News';
 }
+
+const NON_HINDI_JUNK_TITLE_RE =
+  /(indy\s*300|indianapolis|taste\s*test|nyheter|march\s*madness|ddlc|playthrough|persona3r|sokol\s*movement|l['’]?atalante|dawson\s*city|voyage\s*to\s*the\s*planet|broadway\s*melody|lokala|test%20title|feiti[cç]o|destroys\s*family|steal\s*this\s*film|capitalism\s*is\s*the\s*crisis|capcut|template|tiktok|whatsapp\s*status|ringtone)/i;
+
+const HINDI_INDICATOR_RE =
+  /\b(hindi|hind[iy]|dubbed|bollywood|hindustani|bhojpuri|dual\s*audio|indian\s*(?:film|cinema|movie)|south\s*hindi|salman\s*khan|shah\s*rukh|shahrukh|akshay\s*kumar|ajay\s*devgn|amitabh|hrithik|ranbir|allu\s*arjun|prabhas|rajinikanth|govinda|mithun|sunny\s*deol|sanjay\s*dutt|khesari|pawan\s*singh|nirahua|sholay|lagaan|hera\s*pheri|singham|baahubali|pushpa|kgf|rrr|jawan|pathaan|animal|kapil\s*sharma|bigg?\s*boss|cid|taarak|tarak)\b/i;
+
+export function isHindiCinemaVideo(item: {
+  id: string;
+  title?: string;
+  category?: string;
+  description?: string;
+  channel?: string;
+  isCustom?: boolean;
+}): boolean {
+  const cat = item.category ?? '';
+  if (
+    item.isCustom ||
+    item.id.startsWith('custom-') ||
+    cat === 'Live Cricket' ||
+    cat === 'Live News' ||
+    cat === 'Cricket News' ||
+    cat === 'TV Shows' ||
+    cat === 'Hindi Songs' ||
+    cat === 'Bhojpuri Songs' ||
+    cat === 'Study & Live' ||
+    cat === 'World Live TV'
+  ) {
+    return true;
+  }
+
+  const title = item.title ?? '';
+  const hay = `${title} ${item.description ?? ''} ${item.channel ?? ''}`;
+  if (NON_HINDI_JUNK_TITLE_RE.test(title)) {
+    return false;
+  }
+
+  if (
+    item.id.startsWith('hp4u-') ||
+    item.id.startsWith('vega-') ||
+    item.id.startsWith('ff-') ||
+    item.id.startsWith('hdhub-') ||
+    item.id.startsWith('auto-')
+  ) {
+    if (
+      /\b(english\s*only|only\s*english|raw\s*english|korean\s*only|spanish\s*only)\b/i.test(hay) &&
+      !HINDI_INDICATOR_RE.test(hay)
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  if (item.id.startsWith('ia-') || item.id.startsWith('pt-') || item.id.startsWith('dm-')) {
+    return HINDI_INDICATOR_RE.test(hay);
+  }
+
+  if (cat === 'Hindi Dub') {
+    return true;
+  }
+
+  return HINDI_INDICATOR_RE.test(hay);
+}
+

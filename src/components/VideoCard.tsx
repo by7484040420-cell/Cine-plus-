@@ -18,7 +18,7 @@ interface VideoCardProps {
   variant?: 'default' | 'poster' | 'continue';
   progressPercent?: number;
   onPlay: (video: VideoItem) => void;
-  onToggleSave: (id: string) => void;
+  onToggleSave: (id: string, item?: VideoItem) => void;
   onWatchParty?: (video: VideoItem) => void;
   onDownload?: (video: VideoItem) => void;
   onRemove?: (id: string) => void;
@@ -175,7 +175,7 @@ export const VideoCard = memo(function VideoCard({
         <div className="flex items-center justify-between gap-1 border-t border-white/[0.06] bg-zinc-950/90 px-2 py-1.5">
           <button
             type="button"
-            onClick={() => onToggleSave(video.id)}
+            onClick={() => onToggleSave(video.id, video)}
             aria-label={isSaved ? `Remove ${displayTitle} from My List` : `Add ${displayTitle} to My List`}
             className={`inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-lg text-[11px] font-semibold transition-colors ${
               isSaved ? 'bg-rose-600/25 text-rose-300' : 'text-zinc-300 hover:bg-zinc-800'
@@ -330,7 +330,7 @@ export const VideoCard = memo(function VideoCard({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => onToggleSave(video.id)}
+              onClick={() => onToggleSave(video.id, video)}
               className={`inline-flex min-h-[38px] items-center gap-1.5 px-3 text-xs font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
                 isSaved
                   ? 'cp-btn-primary'

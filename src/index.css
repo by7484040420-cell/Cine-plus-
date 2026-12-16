@@ -96,16 +96,21 @@
   .cp-shelf-section {
     content-visibility: auto;
     contain-intrinsic-size: 1px 320px;
-    contain: layout style;
+    contain: layout style paint;
   }
 
   @media (hover: none) and (pointer: coarse) {
     .cp-btn-glass,
-    .cp-btn-emerald {
-      backdrop-filter: none;
+    .cp-btn-emerald,
+    .backdrop-blur-xl,
+    .backdrop-blur-md,
+    .backdrop-blur-sm {
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
     }
-    .group:hover .group-hover\:scale-105 {
-      transform: none;
+    .group:hover .group-hover\:scale-105,
+    .group:hover .group-hover\:scale-\[1\.05\] {
+      transform: none !important;
     }
   }
 

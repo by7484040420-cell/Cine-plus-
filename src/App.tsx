@@ -27,7 +27,6 @@ import {
   Radio,
   RefreshCw,
   Rocket,
-  Search,
   Settings,
   ShieldCheck,
   Star,
@@ -49,6 +48,7 @@ import { OfflineIndicator } from './components/OfflineIndicator.tsx';
 import { OpenFrameEmblem } from './components/OpenFrameLogo.tsx';
 import { PWAInstallButton } from './components/PWAInstallButton.tsx';
 import { ReelsFeed } from './components/ReelsFeed.tsx';
+import { SearchBar } from './components/SearchBar.tsx';
 import { SocialConnectHub } from './components/SocialConnectHub.tsx';
 import { TheaterPlayer } from './components/TheaterPlayer.tsx';
 import { VideoCard } from './components/VideoCard.tsx';
@@ -93,7 +93,7 @@ import {
   writeApiCache,
   type DataSaverMode,
 } from './utils/appRuntime.ts';
-import { isLiveStreamItem, sanitizeDisplayTitle } from './utils/brandSanitizer.ts';
+import { isHindiCinemaVideo, isLiveStreamItem, sanitizeDisplayTitle } from './utils/brandSanitizer.ts';
 import {
   fetchClientArchiveMovies,
   fetchClientDailymotionVideos,
@@ -530,6 +530,8 @@ export default function App() {
   const [librarySubTab, setLibrarySubTab] = useState<LibrarySubTab>('watchlist');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleShelfCount, setVisibleShelfCount] = useState(5);
+  const shelfSentinelRef = useRef<HTMLDivElement | null>(null);
   const [moreCategoriesOpen, setMoreCategoriesOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
@@ -1282,14 +1284,15 @@ export default function App() {
   const [peertubeLoading, setPeertubeLoading] = useState(false);
   const [peertubeError, setPeertubeError] = useState<string | null>(null);
 
-  // Open Cinema Archive (1,00,000+ / 22 Lakh+ movies & cartoons) state
-  const [iaCollection, setIaCollection] = useState<ArchiveCollection>('all');
+  // Open Cinema Archive (Hindi & Dubbed movies) state
+  const [iaCollection, setIaCollection] = useState<ArchiveCollection>('hindi');
   const [iaLetter, setIaLetter] = useState<string>('ALL');
   const [iaSearch, setIaSearch] = useState('');
-  const [iaMovies, setIaMovies] = useState<VideoItem[]>(
-    () =>
-      readApiCache<VideoItem[]>('ia-movies-v2:all:') ??
+  const [iaMovies, setIaMovies] = useState<VideoItem[]>(() =>
+    (readApiCache<VideoItem[]>('ia-movies-v3:hindi:ALL:') ??
+      readApiCache<VideoItem[]>('ia-movies-v2:hindi:') ??
       STARTER_CATALOG.filter((v) => v.id.startsWith('ia-') || v.category === 'Classic')
+    ).filter((v) => isHindiCinemaVideo(v))
   );
   const [iaPage, setIaPage] = useState(1);
   const [iaNumFound, setIaNumFound] = useState(100000);
@@ -1301,9 +1304,11 @@ export default function App() {
   const [ottShelves, setOttShelves] = useState<OttShelvesPayload>(() => {
     const cached = readApiCache<OttShelvesPayload>('ott-shelves:v15');
     const pick = (key: keyof typeof BUNDLED_OTT_SHELVES) => {
-      const c = cached?.[key];
+      const c = Array.isArray(cached?.[key])
+        ? cached![key]!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
+        : [];
       const b = BUNDLED_OTT_SHELVES[key] ?? [];
-      return Array.isArray(c) && c.length > 0 ? deduplicateCinemaItems([...c, ...b]) : b;
+      return c.length > 0 ? deduplicateCinemaItems([...c, ...b]) : b;
     };
     return {
       hdhubLatest: pick('hdhubLatest'),
@@ -1726,7 +1731,7 @@ export default function App() {
           totalAvailable?: number;
         };
         fetched = Array.isArray(data.items)
-          ? data.items.filter((v) => !v.id.startsWith('yt-'))
+          ? data.items.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
           : [];
         if (typeof data.hasMore === 'boolean') hasMore = data.hasMore;
         if (typeof data.totalAvailable === 'number' && data.totalAvailable > 0) {
@@ -1792,7 +1797,9 @@ export default function App() {
             : source === 'archive'
             ? iaItems
             : [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...iaItems];
-        fetched = deduplicateCinemaItems(pool).filter((v) => !v.id.startsWith('yt-'));
+        fetched = deduplicateCinemaItems(pool).filter(
+          (v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v)
+        );
         hasMore = fetched.length > 0 && page < 2500;
       } catch {
         // Proceed to local non-YouTube starter cinema fallback
@@ -2350,7 +2357,9 @@ export default function App() {
       if (!res.ok) return false;
       const data = (await res.json()) as OttShelvesPayload;
       const onlyCinema = (items?: VideoItem[]) =>
-        Array.isArray(items) ? items.filter((v) => !v.id.startsWith('yt-')) : [];
+        Array.isArray(items)
+          ? items.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
+          : [];
       const hasAnyItems = Object.values(data).some(
         (list) => Array.isArray(list) && list.length > 0
       );
@@ -2582,17 +2591,7 @@ export default function App() {
       if (!cancelled && !actionStateRef.current.activeVideoId) {
         void loadHindiMovies('all', '', 2, true, 'ALL', 'all', 'ALL');
       }
-    }, 2600);
-    const p3Timer = window.setTimeout(() => {
-      if (!cancelled && !actionStateRef.current.activeVideoId) {
-        void loadHindiMovies('all', '', 3, true, 'ALL', 'all', 'ALL');
-      }
-    }, 5400);
-    const p4Timer = window.setTimeout(() => {
-      if (!cancelled && !actionStateRef.current.activeVideoId) {
-        void loadHindiMovies('all', '', 4, true, 'ALL', 'all', 'ALL');
-      }
-    }, 8400);
+    }, 3200);
     const autoSyncId = window.setInterval(() => {
       void syncSharedFromServer();
       void loadOttShelves();
@@ -2602,8 +2601,6 @@ export default function App() {
       window.clearTimeout(ottTimer);
       window.clearTimeout(p1Timer);
       window.clearTimeout(p2Timer);
-      window.clearTimeout(p3Timer);
-      window.clearTimeout(p4Timer);
       if (retryTimer) window.clearTimeout(retryTimer);
       window.clearInterval(autoSyncId);
     };
@@ -2619,6 +2616,10 @@ export default function App() {
   useEffect(() => {
     setVisibleGridLimit(36);
   }, [categoryFilter, searchQuery, activeTab, librarySubTab]);
+
+  useEffect(() => {
+    setVisibleShelfCount(5);
+  }, [ottHubFilter, movieYear]);
 
 
   useEffect(() => {
@@ -2842,26 +2843,42 @@ export default function App() {
     return picks;
   }, [publishedVideos, liveMovies, ottShelves, liveSongs, tvShowStreams]);
 
+  const watchlistSet = useMemo(() => new Set(watchlistIds), [watchlistIds]);
+
+  const searchHaystackMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of partyCatalog) {
+      map.set(
+        item.id,
+        `${item.title} ${item.category} ${item.imdbId ?? ''} ${item.description}`.toLowerCase()
+      );
+    }
+    return map;
+  }, [partyCatalog]);
+
   const filteredVideos = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return partyCatalog.filter((item) => {
       if (
         activeTab === 'library' &&
         librarySubTab === 'watchlist' &&
-        !watchlistIds.includes(item.id)
+        !watchlistSet.has(item.id)
       ) {
+        return false;
+      }
+      if (!isHindiCinemaVideo(item)) {
         return false;
       }
       if (activeTab === 'browse' && categoryFilter !== 'All' && item.category !== categoryFilter) {
         return false;
       }
       if (query) {
-        const hay = `${item.title} ${item.category} ${item.imdbId ?? ''} ${item.description}`.toLowerCase();
+        const hay = searchHaystackMap.get(item.id) ?? '';
         return hay.includes(query);
       }
       return true;
     });
-  }, [partyCatalog, activeTab, librarySubTab, watchlistIds, categoryFilter, searchQuery]);
+  }, [partyCatalog, searchHaystackMap, activeTab, librarySubTab, watchlistSet, categoryFilter, searchQuery]);
 
   const isWatchlistView = activeTab === 'library' && librarySubTab === 'watchlist';
   const showHotstarShelves =
@@ -2948,6 +2965,7 @@ export default function App() {
       (v) =>
         (v.isCustom || v.id.startsWith('auto-')) &&
         !v.id.startsWith('yt-') &&
+        isHindiCinemaVideo(v) &&
         (v.category === 'Custom' ||
           v.category === 'Hindi Dub' ||
           v.category === 'Sci-Fi' ||
@@ -2971,6 +2989,7 @@ export default function App() {
           ...publishedVideos.filter(
             (v) =>
               !v.id.startsWith('yt-') &&
+              isHindiCinemaVideo(v) &&
               (v.category === 'Hindi Dub' ||
                 v.category === 'Sci-Fi' ||
                 v.category === 'Series' ||
@@ -2980,7 +2999,7 @@ export default function App() {
           ),
         ],
         liveMovies
-      ).filter((v) => !v.id.startsWith('yt-'))
+      ).filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
     );
 
     const trending30Items = allMoviePool.slice(0, 30);
@@ -3134,11 +3153,12 @@ export default function App() {
     const classicDubItems = mergeUniqueItems(
       publishedVideos.filter(
         (v) =>
-          v.category === 'Classic' ||
-          v.category === 'Documentary' ||
-          v.servers.some((s) => s.kind === 'video')
+          isHindiCinemaVideo(v) &&
+          (v.category === 'Classic' ||
+            v.category === 'Documentary' ||
+            v.servers.some((s) => s.kind === 'video'))
       ),
-      iaMovies
+      iaMovies.filter((v) => isHindiCinemaVideo(v))
     );
     const worldTvItems = mergeUniqueItems(worldTvStreams, ottShelves.worldLiveTv ?? []);
     const studyItems = mergeUniqueItems(
@@ -3624,6 +3644,26 @@ export default function App() {
     peertubePage,
   ]);
 
+  useEffect(() => {
+    if (!showHotstarShelves) return;
+    const node = shelfSentinelRef.current;
+    if (!node || visibleShelfCount >= slidingShelves.length) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisibleShelfCount(slidingShelves.length);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisibleShelfCount((prev) => Math.min(slidingShelves.length, prev + 4));
+        }
+      },
+      { rootMargin: '800px 0px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [showHotstarShelves, visibleShelfCount, slidingShelves.length]);
+
   const shelfLoadingMap = useMemo(
     () => ({
       cricket: cricketLoading,
@@ -3803,6 +3843,23 @@ export default function App() {
     explorerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const handleSearchBarDebounced = useCallback((q: string) => {
+    setSearchQuery(q);
+    if (q.trim()) {
+      setActiveTab((prev) => (prev !== 'browse' ? 'browse' : prev));
+    }
+  }, []);
+
+  const handleSearchBarSubmit = useCallback((q: string) => {
+    setActiveTab((prev) => (prev !== 'browse' ? 'browse' : prev));
+    void handleOnlineCatalogSearch(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSearchBarClear = useCallback(() => {
+    setSearchQuery('');
+  }, []);
+
   const totalNotifications =
     social.totalUnreadSms +
     (latestRelease && latestRelease.buildNumber > seenBuildNumber ? 1 : 0);
@@ -3844,60 +3901,14 @@ export default function App() {
             </button>
           </div>
 
-          {/* Center Rounded Search Bar */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (activeTab !== 'browse') setActiveTab('browse');
-              void handleOnlineCatalogSearch(searchQuery);
-            }}
-            className="flex-1 max-w-md mx-1"
-          >
-            <div className="relative flex items-center">
-              <Search
-                className="pointer-events-none absolute left-3.5 h-4 w-4 text-zinc-400"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  if (e.target.value.trim() && activeTab !== 'browse') {
-                    setActiveTab('browse');
-                  }
-                }}
-                placeholder="Search Movies, Series, Shows..."
-                aria-label="Search streams"
-                className="w-full min-h-[38px] md:min-h-[40px] rounded-full border border-white/[0.1] bg-zinc-900/90 pl-9 pr-14 text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
-              />
-              {searchQuery.trim().length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                  className="absolute right-8 inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 hover:text-white"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              )}
-              {searchQuery.trim().length >= 2 && (
-                <button
-                  type="submit"
-                  disabled={onlineSearchLoading}
-                  aria-label="Search Online"
-                  title="Search Online"
-                  className="absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-rose-600 text-white hover:bg-rose-500 disabled:opacity-50"
-                >
-                  {onlineSearchLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                </button>
-              )}
-            </div>
-          </form>
+          {/* Center Rounded Search Bar (isolated local draft + debounce so typing is instant) */}
+          <SearchBar
+            externalQuery={searchQuery}
+            loading={onlineSearchLoading}
+            onDebouncedQueryChange={handleSearchBarDebounced}
+            onSubmitSearch={handleSearchBarSubmit}
+            onClear={handleSearchBarClear}
+          />
 
           {/* Right Action Cluster: Party Gold Pill, Bell Notifications, User Avatar */}
           <div className="relative flex items-center gap-2 shrink-0">
@@ -4881,13 +4892,14 @@ export default function App() {
                   </div>
                 </div>
 
-                {slidingShelves.slice(0, 3).map((shelf) => (
+                {slidingShelves.slice(0, Math.min(3, visibleShelfCount)).map((shelf) => (
                   <CinemaCarouselShelf
                     key={shelf.title}
                     title={shelf.title}
                     items={shelf.items}
                     activeVideoId={activeVideoId}
                     watchlistIds={watchlistIds}
+                    watchlistSet={watchlistSet}
                     dataSaver={effectiveDataSaver}
                     variant={shelf.variant}
                     rankedTop10={Boolean(shelf.rankedTop10)}
@@ -4920,6 +4932,7 @@ export default function App() {
                       items={continueItems}
                       activeVideoId={activeVideoId}
                       watchlistIds={watchlistIds}
+                      watchlistSet={watchlistSet}
                       dataSaver={effectiveDataSaver}
                       variant="continue"
                       progressMap={continueProgressMap}
@@ -4932,28 +4945,34 @@ export default function App() {
                   </div>
                 )}
 
-                {slidingShelves.slice(3).map((shelf) => (
-                  <CinemaCarouselShelf
-                    key={shelf.title}
-                    title={shelf.title}
-                    items={shelf.items}
-                    activeVideoId={activeVideoId}
-                    watchlistIds={watchlistIds}
-                    dataSaver={effectiveDataSaver}
-                    variant={shelf.variant}
-                    rankedTop10={Boolean(shelf.rankedTop10)}
-                    rankedCount={shelf.rankedCount}
-                    maxItems={shelf.maxItems}
-                    onPlay={handleSelectVideo}
-                    onToggleSave={handleToggleSave}
-                    onWatchParty={handleStartWatchParty}
-                    onDownload={handleQuickDownloadVideo}
-                    onRemove={handleRemoveVideo}
-                    onViewAll={shelf.onViewAll}
-                    onLoadMore={shelf.onLoadMore}
-                    loadingMore={shelf.loadingKey ? shelfLoadingMap[shelf.loadingKey] : false}
-                  />
-                ))}
+                {visibleShelfCount > 3 &&
+                  slidingShelves.slice(3, visibleShelfCount).map((shelf) => (
+                    <CinemaCarouselShelf
+                      key={shelf.title}
+                      title={shelf.title}
+                      items={shelf.items}
+                      activeVideoId={activeVideoId}
+                      watchlistIds={watchlistIds}
+                      watchlistSet={watchlistSet}
+                      dataSaver={effectiveDataSaver}
+                      variant={shelf.variant}
+                      rankedTop10={Boolean(shelf.rankedTop10)}
+                      rankedCount={shelf.rankedCount}
+                      maxItems={shelf.maxItems}
+                      onPlay={handleSelectVideo}
+                      onToggleSave={handleToggleSave}
+                      onWatchParty={handleStartWatchParty}
+                      onDownload={handleQuickDownloadVideo}
+                      onRemove={handleRemoveVideo}
+                      onViewAll={shelf.onViewAll}
+                      onLoadMore={shelf.onLoadMore}
+                      loadingMore={shelf.loadingKey ? shelfLoadingMap[shelf.loadingKey] : false}
+                    />
+                  ))}
+
+                {visibleShelfCount < slidingShelves.length && (
+                  <div ref={shelfSentinelRef} className="h-6 w-full" aria-hidden="true" />
+                )}
 
                 {customShelfItems.length > 0 && (
                   <CinemaCarouselShelf
@@ -4961,6 +4980,7 @@ export default function App() {
                     items={customShelfItems}
                     activeVideoId={activeVideoId}
                     watchlistIds={watchlistIds}
+                    watchlistSet={watchlistSet}
                     dataSaver={effectiveDataSaver}
                     variant="poster"
                     onPlay={handleSelectVideo}
@@ -4983,7 +5003,7 @@ export default function App() {
                       key={video.id}
                       video={video}
                       isActive={activeVideoId === video.id}
-                      isSaved={watchlistIds.includes(video.id)}
+                      isSaved={watchlistSet.has(video.id)}
                       dataSaver={effectiveDataSaver}
                       onPlay={handleSelectVideo}
                       onToggleSave={handleToggleSave}

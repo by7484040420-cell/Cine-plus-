@@ -55,6 +55,7 @@ import {
   optimizePosterUrl,
   prewarmStreamForVideo,
   resolveMediaUrl,
+  searchArchiveHindiDirectFallback,
   setNativeImmersiveMode,
 } from '../utils/appRuntime.ts';
 import { getCleanServerLabel, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
@@ -484,12 +485,20 @@ export function TheaterPlayer({
         params.set('category', video.category);
         if (forceFindMirrors) params.set('findMirrors', '1');
 
-        const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`));
+        const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`), {
+          signal: AbortSignal.timeout(5500),
+        });
         if (!res.ok) {
           const cleanTitle = sanitizeDisplayTitle(video.title).replace(/\([^)]*\)/g, ' ').trim();
           if (cleanTitle.length >= 2) {
-            const directHp = await fetchDirectHdPlayFallback({ q: cleanTitle, page: 1 });
-            const altServers = directHp.items[0]?.servers ?? [];
+            const [directHp, iaMirrors] = await Promise.all([
+              fetchDirectHdPlayFallback({ q: cleanTitle, page: 1 }),
+              searchArchiveHindiDirectFallback(cleanTitle, 3),
+            ]);
+            const altServers = [
+              ...(directHp.items[0]?.servers ?? []),
+              ...iaMirrors,
+            ];
             if (altServers.length > 0) {
               setResolvedServers((prev) => {
                 const map = new Map<string, EmbedServer>();
@@ -502,7 +511,7 @@ export function TheaterPlayer({
               if (forceFindMirrors) {
                 setSelectedServerId(altServers[0].id);
                 setEmbedBlocked(false);
-                setFallbackNotice('Switched to HDPlay4u Direct Stream Mirror.');
+                setFallbackNotice('Switched to Fast Direct Stream Mirror.');
               }
             }
           }
@@ -608,6 +617,38 @@ export function TheaterPlayer({
     checkedServerIdsRef.current.add(activeServer.id);
     void runStreamResolver(activeServer, false);
   }, [activeServer, runStreamResolver]);
+
+  // If primary video is a managed /api/vegamovies|filmyfly|hdhub4u proxy stream, pre-warm direct CORS mirrors in parallel so failover is instant
+  useEffect(() => {
+    if (!activeServer) return;
+    const isManaged =
+      activeServer.embedUrl.startsWith('/api/vegamovies/stream') ||
+      activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
+      activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
+    if (!isManaged) return;
+    const cleanTitle = sanitizeDisplayTitle(video.title).replace(/\([^)]*\)/g, ' ').trim();
+    if (cleanTitle.length < 2) return;
+    let cancelled = false;
+    void Promise.all([
+      fetchDirectHdPlayFallback({ q: cleanTitle, page: 1 }),
+      searchArchiveHindiDirectFallback(cleanTitle, 2),
+    ]).then(([hp, ia]) => {
+      if (cancelled) return;
+      const incoming = [...(hp.items[0]?.servers ?? []), ...ia];
+      if (incoming.length === 0) return;
+      setResolvedServers((prev) => {
+        const map = new Map<string, EmbedServer>();
+        for (const s of prev) map.set(s.embedUrl, s);
+        for (const s of incoming) {
+          if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+        }
+        return Array.from(map.values());
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeServer, video.title]);
 
   // Fetch YouTube-style category & keyword related items in background
   useEffect(() => {
@@ -1067,6 +1108,9 @@ export function TheaterPlayer({
     }
   };
 
+  const [localSlowNet, setLocalSlowNet] = useState(false);
+  const effectivePlayerSaver = Boolean(dataSaver || localSlowNet);
+
   const resolvedDirectUrl = proxyFallbackUrl ?? (activeServer ? resolveMediaUrl(activeServer.embedUrl) : '');
   const activeDirectSrc =
     offlineBlobUrl && (typeof navigator !== 'undefined' && !navigator.onLine)
@@ -1080,7 +1124,7 @@ export function TheaterPlayer({
     activeServer?.kind === 'video',
     handleVideoElementError,
     {
-      dataSaver,
+      dataSaver: effectivePlayerSaver,
       selectedLevel: selectedHlsLevel,
       onLevelsLoaded: (levels) => setHlsLevels(levels),
       onActiveLevelChanged: (lvl) => setActiveHlsLevel(lvl),
@@ -1125,11 +1169,11 @@ export function TheaterPlayer({
       if (
         el &&
         el.readyState === 0 &&
-        (el.error !== null || el.networkState === HTMLMediaElement.NETWORK_NO_SOURCE)
+        (el.error !== null || el.networkState === HTMLMediaElement.NETWORK_NO_SOURCE || el.networkState === HTMLMediaElement.NETWORK_LOADING)
       ) {
         handleVideoElementError();
       }
-    }, isManagedDirect ? 11500 : 6500);
+    }, isManagedDirect ? 4200 : 3800);
     return () => {
       if (loadWatchdogRef.current !== null) {
         window.clearTimeout(loadWatchdogRef.current);
@@ -1494,7 +1538,7 @@ export function TheaterPlayer({
                     );
                     handleSelectServerWithResume(fasterAlternative, true);
                   }
-                }, 3500);
+                }, 2200);
               }}
               onTimeUpdate={handleVideoTimeUpdate}
               onError={handleVideoElementError}
@@ -1639,6 +1683,30 @@ export function TheaterPlayer({
                       )}
                     </div>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextSlow = !localSlowNet;
+                      setLocalSlowNet(nextSlow);
+                      if (nextSlow && directVideoServers.length > 1) {
+                        const lowest = [...directVideoServers].sort(
+                          (a, b) => inferServerQualityRank(a) - inferServerQualityRank(b)
+                        )[0];
+                        if (lowest && lowest.id !== activeServer?.id) {
+                          handleSelectServerWithResume(lowest, true);
+                        }
+                      }
+                    }}
+                    title="Force 360p/480p Fast Buffering for slow mobile networks"
+                    className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                      localSlowNet
+                        ? 'border-emerald-400 bg-emerald-600 text-white'
+                        : 'border-white/20 bg-black/80 text-zinc-200 hover:bg-zinc-800'
+                    }`}
+                  >
+                    <span>{localSlowNet ? '⚡ Slow-Net ON' : '⚡ Slow-Net'}</span>
+                  </button>
 
                   <button
                     type="button"

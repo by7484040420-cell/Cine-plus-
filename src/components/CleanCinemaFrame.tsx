@@ -46,6 +46,8 @@ interface CleanCinemaFrameProps {
   onToggleFillCover?: () => void;
   onSwitchMirror?: () => void;
   onAutoBlocked?: (errorCode?: number) => void;
+  volumePercent?: number;
+  muted?: boolean;
 }
 
 function extractYoutubeId(rawUrl: string): string {
@@ -135,6 +137,8 @@ export function CleanCinemaFrame({
   onToggleFillCover,
   onSwitchMirror,
   onAutoBlocked,
+  volumePercent = 100,
+  muted = false,
 }: CleanCinemaFrameProps) {
   const [shieldActive, setShieldActive] = useState(true);
   const [tvCornerCrop, setTvCornerCrop] = useState(false);
@@ -322,6 +326,25 @@ export function CleanCinemaFrame({
       }
     };
   }, [isYouTubeEmbed, hasStarted, useNativeYoutube]);
+
+  useEffect(() => {
+    if (!isYouTubeEmbed || !hasStarted) return;
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    const vol = Math.max(0, Math.min(100, Math.round(muted ? 0 : volumePercent)));
+    try {
+      win.postMessage(
+        JSON.stringify({ event: 'command', func: muted || vol === 0 ? 'mute' : 'unMute', args: [] }),
+        '*'
+      );
+      win.postMessage(
+        JSON.stringify({ event: 'command', func: 'setVolume', args: [vol] }),
+        '*'
+      );
+    } catch {
+      // Ignore cross-origin postMessage failures
+    }
+  }, [isYouTubeEmbed, hasStarted, volumePercent, muted, embedUrl]);
 
   const cleanTitle = sanitizeDisplayTitle(title);
   const isLive = isLiveStreamItem(duration, category);

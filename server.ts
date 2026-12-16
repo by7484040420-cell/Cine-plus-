@@ -9,6 +9,7 @@ import path from 'node:path';
 import { GoogleGenAI, LiveServerMessage, Modality, Type } from '@google/genai';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { deduplicateCinemaItems } from './src/utils/movieDedupe.ts';
+import { isHindiCinemaVideo } from './src/utils/brandSanitizer.ts';
 
 const PARTY_UPLOAD_DIR = path.join(os.tmpdir(), 'openframe-party-media');
 const MAX_PARTY_UPLOAD_BYTES = 180 * 1024 * 1024;
@@ -2742,6 +2743,17 @@ async function startServer() {
     if (!/^(?:tt\d{6,10}|tmdb-(?:tv|movie)-\d+)$/.test(rawKey) || !rawTitle) return null;
     if (BLOCKED_ADULT_RE.test(rawTitle) || BLOCKED_ADULT_RE.test(String(raw.overview || ''))) return null;
 
+    // Require Hindi audio track or Bollywood/Hindi-dubbed indicator when language metadata is present
+    const rawLangs = Array.isArray(raw.langs) ? raw.langs.map((l) => String(l).trim().toLowerCase()) : [];
+    const industryJoined = Array.isArray(raw.industry_names) ? raw.industry_names.join(' ') : '';
+    if (
+      rawLangs.length > 0 &&
+      !rawLangs.some((l) => l === 'hi' || l.startsWith('hi-') || l.includes('hindi')) &&
+      !/\b(bollywood|bhojpuri|hindi|dubbed)\b/i.test(`${rawTitle} ${raw.overview || ''} ${industryJoined}`)
+    ) {
+      return null;
+    }
+
     const isSeries = raw.media_type === 'series' || String(raw.watch || '').startsWith('/series/') || rawKey.startsWith('tmdb-tv-');
     const genres = Array.isArray(raw.genre_names) ? raw.genre_names.map((g) => g.toLowerCase()) : [];
     const category =
@@ -2982,9 +2994,11 @@ async function startServer() {
       };
 
       await Promise.all([
-        fetchAllPagesForFilter({ lang: 'hi' }, 32),
-        fetchAllPagesForFilter({ type: 'movie' }, 25),
-        fetchAllPagesForFilter({ type: 'series' }, 12),
+        fetchAllPagesForFilter({ lang: 'hi' }, 35),
+        fetchAllPagesForFilter({ lang: 'hi', type: 'series' }, 12),
+        fetchAllPagesForFilter({ industry: 'bollywood' }, 10),
+        fetchAllPagesForFilter({ tag: 'netflix', lang: 'hi' }, 12),
+        fetchAllPagesForFilter({ tag: 'jiohotstar', lang: 'hi' }, 10),
       ]);
 
       const entries = Array.from(byId.values());
@@ -3142,43 +3156,44 @@ async function startServer() {
         totalPages = Math.max(res.pages, Math.ceil(merged.length / 24));
         totalCount = merged.length;
       } else if (cat === 'all') {
-        const [homeItems, hiRes, movieRes] = await Promise.all([
+        const [homeItems, hiRes, hiSeriesRes] = await Promise.all([
           page === 1 ? fetchHdPlay4uHomeHighlights(opts.forcedCategory) : Promise.resolve([]),
           queryHdPlay4uSearchApi({ lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
-          queryHdPlay4uSearchApi({ type: 'movie', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ lang: 'hi', type: 'series', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
         ]);
         const seen = new Set<string>();
-        for (const it of [...homeItems, ...movieRes.items, ...hiRes.items]) {
+        for (const it of [...homeItems, ...hiRes.items, ...hiSeriesRes.items]) {
           if (!seen.has(it.id)) {
             seen.add(it.id);
             merged.push(it);
           }
         }
-        totalPages = Math.max(hiRes.pages, movieRes.pages);
+        totalPages = Math.max(hiRes.pages, hiSeriesRes.pages);
         totalCount = Math.max(hdPlayMasterCache?.entries.length ?? 0, totalPages * 24);
       } else if (cat === 'netflix') {
-        const netRes = await queryHdPlay4uSearchApi({ tag: 'netflix', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 }));
+        const netRes = await queryHdPlay4uSearchApi({ tag: 'netflix', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 }));
         merged = netRes.items;
         totalPages = netRes.pages;
         totalCount = totalPages * 24;
       } else if (cat === 'south') {
-        const [tagRes, tollyRes] = await Promise.all([
-          queryHdPlay4uSearchApi({ tag: 'south', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
-          queryHdPlay4uSearchApi({ industry: 'tollywood', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+        const [tagRes, tollyRes, kollyRes] = await Promise.all([
+          queryHdPlay4uSearchApi({ tag: 'south', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ industry: 'tollywood', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ industry: 'kollywood', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
         ]);
         const seen = new Set<string>();
-        for (const it of [...tagRes.items, ...tollyRes.items]) {
+        for (const it of [...tagRes.items, ...tollyRes.items, ...kollyRes.items]) {
           if (!seen.has(it.id)) {
             seen.add(it.id);
             merged.push(it);
           }
         }
-        totalPages = Math.max(tagRes.pages, tollyRes.pages);
+        totalPages = Math.max(tagRes.pages, tollyRes.pages, kollyRes.pages);
       } else if (cat === 'ott_hits' || cat === 'hotstar' || cat === 'jiohotstar') {
         const [jioRes, netRes, primeRes] = await Promise.all([
-          queryHdPlay4uSearchApi({ tag: 'jiohotstar', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
-          queryHdPlay4uSearchApi({ tag: 'netflix', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
-          queryHdPlay4uSearchApi({ tag: 'prime-video', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ tag: 'jiohotstar', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ tag: 'netflix', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ tag: 'prime-video', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
         ]);
         const seen = new Set<string>();
         for (const it of [...jioRes.items, ...netRes.items, ...primeRes.items]) {
@@ -3189,7 +3204,7 @@ async function startServer() {
         }
         totalPages = Math.max(jioRes.pages, netRes.pages, primeRes.pages);
       } else {
-        const filterParams: Record<string, string> = { page: String(page) };
+        const filterParams: Record<string, string> = { page: String(page), lang: 'hi' };
         switch (cat) {
           case 'bollywood':
             filterParams.industry = 'bollywood';
@@ -6124,34 +6139,31 @@ async function startServer() {
     const page = Math.max(1, Math.min(5000, Number(opts.page) || 1));
     const rows = Math.max(12, Math.min(48, Number(opts.rows) || 36));
 
-    const megaCinemaScope =
-      '(collection:feature_films OR collection:moviesandfilms OR collection:classic_tv OR collection:sci-fi_horror OR collection:film_noir OR collection:animationandcartoons OR collection:opensource_movies) AND mediatype:movies AND format:MPEG4';
+    const hindiCinemaScope =
+      'mediatype:movies AND format:MPEG4 AND (hindi OR bollywood OR hindustani OR "hindi dubbed" OR "indian film") AND (film OR movie OR cinema OR bollywood OR collection:feature_films OR collection:moviesandfilms) AND NOT (jadootv OR "bundle deal" OR capcut OR template OR tiktok)';
 
     const collectionClauses: Record<string, string> = {
-      all: megaCinemaScope,
-      hindi: 'mediatype:movies AND format:MPEG4 AND (hindi OR bollywood OR hindustani OR "indian film")',
-      cartoons: 'collection:animationandcartoons AND mediatype:movies AND format:MPEG4',
-      scifi: '(collection:sci-fi_horror OR collection:film_noir) AND mediatype:movies AND format:MPEG4',
-      world: 'collection:moviesandfilms AND mediatype:movies AND format:MPEG4',
+      all: hindiCinemaScope,
+      hindi: hindiCinemaScope,
+      cartoons: `${hindiCinemaScope} AND (collection:animationandcartoons OR cartoon OR animation OR anime)`,
+      scifi: `${hindiCinemaScope} AND (collection:sci-fi_horror OR "sci-fi" OR thriller OR horror)`,
+      world: hindiCinemaScope,
     };
 
-    const cinemaScope =
-      '(collection:feature_films OR collection:moviesandfilms OR collection:sci-fi_horror OR collection:film_noir) AND mediatype:movies AND format:MPEG4';
-
     const catClauses: Record<string, string> = {
-      all: megaCinemaScope,
-      ott_hits: megaCinemaScope,
-      south: 'mediatype:movies AND format:MPEG4 AND (tamil OR telugu OR malayalam OR kannada OR "south indian" OR hindi)',
-      bollywood: 'mediatype:movies AND format:MPEG4 AND (bollywood OR hindi OR hindustani OR "indian film")',
-      webseries: `${cinemaScope} AND (series OR episode OR television)`,
-      hollywood: '(collection:feature_films OR collection:moviesandfilms OR collection:sci-fi_horror) AND mediatype:movies AND format:MPEG4',
-      thriller: `${cinemaScope} AND (thriller OR mystery OR crime OR collection:film_noir)`,
-      action: `${cinemaScope} AND (action OR adventure OR martial)`,
-      comedy: `${cinemaScope} AND (comedy OR humor OR slapstick)`,
-      horror: `${cinemaScope} AND (horror OR collection:sci-fi_horror OR monster)`,
-      punjabi: 'mediatype:movies AND format:MPEG4 AND (punjabi OR bhangra OR punjab OR hindi)',
-      bhojpuri_movies: 'mediatype:movies AND format:MPEG4 AND (bhojpuri OR bihar OR hindi)',
-      anime: 'collection:animationandcartoons AND mediatype:movies AND format:MPEG4',
+      all: hindiCinemaScope,
+      ott_hits: hindiCinemaScope,
+      south: 'mediatype:movies AND format:MPEG4 AND (hindi OR "hindi dubbed") AND (tamil OR telugu OR malayalam OR kannada OR "south indian" OR bollywood)',
+      bollywood: hindiCinemaScope,
+      webseries: `${hindiCinemaScope} AND (series OR episode OR television OR webseries)`,
+      hollywood: `${hindiCinemaScope} AND ("hindi dubbed" OR dubbed OR hollywood)`,
+      thriller: `${hindiCinemaScope} AND (thriller OR mystery OR crime)`,
+      action: `${hindiCinemaScope} AND (action OR adventure OR martial)`,
+      comedy: `${hindiCinemaScope} AND (comedy OR humor)`,
+      horror: `${hindiCinemaScope} AND (horror OR ghost OR monster)`,
+      punjabi: 'mediatype:movies AND format:MPEG4 AND (punjabi OR bhangra OR punjab) AND (hindi OR punjabi OR movie)',
+      bhojpuri_movies: 'mediatype:movies AND format:MPEG4 AND (bhojpuri OR bihar) AND (hindi OR bhojpuri OR movie)',
+      anime: `${hindiCinemaScope} AND (animation OR cartoon OR anime)`,
     };
 
     const baseClause = (cat && catClauses[cat]) || collectionClauses[collection] || collectionClauses.all;
@@ -6367,7 +6379,7 @@ async function startServer() {
     const letter = typeof req.query.letter === 'string' ? req.query.letter.trim().toUpperCase() : 'ALL';
     const year = typeof req.query.year === 'string' ? req.query.year.trim() : 'ALL';
     const source = typeof req.query.source === 'string' ? req.query.source.trim().toLowerCase() : 'all';
-    const page = Math.max(1, Math.min(250, Number(req.query.page) || 1));
+    const page = Math.max(1, Math.min(2500, Number(req.query.page) || 1));
 
     const mappedCategory =
       cat === 'webseries' || cat === 'netflix'
@@ -6378,7 +6390,7 @@ async function startServer() {
         ? ('Animation' as const)
         : undefined;
 
-    const cacheKey = `movies-multi-v4:${source}:${cat}:${letter}:${year}:${page}:${userQuery.toLowerCase()}`;
+    const cacheKey = `movies-multi-v5:${source}:${cat}:${letter}:${year}:${page}:${userQuery.toLowerCase()}`;
     const cached = ytSearchCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       res.json({ ...cached.payload, cached: true });
@@ -6387,21 +6399,21 @@ async function startServer() {
 
     try {
       const ptCatQuery: Record<string, string> = {
-        all: 'full movie film',
-        ott_hits: 'full movie film hd',
-        netflix: 'web series sci-fi thriller movie',
-        hotstar: 'hindi bollywood cricket movie',
-        south: 'south indian hindi movie',
-        bollywood: 'hindi bollywood movie',
-        webseries: 'web series episode',
-        hollywood: 'sci-fi action full movie',
-        thriller: 'thriller mystery movie',
-        action: 'action adventure full movie',
-        comedy: 'comedy full movie',
-        horror: 'horror film movie',
-        punjabi: 'punjabi hindi movie',
-        bhojpuri_movies: 'bhojpuri hindi movie',
-        anime: 'animation anime movie',
+        all: 'hindi bollywood full movie',
+        ott_hits: 'hindi dubbed full movie hd',
+        netflix: 'hindi dubbed web series thriller movie',
+        hotstar: 'hindi bollywood full movie',
+        south: 'south indian hindi dubbed full movie',
+        bollywood: 'hindi bollywood full movie',
+        webseries: 'hindi web series episode',
+        hollywood: 'hollywood hindi dubbed full movie',
+        thriller: 'hindi dubbed thriller full movie',
+        action: 'hindi dubbed action full movie',
+        comedy: 'hindi comedy full movie',
+        horror: 'hindi horror full movie',
+        punjabi: 'punjabi hindi full movie',
+        bhojpuri_movies: 'bhojpuri hindi full movie',
+        anime: 'hindi anime cartoon movie',
       };
 
       const wantHdPlay = (source === 'all' || source === 'cinema' || source === 'hdplay') && page <= 60;
@@ -6409,7 +6421,7 @@ async function startServer() {
       const wantVega = (source === 'all' || source === 'cinema' || source === 'vegamovies') && page <= 25;
       const wantFilmyFly = (source === 'all' || source === 'cinema' || source === 'filmyfly') && page <= 25;
       const wantArchive = source === 'all' || source === 'archive';
-      const wantPeertube = source === 'all' || source === 'peertube';
+      const wantPeertube = (source === 'all' || source === 'peertube') && page <= 40;
       const wantDailymotion = source === 'all' || source === 'dailymotion';
 
       const archiveQueryWithYear = /^\d{4}$/.test(year)
@@ -6469,7 +6481,11 @@ async function startServer() {
         wantPeertube
           ? fetch(
               `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(
-                userQuery || (letter !== 'ALL' && letter !== '0-9' ? `${letter} movie` : ptCatQuery[cat] || 'full movie')
+                userQuery
+                  ? `${userQuery} hindi`
+                  : letter !== 'ALL' && letter !== '0-9'
+                  ? `${letter} hindi movie`
+                  : ptCatQuery[cat] || 'hindi bollywood full movie'
               )}&start=${(page - 1) * 12}&count=12&nsfw=false&durationMin=${cat === 'anime' ? 180 : 1200}&sort=-views`,
               { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(6500) }
             )
@@ -6524,9 +6540,10 @@ async function startServer() {
           : Promise.resolve([]),
       ]);
 
-      const filterItems = <T extends { title: string; year?: string }>(arr: T[]): T[] => {
+      const filterItems = <T extends { id: string; title: string; year?: string; category?: string; description?: string; channel?: string }>(arr: T[]): T[] => {
         return arr.filter(
           (it) =>
+            isHindiCinemaVideo(it) &&
             matchesAZLetter(it.title, letter) &&
             matchesYearFilter(it.year, it.title, year)
         );
@@ -7342,9 +7359,9 @@ async function startServer() {
     }
   });
 
-  // Curated OTT Genre Shelves: Movies & Series strictly from HDPlay4u + VegaMovies (Zero YouTube Movies)
+  // Curated OTT Genre Shelves: Strictly Hindi / Hindi-Dubbed Movies & Series
   app.get('/api/ott-shelves', async (_req: Request, res: Response) => {
-    const cacheKey = 'ott:shelves:v14';
+    const cacheKey = 'ott:shelves:v15';
     const cached = ottShelvesCache.get(cacheKey);
     res.setHeader('Cache-Control', 'public, max-age=180');
     if (cached && cached.expiresAt > Date.now()) {
@@ -7609,6 +7626,31 @@ async function startServer() {
       }
 
       payload.worldLiveTv = worldLiveTvRes.items;
+      const cinemaShelfKeys = [
+        'vegaLatest',
+        'filmyFlyLatest',
+        'hdhubLatest',
+        'hotstarMix',
+        'netflixOriginals',
+        'actionHits',
+        'comedyRomance',
+        'horrorMystery',
+        'hdCinema',
+        'webSeries',
+        'southHindi',
+        'bollywoodHits',
+        'hollywoodSciFi',
+        'crimeThriller',
+        'animeFamily',
+        'bhojpuriMovies',
+      ];
+      for (const sk of cinemaShelfKeys) {
+        if (Array.isArray(payload[sk])) {
+          payload[sk] = (payload[sk] as Array<{ id: string; title?: string; category?: string; description?: string; channel?: string }>).filter((it) =>
+            isHindiCinemaVideo(it)
+          );
+        }
+      }
       ottShelvesCache.set(cacheKey, { expiresAt: Date.now() + 5 * 60 * 1000, payload });
       scheduleTopShelfStreamPrewarm([
         ...(payload.vegaLatest ?? []).slice(0, 4),
@@ -10288,7 +10330,7 @@ async function startServer() {
     }
     try {
       const [iaRes, hpMaster, hubMaster, vgMaster, ffMaster] = await Promise.all([
-        fetchArchiveMoviesCatalog({ collection: 'all', page: 1, rows: 12 }).catch(() => ({ numFound: 2275000 })),
+        fetchArchiveMoviesCatalog({ collection: 'hindi', page: 1, rows: 12 }).catch(() => ({ numFound: 12500 })),
         getHdPlay4uMasterIndex().catch(() => []),
         getHdHubMasterIndex().catch(() => ({ items: [] })),
         getVegaMasterIndex().catch(() => ({ items: [] })),
@@ -11238,7 +11280,15 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         const raw = JSON.parse(fs.readFileSync(SHARED_STATE_PATH, 'utf8')) as Partial<SharedPersistedState>;
         return {
           catalogRevision: Number.isFinite(raw.catalogRevision) ? Number(raw.catalogRevision) : 1,
-          sharedCatalog: Array.isArray(raw.sharedCatalog) ? raw.sharedCatalog.slice(0, 5000) : [],
+          sharedCatalog: Array.isArray(raw.sharedCatalog)
+            ? raw.sharedCatalog
+                .filter(
+                  (it): it is SharedVideoRecord =>
+                    Boolean(it && typeof it === 'object' && typeof (it as { id?: unknown }).id === 'string') &&
+                    isHindiCinemaVideo(it as { id: string; title?: string; category?: string; description?: string; channel?: string })
+                )
+                .slice(0, 5000)
+            : [],
           deletedSharedIds: Array.isArray(raw.deletedSharedIds)
             ? raw.deletedSharedIds.filter((x): x is string => typeof x === 'string').slice(-600)
             : [],
@@ -11961,7 +12011,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         fetchFilmyFlyCatalog({ cat: 'all', page: 1 }),
         fetchFilmyFlyCatalog({ cat: 'all', page: 2 }),
         fetchFilmyFlyCatalog({ cat: 'bollywood', page: 1 }),
-        fetchArchiveMoviesCatalog({ collection: 'all', page: 1, rows: 24, sort: 'addeddate+desc' }),
+        fetchArchiveMoviesCatalog({ collection: 'hindi', page: 1, rows: 24, sort: 'addeddate+desc' }),
         fetchRecentDailymotionMovies(),
       ]);
 
@@ -12020,6 +12070,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
           .replace(/[^a-z0-9]+/g, ' ')
           .trim();
         if (!normTitle || existingTitles.has(normTitle)) continue;
+        if (!isHindiCinemaVideo(candidate as { id: string; title?: string; category?: string; description?: string; channel?: string })) {
+          continue;
+        }
 
         const clean = await sanitizeSharedVideoItem({
           ...(raw as Record<string, unknown>),

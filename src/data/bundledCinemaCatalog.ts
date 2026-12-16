@@ -1,4 +1,5 @@
 import type { VideoItem } from '../types/video.ts';
+import { isHindiCinemaVideo } from '../utils/brandSanitizer.ts';
 import snapshot from './bundledCinemaSnapshot.json';
 
 interface BundledSnapshotShape {
@@ -9,7 +10,9 @@ interface BundledSnapshotShape {
 const typedSnapshot = snapshot as unknown as BundledSnapshotShape;
 
 export const BUNDLED_CINEMA_MOVIES: VideoItem[] = Array.isArray(typedSnapshot.items)
-  ? typedSnapshot.items.filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-'))
+  ? typedSnapshot.items.filter(
+      (it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-') && isHindiCinemaVideo(it)
+    )
   : [];
 
 const movieById = new Map<string, VideoItem>();

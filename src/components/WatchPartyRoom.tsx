@@ -214,6 +214,25 @@ export function WatchPartyRoom({
   const [voiceMuteOutput, setVoiceMuteOutput] = useState(false);
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
 
+  // Dual Audio Mixer state (1: Movie Volume 0-100%, 2: Group Call Voice Volume 0-150% boost)
+  const [movieVolume, setMovieVolume] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('openframe_party_movie_vol'));
+      return Number.isFinite(saved) && saved >= 0 && saved <= 100 ? Math.round(saved) : 100;
+    } catch {
+      return 100;
+    }
+  });
+  const [voiceVolume, setVoiceVolume] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('openframe_party_voice_vol'));
+      return Number.isFinite(saved) && saved >= 0 && saved <= 150 ? Math.round(saved) : 100;
+    } catch {
+      return 100;
+    }
+  });
+  const [fullDisplayAudioOpen, setFullDisplayAudioOpen] = useState(false);
+
   // Personal in-room dubbing language
   const [selectedLang, setSelectedLang] = useState('en');
   const [translatedCache, setTranslatedCache] = useState<Record<string, SubtitleCue[]>>({});
@@ -334,19 +353,55 @@ export function WatchPartyRoom({
     }
   }, [displayName]);
 
-  // Duck movie audio gently during live voice/video calls so friends sound WhatsApp-clear
+  const userAdjustedMovieVolRef = useRef(false);
+  const prevActiveCallRef = useRef(false);
+
+  // Apply independent Movie Volume (and auto-duck gently when call starts unless user already set custom volume)
   const hasActiveVoiceCall = micEnabled || Object.keys(remoteStreams).length > 0;
+  useEffect(() => {
+    if (hasActiveVoiceCall && !prevActiveCallRef.current && !userAdjustedMovieVolRef.current) {
+      setMovieVolume((prev) => (prev > 45 ? 30 : prev));
+    }
+    prevActiveCallRef.current = hasActiveVoiceCall;
+  }, [hasActiveVoiceCall]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('openframe_party_movie_vol', String(movieVolume));
+    } catch {
+      // Ignore storage failure
+    }
+  }, [movieVolume]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('openframe_party_voice_vol', String(voiceVolume));
+    } catch {
+      // Ignore storage failure
+    }
+  }, [voiceVolume]);
+
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
-    if (movieMuted) {
-      el.volume = 0;
-    } else if (hasActiveVoiceCall) {
-      el.volume = 0.28;
-    } else {
-      el.volume = 1;
-    }
-  }, [hasActiveVoiceCall, movieMuted, roomEmbedUrl, roomKind]);
+    el.volume = movieMuted ? 0 : Math.max(0, Math.min(1, movieVolume / 100));
+  }, [movieMuted, movieVolume, roomEmbedUrl, roomKind]);
+
+  const applyBaatModePreset = () => {
+    userAdjustedMovieVolRef.current = true;
+    setMovieMuted(false);
+    setVoiceMuteOutput(false);
+    setMovieVolume(15);
+    setVoiceVolume(130);
+  };
+
+  const applyMovieModePreset = () => {
+    userAdjustedMovieVolRef.current = true;
+    setMovieMuted(false);
+    setVoiceMuteOutput(false);
+    setMovieVolume(100);
+    setVoiceVolume(65);
+  };
 
   useEffect(() => {
     try {
@@ -1908,6 +1963,8 @@ export function WatchPartyRoom({
                     controlsVisible={hudVisible}
                     fillCover={fillCover}
                     disableNativeOverlay
+                    volumePercent={movieVolume}
+                    muted={movieMuted}
                     onRevealControls={scheduleHudAutoHide}
                     onToggleFullDisplay={isFullDisplay ? exitFullDisplay : enterFullDisplay}
                   />
@@ -2094,11 +2151,125 @@ export function WatchPartyRoom({
                             <Expand className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{fillCover ? 'Fill ON' : 'Fill Screen'}</span>
                           </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setFullDisplayAudioOpen((a) => !a)}
+                            className={`inline-flex min-h-[38px] items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${
+                              fullDisplayAudioOpen
+                                ? 'border-amber-400 bg-amber-500 text-zinc-950'
+                                : 'border-white/20 bg-black/70 text-zinc-100 hover:bg-zinc-800'
+                            }`}
+                          >
+                            <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Awaz</span>
+                          </button>
                         </div>
 
                         <span className="hidden md:inline-block truncate max-w-xs rounded-xl bg-black/50 px-2.5 py-1 text-[11px] font-medium text-zinc-200">
                           {roomVideoTitle}
                         </span>
+                      </div>
+                    )}
+
+                    {/* Floating Dual Audio Mixer Overlay inside Full Display */}
+                    {fullDisplayAudioOpen && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="absolute left-3 top-14 z-[142] w-[min(88vw,310px)] rounded-2xl border border-white/20 bg-zinc-950/95 p-3 shadow-2xl space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-white">Dual Audio Mixer</span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={applyBaatModePreset}
+                              className="rounded-lg border border-emerald-500/50 bg-emerald-950/70 px-2 py-1 text-[10px] font-bold text-emerald-200 hover:bg-emerald-700"
+                            >
+                              Baat Mode
+                            </button>
+                            <button
+                              type="button"
+                              onClick={applyMovieModePreset}
+                              className="rounded-lg border border-rose-500/50 bg-rose-950/70 px-2 py-1 text-[10px] font-bold text-rose-200 hover:bg-rose-700"
+                            >
+                              Movie Mode
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px] text-zinc-200">
+                            <span className="font-semibold">🎬 Movie Awaz</span>
+                            <span className="font-mono-tabular text-rose-300">
+                              {movieMuted ? 'Muted' : `${movieVolume}%`}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setMovieMuted((m) => !m)}
+                              aria-label={movieMuted ? 'Unmute movie' : 'Mute movie'}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-200"
+                            >
+                              {movieMuted || movieVolume === 0 ? (
+                                <VolumeX className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                              ) : (
+                                <Volume2 className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+                              )}
+                            </button>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={5}
+                              value={movieMuted ? 0 : movieVolume}
+                              onChange={(e) => {
+                                userAdjustedMovieVolRef.current = true;
+                                setMovieMuted(false);
+                                setMovieVolume(Number(e.target.value));
+                              }}
+                              aria-label="Movie volume"
+                              className="flex-1 accent-rose-500 cursor-pointer"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px] text-zinc-200">
+                            <span className="font-semibold">🗣️ Group Call Awaz</span>
+                            <span className="font-mono-tabular text-emerald-300">
+                              {voiceMuteOutput ? 'Muted' : `${voiceVolume}%`}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setVoiceMuteOutput((m) => !m)}
+                              aria-label={voiceMuteOutput ? 'Unmute group call' : 'Mute group call'}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-200"
+                            >
+                              {voiceMuteOutput || voiceVolume === 0 ? (
+                                <VolumeX className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                              ) : (
+                                <Volume2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                              )}
+                            </button>
+                            <input
+                              type="range"
+                              min={0}
+                              max={150}
+                              step={5}
+                              value={voiceMuteOutput ? 0 : voiceVolume}
+                              onChange={(e) => {
+                                setVoiceMuteOutput(false);
+                                setVoiceVolume(Number(e.target.value));
+                              }}
+                              aria-label="Group call volume"
+                              className="flex-1 accent-emerald-500 cursor-pointer"
+                            />
+                          </div>
+                        </div>
                       </div>
                     )}
 
@@ -2199,7 +2370,8 @@ export function WatchPartyRoom({
                               isMe={isMe}
                               stream={stream}
                               hasVideoTrack={hasVideoTrack}
-                              muted={isMe || voiceMuteOutput}
+                              muted={isMe || voiceMuteOutput || voiceVolume === 0}
+                              voiceVolume={voiceVolume}
                               customWidth={tileW}
                               customHeight={tileH}
                             />
@@ -2437,6 +2609,104 @@ export function WatchPartyRoom({
                       >
                         <Upload className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
                         <span>Upload / Link</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Dual Audio Mixer Bar: Separate Movie Awaz (0-100%) + Group Call Voice Awaz (0-150%) */}
+                  <div className="border-t border-zinc-800/90 bg-zinc-950/95 px-3 py-2.5 space-y-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {/* 1. Movie Sound Slider */}
+                      <div className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/75 px-2.5 py-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setMovieMuted((m) => !m)}
+                          aria-label={movieMuted ? 'Unmute movie' : 'Mute movie'}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-950 text-zinc-200 shrink-0"
+                        >
+                          {movieMuted || movieVolume === 0 ? (
+                            <VolumeX className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+                          ) : (
+                            <Volume2 className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+                          )}
+                        </button>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between text-[10px] font-semibold text-zinc-200 mb-0.5">
+                            <span>🎬 Movie Awaz</span>
+                            <span className="font-mono-tabular text-rose-300">
+                              {movieMuted ? '0%' : `${movieVolume}%`}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={5}
+                            value={movieMuted ? 0 : movieVolume}
+                            onChange={(e) => {
+                              userAdjustedMovieVolRef.current = true;
+                              setMovieMuted(false);
+                              setMovieVolume(Number(e.target.value));
+                            }}
+                            aria-label="Movie volume"
+                            className="w-full h-1.5 accent-rose-500 cursor-pointer"
+                          />
+                        </div>
+                      </div>
+
+                      {/* 2. Group Voice Call Sound Slider (Up to 150% Boost) */}
+                      <div className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/75 px-2.5 py-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setVoiceMuteOutput((m) => !m)}
+                          aria-label={voiceMuteOutput ? 'Unmute group call voice' : 'Mute group call voice'}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-950 text-zinc-200 shrink-0"
+                        >
+                          {voiceMuteOutput || voiceVolume === 0 ? (
+                            <VolumeX className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+                          ) : (
+                            <Volume2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                          )}
+                        </button>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between text-[10px] font-semibold text-zinc-200 mb-0.5">
+                            <span>🗣️ Group Call Awaz</span>
+                            <span className="font-mono-tabular text-emerald-300">
+                              {voiceMuteOutput ? '0%' : `${voiceVolume}%`}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={150}
+                            step={5}
+                            value={voiceMuteOutput ? 0 : voiceVolume}
+                            onChange={(e) => {
+                              setVoiceMuteOutput(false);
+                              setVoiceVolume(Number(e.target.value));
+                            }}
+                            aria-label="Group call volume"
+                            className="w-full h-1.5 accent-emerald-500 cursor-pointer"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 1-Tap Quick Audio Presets */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={applyBaatModePreset}
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-2.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-800/50"
+                      >
+                        <span>💬 Baat Mode (Movie 15% · Call 130%)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={applyMovieModePreset}
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-950/40 px-2.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-800/50"
+                      >
+                        <span>🎬 Movie Mode (Movie 100% · Call 65%)</span>
                       </button>
                     </div>
                   </div>
@@ -2703,7 +2973,8 @@ export function WatchPartyRoom({
                     isMe={isMe}
                     stream={stream}
                     hasVideoTrack={hasVideoTrack}
-                    muted={isMe || voiceMuteOutput}
+                    muted={isMe || voiceMuteOutput || voiceVolume === 0}
+                    voiceVolume={voiceVolume}
                     size="md"
                   />
                 );
@@ -2811,6 +3082,7 @@ function CallParticipantTile({
   stream,
   hasVideoTrack,
   muted,
+  voiceVolume = 100,
   size = 'md',
   customWidth,
   customHeight,
@@ -2820,12 +3092,15 @@ function CallParticipantTile({
   stream: MediaStream | null;
   hasVideoTrack: boolean;
   muted: boolean;
+  voiceVolume?: number;
   size?: 'sm' | 'md' | 'lg';
   customWidth?: number;
   customHeight?: number;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -2834,13 +3109,90 @@ function CallParticipantTile({
         void videoRef.current.play().catch(() => {});
       }
     }
-    if (audioRef.current) {
-      audioRef.current.srcObject = stream;
+    const audioEl = audioRef.current;
+    if (audioEl) {
+      audioEl.srcObject = stream;
       if (stream && !muted) {
-        void audioRef.current.play().catch(() => {});
+        void audioEl.play().catch(() => {});
       }
     }
   }, [stream, muted]);
+
+  useEffect(() => {
+    const audioEl = audioRef.current;
+    const clampedVol = Math.max(0, Math.min(1.5, voiceVolume / 100));
+    const hasAudioTrack = Boolean(stream && stream.getAudioTracks().length > 0);
+
+    if (muted || !hasAudioTrack || clampedVol <= 1) {
+      if (gainNodeRef.current) {
+        try {
+          gainNodeRef.current.disconnect();
+        } catch {
+          // Ignore disconnect errors
+        }
+        gainNodeRef.current = null;
+      }
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+      if (audioEl) {
+        audioEl.muted = muted || clampedVol === 0;
+        audioEl.volume = Math.max(0, Math.min(1, clampedVol));
+      }
+      return;
+    }
+
+    // > 100% call voice boost via Web Audio GainNode
+    const AudioCtx =
+      typeof window !== 'undefined'
+        ? (window.AudioContext ||
+            (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)
+        : undefined;
+    if (!AudioCtx || !stream) {
+      if (audioEl) {
+        audioEl.muted = false;
+        audioEl.volume = 1;
+      }
+      return;
+    }
+
+    try {
+      if (!audioCtxRef.current) {
+        const ctx = new AudioCtx();
+        const src = ctx.createMediaStreamSource(stream);
+        const gain = ctx.createGain();
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        audioCtxRef.current = ctx;
+        gainNodeRef.current = gain;
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        void audioCtxRef.current.resume().catch(() => {});
+      }
+      if (gainNodeRef.current) {
+        gainNodeRef.current.gain.value = clampedVol;
+      }
+      if (audioEl) {
+        audioEl.muted = true;
+      }
+    } catch {
+      if (audioEl) {
+        audioEl.muted = false;
+        audioEl.volume = 1;
+      }
+    }
+  }, [stream, muted, voiceVolume]);
+
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+        gainNodeRef.current = null;
+      }
+    };
+  }, []);
 
   const sizeClass =
     customWidth && customHeight

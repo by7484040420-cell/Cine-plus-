@@ -35,16 +35,15 @@ export function isSlowNetworkConnection(dataSaver = false): boolean {
 }
 
 export function getInitialAbrEstimateBps(dataSaver = false): number {
-  if (typeof navigator === 'undefined') return 550_000;
+  if (typeof navigator === 'undefined') return 420_000;
   const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
-  if (dataSaver || conn?.saveData) return 260_000;
-  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 220_000;
-  if (conn?.effectiveType === '3g') return 360_000;
+  if (dataSaver || conn?.saveData) return 180_000;
+  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 160_000;
+  if (conn?.effectiveType === '3g') return 260_000;
   if (typeof conn?.downlink === 'number' && conn.downlink > 0) {
-    // Convert Mbps -> bps conservatively so playback starts fast and scales up smoothly
-    return Math.max(250_000, Math.min(2_500_000, Math.round(conn.downlink * 420_000)));
+    return Math.max(180_000, Math.min(2_000_000, Math.round(conn.downlink * 380_000)));
   }
-  return 550_000;
+  return 420_000;
 }
 
 function formatHlsLevelLabel(height: number, bitrate: number, index: number): string {
@@ -139,15 +138,16 @@ export function useHlsVideo(
         abrBandWidthFactor: 0.85,
         abrBandWidthUpFactor: 0.72,
         abrMaxWithRealBitrate: true,
-        maxBufferLength: slowNet ? 12 : 18,
-        maxMaxBufferLength: slowNet ? 28 : 45,
+        maxBufferLength: slowNet ? 10 : 16,
+        maxMaxBufferLength: slowNet ? 24 : 38,
+        backBufferLength: 12,
         maxBufferHole: 0.8,
         lowLatencyMode: false,
-        manifestLoadingTimeOut: 5500,
-        levelLoadingTimeOut: 5500,
-        fragLoadingTimeOut: 10000,
-        fragLoadingMaxRetry: 5,
-        fragLoadingRetryDelay: 150,
+        manifestLoadingTimeOut: 4000,
+        levelLoadingTimeOut: 4500,
+        fragLoadingTimeOut: 8500,
+        fragLoadingMaxRetry: 6,
+        fragLoadingRetryDelay: 120,
       });
       hlsRef.current = hls;
 
