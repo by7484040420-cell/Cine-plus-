@@ -4,6 +4,7 @@ import {
   Loader2,
   Maximize2,
   Pause,
+  PictureInPicture2,
   Play,
   SlidersHorizontal,
   Volume2,
@@ -12,8 +13,12 @@ import {
 } from 'lucide-react';
 import type { VideoItem } from '../types/video.ts';
 import { sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
-import { resolveMediaUrl } from '../utils/appRuntime.ts';
-import { derivePrimaryPosterUrl, getGenreFallbackBackdrop } from '../utils/posterFallback.ts';
+import {
+  enterNativeSystemPip,
+  isNativeSystemPipSupported,
+  resolveMediaUrl,
+} from '../utils/appRuntime.ts';
+import { derivePrimaryPosterUrl, getRealPosterResolveUrl } from '../utils/posterFallback.ts';
 import { isHlsStreamUrl, useHlsVideo } from '../utils/useHlsVideo.ts';
 import { CleanCinemaFrame } from './CleanCinemaFrame.tsx';
 
@@ -26,6 +31,7 @@ export interface MiniPlayerSession {
 interface FloatingMiniPlayerProps {
   session: MiniPlayerSession;
   dataSaver: boolean;
+  systemPipActive?: boolean;
   onExpand: (resumeSec?: number, serverId?: string) => void;
   onClose: () => void;
 }
@@ -41,6 +47,7 @@ const PRESET_WIDTHS: Record<SizePreset, number> = {
 export function FloatingMiniPlayer({
   session,
   dataSaver,
+  systemPipActive = false,
   onExpand,
   onClose,
 }: FloatingMiniPlayerProps) {
@@ -152,6 +159,24 @@ export function FloatingMiniPlayer({
     setWidthPx(targetW);
   };
 
+  const triggerOutsideScreenPip = async () => {
+    if (enterNativeSystemPip()) return;
+    const el = videoRef.current as
+      | (HTMLVideoElement & { requestPictureInPicture?: () => Promise<unknown> })
+      | null;
+    if (el?.requestPictureInPicture) {
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        } else {
+          await el.requestPictureInPicture();
+        }
+      } catch {
+        // Browser blocked PiP request
+      }
+    }
+  };
+
   const isDirectVideo = activeServer?.kind === 'video';
   const directSrc = isDirectVideo && activeServer ? resolveMediaUrl(activeServer.embedUrl) : '';
   const isHls = Boolean(directSrc && isHlsStreamUrl(directSrc));
@@ -164,88 +189,111 @@ export function FloatingMiniPlayer({
     { dataSaver }
   );
 
-  const posterSrc = derivePrimaryPosterUrl(video, dataSaver) ?? getGenreFallbackBackdrop(video);
+  const posterSrc = derivePrimaryPosterUrl(video, dataSaver) ?? getRealPosterResolveUrl(video);
   const cleanTitle = sanitizeDisplayTitle(video.title);
   const currentPreset: SizePreset = widthPx < 255 ? 'S' : widthPx < 365 ? 'M' : 'L';
+  const canOutsidePip = isNativeSystemPipSupported() || isDirectVideo;
 
   return (
     <aside
       aria-label={`Floating mini player: ${cleanTitle}`}
-      style={{
-        left: `${Math.round(pos.x)}px`,
-        top: `${Math.round(pos.y)}px`,
-        width: `${Math.round(widthPx)}px`,
-      }}
-      className="fixed z-[90] overflow-hidden rounded-2xl border border-rose-500/50 bg-zinc-950/95 shadow-[0_22px_60px_rgba(0,0,0,0.9)] backdrop-blur-md"
+      style={
+        systemPipActive
+          ? undefined
+          : {
+              left: `${Math.round(pos.x)}px`,
+              top: `${Math.round(pos.y)}px`,
+              width: `${Math.round(widthPx)}px`,
+            }
+      }
+      className={
+        systemPipActive
+          ? 'fixed inset-0 z-[999] bg-black flex items-center justify-center overflow-hidden'
+          : 'fixed z-[90] overflow-hidden rounded-2xl border border-rose-500/50 bg-zinc-950/95 shadow-[0_22px_60px_rgba(0,0,0,0.9)] backdrop-blur-md'
+      }
     >
-      {/* Top Drag Handle & Resize Presets (S / M / L + Expand + Close) */}
-      <div
-        onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest('button')) return;
-          dragStateRef.current = {
-            mode: 'move',
-            startX: e.clientX,
-            startY: e.clientY,
-            origX: pos.x,
-            origY: pos.y,
-            origW: widthPx,
-          };
-        }}
-        className="flex items-center justify-between gap-1 border-b border-white/10 bg-zinc-900/95 px-2 py-1.5 cursor-grab active:cursor-grabbing select-none touch-none"
-      >
-        <div className="flex min-w-0 items-center gap-1.5">
-          <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-rose-400" aria-hidden="true" />
-          <p className="truncate text-[11px] font-semibold text-white">{cleanTitle}</p>
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <div className="flex items-center rounded-md border border-zinc-700 bg-zinc-950 p-0.5">
-            {(['S', 'M', 'L'] as const).map((sz) => (
-              <button
-                key={sz}
-                type="button"
-                onClick={() => applySizePreset(sz)}
-                title={`Resize popup ${sz === 'S' ? 'Small' : sz === 'M' ? 'Medium' : 'Large'}`}
-                className={`px-1.5 py-0.5 text-[10px] font-bold rounded transition-colors ${
-                  currentPreset === sz
-                    ? 'bg-rose-600 text-white'
-                    : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                {sz}
-              </button>
-            ))}
+      {/* Top Drag Handle & Resize Presets (hidden inside OS PiP window so pure video shows) */}
+      {!systemPipActive && (
+        <div
+          onPointerDown={(e) => {
+            if ((e.target as HTMLElement).closest('button')) return;
+            dragStateRef.current = {
+              mode: 'move',
+              startX: e.clientX,
+              startY: e.clientY,
+              origX: pos.x,
+              origY: pos.y,
+              origW: widthPx,
+            };
+          }}
+          className="flex items-center justify-between gap-1 border-b border-white/10 bg-zinc-900/95 px-2 py-1.5 cursor-grab active:cursor-grabbing select-none touch-none"
+        >
+          <div className="flex min-w-0 items-center gap-1.5">
+            <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-rose-400" aria-hidden="true" />
+            <p className="truncate text-[11px] font-semibold text-white">{cleanTitle}</p>
           </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              onExpand(
-                isDirectVideo ? videoRef.current?.currentTime ?? currentSec : undefined,
-                activeServer?.id
-              )
-            }
-            aria-label="Expand back to full player"
-            title="Expand full player"
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-zinc-800 text-zinc-200 hover:bg-rose-600 hover:text-white transition-colors"
-          >
-            <Maximize2 className="h-3 w-3" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center rounded-md border border-zinc-700 bg-zinc-950 p-0.5">
+              {(['S', 'M', 'L'] as const).map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  onClick={() => applySizePreset(sz)}
+                  title={`Resize popup ${sz === 'S' ? 'Small' : sz === 'M' ? 'Medium' : 'Large'}`}
+                  className={`px-1.5 py-0.5 text-[10px] font-bold rounded transition-colors ${
+                    currentPreset === sz
+                      ? 'bg-rose-600 text-white'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {sz}
+                </button>
+              ))}
+            </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close mini player"
-            title="Close popup player"
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-zinc-800 text-zinc-300 hover:bg-rose-600 hover:text-white transition-colors"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+            {canOutsidePip && (
+              <button
+                type="button"
+                onClick={() => void triggerOutsideScreenPip()}
+                aria-label="Float outside app over phone home screen"
+                title="Float over phone home screen (OS PiP)"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-sky-600/80 text-white hover:bg-sky-500 transition-colors"
+              >
+                <PictureInPicture2 className="h-3 w-3" aria-hidden="true" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() =>
+                onExpand(
+                  isDirectVideo ? videoRef.current?.currentTime ?? currentSec : undefined,
+                  activeServer?.id
+                )
+              }
+              aria-label="Expand back to full player"
+              title="Expand full player"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-zinc-800 text-zinc-200 hover:bg-rose-600 hover:text-white transition-colors"
+            >
+              <Maximize2 className="h-3 w-3" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close mini player"
+              title="Close popup player"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-zinc-800 text-zinc-300 hover:bg-rose-600 hover:text-white transition-colors"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Video Stage */}
-      <div className="relative aspect-video w-full bg-black">
+      <div className={systemPipActive ? 'relative h-full w-full bg-black' : 'relative aspect-video w-full bg-black'}>
         {isDirectVideo && directSrc ? (
           <>
             <video
@@ -303,67 +351,71 @@ export function FloatingMiniPlayer({
           />
         ) : null}
 
-        {/* Bottom-left interactive drag-resize handle ("chhota bada kr le") */}
-        <button
-          type="button"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            dragStateRef.current = {
-              mode: 'resize',
-              startX: e.clientX,
-              startY: e.clientY,
-              origX: pos.x,
-              origY: pos.y,
-              origW: widthPx,
-            };
-          }}
-          aria-label="Drag to resize mini player"
-          title="Drag corner to make popup smaller or larger"
-          className="absolute bottom-1 left-1 z-30 inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/25 bg-black/80 text-rose-300 hover:bg-rose-600 hover:text-white cursor-nesw-resize touch-none"
-        >
-          <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-        </button>
-
-        {/* Quick Play/Pause + Mute pill at bottom-right */}
-        <div className="absolute bottom-1 right-1 z-30 flex items-center gap-1">
-          {isDirectVideo && (
+        {!systemPipActive && (
+          <>
+            {/* Bottom-left interactive drag-resize handle ("chhota bada kr le") */}
             <button
               type="button"
-              onClick={() => {
-                const el = videoRef.current;
-                if (!el) return;
-                if (el.paused) {
-                  void el.play().catch(() => {});
-                  setPaused(false);
-                } else {
-                  el.pause();
-                  setPaused(true);
-                }
+              onPointerDown={(e) => {
+                e.preventDefault();
+                dragStateRef.current = {
+                  mode: 'resize',
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  origX: pos.x,
+                  origY: pos.y,
+                  origW: widthPx,
+                };
               }}
-              aria-label={paused ? 'Play video' : 'Pause video'}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/20 bg-black/80 text-white hover:bg-rose-600"
+              aria-label="Drag to resize mini player"
+              title="Drag corner to make popup smaller or larger"
+              className="absolute bottom-1 left-1 z-30 inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/25 bg-black/80 text-rose-300 hover:bg-rose-600 hover:text-white cursor-nesw-resize touch-none"
             >
-              {paused ? (
-                <Play className="h-3 w-3 fill-current" aria-hidden="true" />
-              ) : (
-                <Pause className="h-3 w-3" aria-hidden="true" />
-              )}
+              <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={() => setMuted((m) => !m)}
-            aria-label={muted ? 'Unmute' : 'Mute'}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/20 bg-black/80 text-white hover:bg-rose-600"
-          >
-            {muted ? (
-              <VolumeX className="h-3 w-3 text-rose-300" aria-hidden="true" />
-            ) : (
-              <Volume2 className="h-3 w-3" aria-hidden="true" />
-            )}
-          </button>
-        </div>
+            {/* Quick Play/Pause + Mute pill at bottom-right */}
+            <div className="absolute bottom-1 right-1 z-30 flex items-center gap-1">
+              {isDirectVideo && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = videoRef.current;
+                    if (!el) return;
+                    if (el.paused) {
+                      void el.play().catch(() => {});
+                      setPaused(false);
+                    } else {
+                      el.pause();
+                      setPaused(true);
+                    }
+                  }}
+                  aria-label={paused ? 'Play video' : 'Pause video'}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/20 bg-black/80 text-white hover:bg-rose-600"
+                >
+                  {paused ? (
+                    <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                  ) : (
+                    <Pause className="h-3 w-3" aria-hidden="true" />
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setMuted((m) => !m)}
+                aria-label={muted ? 'Unmute' : 'Mute'}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/20 bg-black/80 text-white hover:bg-rose-600"
+              >
+                {muted ? (
+                  <VolumeX className="h-3 w-3 text-rose-300" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-3 w-3" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </aside>
   );

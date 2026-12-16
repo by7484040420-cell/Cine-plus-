@@ -41,6 +41,7 @@ interface CleanCinemaFrameProps {
   fillCover?: boolean;
   hideNativeOverlay?: boolean;
   disableNativeOverlay?: boolean;
+  systemPipActive?: boolean;
   onRevealControls?: () => void;
   onToggleFullDisplay?: () => void;
   onToggleFillCover?: () => void;
@@ -132,6 +133,7 @@ export function CleanCinemaFrame({
   fillCover = false,
   hideNativeOverlay = false,
   disableNativeOverlay = false,
+  systemPipActive = false,
   onRevealControls,
   onToggleFullDisplay,
   onToggleFillCover,
@@ -358,7 +360,7 @@ export function CleanCinemaFrame({
 
   const showBlockedRecovery = embedBlocked || frameErrored;
   const showOpenFramePrePlay = isYouTubeEmbed && !hasStarted && !showBlockedRecovery;
-  const showTopChrome = shieldActive && (!isFullDisplay || controlsVisible);
+  const showTopChrome = !systemPipActive && shieldActive && (!isFullDisplay || controlsVisible);
 
   const frameScaleClass = fillCover
     ? isFullDisplay
@@ -636,7 +638,7 @@ export function CleanCinemaFrame({
       )}
 
       {/* Top tap strip + Corner Controls & Exit pill when HUD auto-hides in Full Display (works over iframes!) */}
-      {isFullDisplay && !controlsVisible && (
+      {!systemPipActive && isFullDisplay && !controlsVisible && (
         <>
           {onRevealControls && (
             <div
@@ -683,7 +685,7 @@ export function CleanCinemaFrame({
       )}
 
       {/* Bottom-right player watermark & external-click shield */}
-      {shieldActive && isYouTubeEmbed && hasStarted && !showBlockedRecovery && (
+      {!systemPipActive && shieldActive && isYouTubeEmbed && hasStarted && !showBlockedRecovery && (
         <div
           aria-hidden="true"
           className={`pointer-events-auto absolute z-10 flex items-center justify-center gap-1.5 rounded-md bg-zinc-950/95 border border-white/15 shadow-lg ${
@@ -699,7 +701,7 @@ export function CleanCinemaFrame({
         </div>
       )}
 
-      {!shieldActive && !compact && (!isFullDisplay || controlsVisible) && (
+      {!systemPipActive && !shieldActive && !compact && (!isFullDisplay || controlsVisible) && (
         <div className="absolute right-3 top-3 z-20 flex items-center gap-1.5">
           {onToggleFullDisplay && (
             <button

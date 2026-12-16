@@ -45,9 +45,11 @@ import {
 import {
   apiUrl,
   closeNativeYoutubePlayer,
+  enterNativeSystemPip,
   fetchDirectHdPlayFallback,
   hasNativeYoutubeEngine,
   isNativeCapacitorApp,
+  isNativeSystemPipSupported,
   launchNativeYoutubeApp,
   openNativeYoutubeBackup,
   openNativeYoutubePlayer,
@@ -58,7 +60,7 @@ import {
   setNativeImmersiveMode,
 } from '../utils/appRuntime.ts';
 import { getCleanServerLabel, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
-import { derivePrimaryPosterUrl, getGenreFallbackBackdrop } from '../utils/posterFallback.ts';
+import { derivePrimaryPosterUrl, getRealPosterResolveUrl } from '../utils/posterFallback.ts';
 import { parseEmbedInput } from '../utils/embedParser.ts';
 import {
   downloadToPhoneFiles,
@@ -96,6 +98,7 @@ interface TheaterPlayerProps {
   onMinimizeToPop?: (payload: { video: VideoItem; serverId?: string; seekSec?: number }) => void;
   onPlaybackTick?: (timeSec: number, serverId?: string) => void;
   hideNativeOverlay?: boolean;
+  systemPipActive?: boolean;
   onClose: () => void;
 }
 
@@ -151,6 +154,7 @@ export function TheaterPlayer({
   onMinimizeToPop,
   onPlaybackTick,
   hideNativeOverlay = false,
+  systemPipActive = false,
   onClose,
 }: TheaterPlayerProps) {
   const [selectedServerId, setSelectedServerId] = useState<string>(video.servers[0]?.id ?? '');
@@ -555,8 +559,17 @@ export function TheaterPlayer({
         const freshDirect = data.directServers?.find(
           (d) => !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl)
         );
-        // Never yank away an already-loading server on mount unless it is genuinely blocked (embedAllowed === false) or user tapped Auto-Fix!
-        if ((!isNativeYtHandled && data.embedAllowed === false) || forceFindMirrors) {
+        const shouldAutoUpgradeWrapperIframe =
+          Boolean(freshDirect) &&
+          server.kind === 'iframe' &&
+          /archive\.org\/embed|dailymotion\.com\/embed|dai\.ly/i.test(server.embedUrl) &&
+          !autoBlockedIdsRef.current.has(freshDirect!.id);
+
+        if (
+          (!isNativeYtHandled && data.embedAllowed === false) ||
+          shouldAutoUpgradeWrapperIframe ||
+          forceFindMirrors
+        ) {
           const slowNet = isSlowNetworkConnection(dataSaver);
           const directPool = (data.directServers ?? []).filter(
             (d) => !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl)
@@ -619,14 +632,28 @@ export function TheaterPlayer({
     ) {
       return;
     }
-    // On normal networks keep HDPlay4u embeds untouched; on 3G/4G slow net still discover fast adaptive direct mirrors in background
-    if (/(?:^|\.)hdplay4u\.[a-z.]{2,}/i.test(activeServer.embedUrl) && !isSlowNetworkConnection(dataSaver)) {
-      return;
-    }
     if (checkedServerIdsRef.current.has(activeServer.id)) return;
     checkedServerIdsRef.current.add(activeServer.id);
+    // For HDPlay4u embeds, also fetch working mirrors in background so Server 2 / Direct is ready instantly if needed
+    const isHp = /(?:^|\.)hdplay4u\.[a-z.]{2,}/i.test(activeServer.embedUrl);
     void runStreamResolver(activeServer, false);
-  }, [activeServer, runStreamResolver, dataSaver]);
+    if (isHp) {
+      const cleanTitle = sanitizeDisplayTitle(video.title).replace(/\([^)]*\)/g, ' ').trim();
+      if (cleanTitle.length >= 2) {
+        void searchArchiveHindiDirectFallback(cleanTitle, 2).then((iaMirrors) => {
+          if (iaMirrors.length === 0) return;
+          setResolvedServers((prev) => {
+            const map = new Map<string, EmbedServer>();
+            for (const s of prev) map.set(s.embedUrl, s);
+            for (const s of iaMirrors) {
+              if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+            }
+            return Array.from(map.values());
+          });
+        });
+      }
+    }
+  }, [activeServer, runStreamResolver, video.title]);
 
   // If primary video is a managed /api/vegamovies|filmyfly|hdhub4u proxy stream, pre-warm direct CORS mirrors in parallel so failover is instant
   useEffect(() => {
@@ -1102,20 +1129,37 @@ export function TheaterPlayer({
   };
 
   const handleTogglePiP = async () => {
+    if (enterNativeSystemPip()) {
+      return;
+    }
     const el = videoElRef.current as
       | (HTMLVideoElement & {
           requestPictureInPicture?: () => Promise<unknown>;
         })
       | null;
-    if (!el) return;
-    try {
-      if (document.pictureInPictureElement) {
-        await document.exitPictureInPicture();
-      } else if (el.requestPictureInPicture) {
-        await el.requestPictureInPicture();
+    if (el) {
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+          return;
+        } else if (el.requestPictureInPicture) {
+          await el.requestPictureInPicture();
+          return;
+        }
+      } catch {
+        // Fall through to mini pop fallback
       }
-    } catch {
-      // PiP not supported on this browser
+    }
+    if (onMinimizeToPop) {
+      const resumeTime = videoElRef.current?.currentTime ?? currentTimeSec;
+      stopSpeech();
+      closeNativeYoutubePlayer();
+      exitFullDisplay();
+      onMinimizeToPop({
+        video,
+        serverId: activeServer?.id,
+        seekSec: resumeTime > 1 ? resumeTime : undefined,
+      });
     }
   };
 
@@ -1215,10 +1259,10 @@ export function TheaterPlayer({
   return (
     <section
       aria-label="Video player and details"
-      className="rounded-2xl border border-zinc-800 bg-zinc-900/90 overflow-hidden"
+      className="rounded-none sm:rounded-2xl border-y sm:border border-zinc-800 bg-zinc-900/90 overflow-hidden w-full"
     >
       {/* Multi-Server & Direct Link Recovery Bar with YouTube/Netflix-style Back Arrow */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-800 bg-zinc-950/75 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-950/75 px-2.5 sm:px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -1338,7 +1382,19 @@ export function TheaterPlayer({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+          {(isNativeSystemPipSupported() || activeServer?.kind === 'video') && (
+            <button
+              type="button"
+              onClick={() => void handleTogglePiP()}
+              title="Float video outside app over your phone home screen"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500 hover:text-zinc-950 transition-colors whitespace-nowrap shrink-0"
+            >
+              <PictureInPicture2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Outside Pop</span>
+            </button>
+          )}
+
           {onMinimizeToPop && (
             <button
               type="button"
@@ -1353,8 +1409,8 @@ export function TheaterPlayer({
                   seekSec: resumeTime > 1 ? resumeTime : undefined,
                 });
               }}
-              title="Minimize to floating resizable popup"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
+              title="Minimize to floating resizable popup inside app"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 px-2.5 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
               <PictureInPicture2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Mini Pop</span>
@@ -1449,15 +1505,15 @@ export function TheaterPlayer({
         </div>
       )}
 
-      {/* 16:9 Cinema Stage OR True Edge-to-Edge Full Display */}
+      {/* 16:9 Cinema Stage OR True Edge-to-Edge Full Display / Outside OS PiP */}
       <div
         ref={stageRef}
         onPointerDown={() => {
           if (isFullDisplay) scheduleHideControls();
         }}
         className={
-          isFullDisplay
-            ? 'fixed inset-0 z-[120] h-[100dvh] w-screen bg-black flex items-center justify-center overflow-hidden'
+          systemPipActive || isFullDisplay
+            ? 'fixed inset-0 z-[999] h-[100dvh] w-screen bg-black flex items-center justify-center overflow-hidden'
             : 'relative aspect-video w-full bg-black overflow-hidden'
         }
       >
@@ -1501,10 +1557,10 @@ export function TheaterPlayer({
               ref={videoElRef}
               key={`${activeServer.id}-${activeDirectSrc}`}
               src={isActiveDirectHls ? undefined : activeDirectSrc}
-              poster={derivePrimaryPosterUrl(video, dataSaver) ?? getGenreFallbackBackdrop(video)}
+              poster={derivePrimaryPosterUrl(video, dataSaver) ?? getRealPosterResolveUrl(video)}
               preload="auto"
               autoPlay
-              controls
+              controls={!systemPipActive}
               controlsList="nodownload nofullscreen"
               playsInline
               onLoadedMetadata={() => {
@@ -1610,8 +1666,8 @@ export function TheaterPlayer({
               </div>
             )}
 
-            {/* Floating Pro Video Controls (auto-hides cleanly in Full Display after 3.4s) */}
-            {(!isFullDisplay || controlsVisible) && (
+            {/* Floating Pro Video Controls (auto-hides cleanly in Full Display after 3.4s or in OS PiP) */}
+            {!systemPipActive && (!isFullDisplay || controlsVisible) && (
               <div className="absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
                 <div className="pointer-events-auto flex items-center gap-2">
                   {isFullDisplay && (
@@ -1887,10 +1943,11 @@ export function TheaterPlayer({
             autoStart={true}
             embedBlocked={embedBlocked}
             resolvingMirror={resolvingMirror}
-            isFullDisplay={isFullDisplay}
+            isFullDisplay={isFullDisplay || systemPipActive}
             controlsVisible={controlsVisible}
             fillCover={fillCover}
             hideNativeOverlay={hideNativeOverlay}
+            systemPipActive={systemPipActive}
             onRevealControls={scheduleHideControls}
             onToggleFullDisplay={toggleFullDisplay}
             onToggleFillCover={() => setFillCover((f) => !f)}
@@ -2306,7 +2363,7 @@ export function TheaterPlayer({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 sm:gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-4">
               {relatedItems.slice(0, 12).map((rel) => (
                 <VideoCard
                   key={`rel-${rel.id}`}

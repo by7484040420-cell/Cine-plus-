@@ -5,8 +5,8 @@ import { prewarmStreamForVideo } from '../utils/appRuntime.ts';
 import { isLiveStreamItem, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
 import {
   derivePrimaryPosterUrl,
-  getGenreFallbackBackdrop,
   getPosterProxyUrl,
+  getRealPosterResolveUrl,
 } from '../utils/posterFallback.ts';
 import { OpenFrameEmblem } from './OpenFrameLogo.tsx';
 
@@ -43,28 +43,33 @@ export const VideoCard = memo(function VideoCard({
   onRemove,
 }: VideoCardProps) {
   const primaryPoster = derivePrimaryPosterUrl(video, dataSaver);
-  const [posterStage, setPosterStage] = useState<'primary' | 'proxy' | 'fallback'>(
-    primaryPoster ? 'primary' : 'fallback'
+  const proxyPoster = primaryPoster ? getPosterProxyUrl(primaryPoster) : null;
+  const resolvePoster = getRealPosterResolveUrl(video);
+
+  const [posterStage, setPosterStage] = useState<'primary' | 'proxy' | 'resolve' | 'titlecard'>(
+    primaryPoster ? 'primary' : 'resolve'
   );
   useEffect(() => {
-    setPosterStage(primaryPoster ? 'primary' : 'fallback');
+    setPosterStage(primaryPoster ? 'primary' : 'resolve');
   }, [primaryPoster, video.id]);
 
-  const proxyPoster = primaryPoster ? getPosterProxyUrl(primaryPoster) : null;
-  const fallbackBackdrop = getGenreFallbackBackdrop(video);
   const resolvedImgSrc =
     posterStage === 'primary' && primaryPoster
       ? primaryPoster
       : posterStage === 'proxy' && proxyPoster
       ? proxyPoster
-      : fallbackBackdrop;
-  const isUsingFallbackArt = posterStage === 'fallback';
+      : posterStage === 'resolve'
+      ? resolvePoster
+      : undefined;
+  const showTitleCardFallback = posterStage === 'titlecard' || !resolvedImgSrc;
 
   const handleImgError = () => {
     if (posterStage === 'primary' && proxyPoster) {
       setPosterStage('proxy');
+    } else if (posterStage === 'primary' || posterStage === 'proxy') {
+      setPosterStage('resolve');
     } else {
-      setPosterStage('fallback');
+      setPosterStage('titlecard');
     }
   };
 
@@ -89,15 +94,23 @@ export const VideoCard = memo(function VideoCard({
           className="relative aspect-video w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           aria-label={`Continue watching ${displayTitle}`}
         >
-          <img
-            src={resolvedImgSrc}
-            alt={displayTitle}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={isUsingFallbackArt ? undefined : handleImgError}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
+          {resolvedImgSrc && !showTitleCardFallback ? (
+            <img
+              src={resolvedImgSrc}
+              alt={displayTitle}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={handleImgError}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 via-[#120b12] to-black px-4 text-center">
+              <span className="font-display text-sm font-bold text-zinc-200 line-clamp-2">
+                {displayTitle}
+              </span>
+            </div>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-black/15" />
 
           <div className="absolute left-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full border border-white/60 bg-black/55 text-white shadow-lg group-hover:bg-rose-600 group-hover:border-rose-400 transition-colors">
@@ -140,23 +153,26 @@ export const VideoCard = memo(function VideoCard({
           className="relative aspect-[4/5] w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           aria-label={`Watch ${displayTitle}`}
         >
-          <img
-            src={resolvedImgSrc}
-            alt={displayTitle}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={isUsingFallbackArt ? undefined : handleImgError}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
+          {resolvedImgSrc && !showTitleCardFallback ? (
+            <img
+              src={resolvedImgSrc}
+              alt={displayTitle}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={handleImgError}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-zinc-900 via-[#150c12] to-black p-4 text-center">
+              <OpenFrameEmblem className="h-8 w-8 opacity-85" />
+              <span className="font-display text-sm font-bold text-zinc-100 line-clamp-3">
+                {displayTitle}
+              </span>
+            </div>
+          )}
 
-          <div
-            className={`absolute inset-0 ${
-              isUsingFallbackArt
-                ? 'bg-gradient-to-t from-[#060609] via-[#060609]/50 to-rose-950/30'
-                : 'bg-gradient-to-t from-[#060609] via-[#060609]/35 to-black/15'
-            }`}
-          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#060609] via-[#060609]/30 to-black/10" />
 
           <div className="absolute left-2 top-2 flex items-center gap-1">
             {isLive ? (
@@ -252,15 +268,24 @@ export const VideoCard = memo(function VideoCard({
         className="relative aspect-video w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
         aria-label={`Watch ${displayTitle}`}
       >
-        <img
-          src={resolvedImgSrc}
-          alt={displayTitle}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={isUsingFallbackArt ? undefined : handleImgError}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.05]"
-        />
+        {resolvedImgSrc && !showTitleCardFallback ? (
+          <img
+            src={resolvedImgSrc}
+            alt={displayTitle}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={handleImgError}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.05]"
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-zinc-900 via-[#150c12] to-black px-4 text-center">
+            <OpenFrameEmblem className="h-7 w-7 opacity-85" />
+            <span className="font-display text-xs sm:text-sm font-bold text-zinc-100 line-clamp-2">
+              {displayTitle}
+            </span>
+          </div>
+        )}
 
         <div className="absolute inset-0 bg-gradient-to-t from-[#08080c] via-black/25 to-transparent opacity-90 transition-opacity group-hover:opacity-95" />
 
@@ -304,7 +329,7 @@ export const VideoCard = memo(function VideoCard({
         </div>
       </button>
 
-      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3.5">
+      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
         <div>
           <button
             type="button"
@@ -336,19 +361,19 @@ export const VideoCard = memo(function VideoCard({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-1.5 border-t border-white/[0.06] pt-2.5">
-          <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-1 border-t border-white/[0.06] pt-2">
+          <div className="flex min-w-0 items-center gap-1">
             <button
               type="button"
               onClick={() => onToggleSave(video.id, video)}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 px-3 text-xs font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
+              className={`inline-flex min-h-[34px] items-center gap-1 px-2.5 text-[11px] font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
                 isSaved
                   ? 'cp-btn-primary'
                   : 'cp-btn-glass text-zinc-300'
               }`}
             >
               <Bookmark
-                className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`}
+                className={`h-3 w-3 ${isSaved ? 'fill-current' : ''}`}
                 aria-hidden="true"
               />
               <span>{isSaved ? 'Saved' : 'Save'}</span>
@@ -358,25 +383,25 @@ export const VideoCard = memo(function VideoCard({
               <button
                 type="button"
                 onClick={() => onWatchParty(video)}
-                className="cp-btn-emerald inline-flex min-h-[38px] items-center gap-1.5 px-3 text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="cp-btn-emerald inline-flex min-h-[34px] items-center gap-1 px-2.5 text-[11px] font-semibold rounded-xl whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 title="Watch together with friends or family"
               >
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                <Users className="h-3 w-3" aria-hidden="true" />
                 <span>Party</span>
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 shrink-0">
             {onDownload && !isLive && (
               <button
                 type="button"
                 onClick={() => onDownload(video)}
-                className="cp-btn-glass inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl text-zinc-300 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                className="cp-btn-glass inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-xl text-zinc-300 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                 aria-label={`Download ${displayTitle} to mobile`}
                 title="Download MP4 to mobile files"
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
 
@@ -384,10 +409,10 @@ export const VideoCard = memo(function VideoCard({
               <button
                 type="button"
                 onClick={() => onRemove(video.id)}
-                className="cp-btn-glass inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl text-zinc-400 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                className="cp-btn-glass inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-xl text-zinc-400 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                 aria-label={`Remove ${displayTitle}`}
               >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </div>

@@ -2,11 +2,14 @@ package app.openframe.cinema;
 
 import android.annotation.SuppressLint;
 import android.app.DownloadManager;
+import android.app.PictureInPictureParams;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -15,6 +18,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Rational;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -96,6 +100,7 @@ public class MainActivity extends BridgeActivity {
     private boolean ytBrowserMode = false;
     private boolean ytFillCover = false;
     private String currentYoutubeVideoId = "";
+    private volatile boolean activePlaybackForPip = false;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     // Built-in Local Direct Stream & HLS Proxy Server (127.0.0.1) so Bigg Boss Direct HLS works offline from cloud proxy
@@ -1411,10 +1416,26 @@ public class MainActivity extends BridgeActivity {
                 WebSettings ws = wv.getSettings();
                 ws.setUseWideViewPort(true);
                 ws.setLoadWithOverviewMode(enabled);
-                if (enabled) {
-                    wv.setInitialScale(0);
-                }
+                wv.setInitialScale(0);
             });
+        }
+
+        @JavascriptInterface
+        public boolean isSystemPipSupported() {
+            return MainActivity.this.isSystemPipSupportedInternal();
+        }
+
+        @JavascriptInterface
+        public void setPlaybackActiveForPip(final boolean active) {
+            activePlaybackForPip = active;
+            runOnUiThread(() -> updateAutoPipParams());
+        }
+
+        @JavascriptInterface
+        public boolean enterSystemPipMode() {
+            if (!isSystemPipSupportedInternal()) return false;
+            runOnUiThread(() -> enterSystemPipInternal());
+            return true;
         }
 
         @JavascriptInterface
@@ -1815,12 +1836,129 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
+    private boolean isSystemPipSupportedInternal() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            && getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
+    }
+
+    private PictureInPictureParams buildPipParams() {
+        PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
+            .setAspectRatio(new Rational(16, 9));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            boolean shouldAuto = (activePlaybackForPip || ytActive) && !ytLoginMode && !otaDownloading;
+            builder.setAutoEnterEnabled(shouldAuto);
+            builder.setSeamlessResizeEnabled(true);
+        }
+        return builder.build();
+    }
+
+    private void updateAutoPipParams() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && isSystemPipSupportedInternal()) {
+            try {
+                setPictureInPictureParams(buildPipParams());
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void applyYoutubePipLayout(boolean enteringPip) {
+        if (!ytActive || ytOverlayContainer == null) return;
+        if (enteringPip) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) ytOverlayContainer.getLayoutParams();
+            lp.leftMargin = 0;
+            lp.topMargin = 0;
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            ytOverlayContainer.setLayoutParams(lp);
+            ytOverlayContainer.setVisibility(View.VISIBLE);
+            ytOverlayContainer.bringToFront();
+            if (ytFloatingBackBtn != null) {
+                ytFloatingBackBtn.setVisibility(View.GONE);
+            }
+            if (ytWebView != null) {
+                ytWebView.onResume();
+                ytWebView.resumeTimers();
+                ytWebView.evaluateJavascript(buildYoutubeTheaterScript(), null);
+            }
+        }
+    }
+
+    private void enterSystemPipInternal() {
+        if (!isSystemPipSupportedInternal()) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (isInPictureInPictureMode()) return;
+            try {
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                Bridge capBridge = getBridge();
+                WebView mainWv = capBridge != null ? capBridge.getWebView() : null;
+                if (mainWv != null) {
+                    mainWv.evaluateJavascript(
+                        "(function(){ try { if (window.__openframeOnSystemPipChanged) { window.__openframeOnSystemPipChanged(true); } } catch(e){} })()",
+                        null
+                    );
+                }
+                applyYoutubePipLayout(true);
+                enterPictureInPictureMode(buildPipParams());
+            } catch (Exception ignored) {}
+        }
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            && Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+            && (activePlaybackForPip || ytActive)
+            && !ytLoginMode
+            && !otaDownloading
+            && isSystemPipSupportedInternal()) {
+            enterSystemPipInternal();
+        }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        Bridge capBridge = getBridge();
+        WebView mainWv = capBridge != null ? capBridge.getWebView() : null;
+        if (isInPictureInPictureMode) {
+            applyYoutubePipLayout(true);
+            if (mainWv != null) {
+                mainWv.onResume();
+                mainWv.resumeTimers();
+                mainWv.evaluateJavascript(
+                    "(function(){ try { if (window.__openframeOnSystemPipChanged) { window.__openframeOnSystemPipChanged(true); } var v=document.querySelector('video'); if(v&&v.paused){v.play().catch(function(){});} } catch(e){} })()",
+                    null
+                );
+            }
+        } else {
+            if (mainWv != null) {
+                mainWv.evaluateJavascript(
+                    "(function(){ try { if (window.__openframeOnSystemPipChanged) { window.__openframeOnSystemPipChanged(false); } } catch(e){} })()",
+                    null
+                );
+            }
+        }
+    }
+
     @Override
     public void onPause() {
-        if (ytWebView != null && ytActive) {
+        boolean inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
+        if (!inPip && ytWebView != null && ytActive) {
             ytWebView.onPause();
         }
         super.onPause();
+        if (inPip) {
+            Bridge capBridge = getBridge();
+            WebView mainWv = capBridge != null ? capBridge.getWebView() : null;
+            if (mainWv != null) {
+                mainWv.onResume();
+                mainWv.resumeTimers();
+            }
+            if (ytWebView != null && ytActive) {
+                ytWebView.onResume();
+                ytWebView.resumeTimers();
+            }
+        }
     }
 
     @Override

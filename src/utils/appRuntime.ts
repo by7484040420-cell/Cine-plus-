@@ -649,6 +649,9 @@ const DESKTOP_MODE_STORAGE_KEY = 'openframe_desktop_mode_v3';
 interface OpenFrameNativeBridge {
   setImmersiveMode?: (enabled: boolean) => void;
   setDesktopMode?: (enabled: boolean) => void;
+  isSystemPipSupported?: () => boolean;
+  setPlaybackActiveForPip?: (active: boolean) => void;
+  enterSystemPipMode?: () => boolean;
   hasYoutubeEngine?: () => boolean;
   supportsOtaBundle?: () => boolean;
   getOtaBuildNumber?: () => number;
@@ -889,6 +892,30 @@ export function setNativeImmersiveMode(enabled: boolean): void {
     getNativeBridge()?.setImmersiveMode?.(enabled);
   } catch {
     // Ignore bridge unavailability on web
+  }
+}
+
+export function isNativeSystemPipSupported(): boolean {
+  try {
+    return Boolean(getNativeBridge()?.isSystemPipSupported?.());
+  } catch {
+    return false;
+  }
+}
+
+export function setNativePlaybackActiveForPip(active: boolean): void {
+  try {
+    getNativeBridge()?.setPlaybackActiveForPip?.(active);
+  } catch {
+    // Ignore bridge unavailability on web
+  }
+}
+
+export function enterNativeSystemPip(): boolean {
+  try {
+    return Boolean(getNativeBridge()?.enterSystemPipMode?.());
+  } catch {
+    return false;
   }
 }
 

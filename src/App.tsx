@@ -87,6 +87,7 @@ import {
   readApiCache,
   sanitizeAppReleaseInfo,
   setAppliedDistHash,
+  setNativePlaybackActiveForPip,
   setSavedBackendOrigin,
   setSavedDataSaverMode,
   setSavedDesktopMode,
@@ -559,6 +560,7 @@ export default function App() {
   const [feedModalOpen, setFeedModalOpen] = useState(false);
   const [desktopMode, setDesktopMode] = useState<boolean>(getSavedDesktopMode);
   const [playerFullDisplay, setPlayerFullDisplay] = useState(false);
+  const [systemPipActive, setSystemPipActive] = useState(false);
   const [historyEntries, setHistoryEntries] = useState<WatchHistoryEntry[]>(() =>
     readWatchHistory()
   );
@@ -950,6 +952,18 @@ export default function App() {
     setSavedDesktopMode(desktopMode);
     applyViewportMode({ desktopMode, isFullDisplay: playerFullDisplay });
   }, [desktopMode, playerFullDisplay]);
+
+  useEffect(() => {
+    const win = window as unknown as {
+      __openframeOnSystemPipChanged?: (active: boolean) => void;
+    };
+    win.__openframeOnSystemPipChanged = (active: boolean) => {
+      setSystemPipActive(Boolean(active));
+    };
+    return () => {
+      delete win.__openframeOnSystemPipChanged;
+    };
+  }, []);
 
   useEffect(() => {
     if (initialConnectParams.userId) {
@@ -2811,6 +2825,10 @@ export default function App() {
     ]
   );
 
+  useEffect(() => {
+    setNativePlaybackActiveForPip(Boolean(activeVideo || miniPlayer));
+  }, [activeVideo, miniPlayer]);
+
   const partyCatalog = useMemo(() => {
     const map = new Map<string, VideoItem>();
     for (const v of videos.filter((x) => x.published !== false)) map.set(v.id, v);
@@ -3986,10 +4004,17 @@ export default function App() {
     (latestRelease && latestRelease.buildNumber > seenBuildNumber ? 1 : 0);
 
   return (
-    <div className="min-h-screen cp-cinema-canvas text-zinc-100 pb-20 md:pb-12">
+    <div
+      className={
+        systemPipActive
+          ? 'fixed inset-0 z-[999] bg-black text-zinc-100 overflow-hidden'
+          : 'min-h-screen w-full max-w-full overflow-x-hidden cp-cinema-canvas text-zinc-100 pb-20 md:pb-12'
+      }
+    >
       {/* Top OTT Header matching VYRO dark layout: Brand | Rounded Search Pill | Party CTA, Bell, Profile */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#060609]/92 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 md:h-16 max-w-[1440px] items-center justify-between gap-2.5 md:gap-4 px-3 md:px-5 lg:px-8">
+      {!systemPipActive && (
+      <header className="sticky top-0 z-30 w-full border-b border-white/[0.08] bg-[#060609]/92 backdrop-blur-xl">
+        <div className="flex h-14 md:h-15 w-full items-center justify-between gap-2 px-2 sm:px-3.5">
           <div className="flex items-center gap-2 min-w-0 shrink-0">
             {canStepBack && (
               <button
@@ -4162,9 +4187,9 @@ export default function App() {
         {/* Clean Desktop Navigation Sub-Bar */}
         <nav
           aria-label="Desktop navigation"
-          className="hidden md:flex mx-auto max-w-[1440px] items-center justify-between border-t border-white/[0.05] px-4 lg:px-8 h-11 text-[13px] font-semibold"
+          className="hidden md:flex w-full items-center justify-between gap-2 border-t border-white/[0.05] px-2 sm:px-3.5 h-10 text-[12px] font-semibold overflow-hidden"
         >
-          <div className="flex items-center gap-3 lg:gap-5 whitespace-nowrap">
+          <div className="flex flex-1 min-w-0 items-center gap-2.5 lg:gap-4 overflow-x-auto no-scrollbar whitespace-nowrap pr-2">
             <button
               type="button"
               onClick={() => {
@@ -4172,7 +4197,7 @@ export default function App() {
                 setActiveTab('browse');
                 setCategoryFilter('All');
               }}
-              className={`py-1 transition-colors ${
+              className={`py-1 shrink-0 transition-colors ${
                 activeTab === 'browse' && categoryFilter === 'All'
                   ? 'text-rose-400'
                   : 'text-zinc-400 hover:text-white'
@@ -4187,7 +4212,7 @@ export default function App() {
                 setActiveTab('browse');
                 handleSelectCategoryDock('Hindi Dub', 'movies', { movieCat: 'all' });
               }}
-              className={`py-1 transition-colors ${
+              className={`py-1 shrink-0 transition-colors ${
                 activeTab === 'browse' && categoryFilter === 'Hindi Dub'
                   ? 'text-rose-400'
                   : 'text-zinc-400 hover:text-white'
@@ -4202,7 +4227,7 @@ export default function App() {
                 setActiveTab('browse');
                 handleSelectCategoryDock('Series', 'movies', { movieCat: 'webseries' });
               }}
-              className={`py-1 transition-colors ${
+              className={`py-1 shrink-0 transition-colors ${
                 activeTab === 'browse' && categoryFilter === 'Series'
                   ? 'text-rose-400'
                   : 'text-zinc-400 hover:text-white'
@@ -4216,7 +4241,7 @@ export default function App() {
                 if (activeVideoId) minimizeActivePlayerToPop();
                 setActiveTab('reels');
               }}
-              className={`py-1 transition-colors ${
+              className={`py-1 shrink-0 transition-colors ${
                 activeTab === 'reels' ? 'text-rose-400' : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -4228,7 +4253,7 @@ export default function App() {
                 if (activeVideoId) minimizeActivePlayerToPop();
                 setActiveTab('social');
               }}
-              className={`inline-flex items-center gap-1.5 py-1 transition-colors ${
+              className={`inline-flex items-center gap-1 py-1 shrink-0 transition-colors ${
                 activeTab === 'social' ? 'text-rose-400' : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -4245,7 +4270,7 @@ export default function App() {
                 if (activeVideoId) minimizeActivePlayerToPop();
                 setActiveTab('party');
               }}
-              className={`py-1 transition-colors ${
+              className={`py-1 shrink-0 transition-colors ${
                 activeTab === 'party' ? 'text-rose-400' : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -4268,22 +4293,23 @@ export default function App() {
             <button
               type="button"
               onClick={() => openAdminPanel('editor')}
-              className={`inline-flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1 py-1 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'library' && librarySubTab === 'admin'
                   ? 'text-rose-400'
                   : 'text-zinc-300 hover:text-white'
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-              <span>Admin Panel</span>
+              <span className="hidden lg:inline">Admin Panel</span>
+              <span className="lg:hidden">Admin</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-3.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={cycleDataSaverMode}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 effectiveDataSaver
                   ? 'border-emerald-500/50 bg-emerald-950/50 text-emerald-300'
                   : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white'
@@ -4294,10 +4320,10 @@ export default function App() {
               <span>
                 {dataSaverMode === 'auto'
                   ? effectiveDataSaver
-                    ? '3G/4G Fast (Auto)'
+                    ? '3G/4G Fast'
                     : 'Auto Net'
                   : dataSaverMode === 'on'
-                  ? '3G/4G Fast ON'
+                  ? '3G/4G ON'
                   : 'HD Mode'}
               </span>
             </button>
@@ -4305,26 +4331,35 @@ export default function App() {
             <button
               type="button"
               onClick={() => setDesktopMode((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-zinc-300 hover:text-white transition-colors whitespace-nowrap shrink-0"
               title="Toggle Desktop / Mobile Size"
             >
               <Monitor className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
-              <span>{desktopMode ? 'Desktop View' : 'Mobile View'}</span>
+              <span className="hidden lg:inline">{desktopMode ? 'Desktop View' : 'Mobile View'}</span>
+              <span className="lg:hidden">{desktopMode ? 'Desktop' : 'Mobile'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setAddModalOpen(true)}
-              className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-rose-400 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-zinc-300 hover:text-rose-400 transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Add Stream</span>
+              <span className="hidden lg:inline">Add Stream</span>
+              <span className="lg:hidden">Add</span>
             </button>
           </div>
         </nav>
       </header>
+      )}
 
-      <main className="mx-auto max-w-[1440px] space-y-6 px-4 pt-4 md:px-5 lg:px-8 md:pt-6">
+      <main
+        className={
+          systemPipActive
+            ? 'h-full w-full p-0 m-0'
+            : 'w-full max-w-full space-y-5 px-1.5 sm:px-3 pt-2 md:pt-3 overflow-x-hidden'
+        }
+      >
         {(swUpdateReady ||
           (latestRelease &&
             !updateBannerDismissed &&
@@ -4706,6 +4741,7 @@ export default function App() {
                   setActiveServerId(undefined);
                   setMiniPlayer(payload);
                 }}
+                systemPipActive={systemPipActive}
                 hideNativeOverlay={addModalOpen || feedModalOpen || Boolean(downloadModalVideo) || activeTab !== 'browse'}
                 onClose={() => {
                   closeNativeYoutubePlayer();
@@ -7166,8 +7202,8 @@ export default function App() {
       </main>
 
       {/* Quiet Footer */}
-      {activeTab !== 'reels' && (
-        <footer className="mx-auto mt-12 max-w-[1440px] border-t border-zinc-900 px-4 py-6 text-xs text-zinc-500 md:px-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      {!systemPipActive && activeTab !== 'reels' && (
+        <footer className="mt-10 w-full border-t border-zinc-900 px-2.5 sm:px-4 py-6 text-xs text-zinc-500 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <p>CinePulse — Live Cricket, 24x7 News, Cinema, Songs &amp; Group Watch Party.</p>
             {adConfig?.enabled && adConfig.footerAdEnabled && (
@@ -7208,6 +7244,7 @@ export default function App() {
       )}
 
       {/* Mobile Bottom Navigation Bar matching reference layout */}
+      {!systemPipActive && (
       <nav
         aria-label="Mobile navigation"
         className="fixed bottom-0 left-0 right-0 z-40 grid h-15 grid-cols-6 border-t border-white/[0.08] bg-[#060609]/95 backdrop-blur-xl md:hidden"
@@ -7325,6 +7362,7 @@ export default function App() {
           <span className="text-[10px] font-semibold">Profile</span>
         </button>
       </nav>
+      )}
 
       <AddVideoModal
         isOpen={addModalOpen}
@@ -7460,6 +7498,7 @@ export default function App() {
         <FloatingMiniPlayer
           session={miniPlayer}
           dataSaver={effectiveDataSaver}
+          systemPipActive={systemPipActive}
           onExpand={(resumeSec, srvId) => {
             const vid = miniPlayer.video;
             setMiniPlayer(null);
@@ -7470,9 +7509,11 @@ export default function App() {
         />
       )}
 
-      {showIntroSplash && <NetflixIntroSplash onFinish={() => setShowIntroSplash(false)} />}
+      {showIntroSplash && !systemPipActive && (
+        <NetflixIntroSplash onFinish={() => setShowIntroSplash(false)} />
+      )}
 
-      <OfflineIndicator />
+      {!systemPipActive && <OfflineIndicator />}
     </div>
   );
 }

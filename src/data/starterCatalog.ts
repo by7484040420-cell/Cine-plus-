@@ -1,7 +1,3 @@
-import cinemaHeroScifi from '../assets/images/cinema_hero_scifi_1796580939279.jpg';
-import cinemaNatureForest from '../assets/images/cinema_nature_forest_1796580940005.jpg';
-import cinemaCosmosNebula from '../assets/images/cinema_cosmos_nebula_1796580939645.jpg';
-import cinemaOceanExpedition from '../assets/images/cinema_ocean_expedition_1796580941330.jpg';
 import cricketStadiumHero from '../assets/images/cricket_stadium_hero_1796662536401.jpg';
 import liveNewsDeskHero from '../assets/images/live_news_desk_1796662538667.jpg';
 import type { VideoItem } from '../types/video.ts';
@@ -276,7 +272,7 @@ const BASE_STARTER_CATALOG: VideoItem[] = [
         license: 'CC-BY 3.0',
       },
     ],
-    posterUrl: cinemaHeroScifi,
+    posterUrl: 'https://archive.org/services/img/Tears-of-Steel',
     fallbackGradient: 'from-zinc-900 via-rose-950/50 to-zinc-950',
     description:
       'A group of warriors and scientists gather at the Oude Kerk in a futuristic Amsterdam to stage a desperate stand against robotic drones.',
@@ -334,7 +330,7 @@ const BASE_STARTER_CATALOG: VideoItem[] = [
         license: 'CC-BY 3.0',
       },
     ],
-    posterUrl: cinemaNatureForest,
+    posterUrl: 'https://i.ytimg.com/vi/eRsGyueVLvQ/hqdefault.jpg',
     fallbackGradient: 'from-red-950/60 via-zinc-900 to-zinc-950',
     description:
       'A lonely young woman travels across harsh wastelands in search of a baby dragon she once rescued and named Scales.',
@@ -386,7 +382,7 @@ const BASE_STARTER_CATALOG: VideoItem[] = [
         license: 'CC-BY 4.0',
       },
     ],
-    posterUrl: cinemaCosmosNebula,
+    posterUrl: 'https://archive.org/services/img/CosmosLaundromatFirstCycle',
     fallbackGradient: 'from-amber-950/50 via-zinc-900 to-zinc-950',
     description:
       'On a desolate island, a discouraged sheep encounters a mysterious salesman offering him the chance to live any other life across the cosmos.',
@@ -487,7 +483,7 @@ const BASE_STARTER_CATALOG: VideoItem[] = [
         license: 'CC-BY 3.0',
       },
     ],
-    posterUrl: cinemaOceanExpedition,
+    posterUrl: 'https://archive.org/services/img/BigBuckBunny_124',
     fallbackGradient: 'from-sky-950/50 via-zinc-900 to-zinc-950',
     description:
       'A gentle giant rabbit sets ingenious traps in the forest after three mischievous rodents ruin his peaceful morning.',

@@ -4,8 +4,8 @@ import type { VideoItem } from '../types/video.ts';
 import { isLiveStreamItem, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
 import {
   derivePrimaryPosterUrl,
-  getGenreFallbackBackdrop,
   getPosterProxyUrl,
+  getRealPosterResolveUrl,
 } from '../utils/posterFallback.ts';
 import { OpenFrameEmblem } from './OpenFrameLogo.tsx';
 
@@ -28,7 +28,9 @@ export const HeroSpotlight = memo(function HeroSpotlight({
 }: HeroSpotlightProps) {
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
-  const [posterStage, setPosterStage] = useState<'primary' | 'proxy' | 'fallback'>('primary');
+  const [posterStage, setPosterStage] = useState<'primary' | 'proxy' | 'resolve' | 'titlecard'>(
+    'primary'
+  );
   const [heroPosterOrientation, setHeroPosterOrientation] = useState<'portrait' | 'landscape'>(
     'portrait'
   );
@@ -38,10 +40,11 @@ export const HeroSpotlight = memo(function HeroSpotlight({
 
   const primaryPoster = heroVideo ? derivePrimaryPosterUrl(heroVideo, dataSaver) : undefined;
   const proxyPoster = primaryPoster ? getPosterProxyUrl(primaryPoster) : null;
+  const resolvePoster = heroVideo ? getRealPosterResolveUrl(heroVideo) : undefined;
 
   useEffect(() => {
-    setPosterStage(primaryPoster ? 'primary' : 'fallback');
-    setHeroPosterOrientation(primaryPoster ? 'portrait' : 'landscape');
+    setPosterStage(primaryPoster ? 'primary' : 'resolve');
+    setHeroPosterOrientation('portrait');
   }, [heroVideo?.id, primaryPoster]);
 
   useEffect(() => {
@@ -55,19 +58,22 @@ export const HeroSpotlight = memo(function HeroSpotlight({
   if (!heroVideo) return null;
 
   const isSaved = watchlistIds.includes(heroVideo.id);
-  const fallbackBackdrop = getGenreFallbackBackdrop(heroVideo);
   const posterSrc =
     posterStage === 'primary' && primaryPoster
       ? primaryPoster
       : posterStage === 'proxy' && proxyPoster
       ? proxyPoster
-      : fallbackBackdrop;
-  const isUsingFallback = posterStage === 'fallback';
+      : posterStage === 'resolve'
+      ? resolvePoster
+      : undefined;
+  const isUsingFallback = posterStage === 'titlecard' || !posterSrc;
   const handleHeroImgError = () => {
     if (posterStage === 'primary' && proxyPoster) {
       setPosterStage('proxy');
+    } else if (posterStage === 'primary' || posterStage === 'proxy') {
+      setPosterStage('resolve');
     } else {
-      setPosterStage('fallback');
+      setPosterStage('titlecard');
       setHeroPosterOrientation('landscape');
     }
   };
@@ -79,48 +85,50 @@ export const HeroSpotlight = memo(function HeroSpotlight({
       aria-label="Featured spotlight"
       onMouseEnter={() => setHeroPaused(true)}
       onMouseLeave={() => setHeroPaused(false)}
-      className="relative overflow-hidden rounded-3xl border border-white/[0.12] bg-zinc-950 shadow-[0_26px_70px_-24px_rgba(225,29,72,0.35)] min-h-[300px] sm:min-h-[390px] lg:min-h-[430px]"
+      className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/[0.12] bg-zinc-950 shadow-[0_26px_70px_-24px_rgba(225,29,72,0.35)] min-h-[290px] sm:min-h-[380px] lg:min-h-[420px]"
     >
-      <img
-        src={posterSrc}
-        alt=""
-        aria-hidden="true"
-        loading="eager"
-        decoding="async"
-        referrerPolicy="no-referrer"
-        className={`absolute inset-0 h-full w-full object-cover ${
-          isUsingFallback ? 'opacity-75' : 'sm:scale-105 sm:blur-sm opacity-35'
-        }`}
-      />
-      {(heroPosterOrientation === 'landscape' || isUsingFallback) && (
-        <img
-          src={posterSrc}
-          alt={cleanTitle}
-          loading="eager"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={isUsingFallback ? undefined : handleHeroImgError}
-          className="absolute inset-0 h-full w-full object-cover object-top"
-        />
-      )}
-      {!isUsingFallback && (
-        <img
-          key={`probe-${heroVideo.id}-${posterSrc}`}
-          src={posterSrc}
-          alt=""
-          aria-hidden="true"
-          referrerPolicy="no-referrer"
-          onLoad={(e) => {
-            const img = e.currentTarget;
-            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-              setHeroPosterOrientation(
-                img.naturalWidth > img.naturalHeight * 1.18 ? 'landscape' : 'portrait'
-              );
-            }
-          }}
-          onError={handleHeroImgError}
-          className="sr-only"
-        />
+      {posterSrc && !isUsingFallback ? (
+        <>
+          <img
+            src={posterSrc}
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 h-full w-full object-cover sm:scale-105 sm:blur-sm opacity-40"
+          />
+          {heroPosterOrientation === 'landscape' && (
+            <img
+              src={posterSrc}
+              alt={cleanTitle}
+              loading="eager"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={handleHeroImgError}
+              className="absolute inset-0 h-full w-full object-cover object-top"
+            />
+          )}
+          <img
+            key={`probe-${heroVideo.id}-${posterSrc}`}
+            src={posterSrc}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                setHeroPosterOrientation(
+                  img.naturalWidth > img.naturalHeight * 1.18 ? 'landscape' : 'portrait'
+                );
+              }
+            }}
+            onError={handleHeroImgError}
+            className="sr-only"
+          />
+        </>
+      ) : (
+        <div className="absolute inset-0 bg-gradient-to-br from-rose-950/35 via-zinc-950 to-black" />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-[#060609] via-[#060609]/60 to-black/15" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#060609]/95 via-[#060609]/65 to-transparent" />

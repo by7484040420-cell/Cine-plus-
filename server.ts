@@ -8246,9 +8246,9 @@ async function startServer() {
         !isVegaUrl &&
         !isFilmyFlyUrl &&
         (!isHdHubUrl || (directServers.length === 0 && backupServers.length === 0)) &&
-        (!isHdPlayUrl || forceMirrors) &&
+        (!isHdPlayUrl || forceMirrors || directServers.length === 0) &&
         Boolean(cleanTitleKeywords || fallbackCategoryQuery) &&
-        (!embedAllowed || forceMirrors);
+        (!embedAllowed || forceMirrors || directServers.length === 0);
 
       if (shouldResolveMirrors) {
         const isSong = category.toLowerCase().includes('song');
@@ -8392,8 +8392,8 @@ async function startServer() {
           }
         }
 
-        // Only query YouTube backups if no Direct HLS/MP4 or non-YouTube backup was found
-        if (directServers.length === 0 && backupServers.length === 0) {
+        // Query verified embeddable YouTube mirrors if no Direct HLS/MP4 was found (or few backups exist on findMirrors)
+        if (directServers.length === 0 && (backupServers.length < 2 || !embedAllowed || forceMirrors)) {
           const mirrorMinSec = isSong ? 90 : isTv ? 360 : 1200;
           const ytCands = await fetchYoutubeQueryCandidates(
             `${primaryQuery} ${isSong ? 'official video song' : 'hindi full'}`,
@@ -9008,6 +9008,327 @@ async function startServer() {
         res.status(502).json({ error: getErrorMessage(err) });
       }
     }
+  });
+
+  // Real Movie / Series Poster Resolver (verifies original artwork via URL -> IMDb -> iTunes -> Wikipedia -> optional TMDB/OMDb)
+  const posterResolveCache = new Map<string, { resolvedUrl: string | null; expiresAt: number }>();
+  const posterResolveInflight = new Map<string, Promise<string | null>>();
+
+  const cleanPosterTitle = (rawTitle: string): string =>
+    rawTitle
+      .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+      .replace(
+        /\b(?:19\d{2}|20\d{2}|hindi\s*dub(?:bed)?|dual\s*audio|full\s*movie|official|hd\s*stream|hdtc|hdrip|web-dl|bluray|1080p|720p|480p|360p|4k|uhd|episode|season|part\s*\d+|s\d+e\d+)\b/gi,
+        ' '
+      )
+      .replace(/[·|:/\\]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const tryFetchVerifiedImage = async (
+    candidateUrl: string
+  ): Promise<{ contentType: string; buffer: Buffer } | null> => {
+    try {
+      const safe = await assertSafeExternalUrl(candidateUrl);
+      const upstream = await safeExternalFetch(
+        safe.toString(),
+        {
+          headers: {
+            'User-Agent': DM_UA,
+            Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+            Referer: `${safe.origin}/`,
+          },
+          signal: AbortSignal.timeout(7000),
+        },
+        3
+      );
+      if (!upstream.ok) return null;
+      const ctype = (upstream.headers.get('content-type') || '').toLowerCase();
+      if (!ctype.startsWith('image/') && !ctype.includes('octet-stream')) return null;
+      const arrBuf = await upstream.arrayBuffer();
+      if (arrBuf.byteLength < 800 || arrBuf.byteLength > 8 * 1024 * 1024) return null;
+      return {
+        contentType: ctype.startsWith('image/') ? ctype : 'image/jpeg',
+        buffer: Buffer.from(arrBuf),
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  const discoverRealPosterUrl = async (opts: {
+    title: string;
+    year: string;
+    imdbId: string;
+    category: string;
+    explicitUrl: string;
+  }): Promise<string | null> => {
+    const cleanTitle = cleanPosterTitle(opts.title);
+    const shortWords = cleanTitle
+      .split(/\s+/)
+      .filter((w) => w.length >= 2)
+      .slice(0, 4)
+      .join(' ');
+    const imdbDigits = opts.imdbId.match(/^tt\d{6,10}$/i)?.[0]?.toLowerCase() || '';
+
+    // 1. Verify explicit poster URL if provided
+    if (
+      opts.explicitUrl &&
+      /^https?:\/\//i.test(opts.explicitUrl) &&
+      !opts.explicitUrl.includes('cinema_hero_scifi') &&
+      !opts.explicitUrl.includes('cinema_nature_forest') &&
+      !opts.explicitUrl.includes('cinema_cosmos_nebula') &&
+      !opts.explicitUrl.includes('cinema_ocean_expedition')
+    ) {
+      const check = await tryFetchVerifiedImage(opts.explicitUrl);
+      if (check) return opts.explicitUrl;
+    }
+
+    // 2. IMDb public suggestion endpoint (by IMDb ID first, then cleaned title)
+    const imdbQueries: string[] = [];
+    if (imdbDigits) imdbQueries.push(imdbDigits);
+    if (cleanTitle) imdbQueries.push(cleanTitle);
+    if (shortWords && shortWords !== cleanTitle) imdbQueries.push(shortWords);
+
+    for (const q of imdbQueries) {
+      const slug = q
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .trim()
+        .replace(/\s+/g, '_');
+      if (!slug) continue;
+      const firstChar = /^[a-z0-9]/.test(slug) ? slug[0] : 'a';
+      try {
+        const res = await fetch(
+          `https://v3.sg.media-imdb.com/suggestion/${firstChar}/${encodeURIComponent(slug)}.json`,
+          {
+            headers: { 'User-Agent': DM_UA, Accept: 'application/json' },
+            signal: AbortSignal.timeout(5500),
+          }
+        );
+        if (res.ok) {
+          const json = (await res.json()) as {
+            d?: Array<{
+              id?: string;
+              l?: string;
+              y?: number;
+              qid?: string;
+              i?: { imageUrl?: string };
+            }>;
+          };
+          const rows = Array.isArray(json.d) ? json.d : [];
+          if (rows.length > 0) {
+            const targetWords = cleanTitle.toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
+            const sorted = rows
+              .filter((r) => typeof r.i?.imageUrl === 'string' && /^https?:\/\//i.test(r.i.imageUrl))
+              .sort((a, b) => {
+                const score = (row: typeof a) => {
+                  let s = 0;
+                  if (imdbDigits && row.id?.toLowerCase() === imdbDigits) s += 100;
+                  const titleL = (row.l || '').toLowerCase();
+                  if (cleanTitle && titleL === cleanTitle.toLowerCase()) s += 30;
+                  const hits = targetWords.filter((w) => titleL.includes(w)).length;
+                  s += hits * 6;
+                  if (opts.year && row.y && String(row.y) === opts.year) s += 12;
+                  if (row.qid === 'movie' || row.qid === 'tvSeries' || row.qid === 'tvMovie') s += 4;
+                  return s;
+                };
+                return score(b) - score(a);
+              });
+            const pick = sorted[0]?.i?.imageUrl;
+            if (pick) {
+              const sized = pick.replace(/\._V1_.*\.jpg$/i, '._V1_UX500_.jpg');
+              return sized;
+            }
+          }
+        }
+      } catch {
+        // Try next source
+      }
+    }
+
+    // 3. Optional TMDB / OMDb if configured
+    const tmdbKey = process.env.TMDB_API_KEY?.trim();
+    if (tmdbKey && cleanTitle) {
+      try {
+        const tmdbRes = await fetch(
+          `https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(
+            tmdbKey
+          )}&query=${encodeURIComponent(cleanTitle)}${
+            opts.year ? `&year=${encodeURIComponent(opts.year)}` : ''
+          }`,
+          { signal: AbortSignal.timeout(5000) }
+        );
+        if (tmdbRes.ok) {
+          const tData = (await tmdbRes.json()) as {
+            results?: Array<{ poster_path?: string; backdrop_path?: string }>;
+          };
+          const p = tData.results?.find((r) => r.poster_path || r.backdrop_path);
+          const relPath = p?.poster_path || p?.backdrop_path;
+          if (relPath) return `https://image.tmdb.org/t/p/w500${relPath}`;
+        }
+      } catch {
+        // Continue to iTunes
+      }
+    }
+
+    const omdbKey = process.env.OMDB_API_KEY?.trim();
+    if (omdbKey && (imdbDigits || cleanTitle)) {
+      try {
+        const omdbUrl = imdbDigits
+          ? `https://www.omdbapi.com/?i=${encodeURIComponent(imdbDigits)}&apikey=${encodeURIComponent(omdbKey)}`
+          : `https://www.omdbapi.com/?t=${encodeURIComponent(cleanTitle)}${
+              opts.year ? `&y=${encodeURIComponent(opts.year)}` : ''
+            }&apikey=${encodeURIComponent(omdbKey)}`;
+        const oRes = await fetch(omdbUrl, { signal: AbortSignal.timeout(5000) });
+        if (oRes.ok) {
+          const oData = (await oRes.json()) as { Poster?: string };
+          if (oData.Poster && /^https?:\/\//i.test(oData.Poster)) return oData.Poster;
+        }
+      } catch {
+        // Continue to iTunes
+      }
+    }
+
+    // 4. Apple iTunes Movie / TV Search (high-res official store artwork)
+    if (cleanTitle) {
+      for (const country of ['IN', 'US']) {
+        try {
+          const mediaType =
+            opts.category.toLowerCase().includes('series') || opts.category.toLowerCase().includes('tv')
+              ? 'tvShow'
+              : 'movie';
+          const itRes = await fetch(
+            `https://itunes.apple.com/search?media=${mediaType}&country=${country}&limit=5&term=${encodeURIComponent(
+              shortWords || cleanTitle
+            )}`,
+            { signal: AbortSignal.timeout(5000) }
+          );
+          if (itRes.ok) {
+            const itJson = (await itRes.json()) as {
+              results?: Array<{
+                trackName?: string;
+                collectionName?: string;
+                releaseDate?: string;
+                artworkUrl100?: string;
+              }>;
+            };
+            const list = Array.isArray(itJson.results) ? itJson.results : [];
+            const words = cleanTitle.toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
+            const matched = list.find((r) => {
+              const name = (r.trackName || r.collectionName || '').toLowerCase();
+              const hits = words.filter((w) => name.includes(w)).length;
+              return hits >= Math.max(1, Math.ceil(words.length * 0.6));
+            });
+            if (matched?.artworkUrl100) {
+              return matched.artworkUrl100.replace(/100x100bb/i, '600x600bb');
+            }
+          }
+        } catch {
+          // Try next country/source
+        }
+      }
+    }
+
+    // 5. Wikipedia REST Summary thumbnail (reliable for classic/notable titles like Animal Farm, etc.)
+    if (cleanTitle) {
+      const wikiVariants = [
+        opts.year ? `${cleanTitle} (${opts.year} film)` : '',
+        `${cleanTitle} (film)`,
+        cleanTitle,
+      ].filter(Boolean);
+      for (const wTitle of wikiVariants) {
+        try {
+          const wRes = await fetch(
+            `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
+              wTitle.replace(/\s+/g, '_')
+            )}`,
+            {
+              headers: { 'User-Agent': 'CinePulse/1.0' },
+              signal: AbortSignal.timeout(4500),
+            }
+          );
+          if (wRes.ok) {
+            const wJson = (await wRes.json()) as {
+              type?: string;
+              thumbnail?: { source?: string };
+              originalimage?: { source?: string };
+            };
+            const img = wJson.thumbnail?.source || wJson.originalimage?.source;
+            if (img && /^https?:\/\//i.test(img) && wJson.type !== 'disambiguation') {
+              return img;
+            }
+          }
+        } catch {
+          // Ignore Wikipedia fetch error
+        }
+      }
+    }
+
+    return null;
+  };
+
+  app.get('/api/poster/resolve', async (req: Request, res: Response) => {
+    const rawTitle = typeof req.query.title === 'string' ? req.query.title.trim() : '';
+    const rawYear = typeof req.query.year === 'string' ? req.query.year.trim() : '';
+    const rawImdbId = typeof req.query.imdbId === 'string' ? req.query.imdbId.trim() : '';
+    const rawCategory = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+    const explicitUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+
+    if (!rawTitle && !rawImdbId && !explicitUrl) {
+      res.status(400).end();
+      return;
+    }
+
+    const cacheKey = `${rawImdbId.toLowerCase()}|${cleanPosterTitle(rawTitle).toLowerCase()}|${rawYear}|${explicitUrl}`;
+    const now = Date.now();
+    const cached = posterResolveCache.get(cacheKey);
+    let resolvedUrl: string | null | undefined =
+      cached && cached.expiresAt > now ? cached.resolvedUrl : undefined;
+
+    if (resolvedUrl === undefined) {
+      let inflight = posterResolveInflight.get(cacheKey);
+      if (!inflight) {
+        inflight = discoverRealPosterUrl({
+          title: rawTitle,
+          year: rawYear,
+          imdbId: rawImdbId,
+          category: rawCategory,
+          explicitUrl,
+        }).finally(() => {
+          posterResolveInflight.delete(cacheKey);
+        });
+        posterResolveInflight.set(cacheKey, inflight);
+      }
+      resolvedUrl = await inflight;
+      if (posterResolveCache.size > 700) {
+        const oldestKey = posterResolveCache.keys().next().value;
+        if (oldestKey) posterResolveCache.delete(oldestKey);
+      }
+      posterResolveCache.set(cacheKey, {
+        resolvedUrl,
+        expiresAt: Date.now() + (resolvedUrl ? 24 * 60 * 60 * 1000 : 20 * 60 * 1000),
+      });
+    }
+
+    if (!resolvedUrl) {
+      res.status(404).end();
+      return;
+    }
+
+    const img = await tryFetchVerifiedImage(resolvedUrl);
+    if (!img) {
+      posterResolveCache.set(cacheKey, {
+        resolvedUrl: null,
+        expiresAt: Date.now() + 10 * 60 * 1000,
+      });
+      res.status(404).end();
+      return;
+    }
+
+    res.setHeader('Content-Type', img.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(img.buffer);
   });
 
   // SSRF-Safe Poster / Banner Image Proxy (fixes hotlink-blocked movie posters on 3G/4G and WebView)
