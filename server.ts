@@ -9,7 +9,7 @@ import path from 'node:path';
 import { GoogleGenAI, LiveServerMessage, Modality, Type } from '@google/genai';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { deduplicateCinemaItems } from './src/utils/movieDedupe.ts';
-import { isHindiCinemaVideo } from './src/utils/brandSanitizer.ts';
+import { isHindiCinemaVideo, isStrictNewTrendingMovie } from './src/utils/brandSanitizer.ts';
 import { isStrictTitleMatch } from './src/utils/titleMatch.ts';
 import { detectStreamCodecTag } from './src/utils/codecCapabilities.ts';
 
@@ -23,7 +23,7 @@ const archiveMoviesCache = new Map<
 >();
 
 const BLOCKED_ADULT_RE =
-  /\b(ullu|kooku|altbalaji|uncut|18\+|adult\s*film|hot\s*affair|sexy\s*scene|romance\s*uncut|bold\s*web\s*series|softcore|erotic)\b/i;
+  /\b(ullu|kooku|altbalaji|uncut|18\+|adult\s*film|hot\s*affair|sexy\s*scene|romance\s*uncut|bold\s*web\s*series|softcore|erotic|sex\s+and\s+games)\b/i;
 
 function ensurePartyUploadDir() {
   if (!fs.existsSync(PARTY_UPLOAD_DIR)) {
@@ -3555,7 +3555,7 @@ async function startServer() {
   function inferVegaCategory(rawTitle: string, forcedCategory?: string): string {
     if (forcedCategory) return forcedCategory;
     const t = rawTitle.toLowerCase();
-    if (/season\s*\d+|s\d{1,2}\b|all\s*episodes|ep-\d+|web\s*series/i.test(t)) return 'Series';
+    if (/season(?:\s*\d+)?\b|s\d{1,2}\s*e\d{1,2}|\bs\d{1,2}\b|all\s*episodes?|ep[-–]?\d+|web\s*series/i.test(t)) return 'Series';
     if (/anime|animated|cartoon|animation/i.test(t)) return 'Animation';
     if (/sci-?fi|marvel|avengers|hollywood/i.test(t)) return 'Sci-Fi';
     return 'Hindi Dub';
@@ -5424,11 +5424,13 @@ async function startServer() {
     return sanitizeExternalTitle(
       decoded
         .replace(/\|\s*(Full\s*Movie|Full\s*Series|PrimeVideo\s*Series|Netflix\s*Series|JioHotstar\s*Series|Zee5\s*Series|SonyLiv\s*Series).*$/i, '')
-        .replace(/\b(720p|480p|1080p|2160p|4k|x264|x265|10bit|hevc|web-?dl|webrip|hdrip|hdtc|bluray|dvdrip|brrip|esubs|hc-esubs|dual\s*audio|dd\d\.\d|hq|hindi\s*\(clean\)|full\s*movie|ep\s*[–-]\s*\d+\s*added)\b/gi, ' ')
-        .replace(/\[\s*\]/g, ' ')
+        .replace(/\*?\b(720p|480p|1080p|2160p|4k)\s*(cam|hdcam|tsrip|hdts|hdtc)?\b/gi, ' ')
+        .replace(/\b(x264|x265|10bit|hevc|web-?dl|webrip|hdrip|hdtc|hdts|hdcam|camrip|tsrip|ds4k|bluray|dvdrip|brrip|esubs|hc-esubs|dual\s*audio|dd\d\.\d|hq|hindi\s*\(clean\)|hindi\s*audio\s*(tsrip|hdts|hdtc|cam)?|full\s*movie|ep\s*[–-]\s*\d+\s*added)\b/gi, ' ')
+        .replace(/\[[\s/&\-–]*\]|\(\s*\)/g, ' ')
+        .replace(/&\s*\[\s*\/\s*-\s*\]/g, ' ')
         .replace(/\s*[-–|]+\s*(?=[-–|\[]|$)/g, ' ')
         .replace(/\s{2,}/g, ' ')
-        .replace(/\s*[-–|]+\s*$/g, '')
+        .replace(/\s*[-–|&*]+\s*$/g, '')
         .trim()
     );
   }
@@ -7731,7 +7733,7 @@ async function startServer() {
 
   // Curated OTT Genre Shelves: Strictly Hindi / Hindi-Dubbed Movies & Series
   app.get('/api/ott-shelves', async (_req: Request, res: Response) => {
-    const cacheKey = 'ott:shelves:v17';
+    const cacheKey = 'ott:shelves:v18';
     const cached = ottShelvesCache.get(cacheKey);
     res.setHeader('Cache-Control', 'public, max-age=120');
     if (cached && cached.expiresAt > Date.now()) {
@@ -7944,11 +7946,19 @@ async function startServer() {
       payload.hdhubLatest = hdHubItems;
       payload.thirdPartyWorld = thirdPartyWorldRes.items ?? [];
       payload.trendingLatest = deduplicateCinemaItems([
-        ...hdAllCombined.slice(0, 18),
-        ...hdHubItems.slice(0, 16),
-        ...vegaItems.slice(0, 16),
-        ...ffItems.slice(0, 16),
-      ]);
+        ...hdAllCombined,
+        ...hdHubItems,
+        ...vegaItems,
+        ...ffItems,
+        ...(thirdPartyWorldRes.items ?? []),
+      ])
+        .filter((it) => isStrictNewTrendingMovie(it))
+        .sort((a, b) => {
+          const ya = Number((`${a.year} ${a.title}`.match(/\b(202[5-7])\b/) ?? [])[1] ?? '2025');
+          const yb = Number((`${b.year} ${b.title}`.match(/\b(202[5-7])\b/) ?? [])[1] ?? '2025');
+          return yb - ya;
+        })
+        .slice(0, 48);
       payload.hotstarMix = deduplicateCinemaItems(hdOttHitsRes.items ?? []);
       payload.netflixOriginals = deduplicateCinemaItems([
         ...(hdNetflixRes.items ?? []),
@@ -8258,6 +8268,10 @@ async function startServer() {
     const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
     let title = typeof req.query.title === 'string' ? req.query.title.trim() : '';
     const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+    const imdbParam =
+      typeof req.query.imdbId === 'string' && /^tt\d{6,10}$/i.test(req.query.imdbId.trim())
+        ? req.query.imdbId.trim().toLowerCase()
+        : '';
 
     const directServers: ResolvedStreamServer[] = [];
     const backupServers: ResolvedStreamServer[] = [];
@@ -8606,7 +8620,7 @@ async function startServer() {
         !isVegaUrl &&
         !isFilmyFlyUrl &&
         (!isHdHubUrl || (directServers.length === 0 && backupServers.length === 0)) &&
-        (!isHdPlayUrl || forceMirrors || directServers.length === 0) &&
+        (!isHdPlayUrl || !embedAllowed || forceMirrors || directServers.length === 0) &&
         Boolean(cleanTitleKeywords) &&
         (!embedAllowed || forceMirrors || directServers.length === 0);
 
@@ -8795,15 +8809,17 @@ async function startServer() {
         catLowerForImdb.includes('cricket') ||
         catLowerForImdb.includes('news') ||
         catLowerForImdb.includes('study');
-      if (!skipThirdPartyImdb && (forceMirrors || directServers.length === 0 || backupServers.length < 2)) {
-        const directImdbMatch = rawUrl.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
+      if (!skipThirdPartyImdb && (forceMirrors || !embedAllowed || directServers.length === 0 || backupServers.length < 2)) {
+        const directImdbMatch = imdbParam || rawUrl.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
         const resolvedImdb =
           directImdbMatch || (title ? await resolveImdbIdByTitle(title).catch(() => null) : null);
         if (resolvedImdb) {
           const isSeriesItem =
             catLowerForImdb === 'series' ||
             /\/series\/|season\s*\d+|all\s*episodes/i.test(`${rawUrl} ${title}`);
-          const tpMirrors = buildThirdPartyStreamingMirrors(resolvedImdb, isSeriesItem);
+          const tpMirrors = buildThirdPartyStreamingMirrors(resolvedImdb, isSeriesItem).filter(
+            (m) => !(isHdPlayUrl && !embedAllowed && /hdplay4u\./i.test(m.embedUrl))
+          );
           const existingEmbeds = new Set([
             ...directServers.map((s) => s.embedUrl),
             ...backupServers.map((s) => s.embedUrl),

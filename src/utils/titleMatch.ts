@@ -1,5 +1,5 @@
 const TITLE_NOISE_RE =
-  /\b(full\s+movie|hindi\s+dub(?:bed)?|dubbed\s+in\s+hindi|in\s+hindi|dual\s+audio|multi\s+audio|hindi|english|telugu|tamil|malayalam|kannada|punjabi|bhojpuri|south\s+indian|south\s+movie|bollywood|hollywood|official|trailer|teaser|hdrip|hdtc|hdts|web-?dl|webrip|bluray|brrip|dvdrip|pre-?dvd|esub|hc-?esub|hevc|x264|x265|av1|vp9|10bit|8bit|aac|ddp|2160p|4k|uhd|1080p|720p|480p|360p|240p|hd|watch\s+online|free|download|new\s+movie|latest|all\s+episodes?|complete\s+season|19\d\d|20[0-2]\d)\b/gi;
+  /\b(full\s+movie|hindi\s+dub(?:bed)?|dubbed\s+in\s+hindi|in\s+hindi|dual\s+audio|multi\s+audio|hindi\s+audio|hindi|english|telugu|tamil|malayalam|kannada|punjabi|bhojpuri|urdu|south\s+indian|south\s+movie|bollywood|hollywood|official|trailer|teaser|hdrip|hdtc|hdts|hdcam|camrip|cam|tsrip|ts|ds4k|uncut|org|web-?dl|webrip|bluray|brrip|dvdrip|pre-?dvd|esub|esubs|hc-?esub|hevc|x264|x265|av1|vp9|10bit|8bit|aac|ddp|2160p|4k|uhd|1080p|720p|480p|360p|240p|hd|watch\s+online|free|download|new\s+movie|latest|all\s+episodes?|complete\s+season|19\d\d|20[0-2]\d)\b/gi;
 
 const SMALL_STOP_WORDS = new Set([
   'the',

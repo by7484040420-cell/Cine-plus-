@@ -10,14 +10,18 @@ export function sanitizeDisplayTitle(rawTitle: string): string {
     .replace(/#[\p{L}\p{N}_-]+/gu, ' ')
     .replace(/@[\p{L}\p{N}._-]+/gu, ' ')
     .replace(/\b(official\s*youtube\s*channel|subscribe\s*now)\b/gi, ' ')
+    .replace(/\*?\b(1080p|720p|480p|360p|2160p|4k)\s*(cam|hdcam|tsrip|hdts|hdtc)?\b/gi, ' ')
+    .replace(/\b(hindi\s*audio\s*(tsrip|hdts|hdtc|cam|hdcam)|tsrip|hdcam|camrip|ds4k|hindi\s*\(clean\))\b/gi, ' ')
+    .replace(/\[[\s/&\-–]*\]|\(\s*\)/g, ' ')
+    .replace(/&\s*\[\s*\/\s*-\s*\]/g, ' ')
     .replace(THIRD_PARTY_CHANNEL_TAIL_RE, '')
     .replace(THIRD_PARTY_CHANNEL_TAIL_RE, '')
     .replace(INLINE_BRAND_NOISE_RE, '')
-    .replace(/\s*\|\s*$/g, '')
+    .replace(/\s*[|•·\-–—&*]+\s*$/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-  if (cleaned.length < 4) {
+  if (cleaned.length < 3) {
     cleaned = rawTitle.replace(/#[\p{L}\p{N}_-]+/gu, ' ').replace(/\s{2,}/g, ' ').trim();
   }
   return cleaned || 'OpenFrame Stream';
@@ -41,10 +45,13 @@ export function isLiveStreamItem(duration: string, category: string): boolean {
 }
 
 const NON_HINDI_JUNK_TITLE_RE =
-  /(indy\s*300|indianapolis|taste\s*test|nyheter|march\s*madness|ddlc|playthrough|persona3r|sokol\s*movement|l['’]?atalante|dawson\s*city|voyage\s*to\s*the\s*planet|broadway\s*melody|lokala|test%20title|feiti[cç]o|destroys\s*family|steal\s*this\s*film|capitalism\s*is\s*the\s*crisis|capcut|template|tiktok|whatsapp\s*status|ringtone)/i;
+  /(indy\s*300|indianapolis|taste\s*test|nyheter|march\s*madness|ddlc|playthrough|persona3r|sokol\s*movement|l['’]?atalante|dawson\s*city|voyage\s*to\s*the\s*planet|broadway\s*melody|lokala|test%20title|feiti[cç]o|destroys\s*family|steal\s*this\s*film|capitalism\s*is\s*the\s*crisis|capcut|template|tiktok|whatsapp\s*status|ringtone|tomris\s*hatun|largest\s*underground\s*business)/i;
 
 const HINDI_INDICATOR_RE =
   /\b(hindi|hind[iy]|dubbed|bollywood|hindustani|bhojpuri|dual\s*audio|indian\s*(?:film|cinema|movie)|south\s*hindi|salman\s*khan|shah\s*rukh|shahrukh|akshay\s*kumar|ajay\s*devgn|amitabh|hrithik|ranbir|allu\s*arjun|prabhas|rajinikanth|govinda|mithun|sunny\s*deol|sanjay\s*dutt|khesari|pawan\s*singh|nirahua|sholay|lagaan|hera\s*pheri|singham|baahubali|pushpa|kgf|rrr|jawan|pathaan|animal|kapil\s*sharma|bigg?\s*boss|cid|taarak|tarak)\b/i;
+
+const NON_MOVIE_SERIES_OR_SHOW_RE =
+  /\b(season\s*\d+|s\d{1,2}\s*e\d{1,2}|s\d{1,2}e\d{1,2}|full\s*series|all\s*episodes?|episode\s*\d+|ep\s*[-–]?\s*\d+|web\s*series|bigg?\s*boss|kapil\s*sharma|koffee\s*with|panchayat|reality\s*show|tv\s*show|serial|jukebox|music\s*video|lyrical|full\s*album|highlights|trailer\s*only|teaser|sex\s+and\s+games)\b/i;
 
 export function isHindiCinemaVideo(item: {
   id: string;
@@ -103,4 +110,53 @@ export function isHindiCinemaVideo(item: {
 
   return HINDI_INDICATOR_RE.test(hay);
 }
+
+export function isStrictNewTrendingMovie(item: {
+  id: string;
+  title?: string;
+  year?: string;
+  category?: string;
+  duration?: string;
+  description?: string;
+  channel?: string;
+  isCustom?: boolean;
+}): boolean {
+  if (!item || !item.id || !item.title) return false;
+  const cat = (item.category ?? '').trim();
+  if (
+    cat === 'Series' ||
+    cat === 'TV Shows' ||
+    cat === 'Live Cricket' ||
+    cat === 'Live News' ||
+    cat === 'Cricket News' ||
+    cat === 'Hindi Songs' ||
+    cat === 'Bhojpuri Songs' ||
+    cat === 'Study & Live' ||
+    cat === 'World Live TV' ||
+    cat === 'Classic' ||
+    cat === 'Documentary'
+  ) {
+    return false;
+  }
+  if (!item.isCustom && !item.id.startsWith('custom-')) {
+    if (item.id.startsWith('ia-') || item.id.startsWith('pt-')) {
+      return false;
+    }
+  }
+  if (!isHindiCinemaVideo(item)) return false;
+
+  const dur = (item.duration ?? '').trim();
+  if (/full\s*series|episode|\blive\b/i.test(dur)) return false;
+  // Single TV episode durations like "45:00" or "50:07" (under 65 mins) without a Full Movie label
+  const clockMatch = dur.match(/^(\d{1,3}):(\d{2})$/);
+  if (clockMatch && Number(clockMatch[1]) < 68) return false;
+
+  const hay = `${item.title} ${item.description ?? ''}`;
+  if (NON_MOVIE_SERIES_OR_SHOW_RE.test(hay)) return false;
+
+  const yearMatch = `${item.year ?? ''} ${item.title}`.match(/\b(19\d{2}|20\d{2})\b/);
+  const yearNum = yearMatch ? Number(yearMatch[1]) : 0;
+  return yearNum >= 2025 && yearNum <= 2027;
+}
+
 

@@ -526,6 +526,11 @@ export function TheaterPlayer({
         params.set('category', video.category);
         params.set('saver', saverFlag ? '1' : '0');
         params.set('codecs', caps.preferredCodecsParam);
+        const extractedImdb =
+          video.imdbId ||
+          video.id.match(/^(?:hp4u|tp|imdb)-(tt\d{6,10})/i)?.[1] ||
+          (server.embedUrl || server.sourceUrl || '').match(/\b(tt\d{6,10})\b/i)?.[1];
+        if (extractedImdb) params.set('imdbId', extractedImdb.toLowerCase());
         if (forceFindMirrors) params.set('findMirrors', '1');
 
         const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`), {
@@ -612,11 +617,26 @@ export function TheaterPlayer({
             [...directPool].sort(
               (a, b) => scoreDirectServerForSaver(a, saverFlag) - scoreDirectServerForSaver(b, saverFlag)
             )[0] ?? freshDirect;
-          const bestNonYtBackup = data.backupServers?.find(
-            (b) =>
-              !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(b.embedUrl) &&
-              !autoBlockedIdsRef.current.has(b.id)
-          );
+          const blockedHost = (() => {
+            try {
+              return new URL(server.embedUrl, window.location.origin).hostname.replace(/^www\./, '').toLowerCase();
+            } catch {
+              return (server.sourceHost || '').toLowerCase();
+            }
+          })();
+          const bestNonYtBackup = data.backupServers?.find((b) => {
+            if (/youtube(?:-nocookie)?\.com|youtu\.be/i.test(b.embedUrl)) return false;
+            if (autoBlockedIdsRef.current.has(b.id) || autoBlockedIdsRef.current.has(b.embedUrl)) return false;
+            if (data.embedAllowed === false && blockedHost) {
+              try {
+                const candHost = new URL(b.embedUrl, window.location.origin).hostname.replace(/^www\./, '').toLowerCase();
+                if (candHost === blockedHost) return false;
+              } catch {
+                // Keep candidate if URL is relative
+              }
+            }
+            return true;
+          });
           const bestBackup = bestNonYtBackup ?? data.backupServers?.[0];
           const nextPick = bestDirect ?? (isNativeYtHandled ? undefined : bestBackup);
 

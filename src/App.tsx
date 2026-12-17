@@ -98,7 +98,12 @@ import {
   writeApiCache,
   type DataSaverMode,
 } from './utils/appRuntime.ts';
-import { isHindiCinemaVideo, isLiveStreamItem, sanitizeDisplayTitle } from './utils/brandSanitizer.ts';
+import {
+  isHindiCinemaVideo,
+  isLiveStreamItem,
+  isStrictNewTrendingMovie,
+  sanitizeDisplayTitle,
+} from './utils/brandSanitizer.ts';
 import {
   fetchClientArchiveMovies,
   fetchClientDailymotionVideos,
@@ -1264,6 +1269,7 @@ export default function App() {
 
   // Multi-Source 1,00,000+ A–Z Cinema State + Netflix/Hotstar Hub & 2016-2027 Year Filter
   const [ottHubFilter, setOttHubFilter] = useState<OttHubFilter>('all');
+  const [trendingMovieGenre, setTrendingMovieGenre] = useState<'all' | '2026_2027' | 'south' | 'bollywood' | 'hollywood'>('all');
   const [movieYear, setMovieYear] = useState<string>('ALL');
   const [movieCategory, setMovieCategory] = useState<MovieCat>('all');
   const [movieLetter, setMovieLetter] = useState<string>('ALL');
@@ -1354,7 +1360,7 @@ export default function App() {
 
   // Curated OTT Multi-Genre Shelves + Live Online Search State
   const [ottShelves, setOttShelves] = useState<OttShelvesPayload>(() => {
-    const cached = readApiCache<OttShelvesPayload>('ott-shelves:v17') ?? readApiCache<OttShelvesPayload>('ott-shelves:v16');
+    const cached = readApiCache<OttShelvesPayload>('ott-shelves:v18');
     const pick = (key: keyof typeof BUNDLED_OTT_SHELVES) => {
       const c = Array.isArray(cached?.[key])
         ? cached![key]!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
@@ -1363,7 +1369,7 @@ export default function App() {
       return c.length > 0 ? deduplicateCinemaItems([...c, ...b]) : b;
     };
     const cachedTrending = Array.isArray(cached?.trendingLatest)
-      ? cached!.trendingLatest!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
+      ? cached!.trendingLatest!.filter((v) => !v.id.startsWith('yt-') && isStrictNewTrendingMovie(v))
       : [];
     const cachedThirdParty = Array.isArray(cached?.thirdPartyWorld)
       ? cached!.thirdPartyWorld!.filter((v) => !v.id.startsWith('yt-'))
@@ -2490,7 +2496,7 @@ export default function App() {
             onlyCinema(prev.bhojpuriMovies)
           ),
         };
-        writeApiCache('ott-shelves:v17', payload);
+        writeApiCache('ott-shelves:v18', payload);
         return payload;
       });
       return hasAnyItems;
@@ -2781,6 +2787,9 @@ export default function App() {
 
   const ottMergedItems = useMemo(
     () => [
+      ...(ottShelves.trendingLatest ?? []),
+      ...(ottShelves.hdhubLatest ?? []),
+      ...(ottShelves.thirdPartyWorld ?? []),
       ...(ottShelves.netflixOriginals ?? []),
       ...(ottShelves.actionHits ?? []),
       ...(ottShelves.comedyRomance ?? []),
@@ -2887,36 +2896,35 @@ export default function App() {
     [videos]
   );
 
-  // Hero Spotlights: HDPlay4u & VegaMovies cinema first, Web Series second, then Hit Songs & TV Shows
+  // Hero Spotlights: Strictly newest blockbuster trending movies (2025–2027), never songs or TV shows
   const heroSpotlights = useMemo(() => {
-    const picks: VideoItem[] = [];
-    const trendingMovie =
-      ottShelves.hdCinema?.find((v) => v.id === 'hp4u-tt33056753') ??
-      publishedVideos.find((v) => v.id === 'hp4u-tt33056753') ??
-      ottShelves.hdCinema?.[0] ??
-      ottShelves.vegaLatest?.[0] ??
-      liveMovies.find((v) => !v.id.startsWith('yt-')) ??
-      publishedVideos.find((v) => v.category === 'Hindi Dub' && !v.id.startsWith('yt-')) ??
-      publishedVideos[0];
-    const webSeries =
-      ottShelves.webSeries?.[0] ??
-      publishedVideos.find((v) => v.category === 'Series' && !v.id.startsWith('yt-'));
-    const hitSong =
-      publishedVideos.find((v) => v.category === 'Hindi Songs') ??
-      liveSongs[0] ??
-      publishedVideos.find((v) => v.category === 'Bhojpuri Songs');
-    const tvShow =
-      publishedVideos.find((v) => v.category === 'TV Shows') ??
-      ottShelves.tvShows?.[0] ??
-      tvShowStreams[0];
+    const newMovies = deduplicateCinemaItems([
+      ...(ottShelves.trendingLatest ?? []),
+      ...(ottShelves.hdhubLatest ?? []),
+      ...(ottShelves.vegaLatest ?? []),
+      ...(ottShelves.filmyFlyLatest ?? []),
+      ...(ottShelves.hdCinema ?? []),
+      ...(ottShelves.thirdPartyWorld ?? []),
+      ...BUNDLED_CINEMA_MOVIES,
+    ])
+      .filter((v) => !v.id.startsWith('yt-') && isStrictNewTrendingMovie(v))
+      .sort((a, b) => inferYearNum(b.year, b.title) - inferYearNum(a.year, a.title));
 
-    for (const candidate of [trendingMovie, webSeries, hitSong, tvShow]) {
-      if (candidate && !picks.some((p) => p.id === candidate.id)) {
+    const avengers = newMovies.find((v) => /avengers:\s*doomsday/i.test(v.title));
+    const picks: VideoItem[] = [];
+    if (avengers) picks.push(avengers);
+    for (const candidate of newMovies) {
+      if (!picks.some((p) => p.id === candidate.id)) {
         picks.push(candidate);
       }
+      if (picks.length >= 6) break;
+    }
+    if (picks.length === 0) {
+      const fallback = publishedVideos.find((v) => isStrictNewTrendingMovie(v)) ?? publishedVideos[0];
+      if (fallback) picks.push(fallback);
     }
     return picks;
-  }, [publishedVideos, liveMovies, ottShelves, liveSongs, tvShowStreams]);
+  }, [publishedVideos, ottShelves]);
 
   const watchlistSet = useMemo(() => new Set(watchlistIds), [watchlistIds]);
 
@@ -3171,8 +3179,8 @@ export default function App() {
       cat === 'Bhojpuri Songs' ||
       cat === 'Study & Live';
 
-    // Fresh website releases (from HDPlay4u, HDHub4u, VegaMovies, FilmyFly) appear directly at top of Trending without needing search
-    const freshWebsiteTrending = filterByHomeYear(
+    // Strictly NEW MOVIES ONLY (2025–2027) in Trending: excludes Series, TV Shows, Songs, Classics & Archive.org fallbacks
+    const rawNewTrendingPool = filterByHomeYear(
       mergeUniqueItems(
         [
           ...customTopMovies,
@@ -3182,34 +3190,33 @@ export default function App() {
           ...(ottShelves.filmyFlyLatest ?? []),
           ...(ottShelves.hdCinema ?? []),
           ...(ottShelves.thirdPartyWorld ?? []),
-          ...liveMovies,
+          ...BUNDLED_CINEMA_MOVIES,
         ],
         []
       )
-    ).filter((v) => {
-      if (isNonMovieCategory(v.category) || !isHindiCinemaVideo(v)) return false;
-      const explicitYearMatch = `${v.year} ${v.title}`.match(/\b(19\d{2}|20\d{2})\b/);
-      const yearNum = explicitYearMatch ? Number(explicitYearMatch[1]) : 0;
-      return yearNum === 0 || (yearNum >= 2023 && yearNum <= 2027);
-    });
-
-    // Supplement with curated 2024–2027 Hindi-dubbed releases
-    const curatedNewHindiDubbed = mergeUniqueItems(
-      [...(ottShelves.southHindi ?? []), ...BUNDLED_MASS_CATALOG],
-      allMoviePool
     )
-      .filter((v) => {
-        if (isNonMovieCategory(v.category) || !isHindiCinemaVideo(v)) return false;
-        const explicitYearMatch = `${v.year} ${v.title}`.match(/\b(19\d{2}|20\d{2})\b/);
-        const yearNum = explicitYearMatch ? Number(explicitYearMatch[1]) : 0;
-        return yearNum >= 2024 && yearNum <= 2027;
-      })
+      .filter((v) => !v.id.startsWith('yt-') && isStrictNewTrendingMovie(v))
       .sort((a, b) => inferYearNum(b.year, b.title) - inferYearNum(a.year, a.title));
 
-    const trending30Items = mergeUniqueItems(
-      freshWebsiteTrending,
-      curatedNewHindiDubbed
-    ).slice(0, 30);
+    const filteredTrendingByGenre = rawNewTrendingPool.filter((v) => {
+      if (trendingMovieGenre === 'all') return true;
+      const hay = `${v.title} ${v.description} ${v.category}`.toLowerCase();
+      if (trendingMovieGenre === '2026_2027') return inferYearNum(v.year, v.title) >= 2026;
+      if (trendingMovieGenre === 'south') {
+        return /south|telugu|tamil|kannada|malayalam|allu|prabhas|vijay|kgf|salaar|pushpa|ramayana|bhogi|naa saami/i.test(hay);
+      }
+      if (trendingMovieGenre === 'bollywood') {
+        return /bollywood|hindi|dhurandhar|jawan|pathaan|animal|chor nikal|chhaava|sky force|deva|raid|sikandar|war 2/i.test(hay) || v.id.startsWith('ff-');
+      }
+      if (trendingMovieGenre === 'hollywood') {
+        return v.category === 'Sci-Fi' || v.id.startsWith('tp-') || /avengers|doomsday|marvel|dc|spider|mission|hollywood|english/i.test(hay);
+      }
+      return true;
+    });
+
+    const trending30Items = (
+      filteredTrendingByGenre.length > 0 ? filteredTrendingByGenre : rawNewTrendingPool
+    ).slice(0, 36);
 
     const top20Pool: VideoItem[] = [];
     const jioHotstarList = filterByHomeYear(
@@ -3413,10 +3420,10 @@ export default function App() {
       ...(trending30Items.length > 0
         ? [
             {
-              title: 'Trending New Releases · Website Top 30',
+              title: 'Trending New Releases · New Movies Only',
               hub: 'both' as const,
               variant: 'poster' as const,
-              maxItems: 30,
+              maxItems: 36,
               items: trending30Items,
               onViewAll: () => {
                 const s = shelfFilterStateRef.current;
@@ -3867,6 +3874,7 @@ export default function App() {
   }, [
     publishedVideos,
     ottHubFilter,
+    trendingMovieGenre,
     movieYear,
     worldTvStreams,
     worldTvHasMore,
@@ -4918,6 +4926,7 @@ export default function App() {
                 onPlay={handleSelectVideo}
                 onToggleSave={handleToggleSave}
                 onWatchParty={handleStartWatchParty}
+                onDownload={handleQuickDownloadVideo}
               />
             )}
 
@@ -5261,6 +5270,33 @@ export default function App() {
                         </button>
                       );
                     })}
+                  </div>
+
+                  {/* Quick Trending New Movies Filter Strip */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-white/[0.06] pt-2">
+                    <span className="text-[11px] font-bold text-rose-400 shrink-0 pr-1">Trending Filter:</span>
+                    {(
+                      [
+                        ['all', 'All New Movies'],
+                        ['2026_2027', '2026–2027 Fresh'],
+                        ['hollywood', 'Hollywood & Sci-Fi'],
+                        ['bollywood', 'Bollywood'],
+                        ['south', 'South Hindi'],
+                      ] as const
+                    ).map(([gKey, gLabel]) => (
+                      <button
+                        key={`trending-filter-${gKey}`}
+                        type="button"
+                        onClick={() => setTrendingMovieGenre(gKey)}
+                        className={`min-h-[30px] rounded-lg border px-2.5 text-[11px] font-semibold transition-colors shrink-0 ${
+                          trendingMovieGenre === gKey
+                            ? 'border-rose-500 bg-rose-600 text-white'
+                            : 'border-zinc-800 bg-zinc-950/80 text-zinc-300 hover:text-white'
+                        }`}
+                      >
+                        {gLabel}
+                      </button>
+                    ))}
                   </div>
                 </div>
 

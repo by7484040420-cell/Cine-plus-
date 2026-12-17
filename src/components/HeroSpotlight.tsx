@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import { Check, Play, Plus, Star, Users } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Download, Play, Plus, Star, Users } from 'lucide-react';
 import type { VideoItem } from '../types/video.ts';
 import { isLiveStreamItem, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
 import {
@@ -16,6 +16,7 @@ interface HeroSpotlightProps {
   onPlay: (video: VideoItem) => void;
   onToggleSave: (id: string, item?: VideoItem) => void;
   onWatchParty: (video: VideoItem) => void;
+  onDownload?: (video: VideoItem) => void;
 }
 
 export const HeroSpotlight = memo(function HeroSpotlight({
@@ -25,6 +26,7 @@ export const HeroSpotlight = memo(function HeroSpotlight({
   onPlay,
   onToggleSave,
   onWatchParty,
+  onDownload,
 }: HeroSpotlightProps) {
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
@@ -188,6 +190,42 @@ export const HeroSpotlight = memo(function HeroSpotlight({
               <Users className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Party</span>
             </button>
+
+            {onDownload && !isLive && (
+              <button
+                type="button"
+                onClick={() => onDownload(heroVideo)}
+                aria-label={`Download ${cleanTitle}`}
+                title="Download HD / MP4"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/25 bg-black/70 px-3.5 sm:px-4 py-2 text-xs font-semibold text-zinc-200 hover:bg-rose-600/80 hover:text-white whitespace-nowrap shrink-0 transition-colors"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Download</span>
+              </button>
+            )}
+
+            {spotlights.length > 1 && (
+              <div className="inline-flex items-center gap-1 ml-auto sm:ml-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHeroIndex((prev) => (prev - 1 + spotlights.length) % spotlights.length)
+                  }
+                  aria-label="Previous featured movie"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/65 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHeroIndex((prev) => (prev + 1) % spotlights.length)}
+                  aria-label="Next featured movie"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/65 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
 
           {spotlights.length > 1 && (
