@@ -1,8 +1,11 @@
 import type { AppReleaseInfo } from '../types/video.ts';
+import { isStrictTitleMatch } from './titleMatch.ts';
+import { detectStreamCodecTag } from './codecCapabilities.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-zs4u56eregkqxdv2kfd7rm-110169053172.asia-east1.run.app';
+  'https://ais-pre-ctykm6wo5m63f2k25sjtmv-110169053172.asia-east1.run.app';
 const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-zs4u56eregkqxdv2kfd7rm-110169053172.asia-east1.run.app',
   'https://ais-pre-jdj7y2gsh3rumyeasmujlr-110169053172.asia-east1.run.app',
   'https://ais-pre-3tlkitq3fsgabhcxgewgdc-384253300801.asia-northeast1.run.app',
 ]);
@@ -331,33 +334,64 @@ export async function fetchDirectHdPlayFallback(options: {
 export async function searchArchiveHindiDirectFallback(
   query: string,
   limit = 4
-): Promise<Array<{ id: string; label: string; embedUrl: string; sourceUrl: string; sourceHost: string; kind: 'video' | 'iframe'; quality: string }>> {
+): Promise<Array<{ id: string; label: string; embedUrl: string; sourceUrl: string; sourceHost: string; kind: 'video' | 'iframe'; quality: string; codec?: string }>> {
   const cleanQ = query.replace(/[()[\]{}:"]/g, ' ').replace(/\b(19\d{2}|20\d{2}|hindi|dubbed|full\s*movie|1080p|720p|480p|hd)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   if (cleanQ.length < 2) return [];
   try {
-    const q = `mediatype:movies AND format:MPEG4 AND (hindi OR bollywood OR hindustani OR "indian film") AND (${cleanQ})`;
+    const q = `mediatype:movies AND (${cleanQ})`;
     const res = await fetch(
-      `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier,title&sort[]=downloads+desc&rows=${limit}&output=json`,
+      `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier,title&sort[]=downloads+desc&rows=${Math.max(4, limit * 2)}&output=json`,
       { signal: AbortSignal.timeout(5000) }
     );
     if (!res.ok) return [];
     const data = (await res.json()) as {
       response?: { docs?: Array<{ identifier?: string; title?: string }> };
     };
-    const docs = Array.isArray(data?.response?.docs) ? data.response!.docs : [];
-    const servers: Array<{ id: string; label: string; embedUrl: string; sourceUrl: string; sourceHost: string; kind: 'video' | 'iframe'; quality: string }> = [];
-    for (const d of docs) {
+    const docs = (Array.isArray(data?.response?.docs) ? data.response!.docs : []).filter(
+      (d) => d.identifier && d.title && isStrictTitleMatch(d.title, query)
+    );
+    const servers: Array<{ id: string; label: string; embedUrl: string; sourceUrl: string; sourceHost: string; kind: 'video' | 'iframe'; quality: string; codec?: string }> = [];
+    for (const d of docs.slice(0, limit)) {
       const id = (d.identifier || '').trim();
       if (!id) continue;
-      servers.push({
-        id: `srv-ia-mp4-${id}`,
-        label: 'Fast Mirror · Direct MP4',
-        embedUrl: `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(id)}_512kb.mp4`,
-        sourceUrl: `https://archive.org/details/${encodeURIComponent(id)}`,
-        sourceHost: 'archive.org',
-        kind: 'video',
-        quality: '480p',
-      });
+      try {
+        const filesRes = await fetch(`https://archive.org/metadata/${encodeURIComponent(id)}/files`, {
+          signal: AbortSignal.timeout(3500),
+        });
+        if (!filesRes.ok) continue;
+        const filesJson = (await filesRes.json()) as {
+          result?: Array<{ name?: string; size?: string; height?: string; format?: string }>;
+        };
+        const mediaFiles = (filesJson.result ?? []).filter(
+          (f) => typeof f.name === 'string' && /\.(mp4|webm|m4v)$/i.test(f.name)
+        );
+        if (mediaFiles.length === 0) continue;
+        const ranked = mediaFiles
+          .map((f) => {
+            const name = f.name!;
+            const codec = detectStreamCodecTag(`${name} ${f.format || ''}`);
+            const h = Number(f.height) || (/360|512kb/i.test(name) ? 360 : /480/i.test(name) ? 480 : 720);
+            const mb = Number(f.size) > 0 ? Math.round(Number(f.size) / (1024 * 1024)) : 500;
+            const codecBonus = codec === 'AV1' ? -150 : codec === 'VP9' ? -120 : codec === 'HEVC' ? -80 : 0;
+            return { name, codec, h, mb, score: (h <= 480 ? h : h + 900) + mb + codecBonus };
+          })
+          .sort((a, b) => a.score - b.score);
+        const best = ranked[0];
+        if (!best) continue;
+        const qLabel = best.h <= 360 ? '360p' : best.h <= 480 ? '480p' : `${best.h}p`;
+        servers.push({
+          id: `srv-ia-mp4-${id}`,
+          label: `Fast ${best.codec} · ${qLabel}${best.mb < 2000 ? ` (${best.mb} MB)` : ''}`,
+          embedUrl: `https://archive.org/download/${encodeURIComponent(id)}/${best.name.split('/').map(encodeURIComponent).join('/')}`,
+          sourceUrl: `https://archive.org/details/${encodeURIComponent(id)}`,
+          sourceHost: 'archive.org',
+          kind: 'video',
+          quality: qLabel,
+          codec: best.codec,
+        });
+      } catch {
+        // Ignore unverified archive item
+      }
     }
     return servers;
   } catch {
@@ -383,9 +417,12 @@ export function getInviteBaseOrigin(): string {
     return custom;
   }
   if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
-    return window.location.origin;
+    const host = window.location.hostname.toLowerCase();
+    if (!isNativeCapacitorApp() && host !== 'localhost' && host !== '127.0.0.1') {
+      return window.location.origin;
+    }
   }
-  return getBackendOrigin() || 'https://localhost:3000';
+  return getBackendOrigin() || DEFAULT_CLOUD_API_ORIGIN;
 }
 
 const prewarmedKeys = new Set<string>();
@@ -393,6 +430,7 @@ export function prewarmStreamForVideo(
   servers?: Array<{ embedUrl?: string; sourceUrl?: string; kind?: string }>
 ): void {
   if (!servers || servers.length === 0 || typeof window === 'undefined') return;
+  if (isEffectiveDataSaver(getSavedDataSaverMode())) return;
   const primary = servers[0];
   const target = (primary?.embedUrl || primary?.sourceUrl || '').trim();
   if (!target) return;
@@ -435,11 +473,26 @@ export function parseAppInviteLink(rawInput: string): {
 } | null {
   const trimmed = rawInput.trim();
   if (!trimmed) return null;
+
+  // Quick regex extraction handles full URLs (even https://localhost/?party=277615),
+  // bare domain/query strings (localhost/?party=277615), or messages containing an invite URL
+  const partyQueryMatch = trimmed.match(/[?&]party=([A-Za-z0-9_-]{4,16})/i);
+  if (partyQueryMatch?.[1]) {
+    const cleanParty = partyQueryMatch[1].toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    if (cleanParty.length >= 4) {
+      return { partyCode: cleanParty };
+    }
+  }
+
   try {
-    const parsed = new URL(
-      trimmed.startsWith('?') ? `${getInviteBaseOrigin()}/${trimmed}` : trimmed,
-      getInviteBaseOrigin()
-    );
+    const candidateUrl = trimmed.startsWith('?')
+      ? `${getInviteBaseOrigin()}/${trimmed}`
+      : /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : trimmed.includes('?') || trimmed.includes('localhost/')
+      ? `https://${trimmed.replace(/^\/+/, '')}`
+      : trimmed;
+    const parsed = new URL(candidateUrl, getInviteBaseOrigin());
     const party = parsed.searchParams.get('party')?.trim();
     const connect = parsed.searchParams.get('connect')?.trim();
     const connectName = parsed.searchParams.get('name')?.trim();
@@ -456,6 +509,24 @@ export function parseAppInviteLink(rawInput: string): {
   } catch {
     // Allow direct room code or friend ID entry too
   }
+
+  const connectQueryMatch = trimmed.match(/[?&]connect=([A-Za-z0-9_-]{3,64})/i);
+  if (connectQueryMatch?.[1]) {
+    const nameMatch = trimmed.match(/[?&]name=([^&\s]+)/i);
+    let decodedName: string | undefined;
+    if (nameMatch?.[1]) {
+      try {
+        decodedName = decodeURIComponent(nameMatch[1].replace(/\+/g, ' ')).slice(0, 28);
+      } catch {
+        decodedName = nameMatch[1].slice(0, 28);
+      }
+    }
+    return {
+      connectUserId: connectQueryMatch[1],
+      connectName: decodedName,
+    };
+  }
+
   const digitsOnly = trimmed.replace(/\D/g, '');
   if (digitsOnly.length === 6 && digitsOnly === trimmed.replace(/[\s-]+/g, '')) {
     return { partyCode: digitsOnly };
@@ -550,11 +621,16 @@ export function detectSlowNetwork(): boolean {
   if (typeof navigator === 'undefined') return false;
   const conn = (
     navigator as unknown as {
-      connection?: { saveData?: boolean; effectiveType?: string; downlink?: number; rtt?: number };
+      connection?: { saveData?: boolean; effectiveType?: string; type?: string; downlink?: number; rtt?: number };
     }
   ).connection;
-  if (!conn) return false;
+  const isTouchMobile =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches;
+  if (!conn) return isTouchMobile;
   if (conn.saveData) return true;
+  if (conn.type === 'cellular') return true;
   if (
     conn.effectiveType === 'slow-2g' ||
     conn.effectiveType === '2g' ||
@@ -562,10 +638,13 @@ export function detectSlowNetwork(): boolean {
   ) {
     return true;
   }
-  if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 4.0) {
+  if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 6.0) {
     return true;
   }
-  if (typeof conn.rtt === 'number' && conn.rtt > 280) {
+  if (typeof conn.rtt === 'number' && conn.rtt > 220) {
+    return true;
+  }
+  if (isTouchMobile && conn.type !== 'wifi' && conn.type !== 'ethernet') {
     return true;
   }
   return false;
@@ -603,7 +682,7 @@ export function optimizeEmbedUrl(url: string, dataSaver: boolean): string {
     ) {
       parsed.searchParams.set('playsinline', '1');
       if (slow && !parsed.searchParams.has('vq')) {
-        parsed.searchParams.set('vq', 'small');
+        parsed.searchParams.set('vq', 'medium');
       }
       return parsed.toString();
     }
@@ -927,7 +1006,12 @@ export function getSavedDesktopMode(): boolean {
   } catch {
     // Ignore storage read failure
   }
-  // Desktop widescreen layout by default
+  // Native mobile viewport by default on touch phones so scrolling & GPU rasterization stay fast
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      return false;
+    }
+  }
   return true;
 }
 

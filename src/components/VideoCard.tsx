@@ -44,7 +44,6 @@ export const VideoCard = memo(function VideoCard({
 }: VideoCardProps) {
   const primaryPoster = derivePrimaryPosterUrl(video, dataSaver);
   const proxyPoster = primaryPoster ? getPosterProxyUrl(primaryPoster) : null;
-  const resolvePoster = getRealPosterResolveUrl(video);
 
   const [posterStage, setPosterStage] = useState<'primary' | 'proxy' | 'resolve' | 'titlecard'>(
     primaryPoster ? 'primary' : 'resolve'
@@ -59,7 +58,7 @@ export const VideoCard = memo(function VideoCard({
       : posterStage === 'proxy' && proxyPoster
       ? proxyPoster
       : posterStage === 'resolve'
-      ? resolvePoster
+      ? getRealPosterResolveUrl(video)
       : undefined;
   const showTitleCardFallback = posterStage === 'titlecard' || !resolvedImgSrc;
 
@@ -102,7 +101,7 @@ export const VideoCard = memo(function VideoCard({
               decoding="async"
               referrerPolicy="no-referrer"
               onError={handleImgError}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className={`h-full w-full object-cover ${CAN_HOVER ? 'transition-transform duration-300 group-hover:scale-105' : ''}`}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 via-[#120b12] to-black px-4 text-center">
@@ -161,7 +160,7 @@ export const VideoCard = memo(function VideoCard({
               decoding="async"
               referrerPolicy="no-referrer"
               onError={handleImgError}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className={`h-full w-full object-cover ${CAN_HOVER ? 'transition-transform duration-300 group-hover:scale-105' : ''}`}
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-zinc-900 via-[#150c12] to-black p-4 text-center">
@@ -276,7 +275,7 @@ export const VideoCard = memo(function VideoCard({
             decoding="async"
             referrerPolicy="no-referrer"
             onError={handleImgError}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.05]"
+            className={`h-full w-full object-cover ${CAN_HOVER ? 'transition-transform duration-300 group-hover:scale-[1.05]' : ''}`}
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-zinc-900 via-[#150c12] to-black px-4 text-center">

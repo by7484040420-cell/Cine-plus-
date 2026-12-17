@@ -1,6 +1,2319 @@
 {
-  "catalogRevision": 15,
+  "catalogRevision": 17,
   "sharedCatalog": [
+    {
+      "id": "hdhub-Y2hvci1uaWthbC",
+      "title": "Chor Nikal Ke Bhaga 2 (2026) DS4K [Hindi ] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-Y2hvci1uaWthbC",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fchor-nikal-ke-bhaga-2-2026-hindi-webrip-full-movie%2F&title=Chor+Nikal+Ke+Bhaga+2+%282026%29+DS4K+%5BHindi+%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/chor-nikal-ke-bhaga-2-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/9SmqfBuxlnybVeeV0IziY4N2rCv.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Chor Nikal Ke Bhaga 2 (2026) DS4K WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-YXZlbmdlcnMtZG",
+      "title": "Avengers: Doomsday (2026) [Hindi (CLEAN)] &",
+      "year": "2026",
+      "category": "Sci-Fi",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-YXZlbmdlcnMtZG",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Favengers-doomsday-2026-hindi-clean-hdtc-full-movie%2F&title=Avengers%3A+Doomsday+%282026%29+%5BHindi+%28CLEAN%29%5D+%26",
+          "sourceUrl": "https://new18.hdhub4u.cl/avengers-doomsday-2026-hindi-clean-hdtc-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/92W3OuevFIbIG9222uQQ3M8SgSF.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Avengers: Doomsday (2026) HDTC [Hindi (CLEAN)] 1080p 720p & 480p [x264] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZW5lLXJlcGVhdC",
+      "title": "ENE Repeat (2026) [Hindi ( ) & Telugu] & [ / ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZW5lLXJlcGVhdC",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fene-repeat-2026-hindi-webrip-full-movie%2F&title=ENE+Repeat+%282026%29+%5BHindi+%28+%29+%26+Telugu%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/ene-repeat-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/lyQW4uFvoHWBOYo3WWF3Ke57PPV.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "ENE Repeat (2026) WEB-DL [Hindi (DD5.1) & Telugu] 4K 1080p 720p & 480p Dual Audio [x264/HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-cmFtYXlhbmEtMj",
+      "title": "Ramayana (2026) DS4K [Hindi ] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-cmFtYXlhbmEtMj",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Framayana-2026-hindi-webrip-full-movie%2F&title=Ramayana+%282026%29+DS4K+%5BHindi+%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/ramayana-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/qPNAZE5nWKWB6UsVfps7mXyQNgS.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Ramayana (2026) DS4K WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/10Bit-HEVC] | Full Movie [EXTENDED] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-YmVhc3QtZ2FtZX",
+      "title": "Beast Games (Season 3) [Hindi ( ) & English] & [ /ESub]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-YmVhc3QtZ2FtZX",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fbeast-games-season-3-hindi-webrip-all-episodes%2F&title=Beast+Games+%28Season+3%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2FESub%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/beast-games-season-3-hindi-webrip-all-episodes/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/pxuXTR0iyBm2bMVzP5U9W9JA1JF.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Beast Games (Season 3) WEB-DL [Hindi (DD2.0) & English] 1080p 720p & 480p [x264/ESub] | PrimeVideo Series | [EP-03 Added] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZHVuZS1wYXJ0LX",
+      "title": "Dune: Part Three (2026) [English (Clean)] &",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZHVuZS1wYXJ0LX",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fdune-part-three-2026-hdtc-english-480p-x264-full-movie%2F&title=Dune%3A+Part+Three+%282026%29+%5BEnglish+%28Clean%29%5D+%26",
+          "sourceUrl": "https://new18.hdhub4u.cl/dune-part-three-2026-hdtc-english-480p-x264-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/glt0v4I89rMWstDNCaFXc5SNyO1.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dune: Part Three (2026) HDTC [English (Clean)] 1080p 720p & 480p [x264] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-bmluZS10by1zaX",
+      "title": "Nine to Six (Season 1) [Hindi ( ) & English] & [ / ]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-bmluZS10by1zaX",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fnine-to-six-season-1-webrip-hindi-full-series%2F&title=Nine+to+Six+%28Season+1%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/nine-to-six-season-1-webrip-hindi-full-series/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/1iVlL2Prt9Q5BWMfeZQ6d1ZAZBy.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Nine to Six (Season 1) WEB-DL [Hindi (DD2.0) & English] 1080p 720p & 480p Dual Audio [x264/ESubs] | PrimeVideo Series [EP – 7 Added] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-a29mZmVlLXdpdG",
+      "title": "Koffee with Karan (Season 9) [English ] & [ / ]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-a29mZmVlLXdpdG",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fkoffee-with-karan-season-9-webrip-english-full-series%2F&title=Koffee+with+Karan+%28Season+9%29+%5BEnglish+%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/koffee-with-karan-season-9-webrip-english-full-series/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/cGmBg49tEVxhrCQhKkFr3Aimlna.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Koffee with Karan (Season 9) WEB-DL [English DD5.1] 1080p 720p & 480p [x264/ESubs] | JioHotstar Series [EP-10 Added] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-YmlnZy1ib3NzLX",
+      "title": "Bigg Boss (Season 20) [Hindi 2.0] & HD [JioHotStar Series] [16th Dec]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-YmlnZy1ib3NzLX",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fbigg-boss-season-20-webrip-hindi-full-series%2F&title=Bigg+Boss+%28Season+20%29+%5BHindi+2.0%5D+%26+HD+%5BJioHotStar+Series%5D+%5B16th+Dec%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/bigg-boss-season-20-webrip-hindi-full-series/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/k5ope1puShzLycqcj3FIoGAPjva.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Bigg Boss (Season 20) WEB-DL [Hindi 2.0] 1080p 720p & 480p [x264] HD | [JioHotStar Series] [EP-102 Added] [16th Dec] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-YmFuZGFhLXNpbm",
+      "title": "Bandaa Singh Chaudhary (2026) DS4K [Hindi ] & [ / ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-YmFuZGFhLXNpbm",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fbandaa-singh-chaudhary-2026-webrip-hindi-full-movie%2F&title=Bandaa+Singh+Chaudhary+%282026%29+DS4K+%5BHindi+%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/bandaa-singh-chaudhary-2026-webrip-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/fGWhqVjB8XDVwFG5XvPVrVHgAlx.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Bandaa Singh Chaudhary (2026) DS4K WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-dGhlLWdvb2QtZG",
+      "title": "The Good Doctor (Season 7) [Hindi ( ) & English] & [ / ] | NF Series",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-dGhlLWdvb2QtZG",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fthe-good-doctor-season-7-webrip-hindi-full-series%2F&title=The+Good+Doctor+%28Season+7%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+%5D+%7C+NF+Series",
+          "sourceUrl": "https://new18.hdhub4u.cl/the-good-doctor-season-7-webrip-hindi-full-series/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/wB37qs3SKzH3mqmxoe0DxxYIgEF.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Good Doctor (Season 7) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/ESubs] | NF Series — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-cHlhYWRlLTIwMj",
+      "title": "Pyaade (2026) [Hindi (Clean)] &",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-cHlhYWRlLTIwMj",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fpyaade-2026-hdtc-hindi-full-movie%2F&title=Pyaade+%282026%29+%5BHindi+%28Clean%29%5D+%26",
+          "sourceUrl": "https://new18.hdhub4u.cl/pyaade-2026-hdtc-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/e4p7gt2ZFMIX1wG4zheixVy2A5C.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Pyaade (2026) HDTC [Hindi (Clean)] 1080p 720p & 480p [x264] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-bXItbXJzLWdyZX",
+      "title": "Mr & Mrs Grey (2026) [Hindi (Clean)] &",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-bXItbXJzLWdyZX",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fmr-mrs-grey-2026-hdtc-hindi-full-movie%2F&title=Mr+%26+Mrs+Grey+%282026%29+%5BHindi+%28Clean%29%5D+%26",
+          "sourceUrl": "https://new18.hdhub4u.cl/mr-mrs-grey-2026-hdtc-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/cQH3XPV97MLdJ5oEmWFW66zCJMp.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Mr & Mrs Grey (2026) HDTC [Hindi (Clean)] 1080p 720p & 480p [x264] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-c2FjcmVkLWpld2",
+      "title": "Sacred Jewel (Season 1) [Hindi ( ) & English] & [ / ]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-c2FjcmVkLWpld2",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fsacred-jewel-season-1-webrip-hindi-full-series%2F&title=Sacred+Jewel+%28Season+1%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/sacred-jewel-season-1-webrip-hindi-full-series/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/fOQiU9RNvQDhvkGGhAS1PsphZmL.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Sacred Jewel (Season 1) WEB-DL [Hindi (DD2.0) & English] 1080p 720p & 480p Dual Audio [x264/ESubs] | PrimeVideo Series [EP – 4 Added] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZWRkaW5ndG9uLT",
+      "title": "Eddington (2025) [Hindi ( ) & English] & [ / - ]",
+      "year": "2025",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZWRkaW5ndG9uLT",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Feddington-2025-bluray-hindi-full-movie%2F&title=Eddington+%282025%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/eddington-2025-bluray-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/4GIqZUgPZ146BhibsPHMHef2nXX.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Eddington (2025) BluRay [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-a2xhcmEtYW5kLX",
+      "title": "Klara and the Sun (2026) [Hindi ( ) & English] & [ / ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-a2xhcmEtYW5kLX",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fklara-and-the-sun-2026-webrip-hindi-full-movie%2F&title=Klara+and+the+Sun+%282026%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/klara-and-the-sun-2026-webrip-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/xqovj2p6HRsgHxN81qYAYF4StgM.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Klara and the Sun (2026) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/ESubs] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-d3dlLXdyZXN0bG",
+      "title": "WWE Wrestlepalooza (2026) [Hindi (2.0) & English] & | Full Event",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-d3dlLXdyZXN0bG",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fwwe-wrestlepalooza-2026-webrip-hindi-full-event%2F&title=WWE+Wrestlepalooza+%282026%29+%5BHindi+%282.0%29+%26+English%5D+%26+%7C+Full+Event",
+          "sourceUrl": "https://new18.hdhub4u.cl/wwe-wrestlepalooza-2026-webrip-hindi-full-event/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/n18NpTq0IUIZO2ANz94I8QrIBAj.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "WWE Wrestlepalooza (2026) WEB-DL [Hindi (2.0) & English] 1080p 720p & 480p Dual Audio [x264] | Full Event — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZGFyay1zZWFzb2",
+      "title": "DARK (Season 2) [Hindi Studio-Dub TRAiLER] - Mystery/Thriller | Exclusively on HDHub4u",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · HD",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZGFyay1zZWFzb2",
+          "label": "Server 1 · HDHub4u Direct (HD)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fdark-season-2-hindi-dubbed-trailer%2F&title=DARK+%28Season+2%29+%5BHindi+Studio-Dub+TRAiLER%5D+-+Mystery%2FThriller+%7C+Exclusively+on+HDHub4u",
+          "sourceUrl": "https://new18.hdhub4u.cl/dark-season-2-hindi-dubbed-trailer/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "HD"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://catimages.org/images/2026/12/12/DARK-S02-Hindi-Dubbed-Trailer-HDHub4u.Ag.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "DARK (Season 2) [Hindi Studio-Dub TRAiLER] - Mystery/Thriller | Exclusively on HDHub4u — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-c2lnbmFsLXNlYX",
+      "title": "Signal (Season 2) [Hindi ( ) & Korean] & [ /ESub]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-c2lnbmFsLXNlYX",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fsignal-season-2-webrip-hindi-full-series%2F&title=Signal+%28Season+2%29+%5BHindi+%28+%29+%26+Korean%5D+%26+%5B+%2FESub%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/signal-season-2-webrip-hindi-full-series/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/eZUkEJANb6VVlte9Q8oTmwYpryC.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Signal (Season 2) WEB-DL [Hindi (DD2.0) & Korean] 1080p 720p & 480p Dual Audio [x264/ESub] | PrimeVideo Series [EP – 3 Added] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-by1tLW9wZXJhdG",
+      "title": "O.M: Operation Mole (2026) [Hindi-Telugu (LiNE) & Tamil (ORG)] & Multi Audio [ / ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-by1tLW9wZXJhdG",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fo-m-operation-mole-2026-hindi-hdrip-full-movie%2F&title=O.M%3A+Operation+Mole+%282026%29+%5BHindi-Telugu+%28LiNE%29+%26+Tamil+%28ORG%29%5D+%26+Multi+Audio+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/o-m-operation-mole-2026-hindi-hdrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/mDZvQNZbDe61PVkx6jTRWh1I4OQ.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "O.M: Operation Mole (2026) HDRip [Hindi-Telugu (LiNE) & Tamil (ORG)] 1080p 720p & 480p Multi Audio [x264/HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-dGhlLWdyZWF0LW",
+      "title": "The Great Indian Kapil Show (Season 5) [Hindi ] & [ / ] HD [NF Series]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-dGhlLWdyZWF0LW",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fthe-great-indian-kapil-show-season-5-hindi-webrip-all-episodes%2F&title=The+Great+Indian+Kapil+Show+%28Season+5%29+%5BHindi+%5D+%26+%5B+%2F+%5D+HD+%5BNF+Series%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/the-great-indian-kapil-show-season-5-hindi-webrip-all-episodes/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/4LnYKxKHLXGHCEWCDcbuusB0DVf.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Great Indian Kapil Show (Season 5) WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/HEVC] HD | [NF Series] [EP-12 Added] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZmFtaWx5LWZ1bG",
+      "title": "Family Full House with Rohit Sharma (Season 1) [Hindi 2.0] &",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZmFtaWx5LWZ1bG",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Ffamily-full-house-with-rohit-sharma-season-1-webrip-hindi-full-series%2F&title=Family+Full+House+with+Rohit+Sharma+%28Season+1%29+%5BHindi+2.0%5D+%26",
+          "sourceUrl": "https://new18.hdhub4u.cl/family-full-house-with-rohit-sharma-season-1-webrip-hindi-full-series/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/r2QZyiHYfhylzT5OWatXCu3kigI.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Family Full House with Rohit Sharma (Season 1) WEB-DL [Hindi 2.0] 1080p 720p & 480p [x264] | SonyLiV Series | EP 26 ADDED — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZmFsbC0yLWRlYW",
+      "title": "Fall 2: Deadpoint (2026) [Hindi ( ) & English] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZmFsbC0yLWRlYW",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Ffall-2-deadpoint-2026-hindi-bluray-full-movie%2F&title=Fall+2%3A+Deadpoint+%282026%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/fall-2-deadpoint-2026-hindi-bluray-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/yByMrDxtAvNcWlDsv5w2KJE5hCz.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Fall 2: Deadpoint (2026) BluRay [Hindi (DD2.0) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-YmFkLWRheS0yMD",
+      "title": "Bad Day (2026) [Hindi ( ) & English] & [ / ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-YmFkLWRheS0yMD",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fbad-day-2026-webrip-hindi-full-movie%2F&title=Bad+Day+%282026%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/bad-day-2026-webrip-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/al623Fg6A586GAOkOJPxRerMFW9.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Bad Day (2026) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/ESubs] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZGV4dGVyLXJlc3",
+      "title": "Dexter: Resurrection (Season 2) [Hindi ( ) & English] & [ / - ] | Paramount+ Series",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZGV4dGVyLXJlc3",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fdexter-resurrection-season-2-webrip-hindi-full-series%2F&title=Dexter%3A+Resurrection+%28Season+2%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D+%7C+Paramount%2B+Series",
+          "sourceUrl": "https://new18.hdhub4u.cl/dexter-resurrection-season-2-webrip-hindi-full-series/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/o2Oyi3boT100bY5kCP4MBiTeetO.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dexter: Resurrection (Season 2) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Paramount+ Series | [EP-07 Added] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-cHJveGllcy0yMD",
+      "title": "Proxies (2026) [Hindi ( ) & English] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-cHJveGllcy0yMD",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fproxies-2026-hindi-webrip-full-movie%2F&title=Proxies+%282026%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/proxies-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/fRgomFlxYExJnCfjBmsXNoQyf6q.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Proxies (2026) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-YmhvZ2ktMjAyNi",
+      "title": "Bhogi (2026) [Hindi ( ) & Telugu] & [ / ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-YmhvZ2ktMjAyNi",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fbhogi-2026-hindi-webrip-full-movie%2F&title=Bhogi+%282026%29+%5BHindi+%28+%29+%26+Telugu%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/bhogi-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/vxmMTSkoXSYlBWa7I43APetlnbX.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Bhogi (2026) WEB-DL [Hindi (DD5.1) & Telugu] 4K 1080p 720p & 480p Dual Audio [x264/HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-aXRsbHUtYXJqdW",
+      "title": "Itllu Arjuna (2026) DS4K [Hindi ( ) & Telugu] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-aXRsbHUtYXJqdW",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fitllu-arjuna-2026-hindi-webrip-full-movie%2F&title=Itllu+Arjuna+%282026%29+DS4K+%5BHindi+%28+%29+%26+Telugu%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/itllu-arjuna-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/i8WRWBdLhbAI6z3aaQAKuYf5g4T.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Itllu Arjuna (2026) DS4K WEB-DL [Hindi (DD5.1) & Telugu] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZG5rLTIwMjYtaG",
+      "title": "DNK (2026) DS4K [Hindi ( ) & Telugu] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZG5rLTIwMjYtaG",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fdnk-2026-hindi-webrip-full-movie%2F&title=DNK+%282026%29+DS4K+%5BHindi+%28+%29+%26+Telugu%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/dnk-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/3KrtkdQJa8QHnydwBOaaQ9oW3Lk.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "DNK (2026) DS4K WEB-DL [Hindi (DD5.1) & Telugu] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie [Donga Naa Koduku] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-YWFyYW0tMjAyNi",
+      "title": "Aaram (2026) DS4K [Hindi ( ) & Malayalam] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-YWFyYW0tMjAyNi",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Faaram-2026-hindi-webrip-full-movie%2F&title=Aaram+%282026%29+DS4K+%5BHindi+%28+%29+%26+Malayalam%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/aaram-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/gNXCfcbFO9QviLZOksaBkSRgoa5.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Aaram (2026) DS4K WEB-DL [Hindi (DD5.1) & Malayalam] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-bmF5eWktbmF2ZW",
+      "title": "Nayyi Navelli (2026) [Hindi ] & [ / ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-bmF5eWktbmF2ZW",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fnayyi-navelli-2026-hindi-webrip-full-movie%2F&title=Nayyi+Navelli+%282026%29+%5BHindi+%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/nayyi-navelli-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/aZEKuzGt7ObqoKjTM4kcMd0klYy.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Nayyi Navelli (2026) WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-am9obi1kb2UtMj",
+      "title": "John Doe (2026) [Hindi ( ) & Tamil] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-am9obi1kb2UtMj",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fjohn-doe-2026-hindi-webrip-full-movie%2F&title=John+Doe+%282026%29+%5BHindi+%28+%29+%26+Tamil%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/john-doe-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/hitsDI6jkuuJRdbC8KZPHeGaqb9.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "John Doe (2026) WEB-DL [Hindi (DD5.1) & Tamil] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-cHJhaGFhci10aG",
+      "title": "Prahaar: The Untold Story of Ujjwal Nikam (2026) DS4K [Hindi ] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-cHJhaGFhci10aG",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fprahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-webrip-full-movie%2F&title=Prahaar%3A+The+Untold+Story+of+Ujjwal+Nikam+%282026%29+DS4K+%5BHindi+%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/prahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/kiLxv4HlFDGxV8j95vbjJAgbXKl.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Prahaar: The Untold Story of Ujjwal Nikam (2026) DS4K WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-dGhlLW11cmRlci",
+      "title": "The Murder of JonBenét Ramsey (Season 1) [Hindi ( ) & English] & [ / ] | NF Series",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-dGhlLW11cmRlci",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fthe-murder-of-jonbenet-ramsey-season-1-webrip-hindi-full-series%2F&title=The+Murder+of+JonBen%C3%A9t+Ramsey+%28Season+1%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+%5D+%7C+NF+Series",
+          "sourceUrl": "https://new18.hdhub4u.cl/the-murder-of-jonbenet-ramsey-season-1-webrip-hindi-full-series/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/3kfAjdFEwozdlU341uDnyTpqmVh.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Murder of JonBenét Ramsey (Season 1) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/ESubs] | NF Series — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-aS1yZWFsbHktbG",
+      "title": "I Really Love My Husband (2025) [Hindi ( ) & English] & [ / - ]",
+      "year": "2025",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-aS1yZWFsbHktbG",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fi-really-love-my-husband-2025-webrip-hindi-full-movie%2F&title=I+Really+Love+My+Husband+%282025%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/i-really-love-my-husband-2025-webrip-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/9UMDSQzBTFJ4pXZ3MMDFmYPLvov.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "I Really Love My Husband (2025) WEB-DL [Hindi (DD5.1) & English] 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-Ym91bWEtMjAyNi",
+      "title": "Bouma (2026) DS4K [Hindi ( ) & Malayalam] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-Ym91bWEtMjAyNi",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fbouma-2026-hindi-webrip-full-movie%2F&title=Bouma+%282026%29+DS4K+%5BHindi+%28+%29+%26+Malayalam%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/bouma-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/3l6fJpEvtWPfLNlpNPdvXi7WAMK.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Bouma (2026) DS4K WEB-DL [Hindi (DD5.1) & Malayalam] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-aG93LXRvLXJvYi",
+      "title": "How to Rob a Bank (2026) [Hindi ( ) & English] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-aG93LXRvLXJvYi",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fhow-to-rob-a-bank-2026-webrip-hindi-full-movie%2F&title=How+to+Rob+a+Bank+%282026%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/how-to-rob-a-bank-2026-webrip-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/ifYDZkr2qkHFz87TNVvlxajOxl5.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "How to Rob a Bank (2026) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-dGhlLWRldmlscy",
+      "title": "The Devil's Hour (Season 3) [Hindi ( ) & English] & [ / - ] [ALL Episodes]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-dGhlLWRldmlscy",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fthe-devils-hour-season-3-hindi-webrip-all-episodes%2F&title=The+Devil%27s+Hour+%28Season+3%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D+%5BALL+Episodes%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/the-devils-hour-season-3-hindi-webrip-all-episodes/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/na9wvf1AM1RUI6UuMYb6QmhKeg2.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Devil's Hour (Season 3) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p [x264/10Bit-HEVC] | [ALL Episodes] | PrimeVideo Series — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-bWFhdHJ1Ymh1bW",
+      "title": "Maatrubhumi (2026) - Hindi (CLEAN) & [ / ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-bWFhdHJ1Ymh1bW",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fmaatrubhumi-2026-hindi-hdtc-full-movie%2F&title=Maatrubhumi+%282026%29+-+Hindi+%28CLEAN%29+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/maatrubhumi-2026-hindi-hdtc-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/si4RdbdCGZSy39N2EzN8dabszim.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Maatrubhumi (2026) HQ-HDTC Hindi (CLEAN) 1080p 720p & 480p [x264/HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZWV0aGEtMjAyNi",
+      "title": "Eetha (2026) - Hindi (LiNE) & [ / ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZWV0aGEtMjAyNi",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Feetha-2026-hindi-line-hdtc-full-movie%2F&title=Eetha+%282026%29+-+Hindi+%28LiNE%29+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/eetha-2026-hindi-line-hdtc-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/fWyiD2s9bxwbpEv18FRDNNwStp4.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Eetha (2026) HQ-HDTC Hindi (LiNE) 1080p 720p & 480p [x264/HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-Y2xheWZhY2UtMj",
+      "title": "Clayface (2026) [Hindi ( ) & English] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-Y2xheWZhY2UtMj",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fclayface-2026-webrip-hindi-full-movie%2F&title=Clayface+%282026%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/clayface-2026-webrip-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/9l1NuFjel2j89hiuiJbsxfblqjy.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Clayface (2026) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-b3JpamluYWwtMj",
+      "title": "Orijinal (2026) [Hindi ( ) & Malayalam] & [ / ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-b3JpamluYWwtMj",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Forijinal-2026-webrip-hindi-full-movie%2F&title=Orijinal+%282026%29+%5BHindi+%28+%29+%26+Malayalam%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/orijinal-2026-webrip-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/6awkjiQxV4y8R19cDuHvBg85iyK.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Orijinal (2026) WEB-DL [Hindi (DD2.0) & Malayalam] 4K 1080p 720p & 480p Dual Audio [x264/HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-aWtrLXR1LWhvdm",
+      "title": "Ikk Tu Hoven Mutiyare (2026) [Punjabi ] & [ / ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-aWtrLXR1LWhvdm",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fikk-tu-hoven-mutiyare-2026-webrip-punjabi-full-movie%2F&title=Ikk+Tu+Hoven+Mutiyare+%282026%29+%5BPunjabi+%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/ikk-tu-hoven-mutiyare-2026-webrip-punjabi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://catimages.org/images/2026/12/05/45264eb82ddd96dd2817c50e86914ad3ca84d905011dfe151352f315cf382aab.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Ikk Tu Hoven Mutiyare (2026) WEB-DL [Punjabi DD2.0] 1080p 720p & 480p [x264/ESubs] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-YmVmb3JlLWktZ2",
+      "title": "Before I Go to Sleep (2014) [Hindi ( ) & English] & [ / ]",
+      "year": "2014",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-YmVmb3JlLWktZ2",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fbefore-i-go-to-sleep-2014-bluray-hindi-full-movie%2F&title=Before+I+Go+to+Sleep+%282014%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/before-i-go-to-sleep-2014-bluray-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/1sSWpTupVixOanIpZdLGzsKvcZS.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Before I Go to Sleep (2014) BluRay [Hindi (DD2.0) & English] 1080p 720p & 480p Dual Audio [x264/ESubs] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-c2NlbmUtMjAyNi",
+      "title": "Scene (2026) DS4K [Hindi ( ) & Tamil] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-c2NlbmUtMjAyNi",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fscene-2026-hindi-webrip-full-movie%2F&title=Scene+%282026%29+DS4K+%5BHindi+%28+%29+%26+Tamil%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/scene-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/601fTetIThGw57geh6X4vWgr5of.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Scene (2026) DS4K WEB-DL [Hindi (DD5.1) & Tamil] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-dGhlLWdhbGxlcm",
+      "title": "The Gallerist (2026) [Hindi ( ) & English] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-dGhlLWdhbGxlcm",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fthe-gallerist-2026-webrip-hindi-full-movie%2F&title=The+Gallerist+%282026%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/the-gallerist-2026-webrip-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/i6UlG5u8BTsbsSnjFvcoqy68gDH.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Gallerist (2026) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-b3BlcmF0aW9uLW",
+      "title": "Operation Kabul (2025) [Hindi ( ) & Hungarian] & [ / - ]",
+      "year": "2025",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-b3BlcmF0aW9uLW",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Foperation-kabul-2025-webrip-hindi-full-movie%2F&title=Operation+Kabul+%282025%29+%5BHindi+%28+%29+%26+Hungarian%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/operation-kabul-2025-webrip-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/3cnmJVJA3CGVBYdSOrniTuPeuCM.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Operation Kabul (2025) WEB-DL [Hindi (DD2.0) & Hungarian] 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-am8tYmFjaGF5LW",
+      "title": "Jo Bachay Hain Sang Samait Lo (Season 1) [Urdu ] & [ / ] HD [NF Series] [Part-1 Added]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-am8tYmFjaGF5LW",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fjo-bachay-hain-sang-samait-lo-season-1-urdu-webrip-all-episodes%2F&title=Jo+Bachay+Hain+Sang+Samait+Lo+%28Season+1%29+%5BUrdu+%5D+%26+%5B+%2F+%5D+HD+%5BNF+Series%5D+%5BPart-1+Added%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/jo-bachay-hain-sang-samait-lo-season-1-urdu-webrip-all-episodes/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/yXkFw3wMBGV9rQeAVSJ2KMxOtQN.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Jo Bachay Hain Sang Samait Lo (Season 1) WEB-DL [Urdu DD5.1] 4K 1080p 720p & 480p [x264/ESubs] HD | [NF Series] | [Part-1 Added] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-by1zYWF0aGktcm",
+      "title": "O Saathi Re (Season 1) [Hindi ] & [ / - ] HD | ALL Episodes [NF Series]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-by1zYWF0aGktcm",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fo-saathi-re-season-1-hindi-webrip-all-episodes%2F&title=O+Saathi+Re+%28Season+1%29+%5BHindi+%5D+%26+%5B+%2F+-+%5D+HD+%7C+ALL+Episodes+%5BNF+Series%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/o-saathi-re-season-1-hindi-webrip-all-episodes/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/q78xp8RCNfotnRUWPCG4PcJ7Onl.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "O Saathi Re (Season 1) WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/10Bit-HEVC] HD | ALL Episodes [NF Series] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-cGFuY2hheWF0LX",
+      "title": "Panchayat (Season 5) [Hindi ] & [ / ] HD | ALL Episodes [PrimeVideo Series]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-cGFuY2hheWF0LX",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fpanchayat-season-5-hindi-webrip-all-episodes%2F&title=Panchayat+%28Season+5%29+%5BHindi+%5D+%26+%5B+%2F+%5D+HD+%7C+ALL+Episodes+%5BPrimeVideo+Series%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/panchayat-season-5-hindi-webrip-all-episodes/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/onlyA5opZhiQ1yrIL8y8PwrnY4e.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Panchayat (Season 5) WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/HEVC] HD | ALL Episodes [PrimeVideo Series] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-cHJhZGhhbWEtZH",
+      "title": "Pradhama Drishtiya Kuttakkar (2026) DS4K [Hindi ( ) & Malayalam] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-cHJhZGhhbWEtZH",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fpradhama-drishtiya-kuttakkar-2026-hindi-org-webrip-full-movie%2F&title=Pradhama+Drishtiya+Kuttakkar+%282026%29+DS4K+%5BHindi+%28+%29+%26+Malayalam%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/pradhama-drishtiya-kuttakkar-2026-hindi-org-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/1pjYeZxNJ0OyXSYWaMcXflVvNAW.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Pradhama Drishtiya Kuttakkar (2026) DS4K WEB-DL [Hindi (DD5.1) & Malayalam] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZGFsaW1iLTIwMj",
+      "title": "Dalimb (2026) DS4K [Hindi ] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZGFsaW1iLTIwMj",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fdalimb-2026-hindi-webrip-full-movie%2F&title=Dalimb+%282026%29+DS4K+%5BHindi+%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/dalimb-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/8C2UXllAuBTcantXuKG7pObrvtn.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dalimb (2026) DS4K WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-MTkxNy0yMDE5LW",
+      "title": "1917 (2019) [Hindi (Studio-Dub ) & English] & [ / - ]",
+      "year": "1917",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-MTkxNy0yMDE5LW",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2F1917-2019-hindi-studio-dub-bluray-full-movie%2F&title=1917+%282019%29+%5BHindi+%28Studio-Dub+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/1917-2019-hindi-studio-dub-bluray-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://catimages.org/images/2026/11/29/1917-2019-Hindi-Dubbed-Full-Movie-HDHub4u.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "1917 (2019) BluRay [Hindi (Studio-Dub DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-aW4tYS1ob2xpZG",
+      "title": "In a Holidaze (2026) [Hindi ( ) & English] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-aW4tYS1ob2xpZG",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fin-a-holidaze-2026-hindi-webrip-full-movie%2F&title=In+a+Holidaze+%282026%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/in-a-holidaze-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/7B4pJ0sZNJgIdFn4q5SiRnOIflZ.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "In a Holidaze (2026) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-aG9wZS0yMDI2LW",
+      "title": "Hope (2026) [Hindi ( ) & English] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-aG9wZS0yMDI2LW",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fhope-2026-hindi-org-webrip-full-movie%2F&title=Hope+%282026%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/hope-2026-hindi-org-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/6VY1ZKgpsc8CfGsQcCGiYEgHdH0.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Hope (2026) WEB-DL [Hindi (DD2.0) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-dHJpbml0eS1zZW",
+      "title": "Trinity (Season 1) [Hindi ( ) & English] & [ / - ] [ALL Episodes] | NF Series",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-dHJpbml0eS1zZW",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Ftrinity-season-1-hindi-webrip-all-episodes%2F&title=Trinity+%28Season+1%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D+%5BALL+Episodes%5D+%7C+NF+Series",
+          "sourceUrl": "https://new18.hdhub4u.cl/trinity-season-1-hindi-webrip-all-episodes/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/4V1DsqIwLmEKsgfzQayDF60eRYc.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Trinity (Season 1) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p [x264/10Bit-HEVC] | [ALL Episodes] | NF Series — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZHJpc2h5YW0tdG",
+      "title": "Drishyam: The Conclusion (2026) DS4K [Hindi ] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZHJpc2h5YW0tdG",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fdrishyam-the-conclusion-2026-hindi-webrip-full-movie%2F&title=Drishyam%3A+The+Conclusion+%282026%29+DS4K+%5BHindi+%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/drishyam-the-conclusion-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/ebcCpMzanQHN4VeiyH3wBtm635G.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Drishyam: The Conclusion (2026) DS4K WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-c3RyZWV0LWZpZ2",
+      "title": "Street Fighter (2026) iMAX [Hindi ( ) & English] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-c3RyZWV0LWZpZ2",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fstreet-fighter-2026-hindi-imax-webrip-full-movie%2F&title=Street+Fighter+%282026%29+iMAX+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/street-fighter-2026-hindi-imax-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/ccxdepKqORLwccbzvO4eAGkN0IC.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Street Fighter (2026) iMAX WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-YWFkYXJzaGEta3",
+      "title": "Aadarsha Kutumbam House No: 47 - AK47 (2026) DS4K [Hindi ( ) & Telugu] & [ / - ]",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-YWFkYXJzaGEta3",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Faadarsha-kutumbam-house-no-47-ak47-2026-hindi-webrip-full-movie%2F&title=Aadarsha+Kutumbam+House+No%3A+47+-+AK47+%282026%29+DS4K+%5BHindi+%28+%29+%26+Telugu%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/aadarsha-kutumbam-house-no-47-ak47-2026-hindi-webrip-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/uOo2T5pZmW4APO6o95yLycvTonU.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Aadarsha Kutumbam House No: 47 - AK47 (2026) DS4K WEB-DL [Hindi (DD5.1) & Telugu] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-aW5kaWFzLWdvdC",
+      "title": "India's Got Latent (Season 2) [Hindi ] & [ / ] HD [NF Series]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HDHub4u · 4K",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-aW5kaWFzLWdvdC",
+          "label": "Server 1 · HDHub4u Direct (4K)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Findias-got-latent-season-2-hindi-webrip-all-episodes%2F&title=India%27s+Got+Latent+%28Season+2%29+%5BHindi+%5D+%26+%5B+%2F+%5D+HD+%5BNF+Series%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/indias-got-latent-season-2-hindi-webrip-all-episodes/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "4K"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/eml0QA3zUMizBvrlfQKhWI0swVh.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "India's Got Latent (Season 2) WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/HEVC] HD | [NF Series] [EP-10 Added] — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-dGhlLWNoYW5nZS",
+      "title": "The Change-Up (2011) [Hindi ( ) & English] &",
+      "year": "2011",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-dGhlLWNoYW5nZS",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fthe-change-up-2011-hindi-bluray-full-movie%2F&title=The+Change-Up+%282011%29+%5BHindi+%28+%29+%26+English%5D+%26",
+          "sourceUrl": "https://new18.hdhub4u.cl/the-change-up-2011-hindi-bluray-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://imgshare.info/images/2026/12/17/The-Change-Up-2011.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Change-Up (2011) BluRay [Hindi (DD5.1) & English] 1080p 720p & 480p Dual Audio [x264] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-dG93ZXItaGVpc3",
+      "title": "Tower Heist (2011) [Hindi ( ) & English] &",
+      "year": "2011",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-dG93ZXItaGVpc3",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Ftower-heist-2011-hindi-bluray-full-movie%2F&title=Tower+Heist+%282011%29+%5BHindi+%28+%29+%26+English%5D+%26",
+          "sourceUrl": "https://new18.hdhub4u.cl/tower-heist-2011-hindi-bluray-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://imgshare.info/images/2026/12/17/Tower-Heist-2011.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Tower Heist (2011) BluRay [Hindi (DD5.1) & English] 1080p 720p & 480p Dual Audio [x264] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-ZG9jdG9yLXN0cm",
+      "title": "Doctor Strange in the Multiverse of Madness (2022) [Hindi ( ) & English] & [ / - ]",
+      "year": "2022",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-ZG9jdG9yLXN0cm",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Fdoctor-strange-in-the-multiverse-of-madness-2022-bluray-hindi-full-movie%2F&title=Doctor+Strange+in+the+Multiverse+of+Madness+%282022%29+%5BHindi+%28+%29+%26+English%5D+%26+%5B+%2F+-+%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/doctor-strange-in-the-multiverse-of-madness-2022-bluray-hindi-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/dS7WNjAy8kD3Ad096IlpmKFxzN5.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Doctor Strange in the Multiverse of Madness (2022) BluRay [Hindi (DD5.1) & English] 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20784",
+      "title": "Call Me Bae 2026 Season 2 Hindi Audio [ ]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20784",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62352-call-me-bae-2026-season-2-hindi-audio-web-dl-720p-480p-1080p-all-episodes.html&title=Call+Me+Bae+2026+Season+2+Hindi+Audio+%5B+%5D",
+          "sourceUrl": "https://vegamovies31.co.in/62352-call-me-bae-2026-season-2-hindi-audio-web-dl-720p-480p-1080p-all-episodes.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FCall.Me.Bae.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Call Me Bae 2026 Season 2 Hindi Audio WEB-DL 720p - 480p - 1080p [ALL EPISODES] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt21357150",
+      "title": "Avengers: Doomsday *1080p Cam",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · hdcam",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt21357150",
+          "label": "Server 1 · Full Movie hdcam (EN, HI)",
+          "embedUrl": "https://hdplay4u.tv/tt21357150",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt21357150",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "hdcam"
+        },
+        {
+          "id": "srv-hp4u-alt-tt21357150",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt21357150?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt21357150",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "hdcam"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w1280/tXNt66khUBZcusc22INKCeGRr4l.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Avengers: Doomsday *1080p Cam — Watch full movie in hdcam (EN, HI audio).",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20782",
+      "title": "Ramayana: Rise of a Legend 2026 Hindi Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20782",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62346-ramayana-rise-of-a-legend-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Ramayana%3A+Rise+of+a+Legend+2026+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62346-ramayana-rise-of-a-legend-2026-hindi-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FRamayana.12.2.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Ramayana: Rise of a Legend 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt27988879",
+      "title": "Ramayana: Rise of a Legend",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt27988879",
+          "label": "Server 1 · Full Movie 1080p (HI, TA, TE, ML, KN)",
+          "embedUrl": "https://hdplay4u.tv/tt27988879",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt27988879",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt27988879",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt27988879?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt27988879",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/hz2Hv8tPToHvQ7HaxzqeLvahmcJ.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Ramayana: Rise of a Legend — Watch full movie in 1080p (HI, TA, TE, ML, KN audio).",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20783",
+      "title": "ENE Repeat 2026 Hindi - Telugu Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20783",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62349-ene-repeat-2026-hindi-telugu-dual-audio-webdl-720p-480p-1080p.html&title=ENE+Repeat+2026+Hindi+-+Telugu+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62349-ene-repeat-2026-hindi-telugu-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fene-repeat-2026-hindi--telugu-dual-audio-webdl-720p--480p--1080p.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "ENE Repeat 2026 Hindi - Telugu Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20780",
+      "title": "Dune: Part Three 2026 English Clean Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · HDTC",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20780",
+          "label": "Server 1 · Direct HD (HDTC)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62340-dune-part-three-2026-english-clean-audio-hdtc-720p-480p-1080p.html&title=Dune%3A+Part+Three+2026+English+Clean+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62340-dune-part-three-2026-english-clean-audio-hdtc-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "HDTC"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-dune-part-three-2026.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Dune: Part Three 2026 English Clean Audio HDTC 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt38354266",
+      "title": "Chor Nikal Ke Bhaga 2",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt38354266",
+          "label": "Server 1 · Full Movie 1080p (HI, TA, TE)",
+          "embedUrl": "https://hdplay4u.tv/tt38354266",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt38354266",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt38354266",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt38354266?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt38354266",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/9SmqfBuxlnybVeeV0IziY4N2rCv.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Chor Nikal Ke Bhaga 2 — Watch full movie in 1080p (HI, TA, TE audio).",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-19871",
+      "title": "Koffee with Karan 2026 Season 9 English Audio - TV-Show [EP- 10 Added]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-19871",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F59613-koffee-with-karan-2026-season-9-english-audio-web-dl-720p-1080p-tv-show-ep-01-added.html&title=Koffee+with+Karan+2026+Season+9+English+Audio+-+TV-Show+%5BEP-+10+Added%5D",
+          "sourceUrl": "https://vegamovies31.co.in/59613-koffee-with-karan-2026-season-9-english-audio-web-dl-720p-1080p-tv-show-ep-01-added.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FKoffee.2026.9.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Koffee with Karan 2026 Season 9 English Audio WEB-DL 720p - 1080p TV-Show [EP- 10 Added] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20455",
+      "title": "Nine to Six 2026 Season 1 Hindi - English Audio | PrimeVideo Series [EP – 07 Added]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20455",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F61365-nine-to-six-2026-season-1-hindi-english-audio-web-dl-720p-480p-1080p-ep-1-added.html&title=Nine+to+Six+2026+Season+1+Hindi+-+English+Audio+%7C+PrimeVideo+Series+%5BEP+%E2%80%93+07+Added%5D",
+          "sourceUrl": "https://vegamovies31.co.in/61365-nine-to-six-2026-season-1-hindi-english-audio-web-dl-720p-480p-1080p-ep-1-added.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FNine.to.Six.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Nine to Six 2026 Season 1 Hindi - English Audio WEB-DL 720p - 480p - 1080p | PrimeVideo Series [EP – 07 Added] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-17111",
+      "title": "Call Me Bae 2024 Season 01 Hindi Audio [ ]",
+      "year": "2024",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-17111",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F51333-call-me-bae-2024-season-01-hindi-audio-web-dl-720p-480p-1080p-all-episodes.html&title=Call+Me+Bae+2024+Season+01+Hindi+Audio+%5B+%5D",
+          "sourceUrl": "https://vegamovies31.co.in/51333-call-me-bae-2024-season-01-hindi-audio-web-dl-720p-480p-1080p-all-episodes.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fcall.mee.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Call Me Bae 2024 Season 01 Hindi Audio WEB-DL 720p - 480p - 1080p [ALL EPISODES] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20779",
+      "title": "Rise of the Conqueror 2026 Hindi - English Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20779",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62337-rise-of-the-conqueror-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=Rise+of+the+Conqueror+2026+Hindi+-+English+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62337-rise-of-the-conqueror-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Frise-of-the-conqueror-2026-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Rise of the Conqueror 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20777",
+      "title": "[18+] Spartacus: House of Ashur 2026 Season 1 PrimeVideo Hindi - English Audio [EP- 01 Added]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20777",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62331-18-spartacus-house-of-ashur-2026-season-1-primevideo-hindi-english-audio-web-dl-720p-480p-1080p-ep-01-added.html&title=%5B18%2B%5D+Spartacus%3A+House+of+Ashur+2026+Season+1+PrimeVideo+Hindi+-+English+Audio+%5BEP-+01+Added%5D",
+          "sourceUrl": "https://vegamovies31.co.in/62331-18-spartacus-house-of-ashur-2026-season-1-primevideo-hindi-english-audio-web-dl-720p-480p-1080p-ep-01-added.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FSpartacus-House-of-Ashur-2026-1.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "[18+] Spartacus: House of Ashur 2026 Season 1 PrimeVideo Hindi - English Audio WEB-DL 720p - 480p - 1080p [EP- 01 Added] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt37501891",
+      "title": "ENE Repeat",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt37501891",
+          "label": "Server 1 · Full Movie 1080p (HI, TA, TE, ML, KN)",
+          "embedUrl": "https://hdplay4u.tv/tt37501891",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt37501891",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt37501891",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/watch/tt37501891?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/watch/tt37501891",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/qMBlRfQNusaUhhBAIcHmforVTW5.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "ENE Repeat — Watch full movie in 1080p (HI, TA, TE, ML, KN audio).",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20775",
+      "title": "The Night Mother Return Home 2026 Hindi Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20775",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62325-the-night-mother-return-home-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=The+Night+Mother+Return+Home+2026+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62325-the-night-mother-return-home-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-the-night-mother-returns-home-2026.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Night Mother Return Home 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hp4u-tt21908964",
+      "title": "Call Me Bae",
+      "year": "2024",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "HD Cinema · 1080p",
+      "servers": [
+        {
+          "id": "srv-hp4u-tt21908964",
+          "label": "Server 1 · Full Series 1080p (EN, HI, TA, TE, ML",
+          "embedUrl": "https://hdplay4u.tv/series/tt21908964?embed=1",
+          "sourceUrl": "https://hdplay4u.tv/series/tt21908964",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-hp4u-alt-tt21908964",
+          "label": "Server 2 · Mirror Player",
+          "embedUrl": "https://hdplay4u.tv/tt21908964",
+          "sourceUrl": "https://hdplay4u.tv/series/tt21908964",
+          "sourceHost": "hdplay4u.tv",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/qdWoYn4KOiZNjR4EOHUsNjamzJ0.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Call Me Bae — Watch full web series in 1080p (EN, HI, TA, TE, ML, KN audio).",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20673",
+      "title": "Maxton Hall: The World Between Us 2026 Season 3 Hindi - German Audio [EP- 04 Added]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20673",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62019-maxton-hall-the-world-between-us-2026-season-3-hindi-german-audio-web-dl-720p-480p-1080p-ep-02-added.html&title=Maxton+Hall%3A+The+World+Between+Us+2026+Season+3+Hindi+-+German+Audio+%5BEP-+04+Added%5D",
+          "sourceUrl": "https://vegamovies31.co.in/62019-maxton-hall-the-world-between-us-2026-season-3-hindi-german-audio-web-dl-720p-480p-1080p-ep-02-added.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FMaxton.Hall.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Maxton Hall: The World Between Us 2026 Season 3 Hindi - German Audio WEB-DL 720p - 480p - 1080p [EP- 04 Added] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20771",
+      "title": "Modern Missamma 2026 Hindi Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20771",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62313-modern-missamma-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=Modern+Missamma+2026+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62313-modern-missamma-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-modern-missamma-2026.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Modern Missamma 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20778",
+      "title": "The Cage 2026 Season 2 NetFlix Series Hindi - English Audio [ ]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20778",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62334-the-cage-2026-season-2-netflix-series-hindi-english-audio-web-dl-720p-480p-1080p-all-episodes.html&title=The+Cage+2026+Season+2+NetFlix+Series+Hindi+-+English+Audio+%5B+%5D",
+          "sourceUrl": "https://vegamovies31.co.in/62334-the-cage-2026-season-2-netflix-series-hindi-english-audio-web-dl-720p-480p-1080p-all-episodes.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FThe-Cage-2026-1.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "The Cage 2026 Season 2 NetFlix Series Hindi - English Audio WEB-DL 720p - 480p - 1080p [ALL EPISODES] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20776",
+      "title": "Beast Games 2026 Season 3 Prime Video Hindi - English Audio [EP- 01 TO 03 Added]",
+      "year": "2026",
+      "category": "Series",
+      "duration": "Full Series",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20776",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62328-beast-games-2026-season-3-prime-video-hindi-english-audio-web-dl-720p-480p-1080p-ep-01-to-03-added.html&title=Beast+Games+2026+Season+3+Prime+Video+Hindi+-+English+Audio+%5BEP-+01+TO+03+Added%5D",
+          "sourceUrl": "https://vegamovies31.co.in/62328-beast-games-2026-season-3-prime-video-hindi-english-audio-web-dl-720p-480p-1080p-ep-01-to-03-added.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FBeast-Games-2026-1.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Beast Games 2026 Season 3 Prime Video Hindi - English Audio WEB-DL 720p - 480p - 1080p [EP- 01 TO 03 Added] — Watch full series directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20774",
+      "title": "72 Hours 2026 Hindi Dual Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20774",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62322-72-hours-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=72+Hours+2026+Hindi+Dual+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62322-72-hours-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-72-hours-2026.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "72 Hours 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "vega-20773",
+      "title": "That Time I Got Reincarnated as a Slime the Movie: Tears of the Azure Sea 2026 Hindi Multi Audio",
+      "year": "2026",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "Cinema HD · WEB-DL",
+      "servers": [
+        {
+          "id": "srv-vega-vega-20773",
+          "label": "Server 1 · Direct HD (WEB-DL)",
+          "embedUrl": "/api/vegamovies/stream?path=%2F62319-that-time-i-got-reincarnated-as-a-slime-the-movie-tears-of-the-azure-sea-2026-hindi-multi-audio-web-dl-720p-480p-1080p.html&title=That+Time+I+Got+Reincarnated+as+a+Slime+the+Movie%3A+Tears+of+the+Azure+Sea+2026+Hindi+Multi+Audio",
+          "sourceUrl": "https://vegamovies31.co.in/62319-that-time-i-got-reincarnated-as-a-slime-the-movie-tears-of-the-azure-sea-2026-hindi-multi-audio-web-dl-720p-480p-1080p.html",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "WEB-DL"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-that-time-i-got-reincarnated-as-a-slime-the-movie-tears-of-the-azure-sea-2026.webp",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "That Time I Got Reincarnated as a Slime the Movie: Tears of the Azure Sea 2026 Hindi Multi Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
+      "addedAt": "2026-12-17",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
     {
       "id": "hp4u-tt39227595",
       "title": "The Night Mother Returns Home",
@@ -12830,29 +15143,29 @@
   "autoIngest": {
     "enabled": true,
     "intervalMinutes": 15,
-    "lastRunAt": 1797431501124,
+    "lastRunAt": 1797503265591,
     "lastAddedCount": 0,
-    "totalAutoUploaded": 390,
-    "lastSourceSummary": "HDHub4u(0) · Vega(100) · FilmyFly(72) · HDPlay(123) · Archive(24) · Stream(0)"
+    "totalAutoUploaded": 474,
+    "lastSourceSummary": "HDHub4u(63) · Vega(100) · FilmyFly(72) · HDPlay(121) · Archive(24) · Stream(0)"
   },
   "discoveredDomains": {
     "vega": "https://vegamovies31.co.in",
     "filmyfly": "https://www.filmyfly.gifts",
-    "hdhub4u": "https://hdhub4u.tv",
+    "hdhub4u": "https://new18.hdhub4u.cl",
     "hdplay": "https://hdplay4u.tv",
-    "updatedAt": 1797411362300
+    "updatedAt": 1797503180155
   },
   "appRelease": {
-    "version": "3.3.220",
-    "buildNumber": 220,
+    "version": "3.3.228",
+    "buildNumber": 228,
     "title": "New GitHub Update Ready",
-    "notes": "Fresh build synced from by7484040420-cell/Cine-plus- (7e8051f). Tap Update to apply immediately.",
+    "notes": "Fresh build synced from by7484040420-cell/Cine-plus- (abe39a9). Tap Update to apply immediately.",
     "otaManifestUrl": "https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json",
     "githubRepo": "by7484040420-cell/Cine-plus-",
     "githubBranch": "main",
-    "commitSha": "6017762",
-    "distHash": "601776237f0f691b",
-    "forceUpdate": true,
-    "updatedAt": 1797431490301
+    "commitSha": "72b901c",
+    "distHash": "72b901cc75ab2a27",
+    "forceUpdate": false,
+    "updatedAt": 1797503258416
   }
 }

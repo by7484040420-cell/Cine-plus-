@@ -12,7 +12,16 @@
   #root {
     width: 100%;
     max-width: 100%;
-    overflow-x: hidden;
+    height: auto;
+    min-height: 100%;
+    overflow-x: clip;
+  }
+
+  html,
+  body {
+    overflow-y: auto;
+    touch-action: pan-y;
+    overscroll-behavior-y: auto;
   }
 
   body {
@@ -21,6 +30,7 @@
     color: #f4f4f5;
     margin: 0;
     -webkit-tap-highlight-color: transparent;
+    -webkit-overflow-scrolling: touch;
   }
 
   h1, h2, h3, h4 {
@@ -103,12 +113,16 @@
   }
 
   .cp-shelf-section {
-    content-visibility: auto;
-    contain-intrinsic-size: 1px 320px;
-    contain: layout style paint;
+    contain: layout style;
   }
 
   @media (hover: none) and (pointer: coarse) {
+    .cp-btn-primary,
+    .cp-btn-glass,
+    .cp-btn-emerald,
+    .cp-card-surface {
+      box-shadow: none !important;
+    }
     .cp-btn-glass,
     .cp-btn-emerald,
     .backdrop-blur-xl,

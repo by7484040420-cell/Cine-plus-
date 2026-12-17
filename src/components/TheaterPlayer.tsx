@@ -77,6 +77,12 @@ import {
   useHlsVideo,
   type HlsQualityLevel,
 } from '../utils/useHlsVideo.ts';
+import { isStrictTitleMatch } from '../utils/titleMatch.ts';
+import {
+  detectStreamCodecTag,
+  estimateHourlyMbLabel,
+  getBrowserCodecCapabilities,
+} from '../utils/codecCapabilities.ts';
 
 interface TheaterPlayerProps {
   video: VideoItem;
@@ -246,16 +252,44 @@ export function TheaterPlayer({
     return Array.from(map.values());
   }, [video.servers, resolvedServers]);
 
+  const activeVideoIdRef = useRef(video.id);
+  useEffect(() => {
+    activeVideoIdRef.current = video.id;
+  }, [video.id]);
+
   const inferServerQualityRank = useCallback((srv: EmbedServer): number => {
     const txt = `${srv.quality || ''} ${srv.label || ''}`.toLowerCase();
     if (/2160|4k|uhd/.test(txt)) return 2160;
     if (/1080|fhd|full\s*hd/.test(txt)) return 1080;
     if (/720/.test(txt)) return 720;
     if (/480|\bsd\b/.test(txt)) return 480;
-    if (/360|512kb/.test(txt)) return 360;
+    if (/360|512kb|saver/.test(txt)) return 360;
     if (/240/.test(txt)) return 240;
     return 720;
   }, []);
+
+  const scoreDirectServerForSaver = useCallback(
+    (srv: EmbedServer, slowMode: boolean): number => {
+      const caps = getBrowserCodecCapabilities();
+      const codec = (srv.codec || detectStreamCodecTag(`${srv.embedUrl} ${srv.label}`)).toUpperCase();
+      const qRank = inferServerQualityRank(srv);
+      const isHls = isHlsStreamUrl(srv.embedUrl);
+      if (!slowMode) {
+        if (isHls) return -500;
+        if (qRank >= 480 && qRank <= 720) return qRank - (codec.includes('AV1') && caps.av1 ? 150 : codec.includes('VP9') && caps.vp9 ? 110 : 0);
+        return qRank + 200;
+      }
+      let score = qRank;
+      if (isHls) score -= 350;
+      if (codec.includes('AV1') && caps.av1) score -= 260;
+      else if (codec.includes('VP9') && caps.vp9) score -= 210;
+      else if (codec.includes('HEVC') && caps.hevc) score -= 140;
+      if (qRank >= 1080) score += 900;
+      else if (qRank >= 720) score += 250;
+      return score;
+    },
+    [inferServerQualityRank]
+  );
 
   useEffect(() => {
     const slowNet = isSlowNetworkConnection(dataSaver);
@@ -265,21 +299,10 @@ export function TheaterPlayer({
       : undefined;
     let initialPick = requestedServer ?? video.servers[0];
     if (!requestedServer && directCandidates.length > 0) {
-      const hlsPick = directCandidates.find((s) => isHlsStreamUrl(s.embedUrl));
-      if (hlsPick) {
-        initialPick = hlsPick;
-      } else if (slowNet) {
-        initialPick =
-          [...directCandidates].sort(
-            (a, b) => inferServerQualityRank(a) - inferServerQualityRank(b)
-          )[0] ?? directCandidates[0];
-      } else {
-        initialPick =
-          directCandidates.find((s) => {
-            const r = inferServerQualityRank(s);
-            return r >= 480 && r <= 720;
-          }) ?? directCandidates[0];
-      }
+      initialPick =
+        [...directCandidates].sort(
+          (a, b) => scoreDirectServerForSaver(a, slowNet) - scoreDirectServerForSaver(b, slowNet)
+        )[0] ?? directCandidates[0];
     }
 
     setSelectedServerId(initialPick?.id ?? '');
@@ -488,29 +511,40 @@ export function TheaterPlayer({
     [allServers]
   );
 
-  // Automatic iframe health check + Archive direct MP4 / backup mirror discovery
+  // Automatic iframe health check + strict title-matched mirror discovery
   const runStreamResolver = useCallback(
     async (server: EmbedServer, forceFindMirrors = false) => {
+      const targetVideoId = video.id;
+      const targetVideoTitle = video.title;
+      const saverFlag = isSlowNetworkConnection(dataSaver);
+      const caps = getBrowserCodecCapabilities();
       setResolvingMirror(true);
       try {
         const params = new URLSearchParams();
         params.set('url', server.sourceUrl || server.embedUrl);
-        params.set('title', video.title);
+        params.set('title', targetVideoTitle);
         params.set('category', video.category);
+        params.set('saver', saverFlag ? '1' : '0');
+        params.set('codecs', caps.preferredCodecsParam);
         if (forceFindMirrors) params.set('findMirrors', '1');
 
         const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`), {
           signal: AbortSignal.timeout(5500),
         });
+        if (activeVideoIdRef.current !== targetVideoId) return;
         if (!res.ok) {
-          const cleanTitle = sanitizeDisplayTitle(video.title).replace(/\([^)]*\)/g, ' ').trim();
+          const cleanTitle = sanitizeDisplayTitle(targetVideoTitle).replace(/\([^)]*\)/g, ' ').trim();
           if (cleanTitle.length >= 2) {
             const [directHp, iaMirrors] = await Promise.all([
               fetchDirectHdPlayFallback({ q: cleanTitle, page: 1 }),
               searchArchiveHindiDirectFallback(cleanTitle, 3),
             ]);
+            if (activeVideoIdRef.current !== targetVideoId) return;
+            const matchedHpItems = (directHp.items ?? []).filter((hp) =>
+              isStrictTitleMatch(hp.title, targetVideoTitle)
+            );
             const altServers = [
-              ...(directHp.items[0]?.servers ?? []),
+              ...matchedHpItems.flatMap((hp) => hp.servers ?? []),
               ...iaMirrors,
             ];
             if (altServers.length > 0) {
@@ -537,6 +571,7 @@ export function TheaterPlayer({
           directServers?: EmbedServer[];
           backupServers?: EmbedServer[];
         };
+        if (activeVideoIdRef.current !== targetVideoId) return;
 
         const incoming = [
           ...(Array.isArray(data.directServers) ? data.directServers : []),
@@ -570,21 +605,13 @@ export function TheaterPlayer({
           shouldAutoUpgradeWrapperIframe ||
           forceFindMirrors
         ) {
-          const slowNet = isSlowNetworkConnection(dataSaver);
           const directPool = (data.directServers ?? []).filter(
             (d) => !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl)
           );
           const bestDirect =
-            directPool.find((d) => isHlsStreamUrl(d.embedUrl)) ??
-            (slowNet
-              ? [...directPool].sort(
-                  (a, b) => inferServerQualityRank(a) - inferServerQualityRank(b)
-                )[0]
-              : directPool.find((d) => {
-                  const r = inferServerQualityRank(d);
-                  return r >= 480 && r <= 720;
-                }) ?? directPool[0]) ??
-            freshDirect;
+            [...directPool].sort(
+              (a, b) => scoreDirectServerForSaver(a, saverFlag) - scoreDirectServerForSaver(b, saverFlag)
+            )[0] ?? freshDirect;
           const bestNonYtBackup = data.backupServers?.find(
             (b) =>
               !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(b.embedUrl) &&
@@ -611,10 +638,12 @@ export function TheaterPlayer({
       } catch {
         // Keep current stream untouched on transient network error
       } finally {
-        setResolvingMirror(false);
+        if (activeVideoIdRef.current === targetVideoId) {
+          setResolvingMirror(false);
+        }
       }
     },
-    [video.title, video.category, dataSaver, inferServerQualityRank]
+    [video.id, video.title, video.category, dataSaver, scoreDirectServerForSaver]
   );
 
   useEffect(() => {
@@ -634,14 +663,15 @@ export function TheaterPlayer({
     }
     if (checkedServerIdsRef.current.has(activeServer.id)) return;
     checkedServerIdsRef.current.add(activeServer.id);
-    // For HDPlay4u embeds, also fetch working mirrors in background so Server 2 / Direct is ready instantly if needed
+    // For HDPlay4u embeds, also fetch strictly title-matched working mirrors in background
     const isHp = /(?:^|\.)hdplay4u\.[a-z.]{2,}/i.test(activeServer.embedUrl);
     void runStreamResolver(activeServer, false);
     if (isHp) {
+      const targetVideoId = video.id;
       const cleanTitle = sanitizeDisplayTitle(video.title).replace(/\([^)]*\)/g, ' ').trim();
       if (cleanTitle.length >= 2) {
         void searchArchiveHindiDirectFallback(cleanTitle, 2).then((iaMirrors) => {
-          if (iaMirrors.length === 0) return;
+          if (iaMirrors.length === 0 || activeVideoIdRef.current !== targetVideoId) return;
           setResolvedServers((prev) => {
             const map = new Map<string, EmbedServer>();
             for (const s of prev) map.set(s.embedUrl, s);
@@ -653,9 +683,9 @@ export function TheaterPlayer({
         });
       }
     }
-  }, [activeServer, runStreamResolver, video.title]);
+  }, [activeServer, runStreamResolver, video.id, video.title]);
 
-  // If primary video is a managed /api/vegamovies|filmyfly|hdhub4u proxy stream, pre-warm direct CORS mirrors in parallel so failover is instant
+  // If primary video is a managed /api/vegamovies|filmyfly|hdhub4u proxy stream, pre-warm strictly matching mirrors
   useEffect(() => {
     if (!activeServer) return;
     const isManaged =
@@ -663,15 +693,20 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     if (!isManaged) return;
-    const cleanTitle = sanitizeDisplayTitle(video.title).replace(/\([^)]*\)/g, ' ').trim();
+    const targetVideoId = video.id;
+    const targetVideoTitle = video.title;
+    const cleanTitle = sanitizeDisplayTitle(targetVideoTitle).replace(/\([^)]*\)/g, ' ').trim();
     if (cleanTitle.length < 2) return;
     let cancelled = false;
     void Promise.all([
       fetchDirectHdPlayFallback({ q: cleanTitle, page: 1 }),
       searchArchiveHindiDirectFallback(cleanTitle, 2),
     ]).then(([hp, ia]) => {
-      if (cancelled) return;
-      const incoming = [...(hp.items[0]?.servers ?? []), ...ia];
+      if (cancelled || activeVideoIdRef.current !== targetVideoId) return;
+      const matchedHpServers = (hp.items ?? [])
+        .filter((it) => isStrictTitleMatch(it.title, targetVideoTitle))
+        .flatMap((it) => it.servers ?? []);
+      const incoming = [...matchedHpServers, ...ia];
       if (incoming.length === 0) return;
       setResolvedServers((prev) => {
         const map = new Map<string, EmbedServer>();
@@ -685,7 +720,7 @@ export function TheaterPlayer({
     return () => {
       cancelled = true;
     };
-  }, [activeServer, video.title]);
+  }, [activeServer, video.id, video.title]);
 
   // Fetch YouTube-style category & keyword related items in background
   useEffect(() => {
@@ -1166,7 +1201,11 @@ export function TheaterPlayer({
   const [localSlowNet, setLocalSlowNet] = useState(false);
   const effectivePlayerSaver = Boolean(dataSaver || localSlowNet);
 
-  const resolvedDirectUrl = proxyFallbackUrl ?? (activeServer ? resolveMediaUrl(activeServer.embedUrl) : '');
+  const rawResolvedDirectUrl = proxyFallbackUrl ?? (activeServer ? resolveMediaUrl(activeServer.embedUrl) : '');
+  const resolvedDirectUrl =
+    effectivePlayerSaver && rawResolvedDirectUrl.includes('/api/stream/dm-hls/') && !rawResolvedDirectUrl.includes('saver=')
+      ? `${rawResolvedDirectUrl}${rawResolvedDirectUrl.includes('?') ? '&' : '?'}saver=1`
+      : rawResolvedDirectUrl;
   const activeDirectSrc =
     offlineBlobUrl && (typeof navigator !== 'undefined' && !navigator.onLine)
       ? offlineBlobUrl
@@ -1558,7 +1597,7 @@ export function TheaterPlayer({
               key={`${activeServer.id}-${activeDirectSrc}`}
               src={isActiveDirectHls ? undefined : activeDirectSrc}
               poster={derivePrimaryPosterUrl(video, dataSaver) ?? getRealPosterResolveUrl(video)}
-              preload="auto"
+              preload={isActiveDirectHls ? 'auto' : 'metadata'}
               autoPlay
               controls={!systemPipActive}
               controlsList="nodownload nofullscreen"
@@ -1698,9 +1737,12 @@ export function TheaterPlayer({
                       </button>
 
                       {qualityMenuOpen && (
-                        <div className="absolute right-0 mt-1.5 w-48 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md z-40 space-y-1">
-                          <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                            Video Quality
+                        <div className="absolute right-0 mt-1.5 w-60 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md z-40 space-y-1">
+                          <div className="flex items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                            <span>Video Quality</span>
+                            <span className="text-emerald-400">
+                              {effectivePlayerSaver ? 'AV1/VP9 Saver' : 'Adaptive'}
+                            </span>
                           </div>
                           {isActiveDirectHls && hlsLevels.length > 0 ? (
                             <>
@@ -1717,7 +1759,7 @@ export function TheaterPlayer({
                                     : 'text-zinc-200 hover:bg-zinc-800'
                                 }`}
                               >
-                                <span>Auto (Net Speed)</span>
+                                <span>{effectivePlayerSaver ? 'Auto (Low MB · 360p/480p)' : 'Auto (Net Speed)'}</span>
                                 {selectedHlsLevel < 0 && <Check className="h-3.5 w-3.5" />}
                               </button>
                               {hlsLevels.map((lvl) => (
@@ -1729,14 +1771,17 @@ export function TheaterPlayer({
                                     setQualityAutoMode(false);
                                     setQualityMenuOpen(false);
                                   }}
-                                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
                                     selectedHlsLevel === lvl.index
                                       ? 'bg-rose-600 text-white'
                                       : 'text-zinc-200 hover:bg-zinc-800'
                                   }`}
                                 >
-                                  <span>{lvl.label}</span>
-                                  {selectedHlsLevel === lvl.index && <Check className="h-3.5 w-3.5" />}
+                                  <span className="truncate">{lvl.label}</span>
+                                  <span className="flex items-center gap-1 shrink-0 text-[10px] opacity-80">
+                                    {lvl.mbLabel && <span>{lvl.mbLabel.replace(/^(?:AV1|VP9|HEVC)\s*·\s*/i, '')}</span>}
+                                    {selectedHlsLevel === lvl.index && <Check className="h-3.5 w-3.5" />}
+                                  </span>
                                 </button>
                               ))}
                             </>
@@ -1746,12 +1791,9 @@ export function TheaterPlayer({
                                 type="button"
                                 onClick={() => {
                                   const slow = isSlowNetworkConnection(dataSaver);
-                                  const autoPick = slow
-                                    ? [...directVideoServers].sort(
-                                        (a, b) => inferServerQualityRank(a) - inferServerQualityRank(b)
-                                      )[0]
-                                    : directVideoServers.find((s) => inferServerQualityRank(s) <= 720) ??
-                                      directVideoServers[0];
+                                  const autoPick = [...directVideoServers].sort(
+                                    (a, b) => scoreDirectServerForSaver(a, slow) - scoreDirectServerForSaver(b, slow)
+                                  )[0];
                                   if (autoPick) handleSelectServerWithResume(autoPick, true);
                                 }}
                                 className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
@@ -1760,24 +1802,33 @@ export function TheaterPlayer({
                                     : 'text-zinc-200 hover:bg-zinc-800'
                                 }`}
                               >
-                                <span>Auto (Slow-Net Safe)</span>
+                                <span>Auto (Low MB · AV1/VP9)</span>
                                 {qualityAutoMode && <Check className="h-3.5 w-3.5" />}
                               </button>
                               {directVideoServers.map((srv) => {
                                 const active = !qualityAutoMode && activeServer.id === srv.id;
+                                const codecTag = srv.codec || detectStreamCodecTag(`${srv.embedUrl} ${srv.label}`);
+                                const rank = inferServerQualityRank(srv);
+                                const mbHint = estimateHourlyMbLabel(rank, 0, codecTag);
                                 return (
                                   <button
                                     key={`mp4-q-${srv.id}`}
                                     type="button"
                                     onClick={() => handleSelectServerWithResume(srv, false)}
-                                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
                                       active
                                         ? 'bg-rose-600 text-white'
                                         : 'text-zinc-200 hover:bg-zinc-800'
                                     }`}
                                   >
-                                    <span className="truncate">{srv.quality || srv.label}</span>
-                                    {active && <Check className="h-3.5 w-3.5" />}
+                                    <span className="truncate">
+                                      {srv.quality || srv.label}
+                                      {codecTag !== 'MP4' ? ` · ${codecTag}` : ''}
+                                    </span>
+                                    <span className="flex items-center gap-1 shrink-0 text-[10px] opacity-80">
+                                      <span>{mbHint.replace(/^(?:AV1|VP9|HEVC)\s*·\s*/i, '')}</span>
+                                      {active && <Check className="h-3.5 w-3.5" />}
+                                    </span>
                                   </button>
                                 );
                               })}

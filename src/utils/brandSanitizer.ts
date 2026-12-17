@@ -81,6 +81,7 @@ export function isHindiCinemaVideo(item: {
     item.id.startsWith('vega-') ||
     item.id.startsWith('ff-') ||
     item.id.startsWith('hdhub-') ||
+    item.id.startsWith('tp-') ||
     item.id.startsWith('auto-')
   ) {
     if (

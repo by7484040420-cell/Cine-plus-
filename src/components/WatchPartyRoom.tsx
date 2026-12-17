@@ -895,7 +895,9 @@ export function WatchPartyRoom({
             };
             if (unmounted) return;
             setConnState('connected');
-            if (Array.isArray(data.members)) setMembers(data.members);
+            if (Array.isArray(data.members)) {
+              await handleIncomingPartyMessage({ type: 'party:presence', members: data.members });
+            }
             if (Array.isArray(data.messages)) setMessages(data.messages);
             if (Array.isArray(data.events)) {
               for (const ev of data.events) {
@@ -1741,20 +1743,35 @@ export function WatchPartyRoom({
           </div>
         </div>
 
-        {/* Always-Visible Friend 6-Digit Number Code Join Strip (No broken links needed!) */}
+        {/* Always-Visible Friend 6-Digit Code or Invite Link Join Strip */}
         <form
           onSubmit={handleJoinRoomSubmit}
           className="flex flex-wrap items-center gap-2 border-t border-zinc-800/80 pt-2.5"
         >
           <input
             type="text"
-            inputMode="numeric"
+            inputMode="text"
             value={joinCodeInput}
-            onChange={(e) =>
-              setJoinCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12))
-            }
-            placeholder="Friend's 6-digit code (e.g. 482916)"
-            aria-label="Enter friend's 6-digit watch party code"
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (/[?&]party=/i.test(raw) || /https?:\/\//i.test(raw)) {
+                const parsed = parseAppInviteLink(raw);
+                if (parsed?.partyCode && parsed.partyCode.length >= 4) {
+                  cleanupAllRtc();
+                  setMessages([]);
+                  setPartyError(null);
+                  setJoinCodeInput('');
+                  setActiveRoomId(parsed.partyCode);
+                  setSyncNotice(`Connecting to Party Code ${parsed.partyCode}...`);
+                  return;
+                }
+                setJoinCodeInput(raw.slice(0, 240));
+                return;
+              }
+              setJoinCodeInput(raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12));
+            }}
+            placeholder="Paste invite link or 6-digit code (e.g. 277615)"
+            aria-label="Enter friend's 6-digit watch party code or paste invite link"
             className="font-mono-tabular flex-1 min-w-[180px] min-h-[40px] rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs font-semibold tracking-wider text-white placeholder:tracking-normal placeholder:font-normal placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
           />
           <button

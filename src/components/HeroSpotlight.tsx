@@ -96,25 +96,6 @@ export const HeroSpotlight = memo(function HeroSpotlight({
             loading="eager"
             decoding="async"
             referrerPolicy="no-referrer"
-            className="absolute inset-0 h-full w-full object-cover sm:scale-105 sm:blur-sm opacity-40"
-          />
-          {heroPosterOrientation === 'landscape' && (
-            <img
-              src={posterSrc}
-              alt={cleanTitle}
-              loading="eager"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={handleHeroImgError}
-              className="absolute inset-0 h-full w-full object-cover object-top"
-            />
-          )}
-          <img
-            key={`probe-${heroVideo.id}-${posterSrc}`}
-            src={posterSrc}
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
             onLoad={(e) => {
               const img = e.currentTarget;
               if (img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -124,7 +105,13 @@ export const HeroSpotlight = memo(function HeroSpotlight({
               }
             }}
             onError={handleHeroImgError}
-            className="sr-only"
+            className={
+              heroPosterOrientation === 'landscape'
+                ? 'absolute inset-0 h-full w-full object-cover object-top'
+                : dataSaver
+                ? 'hidden sm:block absolute inset-0 h-full w-full object-cover opacity-30'
+                : 'hidden sm:block absolute inset-0 h-full w-full object-cover sm:scale-105 sm:blur-sm opacity-40'
+            }
           />
         </>
       ) : (

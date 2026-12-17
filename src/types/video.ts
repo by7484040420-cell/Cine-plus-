@@ -38,6 +38,7 @@ export interface EmbedServer {
   sourceHost: string;
   kind: 'iframe' | 'video';
   quality?: string;
+  codec?: string;
 }
 
 export interface DownloadOption {

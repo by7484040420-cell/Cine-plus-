@@ -47,11 +47,11 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
   loadingMore = false,
   rankedTop10 = false,
   rankedCount = 10,
-  maxItems = 24,
+  maxItems = 48,
 }: CinemaCarouselShelfProps) {
   const railRef = useRef<HTMLDivElement | null>(null);
   const resumeTimerRef = useRef<number | null>(null);
-  const [expandedCount, setExpandedCount] = useState(10);
+  const [expandedCount, setExpandedCount] = useState(12);
 
   const [autoSlide] = useState<boolean>(() => {
     if (!autoSlideDefault) return false;
@@ -159,10 +159,10 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
   return (
     <section
       className="cp-shelf-section space-y-3"
-      onMouseEnter={pauseTemporarily}
-      onMouseLeave={() => scheduleResume(1200)}
-      onTouchStart={pauseTemporarily}
-      onTouchEnd={() => scheduleResume(3200)}
+      onMouseEnter={autoSlide ? pauseTemporarily : undefined}
+      onMouseLeave={autoSlide ? () => scheduleResume(1200) : undefined}
+      onTouchStart={autoSlide ? pauseTemporarily : undefined}
+      onTouchEnd={autoSlide ? () => scheduleResume(3200) : undefined}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
@@ -216,7 +216,7 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
             setExpandedCount((prev) => Math.min(uniqueItems.length, prev + 10));
           }
         }}
-        className="flex gap-3 sm:gap-4 overflow-x-auto overscroll-x-contain pb-1.5 no-scrollbar touch-pan-x"
+        className="flex gap-3 sm:gap-4 overflow-x-auto pb-1.5 no-scrollbar [touch-action:pan-x_pan-y]"
       >
         {visibleItems.map((video, idx) => (
           <div key={`${title}-${video.id}`} className={`${cardWidthClass} shrink-0 relative`}>

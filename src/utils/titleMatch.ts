@@ -1,0 +1,123 @@
+const TITLE_NOISE_RE =
+  /\b(full\s+movie|hindi\s+dub(?:bed)?|dubbed\s+in\s+hindi|in\s+hindi|dual\s+audio|multi\s+audio|hindi|english|telugu|tamil|malayalam|kannada|punjabi|bhojpuri|south\s+indian|south\s+movie|bollywood|hollywood|official|trailer|teaser|hdrip|hdtc|hdts|web-?dl|webrip|bluray|brrip|dvdrip|pre-?dvd|esub|hc-?esub|hevc|x264|x265|av1|vp9|10bit|8bit|aac|ddp|2160p|4k|uhd|1080p|720p|480p|360p|240p|hd|watch\s+online|free|download|new\s+movie|latest|all\s+episodes?|complete\s+season|19\d\d|20[0-2]\d)\b/gi;
+
+const SMALL_STOP_WORDS = new Set([
+  'the',
+  'a',
+  'an',
+  'of',
+  'in',
+  'on',
+  'to',
+  'and',
+  'or',
+  'for',
+  'by',
+  'with',
+  'from',
+  'at',
+  'as',
+  'is',
+  'ek',
+  'ki',
+  'ka',
+  'ke',
+  'se',
+  'mein',
+  'me',
+  'ko',
+]);
+
+const ROMAN_NUMERALS: Record<string, string> = {
+  ii: '2',
+  iii: '3',
+  iv: '4',
+  v: '5',
+  vi: '6',
+  vii: '7',
+  viii: '8',
+};
+
+function cleanNormalizedTitle(raw: string): string {
+  if (!raw) return '';
+  let s = raw.toLowerCase();
+  s = s.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ');
+  const pipeParts = s.split(/\s*[|•·]\s*/);
+  if (pipeParts[0] && pipeParts[0].trim().length >= 3) {
+    s = pipeParts[0];
+  }
+  s = s.replace(TITLE_NOISE_RE, ' ');
+  s = s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  return s;
+}
+
+function extractTitleTokens(raw: string): { tokens: string[]; numbers: string[]; normalized: string } {
+  const normalized = cleanNormalizedTitle(raw);
+  const rawTokens = normalized.split(' ').filter(Boolean);
+  const tokens: string[] = [];
+  const numbers: string[] = [];
+  for (const tok of rawTokens) {
+    if (/^\d+$/.test(tok)) {
+      // Ignore standalone 4-digit years if any remain
+      if (tok.length <= 2) {
+        numbers.push(tok);
+        tokens.push(tok);
+      }
+      continue;
+    }
+    if (ROMAN_NUMERALS[tok]) {
+      numbers.push(ROMAN_NUMERALS[tok]);
+      tokens.push(ROMAN_NUMERALS[tok]);
+      continue;
+    }
+    if (tok.length >= 2 && !SMALL_STOP_WORDS.has(tok)) {
+      tokens.push(tok);
+    }
+  }
+  return { tokens, numbers, normalized };
+}
+
+/**
+ * Strict title integrity check to prevent a wrong movie / video mirror
+ * from ever being attached to or played inside another movie.
+ */
+export function isStrictTitleMatch(candidateTitle: string | undefined, targetTitle: string | undefined): boolean {
+  if (!candidateTitle || !targetTitle) return false;
+  const cand = extractTitleTokens(candidateTitle);
+  const targ = extractTitleTokens(targetTitle);
+
+  if (targ.tokens.length === 0 || cand.tokens.length === 0) return false;
+
+  // Sequel/part numbers must match when either specifies a sequel number (e.g. "Pushpa" != "Pushpa 2")
+  if (targ.numbers.length > 0) {
+    for (const num of targ.numbers) {
+      if (!cand.numbers.includes(num)) return false;
+    }
+  } else if (cand.numbers.length > 0 && targ.tokens.length <= 3) {
+    return false;
+  }
+
+  // Exact normalized containment when target is meaningful
+  if (targ.normalized.length >= 4 && cand.normalized === targ.normalized) {
+    return true;
+  }
+
+  if (targ.tokens.length === 1) {
+    const key = targ.tokens[0];
+    if (key.length < 3) return false;
+    if (!cand.tokens.includes(key)) return false;
+    // Reject unrelated longer titles that merely mention one common word
+    return cand.tokens.length <= 3;
+  }
+
+  const candSet = new Set(cand.tokens);
+  const hits = targ.tokens.filter((t) => candSet.has(t)).length;
+  const targetCoverage = hits / targ.tokens.length;
+  const candidateCoverage = hits / cand.tokens.length;
+
+  if (targ.tokens.length === 2) {
+    return hits === 2 && candidateCoverage >= 0.5;
+  }
+
+  return targetCoverage >= 0.75 && candidateCoverage >= 0.45 && hits >= 2;
+}
