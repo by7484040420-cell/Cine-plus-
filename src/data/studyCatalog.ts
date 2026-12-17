@@ -1,8 +1,8 @@
 import type { VideoItem } from '../types/video.ts';
 
-function makeStudyYt(
+function makeStudyDm(
   id: string,
-  videoId: string,
+  dmId: string,
   title: string,
   description: string,
   duration: string,
@@ -16,136 +16,125 @@ function makeStudyYt(
     year: isLive ? '24x7' : year,
     category: 'Study & Live',
     duration: isLive ? 'LIVE' : duration,
-    channel: 'OpenFrame Study',
+    channel: 'CinePulse Study',
     servers: [
       {
-        id: `srv-yt-${videoId}`,
-        label: isLive ? 'Live Feed 1 · HD' : 'Server 1 · HD Stream',
-        embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
-        sourceUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        id: `srv-dm-hls-${dmId}`,
+        label: isLive ? 'Live Direct Stream · HD' : 'Direct Stream · No Block',
+        embedUrl: `/api/stream/dm-hls/${dmId}.m3u8`,
+        sourceUrl: `https://www.dailymotion.com/video/${dmId}`,
+        sourceHost: 'openframe-direct',
+        kind: 'video',
+        quality: isLive ? 'LIVE' : 'HD',
+      },
+      {
+        id: `srv-dm-embed-${dmId}`,
+        label: 'Backup Server · Mirror HD',
+        embedUrl: `https://www.dailymotion.com/embed/video/${dmId}?autoplay=0&ui-logo=0&queue-enable=false&sharing-enable=false&ui-start-screen-info=false`,
+        sourceUrl: `https://www.dailymotion.com/video/${dmId}`,
         sourceHost: 'stream-hd',
         kind: 'iframe',
-        quality: isLive ? 'LIVE' : 'HD',
+        quality: 'HD',
       },
     ],
     downloads: [],
-    posterUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    posterUrl: `https://www.dailymotion.com/thumbnail/video/${dmId}`,
     fallbackGradient: gradient,
     description,
-    addedAt: '2026-12-10',
+    addedAt: '2026-12-17',
     published: true,
   };
 }
 
 export const STUDY_STARTER_CATALOG: VideoItem[] = [
-  makeStudyYt(
-    'yt-study-live-upsc',
-    'SMrdv-fd1Po',
-    'UPSC Current Affairs Live Q&A Class in Hindi · Complete Doubts Session',
-    'Interactive UPSC CSE Hindi live study lecture covering current affairs, prelims, and mains.',
-    'LIVE',
-    '24x7',
-    'from-indigo-950/70 via-zinc-900 to-zinc-950',
-    true
+  makeStudyDm(
+    'study-dm-upsc-affairs',
+    'xaz0ytm',
+    'UPSC & SSC Daily Current Affairs · Hindi Revision Session',
+    'Daily UPSC CSE, SSC, and Banking Hindi current affairs lecture with clear exam notes.',
+    '06:18',
+    '2026',
+    'from-indigo-950/70 via-zinc-900 to-zinc-950'
   ),
-  makeStudyYt(
-    'yt-study-live-pomodoro',
-    'PcC6CVHVnoQ',
-    'Live 12+ Hour Study With Me · Deep Focus Pomodoro 50-10 Room',
-    '24x7 silent live study room with Pomodoro 50/10 focus timer for students.',
-    'LIVE',
-    '24x7',
-    'from-emerald-950/70 via-zinc-900 to-zinc-950',
-    true
-  ),
-  makeStudyYt(
-    'yt-study-upsc-hindu',
-    'RA0b6W1xE3o',
-    'Daily The Hindu News Analysis in Hindi · UPSC & SSC Current Affairs',
-    'Daily editorial and national current affairs analysis for UPSC, PCS, and SSC exams.',
-    '54:18',
+  makeStudyDm(
+    'study-dm-upsc-daily-2',
+    'xbh6wse',
+    'UPSC & PCS Current Affairs Analysis · Exam Revision Class',
+    'Comprehensive editorial and national current affairs analysis for UPSC, PCS, and SSC exams.',
+    '05:27',
     '2026',
     'from-sky-950/70 via-zinc-900 to-zinc-950'
   ),
-  makeStudyYt(
-    'yt-study-jee-physics',
-    'qww4gra4ewQ',
-    'JEE Main & Advanced Physics One Shot · Laws of Motion & PYQs',
-    'Complete chapter revision for JEE Main & Advanced with solved previous year questions.',
-    '5:18:40',
+  makeStudyDm(
+    'study-dm-railway-ssc',
+    'xavzkse',
+    'SSC, UPSC & Railway GK Current Affairs Marathon',
+    'Focused exam revision on national, science, and economic updates in Hindi.',
+    '08:54',
+    '2026',
+    'from-emerald-950/70 via-zinc-900 to-zinc-950'
+  ),
+  makeStudyDm(
+    'study-dm-jee-gravitation',
+    'x5xr6us',
+    'IIT JEE Physics · Gravitation Full Concept Lecture in Hindi',
+    'Complete chapter revision for JEE Main & Advanced with numerical derivations.',
+    '41:22',
     '2026',
     'from-rose-950/70 via-zinc-900 to-zinc-950'
   ),
-  makeStudyYt(
-    'yt-study-jee-chem',
-    '_YN0Jk9UZ8M',
-    'Chemistry One Shot · Mole Concept & Basic Concepts for JEE / NEET',
-    'High-yield physical chemistry lecture covering mole concept and numericals for JEE & NEET.',
-    '4:45:10',
+  makeStudyDm(
+    'study-dm-jee-work-power',
+    'x7djujh',
+    'JEE Main & Advanced Physics · Work, Power & Energy Lecture',
+    'High-yield physics lecture covering Work, Power & Energy concepts for JEE.',
+    '09:34',
     '2026',
     'from-amber-950/70 via-zinc-900 to-zinc-950'
   ),
-  makeStudyYt(
-    'yt-study-python-full',
-    'Wghz6w0btxI',
-    'Python Programming Full Course for Beginners · Step-by-Step Coding',
-    'Complete beginner-to-pro Python programming tutorial with hands-on projects.',
-    '4:12:00',
-    '2025',
+  makeStudyDm(
+    'study-dm-python-lists',
+    'x7tww5v',
+    'Python Programming for Beginners · Data Structures & Lists',
+    'Complete beginner-to-pro Python programming tutorial with hands-on examples.',
+    '17:45',
+    '2026',
     'from-blue-950/70 via-zinc-900 to-zinc-950'
   ),
-  makeStudyYt(
-    'yt-study-coding-course',
-    '_obGTgbrsjQ',
-    'Complete Python & Software Coding Tutorial · Full Developer Course',
-    'Structured coding lessons covering variables, functions, OOP, and real apps.',
-    '3:30:15',
+  makeStudyDm(
+    'study-dm-python-setup',
+    'x3w82yo',
+    'Complete Python Coding Tutorial · Setup & Fundamentals',
+    'Structured coding lessons covering Python setup, variables, and programming workflow.',
+    '04:29',
     '2025',
     'from-cyan-950/70 via-zinc-900 to-zinc-950'
   ),
-  makeStudyYt(
-    'yt-study-class10-sci',
-    '-MjeJPkVRXQ',
-    'Class 10 Science NCERT Chapter 1 One Shot · Hindi Medium Board Prep',
-    'Full Class 10 board exam chapter revision with notes and important questions.',
-    '1:48:20',
+  makeStudyDm(
+    'study-dm-class10-sci',
+    'x7ts0ci',
+    'Class 10 Science NCERT Chapter 1 · Board Exam Prep',
+    'Full Class 10 board exam science chapter revision with important questions.',
+    '05:40',
     '2026',
     'from-purple-950/70 via-zinc-900 to-zinc-950'
   ),
-  makeStudyYt(
-    'yt-study-class10-chem',
-    'PPjE6OxCXAk',
-    'Class 10 Chemistry · Carbon and Its Compounds CBSE Board Revision',
-    'Board exam focused science lecture covering key reactions and concepts.',
-    '1:12:45',
+  makeStudyDm(
+    'study-dm-class10-life',
+    'x9wvptw',
+    'Class 10 Science Biology · Life Processes Full Revision',
+    'Board exam focused science lecture covering key Life Processes concepts.',
+    '07:17',
     '2026',
     'from-teal-950/70 via-zinc-900 to-zinc-950'
   ),
-  makeStudyYt(
-    'yt-study-spoken-eng',
-    'c0bj4kqviwI',
-    'Spoken English Daily Practice Course in Hindi · Fluency & Grammar',
-    'Learn everyday spoken English sentences, vocabulary, and conversation skills in Hindi.',
-    '28:40',
+  makeStudyDm(
+    'study-dm-spoken-eng',
+    'x8cdaew',
+    'Spoken English Daily Practice Course · Fluency & Grammar',
+    'Intensive spoken English lessons, vocabulary, and everyday conversation skills.',
+    '02:43',
     '2026',
     'from-orange-950/70 via-zinc-900 to-zinc-950'
-  ),
-  makeStudyYt(
-    'yt-study-eng-conv',
-    'PCJ3KY2RU8o',
-    'Daily English Conversation Practice for Beginners · Interview & Fluency',
-    'Practical daily English speaking practice for interviews and everyday confidence.',
-    '24:15',
-    '2026',
-    'from-lime-950/70 via-zinc-900 to-zinc-950'
-  ),
-  makeStudyYt(
-    'yt-study-focus-5h',
-    'hSW0i79Db1o',
-    '5-Hour Study With Me · Calm Lofi Focus & 50/10 Pomodoro Session',
-    'Long uninterrupted study companion session for late-night exam preparation.',
-    '5:00:00',
-    '2026',
-    'from-violet-950/70 via-zinc-900 to-zinc-950'
   ),
 ];

@@ -47,13 +47,8 @@ import {
   closeNativeYoutubePlayer,
   enterNativeSystemPip,
   fetchDirectHdPlayFallback,
-  hasNativeYoutubeEngine,
   isNativeCapacitorApp,
   isNativeSystemPipSupported,
-  launchNativeYoutubeApp,
-  openNativeYoutubeBackup,
-  openNativeYoutubePlayer,
-  openNativeYoutubeLogin,
   prewarmStreamForVideo,
   resolveMediaUrl,
   searchArchiveHindiDirectFallback,
@@ -98,6 +93,7 @@ interface TheaterPlayerProps {
   onOpenAiDub: (video: VideoItem) => void;
   onStartWatchParty: (video: VideoItem) => void;
   onPlayVideo?: (video: VideoItem) => void;
+  onRepairMovieItem?: (repaired: VideoItem) => void;
   onRequestQualityDownload?: (video: VideoItem) => void;
   onOfflineVaultChanged?: () => void;
   onFullDisplayChange?: (active: boolean) => void;
@@ -154,6 +150,7 @@ export function TheaterPlayer({
   onOpenAiDub,
   onStartWatchParty,
   onPlayVideo,
+  onRepairMovieItem,
   onRequestQualityDownload,
   onOfflineVaultChanged,
   onFullDisplayChange,
@@ -245,7 +242,10 @@ export function TheaterPlayer({
   const allServers = useMemo(() => {
     const map = new Map<string, EmbedServer>();
     for (const s of [...video.servers, ...resolvedServers]) {
-      if (s.embedUrl && !map.has(s.embedUrl)) {
+      if (!s.embedUrl || /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl} ${s.sourceUrl || ''}`)) {
+        continue;
+      }
+      if (!map.has(s.embedUrl)) {
         map.set(s.embedUrl, s);
       }
     }
@@ -581,7 +581,7 @@ export function TheaterPlayer({
         const incoming = [
           ...(Array.isArray(data.directServers) ? data.directServers : []),
           ...(Array.isArray(data.backupServers) ? data.backupServers : []),
-        ];
+        ].filter((s) => !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl));
 
         if (incoming.length > 0) {
           setResolvedServers((prev) => {
@@ -594,8 +594,41 @@ export function TheaterPlayer({
           });
         }
 
-        const isYoutubeServer = /youtube(?:-nocookie)?\.com|youtu\.be/i.test(server.embedUrl);
-        const isNativeYtHandled = isYoutubeServer && hasNativeYoutubeEngine();
+        // Persist atomic same-movie repair into shared catalog whenever user clicks Auto-Fix or stream was blocked
+        if (forceFindMirrors || data.embedAllowed === false) {
+          void fetch(apiUrl('/api/movies/repair'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: video.id,
+              title: targetVideoTitle,
+              category: video.category,
+              imdbId: extractedImdb,
+              currentUrl: server.embedUrl || server.sourceUrl,
+              posterUrl: video.posterUrl,
+              year: video.year,
+            }),
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((repData: { ok?: boolean; item?: VideoItem; servers?: EmbedServer[] } | null) => {
+              if (!repData?.ok || activeVideoIdRef.current !== targetVideoId) return;
+              if (Array.isArray(repData.servers) && repData.servers.length > 0) {
+                setResolvedServers((prev) => {
+                  const map = new Map<string, EmbedServer>();
+                  for (const s of prev) map.set(s.embedUrl, s);
+                  for (const s of repData.servers!) {
+                    if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+                  }
+                  return Array.from(map.values());
+                });
+              }
+              if (repData.item && onRepairMovieItem) {
+                onRepairMovieItem(repData.item);
+              }
+            })
+            .catch(() => {});
+        }
+
         const freshDirect = data.directServers?.find(
           (d) => !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl)
         );
@@ -606,7 +639,7 @@ export function TheaterPlayer({
           !autoBlockedIdsRef.current.has(freshDirect!.id);
 
         if (
-          (!isNativeYtHandled && data.embedAllowed === false) ||
+          data.embedAllowed === false ||
           shouldAutoUpgradeWrapperIframe ||
           forceFindMirrors
         ) {
@@ -638,7 +671,7 @@ export function TheaterPlayer({
             return true;
           });
           const bestBackup = bestNonYtBackup ?? data.backupServers?.[0];
-          const nextPick = bestDirect ?? (isNativeYtHandled ? undefined : bestBackup);
+          const nextPick = bestDirect ?? bestBackup;
 
           if (nextPick) {
             setSelectedServerId(nextPick.id);
@@ -646,13 +679,13 @@ export function TheaterPlayer({
             if (forceFindMirrors) {
               setFallbackNotice(
                 bestDirect
-                  ? 'Switched to Fast Adaptive / Direct Stream.'
-                  : data.reason || 'Switched to Backup Server.'
+                  ? 'Auto-Fixed Same Movie · Switched to working Direct Stream.'
+                  : data.reason || 'Auto-Fixed Same Movie · Switched to working Mirror Server.'
               );
             }
-          } else if (!isNativeYtHandled && data.embedAllowed === false) {
+          } else if (data.embedAllowed === false) {
             setEmbedBlocked(true);
-            setFallbackNotice('Primary iframe was blocked; paste a Direct MP4 / M3U8 link below.');
+            setFallbackNotice('Primary stream unavailable; paste a Direct MP4 / M3U8 link or retry Auto-Fix.');
           }
         }
       } catch {
@@ -663,7 +696,7 @@ export function TheaterPlayer({
         }
       }
     },
-    [video.id, video.title, video.category, dataSaver, scoreDirectServerForSaver]
+    [video.id, video.title, video.category, video.imdbId, video.posterUrl, video.year, dataSaver, scoreDirectServerForSaver, onRepairMovieItem]
   );
 
   useEffect(() => {
@@ -673,12 +706,6 @@ export function TheaterPlayer({
     }
     if (activeServer.kind !== 'iframe') {
       closeNativeYoutubePlayer();
-      return;
-    }
-    if (
-      hasNativeYoutubeEngine() &&
-      /youtube(?:-nocookie)?\.com|youtu\.be/i.test(activeServer.embedUrl)
-    ) {
       return;
     }
     if (checkedServerIdsRef.current.has(activeServer.id)) return;
@@ -1379,56 +1406,15 @@ export function TheaterPlayer({
               disabled={resolvingMirror}
               onClick={() => void runStreamResolver(activeServer, true)}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-950/60 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
-              title="If iframe blocks or buffers, find working backup mirrors & direct streams"
+              title="Automatically search and switch to a working stream for this same movie"
             >
               {resolvingMirror ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : (
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>Auto-Fix / Direct</span>
+              <span>Auto-Fix Same Movie</span>
             </button>
-          )}
-
-          {hasNativeYoutubeEngine() && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  const m = activeServer?.embedUrl.match(
-                    /(?:embed\/|watch\?v=|shorts\/|live\/)([a-zA-Z0-9_-]{11})/i
-                  );
-                  openNativeYoutubeBackup(m?.[1] || sanitizeDisplayTitle(video.title));
-                }}
-                title="Open Full YouTube Engine inside CinePulse APK as backup"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/35 px-2.5 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
-              >
-                <span>Full YT Backup</span>
-              </button>
-              {activeServer && /youtube(?:-nocookie)?\.com|youtu\.be/i.test(activeServer.embedUrl) && (
-                <button
-                  type="button"
-                  onClick={() => openNativeYoutubeLogin()}
-                  title="Sign into YouTube inside CinePulse APK to unlock age-restricted & channel videos"
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-950/35 px-2.5 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-900/60 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <span>YT Login</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  const m = activeServer?.embedUrl.match(
-                    /(?:embed\/|watch\?v=|shorts\/|live\/)([a-zA-Z0-9_-]{11})/i
-                  );
-                  launchNativeYoutubeApp(m?.[1] || sanitizeDisplayTitle(video.title));
-                }}
-                title="Open in installed Android YouTube app as backup"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0"
-              >
-                <span>YT App</span>
-              </button>
-            </>
           )}
 
           <button

@@ -103,16 +103,18 @@ function createEmptyDraft(): VideoItem {
 }
 
 const DEFAULT_AD_CONFIG: AdConfig = {
-  enabled: false,
-  bannerEnabled: false,
-  bannerTitle: 'Sponsored Partner',
-  bannerText: 'Featured promotion — managed from Admin Panel.',
-  bannerCtaText: 'Visit Now',
+  enabled: true,
+  bannerEnabled: true,
+  bannerTitle: 'CinePulse House · Free 4K Cinema & All-Country Cricket',
+  bannerText: 'Stream 2025–2027 new movie launches, JioHotstar & Netflix hubs, and live cricket free.',
+  bannerCtaText: 'Explore Trending',
+  bannerLinkUrl: '#trending',
   preRollEnabled: false,
-  preRollTitle: 'Sponsored Pre-Roll',
+  preRollTitle: 'CinePulse Spotlight',
   preRollSkipSec: 5,
-  footerAdEnabled: false,
-  footerAdText: 'Sponsored Partner Link',
+  footerAdEnabled: true,
+  footerAdText: 'CinePulse Official · Own Ads Active (Edit in Admin Panel)',
+  footerAdLinkUrl: '#admin-ads',
   updatedAt: 0,
 };
 

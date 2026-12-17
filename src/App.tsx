@@ -22,7 +22,6 @@ import {
   Monitor,
   Music,
   Play,
-  PlaySquare,
   Plus,
   Radio,
   RefreshCw,
@@ -69,7 +68,6 @@ import {
   apiUrl,
   applyAppUpdateReload,
   applyViewportMode,
-  closeNativeYoutubePlayer,
   ensureBootCacheCoherence,
   fetchDirectHdPlayFallback,
   getAppliedDistHash,
@@ -79,9 +77,7 @@ import {
   getSeenAppBuild,
   GITHUB_OTA_FALLBACK_MANIFEST,
   hasNativeOtaEngine,
-  hasNativeYoutubeEngine,
   isEffectiveDataSaver,
-  openNativeYoutubeBackup,
   optimizePosterUrl,
   parseAppInviteLink,
   prewarmStreamForVideo,
@@ -143,7 +139,6 @@ type ExplorerMode =
   | 'news'
   | 'tvshows'
   | 'study'
-  | 'youtube'
   | 'worldtv'
   | 'movies'
   | 'songs'
@@ -162,7 +157,6 @@ type TvShowCat =
   | 'reality'
   | 'serials';
 type StudyCat = 'all' | 'live' | 'upsc' | 'jeeneet' | 'coding' | 'boards' | 'english';
-type YtAllCat = 'all' | 'songs' | 'news';
 type WorldTvCat =
   | 'all'
   | 'movies'
@@ -436,7 +430,11 @@ function normalizeCatalogItem(
       ]
     : [];
 
-  const servers = !raw.isCustom && starter ? starter.servers : rawServers;
+  const cleanServers = (!raw.isCustom && starter ? starter.servers : rawServers).filter(
+    (s) =>
+      Boolean(s?.embedUrl) &&
+      !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl} ${s.sourceUrl ?? ''}`)
+  );
 
   return {
     id: raw.id,
@@ -449,7 +447,7 @@ function normalizeCatalogItem(
     category: starter?.category ?? raw.category ?? 'Custom',
     duration: starter?.duration ?? (typeof raw.duration === 'string' ? raw.duration : 'HD'),
     channel: starter?.channel ?? 'OpenFrame Broadcast',
-    servers,
+    servers: cleanServers,
     downloads: Array.isArray(raw.downloads) ? raw.downloads : [],
     srtUrl: typeof raw.srtUrl === 'string' ? raw.srtUrl : starter?.srtUrl,
     posterUrl: starter?.posterUrl ?? raw.posterUrl,
@@ -466,13 +464,13 @@ function normalizeCatalogItem(
   };
 }
 
-const isStaleYoutubeMovie = (item: Pick<VideoItem, 'id' | 'category'>) =>
-  item.id.startsWith('yt-') &&
-  !STARTER_ID_SET.has(item.id) &&
-  (item.category === 'Hindi Dub' ||
-    item.category === 'Sci-Fi' ||
-    item.category === 'Series' ||
-    item.category === 'Animation');
+const isYoutubeLegacyItem = (item: Pick<VideoItem, 'id' | 'servers'>) =>
+  item.id.startsWith('yt-') ||
+  !Array.isArray(item.servers) ||
+  item.servers.length === 0 ||
+  item.servers.every((s) =>
+    /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s?.embedUrl ?? ''} ${s?.sourceUrl ?? ''}`)
+  );
 
 export default function App() {
   ensureBootCacheCoherence();
@@ -481,7 +479,7 @@ export default function App() {
       ...STARTER_CATALOG,
       ...BUNDLED_CINEMA_MOVIES,
       ...BUNDLED_MASS_CATALOG,
-    ]);
+    ]).filter((item) => !isYoutubeLegacyItem(item));
     const starterMap = new Map(baseCombined.map((item) => [item.id, item]));
     try {
       const savedCustom = localStorage.getItem(STORAGE_VIDEOS_KEY);
@@ -492,7 +490,7 @@ export default function App() {
             .map((item) => normalizeCatalogItem(item, starterMap))
             .filter(
               (item): item is VideoItem =>
-                item !== null && item.servers.length > 0 && !isStaleYoutubeMovie(item)
+                item !== null && item.servers.length > 0 && !isYoutubeLegacyItem(item)
             );
           const customIds = new Set(customNormalized.map((v) => v.id));
           return [
@@ -515,7 +513,7 @@ export default function App() {
             .map((item) => normalizeCatalogItem(item, starterMap))
             .filter(
               (item): item is VideoItem =>
-                item !== null && item.servers.length > 0 && !isStaleYoutubeMovie(item)
+                item !== null && item.servers.length > 0 && !isYoutubeLegacyItem(item)
             );
           localStorage.setItem(STORAGE_VIDEOS_KEY, JSON.stringify(customOnly));
           localStorage.removeItem('openframe_catalog_v2');
@@ -586,7 +584,21 @@ export default function App() {
   const [otaStatusText, setOtaStatusText] = useState<string | null>(null);
   const [otaErrorText, setOtaErrorText] = useState<string | null>(null);
   const [liveSyncNotice, setLiveSyncNotice] = useState<string | null>(null);
-  const [adConfig, setAdConfig] = useState<AdConfig | null>(null);
+  const [adConfig, setAdConfig] = useState<AdConfig | null>(() => ({
+    enabled: true,
+    bannerEnabled: true,
+    bannerTitle: 'CinePulse House · Free 4K Cinema & All-Country Cricket',
+    bannerText: 'Stream 2025–2027 new movie launches, JioHotstar & Netflix hubs, and live cricket free.',
+    bannerCtaText: 'Explore Trending',
+    bannerLinkUrl: '#trending',
+    preRollEnabled: false,
+    preRollTitle: 'CinePulse Spotlight',
+    preRollSkipSec: 5,
+    footerAdEnabled: true,
+    footerAdText: 'CinePulse Official · Own Ads Active (Edit in Admin Panel)',
+    footerAdLinkUrl: '#admin-ads',
+    updatedAt: 0,
+  }));
   const [domainConfig, setDomainConfig] = useState<DomainConfig | null>(null);
   const [adminReqSection, setAdminReqSection] = useState<{
     section: AdminSection;
@@ -614,20 +626,17 @@ export default function App() {
 
   const mergeSharedCatalogItems = useCallback((incoming: VideoItem[], deletedIds?: string[]) => {
     const deleteSet = new Set(deletedIds ?? []);
-    if (incoming.length === 0 && deleteSet.size === 0) return;
+    const cleanIncoming = incoming.filter((item) => !deleteSet.has(item.id) && !isYoutubeLegacyItem(item));
+    if (cleanIncoming.length === 0 && deleteSet.size === 0) return;
     setVideos((prev) => {
       const cleanedPrev = deleteSet.size > 0 ? prev.filter((v) => !deleteSet.has(v.id)) : prev;
       const incomingMap = new Map<string, VideoItem>();
-      for (const item of incoming) {
-        if (!deleteSet.has(item.id) && item.servers.length > 0) {
-          incomingMap.set(item.id, item);
-        }
+      for (const item of cleanIncoming) {
+        incomingMap.set(item.id, item);
       }
       const updated = cleanedPrev.map((v) => incomingMap.get(v.id) ?? v);
       const existingIds = new Set(updated.map((v) => v.id));
-      const brandNew = incoming.filter(
-        (item) => !existingIds.has(item.id) && !deleteSet.has(item.id) && item.servers.length > 0
-      );
+      const brandNew = cleanIncoming.filter((item) => !existingIds.has(item.id));
       return [...brandNew, ...updated];
     });
   }, []);
@@ -1060,7 +1069,6 @@ export default function App() {
       const vid =
         stateSnap.partyCatalog.find((v) => v.id === activeVideoId) ??
         stateSnap.videos.find((v) => v.id === activeVideoId);
-      closeNativeYoutubePlayer();
       setPlayerFullDisplay(false);
       setActiveVideoId(null);
       setActiveSeekSec(undefined);
@@ -1175,7 +1183,8 @@ export default function App() {
 
   const [explorerMode, setExplorerMode] = useState<ExplorerMode>('cricket');
 
-  // Live Cricket & Cricket News state
+  // Live Cricket & All-Country Sports TV state
+  const [cricketCountryFilter, setCricketCountryFilter] = useState<string>('ALL');
   const [cricketSection, setCricketSection] = useState<CricketSection>('cricket_live');
   const [cricketSearch, setCricketSearch] = useState('');
   const [cricketStreams, setCricketStreams] = useState<VideoItem[]>(
@@ -1216,7 +1225,7 @@ export default function App() {
   const [tvShowSearch, setTvShowSearch] = useState('');
   const [tvShowStreams, setTvShowStreams] = useState<VideoItem[]>(
     () =>
-      readApiCache<VideoItem[]>('tv-shows-v6:all:') ??
+      readApiCache<VideoItem[]>('tv-shows-v7:all:') ??
       STARTER_CATALOG.filter((v) => v.category === 'TV Shows')
   );
   const [tvShowPage, setTvShowPage] = useState(1);
@@ -1229,32 +1238,13 @@ export default function App() {
   const [studySearch, setStudySearch] = useState('');
   const [studyStreams, setStudyStreams] = useState<VideoItem[]>(
     () =>
-      readApiCache<VideoItem[]>('study-v1:all:') ??
+      readApiCache<VideoItem[]>('study-v2:all:') ??
       STARTER_CATALOG.filter((v) => v.category === 'Study & Live')
   );
   const [studyPage, setStudyPage] = useState(1);
   const [studyHasMore, setStudyHasMore] = useState(true);
   const [studyLoading, setStudyLoading] = useState(false);
   const [studyError, setStudyError] = useState<string | null>(null);
-
-  // YouTube News & Songs Explorer Hub (Strict: News & Songs only — zero YouTube movies)
-  const [ytAllCat, setYtAllCat] = useState<YtAllCat>('all');
-  const [ytAllSearch, setYtAllSearch] = useState('');
-  const [youtubeAllStreams, setYoutubeAllStreams] = useState<VideoItem[]>(
-    () =>
-      readApiCache<VideoItem[]>('yt-all-v3:all:') ??
-      STARTER_CATALOG.filter(
-        (v) =>
-          v.category === 'Live News' ||
-          v.category === 'Cricket News' ||
-          v.category === 'Hindi Songs' ||
-          v.category === 'Bhojpuri Songs'
-      )
-  );
-  const [ytAllPage, setYtAllPage] = useState(1);
-  const [ytAllHasMore, setYtAllHasMore] = useState(true);
-  const [ytAllLoading, setYtAllLoading] = useState(false);
-  const [ytAllError, setYtAllError] = useState<string | null>(null);
 
   // World Live TV Hub (100% Zero-Iframe Direct HLS Channels: India & Global Movies, Music, Sports, News)
   const [worldTvCat, setWorldTvCat] = useState<WorldTvCat>('all');
@@ -1267,7 +1257,17 @@ export default function App() {
   const [worldTvLoading, setWorldTvLoading] = useState(false);
   const [worldTvError, setWorldTvError] = useState<string | null>(null);
 
-  // Multi-Source 1,00,000+ A–Z Cinema State + Netflix/Hotstar Hub & 2016-2027 Year Filter
+  // 5,000+ (5K) Strict Newest-First Trending Movies Pool
+  const [trending5kItems, setTrending5kItems] = useState<VideoItem[]>(
+    () => readApiCache<VideoItem[]>('trending-5k-v1:p1') ?? []
+  );
+  const [trending5kPage, setTrending5kPage] = useState(1);
+  const [trending5kTotalCount, setTrending5kTotalCount] = useState(5000);
+  const [trending5kStrictCount, setTrending5kStrictCount] = useState(0);
+  const [trending5kHasMore, setTrending5kHasMore] = useState(true);
+  const [trending5kLoading, setTrending5kLoading] = useState(false);
+
+  // Multi-Source 5,000+ / A–Z Cinema State + Netflix/Hotstar Hub & 2016-2027 Year Filter
   const [ottHubFilter, setOttHubFilter] = useState<OttHubFilter>('all');
   const [trendingMovieGenre, setTrendingMovieGenre] = useState<'all' | '2026_2027' | 'south' | 'bollywood' | 'hollywood'>('all');
   const [movieYear, setMovieYear] = useState<string>('ALL');
@@ -1278,17 +1278,16 @@ export default function App() {
   const [movieSearch, setMovieSearch] = useState('');
   const [liveMovies, setLiveMovies] = useState<VideoItem[]>(() =>
     deduplicateCinemaItems([
-      ...(readApiCache<VideoItem[]>('movies-multi-v4:all:all:ALL:ALL:') ??
-        readApiCache<VideoItem[]>('movies-multi-v3:all:all:ALL:') ??
-        []),
+      ...(readApiCache<VideoItem[]>('movies-multi-v5:all:all:ALL:ALL:') ?? []),
       ...BUNDLED_CINEMA_MOVIES,
-      ...BUNDLED_MASS_CATALOG,
+      ...BUNDLED_MASS_CATALOG.filter((v) => !isYoutubeLegacyItem(v)),
       ...STARTER_CATALOG.filter(
         (v) =>
-          v.category === 'Hindi Dub' ||
-          v.category === 'Sci-Fi' ||
-          v.category === 'Series' ||
-          v.category === 'Classic'
+          !isYoutubeLegacyItem(v) &&
+          (v.category === 'Hindi Dub' ||
+            v.category === 'Sci-Fi' ||
+            v.category === 'Series' ||
+            v.category === 'Classic')
       ),
     ])
   );
@@ -1302,8 +1301,8 @@ export default function App() {
   const [songSearch, setSongSearch] = useState('');
   const [liveSongs, setLiveSongs] = useState<VideoItem[]>(
     () =>
-      readApiCache<VideoItem[]>('yt-songs-v2:all:') ??
-      STARTER_CATALOG.filter((v) => v.category === 'Hindi Songs' || v.category === 'Bhojpuri Songs')
+      readApiCache<VideoItem[]>('music-songs-v3:all:') ??
+      STARTER_CATALOG.filter((v) => !isYoutubeLegacyItem(v) && (v.category === 'Hindi Songs' || v.category === 'Bhojpuri Songs'))
   );
   const [songPage, setSongPage] = useState(1);
   const [songHasMore, setSongHasMore] = useState(true);
@@ -1630,7 +1629,6 @@ export default function App() {
       params.set('cat', cat);
       params.set('page', String(page));
       if (queryText.trim()) params.set('q', queryText.trim());
-      if (hasNativeYoutubeEngine()) params.set('nativeYt', '1');
       const res = await fetch(apiUrl(`/api/tv-shows?${params.toString()}`), {
         signal: AbortSignal.timeout(12000),
       });
@@ -1756,6 +1754,57 @@ export default function App() {
     setWorldTvLoading(false);
   };
 
+  const loadTrending5k = async (page = 1, append = false, queryText = '') => {
+    setTrending5kLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      params.set('limit', '60');
+      params.set('strictOnly', '1');
+      if (queryText.trim()) params.set('q', queryText.trim());
+      const res = await fetch(apiUrl(`/api/movies/trending-5k?${params.toString()}`), {
+        signal: AbortSignal.timeout(14000),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          items?: VideoItem[];
+          totalCount?: number;
+          totalAllCount?: number;
+          strictNewCount?: number;
+          hasMore?: boolean;
+        };
+        const incoming = Array.isArray(data.items)
+          ? data.items.filter((v) => !isYoutubeLegacyItem(v))
+          : [];
+        if (incoming.length > 0) {
+          setTrending5kItems((prev) => {
+            const next = mergeUniqueItems(append ? prev : [], incoming);
+            if (page === 1 && !append && !queryText.trim()) {
+              writeApiCache('trending-5k-v1:p1', next.slice(0, 90));
+            }
+            return next;
+          });
+        }
+        setTrending5kPage(page);
+        if (typeof data.hasMore === 'boolean') setTrending5kHasMore(data.hasMore);
+        const reportedTotal =
+          typeof data.totalAllCount === 'number' && data.totalAllCount > 0
+            ? data.totalAllCount
+            : data.totalCount;
+        if (typeof reportedTotal === 'number' && reportedTotal > 0) {
+          setTrending5kTotalCount(reportedTotal);
+        }
+        if (typeof data.strictNewCount === 'number') {
+          setTrending5kStrictCount(data.strictNewCount);
+        }
+      }
+    } catch {
+      // Retain cached/bundled newest-first pool gracefully
+    } finally {
+      setTrending5kLoading(false);
+    }
+  };
+
   const loadHindiMovies = async (
     cat: MovieCat,
     queryText: string,
@@ -1767,7 +1816,7 @@ export default function App() {
   ) => {
     const cleanLetter = letter.toUpperCase();
     const cleanYear = year.trim() || 'ALL';
-    const cacheKey = `movies-multi-v4:${source}:${cat}:${cleanLetter}:${cleanYear}:${queryText.trim().toLowerCase()}`;
+    const cacheKey = `movies-multi-v5:${source}:${cat}:${cleanLetter}:${cleanYear}:${queryText.trim().toLowerCase()}`;
     if (page === 1 && !append) {
       const cached = readApiCache<VideoItem[]>(cacheKey);
       if (cached && cached.length > 0) setLiveMovies(cached);
@@ -1787,7 +1836,7 @@ export default function App() {
       params.set('source', source);
       if (cleanYear !== 'ALL') params.set('year', cleanYear);
       if (queryText.trim()) params.set('q', queryText.trim());
-      const res = await fetch(apiUrl(`/api/youtube/hindi-movies?${params.toString()}`), {
+      const res = await fetch(apiUrl(`/api/movies/catalog?${params.toString()}`), {
         signal: AbortSignal.timeout(14000),
       });
       if (res.ok) {
@@ -1797,7 +1846,7 @@ export default function App() {
           totalAvailable?: number;
         };
         fetched = Array.isArray(data.items)
-          ? data.items.filter((v) => source === 'archive' || isHindiCinemaVideo(v))
+          ? data.items.filter((v) => !isYoutubeLegacyItem(v) && (source === 'archive' || isHindiCinemaVideo(v)))
           : [];
         if (typeof data.hasMore === 'boolean') hasMore = data.hasMore;
         if (typeof data.totalAvailable === 'number' && data.totalAvailable > 0) {
@@ -1951,7 +2000,7 @@ export default function App() {
   };
 
   const loadSongs = async (cat: SongCat, queryText: string, page = 1, append = false) => {
-    const cacheKey = `yt-songs-v2:${cat}:${queryText.trim().toLowerCase()}`;
+    const cacheKey = `music-songs-v3:${cat}:${queryText.trim().toLowerCase()}`;
     if (page === 1 && !append) {
       const cached = readApiCache<VideoItem[]>(cacheKey);
       if (cached && cached.length > 0) setLiveSongs(cached);
@@ -1967,12 +2016,12 @@ export default function App() {
       params.set('cat', cat);
       params.set('page', String(page));
       if (queryText.trim()) params.set('q', queryText.trim());
-      const res = await fetch(apiUrl(`/api/youtube/songs?${params.toString()}`), {
+      const res = await fetch(apiUrl(`/api/music/songs?${params.toString()}`), {
         signal: AbortSignal.timeout(9500),
       });
       if (res.ok) {
         const data = (await res.json()) as { items?: VideoItem[]; hasMore?: boolean };
-        fetched = Array.isArray(data.items) ? data.items : [];
+        fetched = Array.isArray(data.items) ? data.items.filter((v) => !isYoutubeLegacyItem(v)) : [];
         if (typeof data.hasMore === 'boolean') hasMore = data.hasMore;
       }
     } catch {
@@ -2250,7 +2299,7 @@ export default function App() {
     page = 1,
     append = false
   ) => {
-    const cacheKey = `study-v1:${cat}:${queryText.trim().toLowerCase()}`;
+    const cacheKey = `study-v2:${cat}:${queryText.trim().toLowerCase()}`;
     if (page === 1 && !append) {
       const cached = readApiCache<VideoItem[]>(cacheKey);
       if (cached && cached.length > 0) setStudyStreams(cached);
@@ -2266,7 +2315,6 @@ export default function App() {
       params.set('cat', cat);
       params.set('page', String(page));
       if (queryText.trim()) params.set('q', queryText.trim());
-      if (hasNativeYoutubeEngine()) params.set('nativeYt', '1');
       const res = await fetch(apiUrl(`/api/study?${params.toString()}`), {
         signal: AbortSignal.timeout(12000),
       });
@@ -2327,85 +2375,6 @@ export default function App() {
       }
     }
     setStudyLoading(false);
-  };
-
-  const loadYoutubeAll = async (
-    cat: YtAllCat,
-    queryText: string,
-    page = 1,
-    append = false
-  ) => {
-    const cacheKey = `yt-all-v3:${cat}:${queryText.trim().toLowerCase()}`;
-    if (page === 1 && !append) {
-      const cached = readApiCache<VideoItem[]>(cacheKey);
-      if (cached && cached.length > 0) setYoutubeAllStreams(cached);
-    }
-    setYtAllLoading(true);
-    setYtAllError(null);
-
-    let fetched: VideoItem[] = [];
-    let hasMore = page < 20;
-
-    try {
-      const params = new URLSearchParams();
-      params.set('cat', cat);
-      params.set('page', String(page));
-      if (queryText.trim()) params.set('q', queryText.trim());
-      if (hasNativeYoutubeEngine()) params.set('nativeYt', '1');
-      const res = await fetch(apiUrl(`/api/youtube/all?${params.toString()}`), {
-        signal: AbortSignal.timeout(12000),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { items?: VideoItem[]; hasMore?: boolean };
-        fetched = Array.isArray(data.items) ? data.items : [];
-        if (typeof data.hasMore === 'boolean') hasMore = data.hasMore;
-      }
-    } catch {
-      // Fall through cleanly
-    }
-
-    if (fetched.length === 0) {
-      const qClean = queryText.trim().toLowerCase();
-      fetched = await fetchResilientCatalogFallback({
-        query:
-          qClean ||
-          (cat === 'news'
-            ? 'hindi live breaking news 24x7 india'
-            : cat === 'songs'
-            ? 'hindi bhojpuri hit video song'
-            : 'hindi live news hit songs'),
-        category: cat === 'news' ? 'Live News' : 'Hindi Songs',
-        minSeconds: 60,
-        page,
-        starterFilter: (v) => {
-          const isNewsOrSong =
-            v.category === 'Hindi Songs' ||
-            v.category === 'Bhojpuri Songs' ||
-            v.category === 'Live News' ||
-            v.category === 'Cricket News';
-          if (!isNewsOrSong) return false;
-          const hay = `${v.title} ${v.description}`.toLowerCase();
-          if (qClean) return hay.includes(qClean);
-          if (cat === 'songs') return v.category === 'Hindi Songs' || v.category === 'Bhojpuri Songs';
-          if (cat === 'news') return v.category === 'Live News' || v.category === 'Cricket News';
-          return true;
-        },
-      });
-      hasMore = fetched.length > 0 && page < 20;
-    }
-
-    if (fetched.length > 0) {
-      setYoutubeAllStreams((prev) => {
-        const next = mergeUniqueItems(append ? prev : [], fetched);
-        writeApiCache(cacheKey, next.slice(0, 60));
-        return next;
-      });
-      setYtAllPage(page);
-      setYtAllHasMore(hasMore);
-    } else if (!append && youtubeAllStreams.length === 0) {
-      setYtAllError('Tap Search to refresh YouTube News & Songs.');
-    }
-    setYtAllLoading(false);
   };
 
   const loadOttShelves = async (): Promise<boolean> => {
@@ -2587,7 +2556,6 @@ export default function App() {
       }
 
       const encoded = encodeURIComponent(clean);
-      const nativeParam = hasNativeYoutubeEngine() ? '&nativeYt=1' : '';
       const [hdPlayRes, hubRes, vegaRes, ffRes, movieRes, studyRes, tvRes, worldTvRes, songRes, liveRes] =
         await Promise.allSettled([
           fetch(apiUrl(`/api/hdplay/catalog?q=${encoded}&page=1`)).then((r) =>
@@ -2602,19 +2570,19 @@ export default function App() {
           fetch(apiUrl(`/api/filmyfly/catalog?q=${encoded}&page=1`)).then((r) =>
             r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
           ),
-          fetch(apiUrl(`/api/youtube/hindi-movies?q=${encoded}&page=1`)).then((r) =>
+          fetch(apiUrl(`/api/movies/catalog?q=${encoded}&page=1`)).then((r) =>
             r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
           ),
-          fetch(apiUrl(`/api/study?q=${encoded}&page=1${nativeParam}`)).then((r) =>
+          fetch(apiUrl(`/api/study?q=${encoded}&page=1`)).then((r) =>
             r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
           ),
-          fetch(apiUrl(`/api/tv-shows?q=${encoded}&page=1${nativeParam}`)).then((r) =>
+          fetch(apiUrl(`/api/tv-shows?q=${encoded}&page=1`)).then((r) =>
             r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
           ),
           fetch(apiUrl(`/api/world-tv?q=${encoded}&page=1`)).then((r) =>
             r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
           ),
-          fetch(apiUrl(`/api/youtube/songs?q=${encoded}&page=1`)).then((r) =>
+          fetch(apiUrl(`/api/music/songs?q=${encoded}&page=1`)).then((r) =>
             r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
           ),
           fetch(apiUrl(`/api/live-hub?section=news_hindi&q=${encoded}&page=1`)).then((r) =>
@@ -2624,7 +2592,7 @@ export default function App() {
       const collected: VideoItem[] = [];
       for (const settled of [hdPlayRes, hubRes, vegaRes, ffRes, movieRes, songRes, liveRes, tvRes, studyRes, worldTvRes]) {
         if (settled.status === 'fulfilled' && Array.isArray(settled.value.items)) {
-          collected.push(...settled.value.items);
+          collected.push(...settled.value.items.filter((v) => !isYoutubeLegacyItem(v)));
         }
       }
       if (collected.length === 0) {
@@ -2633,7 +2601,9 @@ export default function App() {
           collected.push(...directHpSearch.items);
         }
         const qLower = clean.toLowerCase();
-        const localPool = deduplicateCinemaItems([...BUNDLED_CINEMA_MOVIES, ...STARTER_CATALOG]);
+        const localPool = deduplicateCinemaItems([...BUNDLED_CINEMA_MOVIES, ...STARTER_CATALOG]).filter(
+          (v) => !isYoutubeLegacyItem(v)
+        );
         collected.push(
           ...localPool.filter((v) =>
             `${v.title} ${v.category} ${v.imdbId ?? ''} ${v.description}`.toLowerCase().includes(qLower)
@@ -2647,10 +2617,11 @@ export default function App() {
   };
 
   useEffect(() => {
-    // Automatically sync all live movies, shared auto-uploads, and OTT shelves into APK on boot + every 5m
+    // Automatically sync all live movies, 5K Trending, JioHotstar/Netflix shelves into app on boot + every 5m
     let cancelled = false;
     let retryTimer: number | undefined;
     void syncSharedFromServer();
+    void loadTrending5k(1, false);
     const ottTimer = window.setTimeout(async () => {
       const ok = await loadOttShelves();
       if (!ok && !cancelled) {
@@ -2672,6 +2643,7 @@ export default function App() {
     const autoSyncId = window.setInterval(() => {
       void syncSharedFromServer();
       void loadOttShelves();
+      void loadTrending5k(1, false);
     }, 5 * 60 * 1000);
     return () => {
       cancelled = true;
@@ -2686,7 +2658,7 @@ export default function App() {
 
   useEffect(() => {
     if (activeTab !== 'browse' || !activeVideoId) {
-      closeNativeYoutubePlayer();
+      setPlayerFullDisplay(false);
     }
   }, [activeTab, activeVideoId]);
 
@@ -2732,9 +2704,6 @@ export default function App() {
     } else if (targetExplorer === 'study') {
       setExplorerMode('study');
       void loadStudyStreams(studyCat, '', 1, false);
-    } else if (targetExplorer === 'youtube') {
-      setExplorerMode('youtube');
-      void loadYoutubeAll(ytAllCat, '', 1, false);
     } else if (targetExplorer === 'worldtv') {
       setExplorerMode('worldtv');
       void loadWorldTv(worldTvCat, '', 1, false);
@@ -2820,8 +2789,8 @@ export default function App() {
       newsStreams.find((v) => v.id === activeVideoId) ??
       tvShowStreams.find((v) => v.id === activeVideoId) ??
       studyStreams.find((v) => v.id === activeVideoId) ??
-      youtubeAllStreams.find((v) => v.id === activeVideoId) ??
       worldTvStreams.find((v) => v.id === activeVideoId) ??
+      trending5kItems.find((v) => v.id === activeVideoId) ??
       liveMovies.find((v) => v.id === activeVideoId) ??
       liveSongs.find((v) => v.id === activeVideoId) ??
       ottMergedItems.find((v) => v.id === activeVideoId) ??
@@ -2838,8 +2807,8 @@ export default function App() {
       newsStreams,
       tvShowStreams,
       studyStreams,
-      youtubeAllStreams,
       worldTvStreams,
+      trending5kItems,
       liveMovies,
       liveSongs,
       ottMergedItems,
@@ -2865,7 +2834,7 @@ export default function App() {
     for (const n of newsStreams) if (!map.has(n.id)) map.set(n.id, n);
     for (const tv of tvShowStreams) if (!map.has(tv.id)) map.set(tv.id, tv);
     for (const st of studyStreams) if (!map.has(st.id)) map.set(st.id, st);
-    for (const ya of youtubeAllStreams) if (!map.has(ya.id)) map.set(ya.id, ya);
+    for (const t5 of trending5kItems) if (!map.has(t5.id)) map.set(t5.id, t5);
     for (const o of ottMergedItems) if (!map.has(o.id)) map.set(o.id, o);
     for (const m of liveMovies) if (!map.has(m.id)) map.set(m.id, m);
     for (const s of liveSongs) if (!map.has(s.id)) map.set(s.id, s);
@@ -2881,7 +2850,7 @@ export default function App() {
     newsStreams,
     tvShowStreams,
     studyStreams,
-    youtubeAllStreams,
+    trending5kItems,
     ottMergedItems,
     liveMovies,
     liveSongs,
@@ -2892,7 +2861,7 @@ export default function App() {
   ]);
 
   const publishedVideos = useMemo(
-    () => videos.filter((v) => v.published !== false),
+    () => videos.filter((v) => v.published !== false && !isYoutubeLegacyItem(v)),
     [videos]
   );
 
@@ -2900,6 +2869,7 @@ export default function App() {
   const heroSpotlights = useMemo(() => {
     const newMovies = deduplicateCinemaItems([
       ...(ottShelves.trendingLatest ?? []),
+      ...trending5kItems,
       ...(ottShelves.hdhubLatest ?? []),
       ...(ottShelves.vegaLatest ?? []),
       ...(ottShelves.filmyFlyLatest ?? []),
@@ -2908,7 +2878,11 @@ export default function App() {
       ...BUNDLED_CINEMA_MOVIES,
     ])
       .filter((v) => !v.id.startsWith('yt-') && isStrictNewTrendingMovie(v))
-      .sort((a, b) => inferYearNum(b.year, b.title) - inferYearNum(a.year, a.title));
+      .sort((a, b) => {
+        const yDiff = inferYearNum(b.year, b.title) - inferYearNum(a.year, a.title);
+        if (yDiff !== 0) return yDiff;
+        return String(b.addedAt || '').localeCompare(String(a.addedAt || ''));
+      });
 
     const avengers = newMovies.find((v) => /avengers:\s*doomsday/i.test(v.title));
     const picks: VideoItem[] = [];
@@ -2924,7 +2898,7 @@ export default function App() {
       if (fallback) picks.push(fallback);
     }
     return picks;
-  }, [publishedVideos, ottShelves]);
+  }, [publishedVideos, ottShelves, trending5kItems]);
 
   const watchlistSet = useMemo(() => new Set(watchlistIds), [watchlistIds]);
 
@@ -3179,24 +3153,35 @@ export default function App() {
       cat === 'Bhojpuri Songs' ||
       cat === 'Study & Live';
 
-    // Strictly NEW MOVIES ONLY (2025–2027) in Trending: excludes Series, TV Shows, Songs, Classics & Archive.org fallbacks
+    // Strictly NEW MOVIES ONLY (2025–2027) in Trending: newest releases first at top, excludes Series, TV Shows, Songs, Classics & Archive.org
     const rawNewTrendingPool = filterByHomeYear(
       mergeUniqueItems(
         [
           ...customTopMovies,
           ...(ottShelves.trendingLatest ?? []),
+          ...trending5kItems,
           ...(ottShelves.hdhubLatest ?? []),
           ...(ottShelves.vegaLatest ?? []),
           ...(ottShelves.filmyFlyLatest ?? []),
           ...(ottShelves.hdCinema ?? []),
           ...(ottShelves.thirdPartyWorld ?? []),
+          ...publishedVideos.filter((v) => isStrictNewTrendingMovie(v)),
           ...BUNDLED_CINEMA_MOVIES,
         ],
-        []
+        liveMovies.filter((v) => isStrictNewTrendingMovie(v))
       )
     )
       .filter((v) => !v.id.startsWith('yt-') && isStrictNewTrendingMovie(v))
-      .sort((a, b) => inferYearNum(b.year, b.title) - inferYearNum(a.year, a.title));
+      .sort((a, b) => {
+        const yDiff = inferYearNum(b.year, b.title) - inferYearNum(a.year, a.title);
+        if (yDiff !== 0) return yDiff;
+        const aDoom = /avengers:\s*doomsday/i.test(a.title) ? 1 : 0;
+        const bDoom = /avengers:\s*doomsday/i.test(b.title) ? 1 : 0;
+        if (bDoom !== aDoom) return bDoom - aDoom;
+        const dateDiff = String(b.addedAt || '').localeCompare(String(a.addedAt || ''));
+        if (dateDiff !== 0) return dateDiff;
+        return 0;
+      });
 
     const filteredTrendingByGenre = rawNewTrendingPool.filter((v) => {
       if (trendingMovieGenre === 'all') return true;
@@ -3216,7 +3201,7 @@ export default function App() {
 
     const trending30Items = (
       filteredTrendingByGenre.length > 0 ? filteredTrendingByGenre : rawNewTrendingPool
-    ).slice(0, 36);
+    ).slice(0, 60);
 
     const top20Pool: VideoItem[] = [];
     const jioHotstarList = filterByHomeYear(
@@ -3397,6 +3382,7 @@ export default function App() {
       | 'cricket'
       | 'tvshow'
       | 'movie'
+      | 'trending5k'
       | 'song'
       | 'news'
       | 'study'
@@ -3420,24 +3406,29 @@ export default function App() {
       ...(trending30Items.length > 0
         ? [
             {
-              title: 'Trending New Releases · New Movies Only',
+              title: `Trending New Releases · New Movies Only (${Math.max(5000, trending5kTotalCount).toLocaleString()}+ Pool)`,
               hub: 'both' as const,
               variant: 'poster' as const,
-              maxItems: 36,
+              maxItems: 60,
               items: trending30Items,
               onViewAll: () => {
                 const s = shelfFilterStateRef.current;
                 setMovieCategory('all');
+                setMovieYear('2026');
                 jumpToExplorer('movies');
-                void loadHindiMovies('all', '', 1, false, s.movieLetter, s.movieSource, movieYear);
+                void loadHindiMovies('all', '', 1, false, s.movieLetter, s.movieSource, '2026');
               },
-              onLoadMore: movieHasMore
+              onLoadMore: trending5kHasMore
+                ? () => {
+                    void loadTrending5k(trending5kPage + 1, true);
+                  }
+                : movieHasMore
                 ? () => {
                     const s = shelfFilterStateRef.current;
                     void loadHindiMovies(s.movieCategory, s.movieSearch, s.moviePage + 1, true, s.movieLetter, s.movieSource, movieYear);
                   }
                 : undefined,
-              loadingKey: 'movie' as const,
+              loadingKey: 'trending5k' as const,
             },
           ]
         : []),
@@ -3884,6 +3875,10 @@ export default function App() {
     studyStreams,
     studyHasMore,
     ottShelves,
+    trending5kItems,
+    trending5kPage,
+    trending5kTotalCount,
+    trending5kHasMore,
     liveMovies,
     liveSongs,
     peertubeVideos,
@@ -3921,6 +3916,7 @@ export default function App() {
       cricket: cricketLoading,
       tvshow: tvShowLoading,
       movie: movieLoading,
+      trending5k: trending5kLoading,
       song: songLoading,
       news: newsLoading,
       study: studyLoading,
@@ -3931,6 +3927,7 @@ export default function App() {
       cricketLoading,
       tvShowLoading,
       movieLoading,
+      trending5kLoading,
       songLoading,
       newsLoading,
       studyLoading,
@@ -3981,6 +3978,37 @@ export default function App() {
       publishItemLive(savedItem);
     }
   };
+
+  const handleRepairMovieItem = useCallback((repaired: VideoItem) => {
+    if (!repaired?.id || !Array.isArray(repaired.servers) || repaired.servers.length === 0) return;
+    const patchList = (list: VideoItem[]) =>
+      list.map((v) =>
+        v.id === repaired.id
+          ? {
+              ...v,
+              servers: repaired.servers,
+              imdbId: v.imdbId || repaired.imdbId,
+              posterUrl: v.posterUrl || repaired.posterUrl,
+              isUnavailable: false,
+            }
+          : v
+      );
+    setVideos((prev) =>
+      prev.some((v) => v.id === repaired.id) ? patchList(prev) : [repaired, ...prev]
+    );
+    setLiveMovies((prev) => patchList(prev));
+    setTrending5kItems((prev) => patchList(prev));
+    setOttShelves((prev) => ({
+      ...prev,
+      trendingLatest: prev.trendingLatest ? patchList(prev.trendingLatest) : prev.trendingLatest,
+      hdCinema: prev.hdCinema ? patchList(prev.hdCinema) : prev.hdCinema,
+      hdhubLatest: prev.hdhubLatest ? patchList(prev.hdhubLatest) : prev.hdhubLatest,
+      vegaLatest: prev.vegaLatest ? patchList(prev.vegaLatest) : prev.vegaLatest,
+      filmyFlyLatest: prev.filmyFlyLatest ? patchList(prev.filmyFlyLatest) : prev.filmyFlyLatest,
+      hotstarMix: prev.hotstarMix ? patchList(prev.hotstarMix) : prev.hotstarMix,
+      netflixOriginals: prev.netflixOriginals ? patchList(prev.netflixOriginals) : prev.netflixOriginals,
+    }));
+  }, []);
 
   const handleRemoveVideo = useCallback((id: string) => {
     const target = actionStateRef.current.videos.find((item) => item.id === id);
@@ -4048,7 +4076,6 @@ export default function App() {
     const vid =
       actionStateRef.current.partyCatalog.find((v) => v.id === curId) ??
       actionStateRef.current.videos.find((v) => v.id === curId);
-    closeNativeYoutubePlayer();
     setPlayerFullDisplay(false);
     setActiveVideoId(null);
     setActiveSeekSec(undefined);
@@ -4118,7 +4145,6 @@ export default function App() {
     if (mode === 'cricket' && cricketStreams.length === 0) void loadLiveHub(cricketSection, '', 1, false);
     if (mode === 'tvshows' && tvShowStreams.length === 0) void loadTvShows(tvShowCat, '', 1, false);
     if (mode === 'study' && studyStreams.length === 0) void loadStudyStreams(studyCat, '', 1, false);
-    if (mode === 'youtube' && youtubeAllStreams.length === 0) void loadYoutubeAll(ytAllCat, '', 1, false);
     if (mode === 'worldtv' && worldTvStreams.length === 0) void loadWorldTv(worldTvCat, '', 1, false);
     explorerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -4888,6 +4914,7 @@ export default function App() {
                 }}
                 onStartWatchParty={handleStartWatchParty}
                 onPlayVideo={handleSelectVideo}
+                onRepairMovieItem={handleRepairMovieItem}
                 onRequestQualityDownload={handleOpenDownloadModal}
                 onOfflineVaultChanged={() => setOfflineFiles(listOfflineCopies())}
                 onFullDisplayChange={setPlayerFullDisplay}
@@ -4908,7 +4935,6 @@ export default function App() {
                 systemPipActive={systemPipActive}
                 hideNativeOverlay={addModalOpen || feedModalOpen || Boolean(downloadModalVideo) || activeTab !== 'browse'}
                 onClose={() => {
-                  closeNativeYoutubePlayer();
                   setPlayerFullDisplay(false);
                   setActiveVideoId(null);
                   setActiveSeekSec(undefined);
@@ -4930,11 +4956,11 @@ export default function App() {
               />
             )}
 
-            {/* Admin-Controlled Banner Ad Slot (Hidden completely when Master Ads is OFF) */}
+            {/* Admin-Controlled Own Home Banner Ad Slot */}
             {!activeVideo && activeTab === 'browse' && adConfig?.enabled && adConfig.bannerEnabled && (
               <aside
-                aria-label="Sponsored Banner"
-                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-zinc-800 bg-zinc-900/75 px-4 py-3.5"
+                aria-label="CinePulse House Ad Banner"
+                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-amber-500/25 bg-gradient-to-r from-zinc-900/90 via-zinc-900/80 to-rose-950/35 px-4 py-3.5"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   {adConfig.bannerImageUrl && (
@@ -4946,23 +4972,50 @@ export default function App() {
                     />
                   )}
                   <div className="min-w-0 space-y-0.5">
-                    <span className="text-[11px] font-semibold text-amber-400">Sponsored</span>
+                    <span className="text-[11px] font-semibold text-amber-400">CinePulse Featured</span>
                     <p className="text-sm font-semibold text-white truncate">{adConfig.bannerTitle}</p>
                     {adConfig.bannerText && (
                       <p className="text-xs text-zinc-400 line-clamp-2">{adConfig.bannerText}</p>
                     )}
                   </div>
                 </div>
-                {adConfig.bannerLinkUrl && (
-                  <a
-                    href={adConfig.bannerLinkUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 whitespace-nowrap shrink-0"
+                <div className="flex items-center gap-2 shrink-0">
+                  {adConfig.bannerLinkUrl &&
+                    (adConfig.bannerLinkUrl.startsWith('#') ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (adConfig.bannerLinkUrl === '#admin-ads') {
+                            openAdminPanel('ads');
+                          } else {
+                            setCategoryFilter('All');
+                            setTrendingMovieGenre('2026_2027');
+                            jumpToExplorer('movies');
+                          }
+                        }}
+                        className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 whitespace-nowrap"
+                      >
+                        {adConfig.bannerCtaText || 'Explore Trending'}
+                      </button>
+                    ) : (
+                      <a
+                        href={adConfig.bannerLinkUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 whitespace-nowrap"
+                      >
+                        {adConfig.bannerCtaText || 'Visit Now'}
+                      </a>
+                    ))}
+                  <button
+                    type="button"
+                    onClick={() => openAdminPanel('ads')}
+                    title="Edit your own Home Ads in Admin Panel"
+                    className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 hover:text-white whitespace-nowrap"
                   >
-                    {adConfig.bannerCtaText || 'Visit Now'}
-                  </a>
-                )}
+                    Manage Ad
+                  </button>
+                </div>
               </aside>
             )}
 
@@ -5547,20 +5600,6 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        setExplorerMode('youtube');
-                        if (youtubeAllStreams.length === 0) void loadYoutubeAll(ytAllCat, '', 1, false);
-                      }}
-                      className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                        explorerMode === 'youtube' ? 'cp-btn-primary' : 'cp-btn-glass text-zinc-300'
-                      }`}
-                    >
-                      <PlaySquare className="h-4 w-4" aria-hidden="true" />
-                      <span>YouTube News &amp; Songs</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
                         setExplorerMode('worldtv');
                         if (worldTvStreams.length === 0) void loadWorldTv(worldTvCat, '', 1, false);
                       }}
@@ -5862,20 +5901,58 @@ export default function App() {
                       )}
                     </div>
 
-                    {/* 24x7 Verified Free Live Cricket & Sports TV Channels */}
+                    {/* 24x7 Verified Free Live Cricket & All-Country Sports TV Channels */}
                     {(ottShelves.cricketLiveTv?.length ?? 0) > 0 && (
                       <div className="rounded-2xl border border-rose-500/25 bg-zinc-950/80 p-3.5 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-xs font-bold text-white flex items-center gap-2">
                             <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" aria-hidden="true" />
-                            <span>24x7 Free Live Cricket &amp; Sports TV Channels (Direct HLS)</span>
+                            <span>All-Country Free Live Cricket &amp; Sports TV (Direct HLS)</span>
                           </p>
                           <span className="font-mono-tabular text-[11px] text-emerald-400">
-                            {ottShelves.cricketLiveTv?.length} Live
+                            {ottShelves.cricketLiveTv?.length} Live Channels
                           </span>
                         </div>
+                        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                          {(
+                            [
+                              ['ALL', 'All Countries'],
+                              ['India', 'India'],
+                              ['Australia', 'Australia'],
+                              ['England', 'England & UK'],
+                              ['Pakistan', 'Pakistan'],
+                              ['Bangladesh', 'Bangladesh'],
+                              ['Sri Lanka', 'Sri Lanka'],
+                              ['South Africa', 'South Africa'],
+                              ['New Zealand', 'New Zealand'],
+                              ['Global', 'UAE / USA / Global'],
+                            ] as const
+                          ).map(([cKey, cLabel]) => (
+                            <button
+                              key={`crk-country-${cKey}`}
+                              type="button"
+                              onClick={() => setCricketCountryFilter(cKey)}
+                              className={`min-h-[28px] rounded-lg border px-2.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                                cricketCountryFilter === cKey
+                                  ? 'border-emerald-400 bg-emerald-600 text-white'
+                                  : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-100'
+                              }`}
+                            >
+                              {cLabel}
+                            </button>
+                          ))}
+                        </div>
                         <div className="flex flex-wrap gap-2">
-                          {ottShelves.cricketLiveTv?.map((ch) => (
+                          {ottShelves.cricketLiveTv
+                            ?.filter((ch) => {
+                              if (cricketCountryFilter === 'ALL') return true;
+                              const hay = `${ch.title} ${ch.channel} ${ch.description}`.toLowerCase();
+                              if (cricketCountryFilter === 'Global') {
+                                return /global|uae|usa|canada|west indies|zimbabwe|ireland|netherlands|malaysia|singapore/i.test(hay);
+                              }
+                              return hay.includes(cricketCountryFilter.toLowerCase());
+                            })
+                            .map((ch) => (
                             <button
                               key={`crk-tv-${ch.id}`}
                               type="button"
@@ -6481,7 +6558,7 @@ export default function App() {
                         </div>
 
                         <span className="font-mono-tabular text-[11px] text-zinc-400">
-                          {liveMovies.length} loaded · {Math.max(100000, movieTotalCount).toLocaleString()}+ A–Z indexed
+                          {liveMovies.length} loaded · {Math.max(5000, trending5kStrictCount || trending5kTotalCount).toLocaleString()}+ New Trending · {Math.max(100000, movieTotalCount).toLocaleString()}+ A–Z indexed
                         </span>
                       </div>
 
@@ -6856,133 +6933,6 @@ export default function App() {
                                 <span>
                                   Load More Study &amp; Live Classes ({studyStreams.length} loaded · Page{' '}
                                   {studyPage})
-                                </span>
-                              )}
-                            </button>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
-
-                {/* EXPLORER 4C: YOUTUBE NEWS & SONGS HUB (News & Songs only — Movies come from HDPlay4u & VegaMovies) */}
-                {explorerMode === 'youtube' && (
-                  <div className="space-y-4">
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {(
-                          [
-                            ['all', 'All News & Songs'],
-                            ['songs', 'Songs & DJ'],
-                            ['news', 'Live News 24x7'],
-                          ] as const
-                        ).map(([key, label]) => (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => {
-                              setYtAllCat(key);
-                              setYtAllSearch('');
-                              void loadYoutubeAll(key, '', 1, false);
-                            }}
-                            className={`min-h-[34px] rounded-lg border px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
-                              ytAllCat === key
-                                ? 'border-rose-500 bg-rose-600 text-white'
-                                : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:bg-zinc-800'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void loadYoutubeAll(ytAllCat, ytAllSearch, 1, false);
-                        }}
-                        className="flex flex-wrap items-center gap-2 w-full md:w-auto"
-                      >
-                        <input
-                          type="search"
-                          value={ytAllSearch}
-                          onChange={(e) => setYtAllSearch(e.target.value)}
-                          placeholder="Search YouTube News & Songs (Aaj Tak, Arijit, Pawan Singh)..."
-                          aria-label="Search YouTube News and Songs"
-                          className="flex-1 md:w-64 min-h-[38px] rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
-                        />
-                        <button
-                          type="submit"
-                          disabled={ytAllLoading}
-                          className="min-h-[38px] rounded-xl bg-rose-600 px-3.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50 whitespace-nowrap"
-                        >
-                          {ytAllLoading ? 'Loading...' : 'Search'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openNativeYoutubeBackup(ytAllSearch.trim())}
-                          title="Open YouTube inside CinePulse APK as backup"
-                          className="min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 whitespace-nowrap"
-                        >
-                          Full YouTube Backup
-                        </button>
-                      </form>
-                    </div>
-
-                    {ytAllError && (
-                      <p className="text-xs text-amber-400" role="alert">
-                        {ytAllError}
-                      </p>
-                    )}
-
-                    {ytAllLoading && youtubeAllStreams.length === 0 ? (
-                      <div className="flex items-center justify-center gap-2 py-8 text-xs text-zinc-400">
-                        <Loader2 className="h-4 w-4 animate-spin text-rose-500" aria-hidden="true" />
-                        <span>Loading YouTube News &amp; Songs...</span>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
-                          {youtubeAllStreams.map((ytItem) => (
-                            <VideoCard
-                              key={`yt-all-${ytItem.id}`}
-                              video={ytItem}
-                              isActive={activeVideoId === ytItem.id}
-                              isSaved={watchlistIds.includes(ytItem.id)}
-                              dataSaver={effectiveDataSaver}
-                              onPlay={handleSelectVideo}
-                              onToggleSave={(id) => {
-                                if (!videos.some((x) => x.id === id)) {
-                                  setVideos((prev) => [...prev, ytItem]);
-                                }
-                                handleToggleSave(id);
-                              }}
-                              onWatchParty={handleStartWatchParty}
-                              onDownload={handleQuickDownloadVideo}
-                            />
-                          ))}
-                        </div>
-
-                        {ytAllHasMore && (
-                          <div className="flex justify-center pt-2">
-                            <button
-                              type="button"
-                              disabled={ytAllLoading}
-                              onClick={() =>
-                                void loadYoutubeAll(ytAllCat, ytAllSearch, ytAllPage + 1, true)
-                              }
-                              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800 px-5 py-2.5 text-xs font-semibold text-white hover:bg-zinc-700 disabled:opacity-50"
-                            >
-                              {ytAllLoading ? (
-                                <>
-                                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                                  <span>Loading Page {ytAllPage + 1}...</span>
-                                </>
-                              ) : (
-                                <span>
-                                  Load More News &amp; Songs ({youtubeAllStreams.length} loaded · Page{' '}
-                                  {ytAllPage})
                                 </span>
                               )}
                             </button>
@@ -7402,14 +7352,24 @@ export default function App() {
               <span className="inline-flex items-center gap-1.5 text-amber-300">
                 <span>·</span>
                 {adConfig.footerAdLinkUrl ? (
-                  <a
-                    href={adConfig.footerAdLinkUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline underline-offset-4 hover:text-white"
-                  >
-                    {adConfig.footerAdText}
-                  </a>
+                  adConfig.footerAdLinkUrl.startsWith('#') ? (
+                    <button
+                      type="button"
+                      onClick={() => openAdminPanel('ads')}
+                      className="underline underline-offset-4 hover:text-white"
+                    >
+                      {adConfig.footerAdText}
+                    </button>
+                  ) : (
+                    <a
+                      href={adConfig.footerAdLinkUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-4 hover:text-white"
+                    >
+                      {adConfig.footerAdText}
+                    </a>
+                  )
                 ) : (
                   <span>{adConfig.footerAdText}</span>
                 )}

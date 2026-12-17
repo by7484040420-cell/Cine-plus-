@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Crop,
   Expand,
-  ExternalLink,
   Loader2,
   Maximize2,
   Minimize2,
@@ -14,13 +13,8 @@ import {
 } from 'lucide-react';
 import {
   closeNativeYoutubePlayer,
-  hasNativeYoutubeEngine,
-  launchNativeYoutubeApp,
-  openNativeYoutubeBackup,
-  openNativeYoutubePlayer,
   optimizeEmbedUrl,
   optimizePosterUrl,
-  updateNativeYoutubeBounds,
 } from '../utils/appRuntime.ts';
 import { isLiveStreamItem, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
 import { OpenFrameEmblem, OpenFramePlayButton } from './OpenFrameLogo.tsx';
@@ -51,23 +45,13 @@ interface CleanCinemaFrameProps {
   muted?: boolean;
 }
 
-function extractYoutubeId(rawUrl: string): string {
-  const m = rawUrl.match(
-    /(?:(?:www\.|m\.)?youtube\.com|youtube-nocookie\.com|youtu\.be)\/(?:embed\/|watch\?v=|shorts\/|live\/)?([a-zA-Z0-9_-]{11})/i
-  );
-  return m?.[1] ?? '';
+function isYoutubeUrl(rawUrl: string): boolean {
+  return /(?:youtube\.com|youtube-nocookie\.com|youtu\.be)/i.test(rawUrl);
 }
 
-function prepareEmbedUrl(rawUrl: string, autoplay: boolean, isYouTube: boolean): string {
+function prepareEmbedUrl(rawUrl: string, autoplay: boolean): string {
   try {
     const parsed = new URL(rawUrl);
-    if (isYouTube) {
-      parsed.searchParams.set('enablejsapi', '1');
-      parsed.searchParams.set('widgetid', '1');
-      if (typeof window !== 'undefined' && window.location?.origin?.startsWith('http')) {
-        parsed.searchParams.set('origin', window.location.origin);
-      }
-    }
     if (autoplay) {
       parsed.searchParams.set('autoplay', '1');
       parsed.searchParams.set('playsinline', '1');
@@ -75,46 +59,8 @@ function prepareEmbedUrl(rawUrl: string, autoplay: boolean, isYouTube: boolean):
     return parsed.toString();
   } catch {
     const sep = rawUrl.includes('?') ? '&' : '?';
-    return `${rawUrl}${sep}${autoplay ? 'autoplay=1&playsinline=1&' : ''}${
-      isYouTube ? 'enablejsapi=1&widgetid=1' : ''
-    }`;
+    return `${rawUrl}${sep}${autoplay ? 'autoplay=1&playsinline=1' : ''}`;
   }
-}
-
-interface YTGlobal {
-  Player?: new (
-    el: HTMLIFrameElement,
-    opts: { events?: { onError?: (ev: { data?: number }) => void } }
-  ) => { destroy?: () => void };
-}
-
-let ytApiPromise: Promise<YTGlobal | null> | null = null;
-function loadYoutubeIframeApi(): Promise<YTGlobal | null> {
-  if (typeof window === 'undefined') return Promise.resolve(null);
-  const win = window as unknown as { YT?: YTGlobal; onYouTubeIframeAPIReady?: () => void };
-  if (win.YT?.Player) return Promise.resolve(win.YT);
-  if (!ytApiPromise) {
-    ytApiPromise = new Promise((resolve) => {
-      const prevReady = win.onYouTubeIframeAPIReady;
-      const timer = window.setTimeout(() => resolve(win.YT ?? null), 4500);
-      win.onYouTubeIframeAPIReady = () => {
-        window.clearTimeout(timer);
-        prevReady?.();
-        resolve(win.YT ?? null);
-      };
-      if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
-        const s = document.createElement('script');
-        s.src = 'https://www.youtube.com/iframe_api';
-        s.async = true;
-        s.onerror = () => {
-          window.clearTimeout(timer);
-          resolve(null);
-        };
-        document.head.appendChild(s);
-      }
-    });
-  }
-  return ytApiPromise;
 }
 
 export function CleanCinemaFrame({
@@ -149,217 +95,40 @@ export function CleanCinemaFrame({
   const [posterFailed, setPosterFailed] = useState(false);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const nativeHostRef = useRef<HTMLDivElement | null>(null);
   const blockedNotifiedRef = useRef(false);
   const onAutoBlockedRef = useRef(onAutoBlocked);
   useEffect(() => {
     onAutoBlockedRef.current = onAutoBlocked;
   }, [onAutoBlocked]);
 
-  const ytId = extractYoutubeId(embedUrl);
-  const isYouTubeEmbed =
-    Boolean(ytId) || embedUrl.includes('youtube-nocookie.com') || embedUrl.includes('youtube.com');
-  const useNativeYoutube =
-    !disableNativeOverlay && isYouTubeEmbed && Boolean(ytId) && hasNativeYoutubeEngine();
+  const isLegacyYoutube = isYoutubeUrl(embedUrl);
 
   useEffect(() => {
-    setFrameErrored(false);
+    closeNativeYoutubePlayer();
     setPosterFailed(false);
     blockedNotifiedRef.current = false;
-    setHasStarted(autoStart || !isYouTubeEmbed);
-  }, [embedUrl, autoStart, isYouTubeEmbed]);
-
-  // Inside Android APK: run real top-level m.youtube.com native WebView (ZERO iframe) inside stage bounds
-  useEffect(() => {
-    if (!useNativeYoutube || !hasStarted || embedBlocked || frameErrored) {
-      closeNativeYoutubePlayer();
-      return;
-    }
-
-    const host = nativeHostRef.current;
-    if (!host || !ytId) return;
-
-    const syncBounds = (initialOpen: boolean) => {
-      const rect = host.getBoundingClientRect();
-      const visible =
-        !hideNativeOverlay &&
-        rect.width > 20 &&
-        rect.height > 20 &&
-        rect.bottom > 0 &&
-        rect.top < (window.innerHeight || 9999);
-      if (initialOpen && visible) {
-        openNativeYoutubePlayer({
-          videoId: ytId,
-          rect,
-          isFullDisplay,
-          fillCover,
-        });
-      } else {
-        updateNativeYoutubeBounds({
-          rect,
-          visible,
-          isFullDisplay,
-          fillCover,
-        });
-      }
-    };
-
-    syncBounds(true);
-    const rafId = window.requestAnimationFrame(() => syncBounds(false));
-    const timerId = window.setTimeout(() => syncBounds(false), 180);
-
-    const onViewportChange = () => syncBounds(false);
-    window.addEventListener('scroll', onViewportChange, { passive: true, capture: true });
-    window.addEventListener('resize', onViewportChange);
-
-    let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => syncBounds(false));
-      ro.observe(host);
-    }
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.clearTimeout(timerId);
-      window.removeEventListener('scroll', onViewportChange, { capture: true });
-      window.removeEventListener('resize', onViewportChange);
-      ro?.disconnect();
-    };
-  }, [useNativeYoutube, hasStarted, ytId, embedBlocked, frameErrored, hideNativeOverlay, isFullDisplay, fillCover]);
-
-  useEffect(() => {
-    if (!useNativeYoutube || !hasStarted || embedBlocked || frameErrored) return;
-    const win = window as unknown as {
-      __openframeNativeYtError?: (failedId: string, reason: string) => void;
-    };
-    win.__openframeNativeYtError = (failedId: string) => {
-      if (failedId && ytId && failedId !== ytId) return;
+    if (isLegacyYoutube) {
       setFrameErrored(true);
+      setHasStarted(false);
       if (!blockedNotifiedRef.current) {
         blockedNotifiedRef.current = true;
-        onAutoBlockedRef.current?.(150);
+        onAutoBlockedRef.current?.();
       }
-    };
-    return () => {
-      delete win.__openframeNativeYtError;
-    };
-  }, [useNativeYoutube, hasStarted, ytId, embedBlocked, frameErrored]);
-
-  useEffect(() => {
-    return () => {
-      if (useNativeYoutube) {
-        closeNativeYoutubePlayer();
-      }
-    };
-  }, [useNativeYoutube, ytId]);
-
-  useEffect(() => {
-    if (!isYouTubeEmbed || !hasStarted || useNativeYoutube) return;
-    let cancelled = false;
-    let ytPlayerInstance: { destroy?: () => void } | null = null;
-
-    const triggerBlock = (code?: number) => {
-      if (cancelled) return;
-      setFrameErrored(true);
-      if (!blockedNotifiedRef.current) {
-        blockedNotifiedRef.current = true;
-        onAutoBlockedRef.current?.(code);
-      }
-    };
-
-    const onMessage = (event: MessageEvent) => {
-      if (
-        typeof event.origin === 'string' &&
-        !event.origin.includes('youtube') &&
-        event.source !== iframeRef.current?.contentWindow
-      ) {
-        return;
-      }
-      if (typeof event.data !== 'string' || !event.data.startsWith('{')) return;
-      try {
-        const payload = JSON.parse(event.data) as {
-          event?: string;
-          info?: {
-            errorCode?: number;
-            videoData?: { errorCode?: string | number };
-          } | number;
-        };
-        if (payload.event === 'onError') {
-          const code = typeof payload.info === 'number' ? payload.info : undefined;
-          triggerBlock(code);
-        } else if (
-          payload.event === 'infoDelivery' &&
-          payload.info &&
-          typeof payload.info === 'object' &&
-          (payload.info.errorCode || payload.info.videoData?.errorCode)
-        ) {
-          const rawCode = Number(payload.info.errorCode ?? payload.info.videoData?.errorCode);
-          triggerBlock(Number.isFinite(rawCode) ? rawCode : 150);
-        }
-      } catch {
-        // Ignore non-JSON iframe messages
-      }
-    };
-    window.addEventListener('message', onMessage);
-
-    void loadYoutubeIframeApi().then((YT) => {
-      if (cancelled || !YT?.Player || !iframeRef.current) return;
-      try {
-        ytPlayerInstance = new YT.Player(iframeRef.current, {
-          events: {
-            onError: (ev) => {
-              const code = typeof ev?.data === 'number' ? ev.data : 150;
-              triggerBlock(code);
-            },
-          },
-        });
-      } catch {
-        // PostMessage listener remains active as fallback
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener('message', onMessage);
-      try {
-        ytPlayerInstance?.destroy?.();
-      } catch {
-        // Ignore player cleanup error
-      }
-    };
-  }, [isYouTubeEmbed, hasStarted, useNativeYoutube]);
-
-  useEffect(() => {
-    if (!isYouTubeEmbed || !hasStarted) return;
-    const win = iframeRef.current?.contentWindow;
-    if (!win) return;
-    const vol = Math.max(0, Math.min(100, Math.round(muted ? 0 : volumePercent)));
-    try {
-      win.postMessage(
-        JSON.stringify({ event: 'command', func: muted || vol === 0 ? 'mute' : 'unMute', args: [] }),
-        '*'
-      );
-      win.postMessage(
-        JSON.stringify({ event: 'command', func: 'setVolume', args: [vol] }),
-        '*'
-      );
-    } catch {
-      // Ignore cross-origin postMessage failures
+    } else {
+      setFrameErrored(false);
+      setHasStarted(true);
     }
-  }, [isYouTubeEmbed, hasStarted, volumePercent, muted, embedUrl]);
+  }, [embedUrl, autoStart, isLegacyYoutube]);
 
   const cleanTitle = sanitizeDisplayTitle(title);
   const isLive = isLiveStreamItem(duration, category);
   const baseSrc = optimizeEmbedUrl(embedUrl, dataSaver);
-  const activeSrc = prepareEmbedUrl(baseSrc, hasStarted, isYouTubeEmbed);
+  const activeSrc = prepareEmbedUrl(baseSrc, hasStarted);
 
-  const resolvedPoster = optimizePosterUrl(
-    posterUrl || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : undefined),
-    dataSaver
-  );
+  const resolvedPoster = optimizePosterUrl(posterUrl, dataSaver);
 
-  const showBlockedRecovery = embedBlocked || frameErrored;
-  const showOpenFramePrePlay = isYouTubeEmbed && !hasStarted && !showBlockedRecovery;
+  const showBlockedRecovery = embedBlocked || frameErrored || isLegacyYoutube;
+  const showOpenFramePrePlay = false;
   const showTopChrome = !systemPipActive && shieldActive && (!isFullDisplay || controlsVisible);
 
   const frameScaleClass = fillCover
@@ -383,14 +152,14 @@ export function CleanCinemaFrame({
             <>
               <Loader2 className="h-9 w-9 animate-spin text-rose-500" aria-hidden="true" />
               <p className="text-sm font-semibold text-white">
-                Primary iframe blocked — switching to Direct / Backup stream...
+                Finding working mirror for same movie — switching automatically...
               </p>
             </>
           ) : (
             <>
               <AlertTriangle className="h-9 w-9 text-amber-400" aria-hidden="true" />
               <p className="text-sm font-semibold text-white max-w-md">
-                This embed is restricted by the host. Switch to a backup mirror or direct stream.
+                This stream is unavailable on this host. Tap below to auto-fetch a working mirror for the same title.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {onSwitchMirror && (
@@ -403,25 +172,7 @@ export function CleanCinemaFrame({
                     className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500 transition-colors"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Auto-Load Working Mirror</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => openNativeYoutubeBackup(ytId || cleanTitle)}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-2 text-xs font-semibold text-rose-100 hover:bg-rose-600 transition-colors"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Full YouTube (In-App)</span>
-                </button>
-                {hasNativeYoutubeEngine() && (
-                  <button
-                    type="button"
-                    onClick={() => launchNativeYoutubeApp(ytId || cleanTitle)}
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-semibold text-zinc-100 hover:bg-zinc-800 transition-colors"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>YouTube App</span>
+                    <span>Auto-Fix Same Movie</span>
                   </button>
                 )}
               </div>
@@ -451,42 +202,12 @@ export function CleanCinemaFrame({
             <OpenFramePlayButton title={cleanTitle} compact={compact} isLive={isLive} />
           </div>
         </button>
-      ) : useNativeYoutube ? (
-        <div
-          ref={nativeHostRef}
-          className="flex h-full w-full items-center justify-center bg-black text-xs text-zinc-400"
-        >
-          <div className="flex flex-col items-center gap-2">
-            <Loader2 className="h-7 w-7 animate-spin text-rose-500" aria-hidden="true" />
-            <span>Starting Full YouTube Engine (No Iframe)...</span>
-          </div>
-        </div>
       ) : (
         <iframe
           ref={iframeRef}
           key={`${embedUrl}-${dataSaver ? 'low' : 'hd'}-${hasStarted ? 'play' : 'idle'}`}
           src={activeSrc}
           title={cleanTitle}
-          onLoad={() => {
-            if (!isYouTubeEmbed || !iframeRef.current?.contentWindow) return;
-            const ping = () => {
-              try {
-                iframeRef.current?.contentWindow?.postMessage(
-                  JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
-                  '*'
-                );
-                iframeRef.current?.contentWindow?.postMessage(
-                  JSON.stringify({ event: 'listening', id: 'openframe' }),
-                  '*'
-                );
-              } catch {
-                // Ignore cross-origin post error
-              }
-            };
-            ping();
-            window.setTimeout(ping, 400);
-            window.setTimeout(ping, 1200);
-          }}
           onError={() => {
             setFrameErrored(true);
             if (!blockedNotifiedRef.current) {
@@ -684,19 +405,19 @@ export function CleanCinemaFrame({
         </>
       )}
 
-      {/* Bottom-right player watermark & external-click shield */}
-      {!systemPipActive && shieldActive && isYouTubeEmbed && hasStarted && !showBlockedRecovery && (
+      {/* Bottom-right subtle corner badge */}
+      {!systemPipActive && shieldActive && hasStarted && !showBlockedRecovery && (
         <div
           aria-hidden="true"
-          className={`pointer-events-auto absolute z-10 flex items-center justify-center gap-1.5 rounded-md bg-zinc-950/95 border border-white/15 shadow-lg ${
+          className={`pointer-events-auto absolute z-10 flex items-center justify-center gap-1.5 rounded-md bg-zinc-950/90 border border-white/10 shadow-lg ${
             compact || isFullDisplay
-              ? 'bottom-[2px] right-[38px] h-[32px] w-[100px]'
-              : 'bottom-[2px] right-[44px] h-[38px] w-[118px]'
+              ? 'bottom-[2px] right-[38px] h-[28px] w-[94px]'
+              : 'bottom-[2px] right-[44px] h-[32px] w-[108px]'
           }`}
         >
           <OpenFrameEmblem className="h-3.5 w-3.5 shrink-0" />
           <span className="font-display text-[9px] font-bold tracking-[0.14em] text-zinc-200">
-            OPENFRAME
+            CINEPULSE
           </span>
         </div>
       )}

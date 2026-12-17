@@ -845,17 +845,19 @@ async function fetchVerifiedLiveCricketTvItems(): Promise<LiveCricketTvItem[]> {
   if (liveCricketTvInflight) return liveCricketTvInflight;
 
   liveCricketTvInflight = (async () => {
-    const curatedSeeds: Array<{ id: string; name: string; url: string; logo?: string; quality: string }> = [
+    const curatedSeeds: Array<{ id: string; name: string; country: string; url: string; logo?: string; quality: string }> = [
       {
         id: 'willow-sports-hd',
         name: 'Willow Sports Live Cricket TV',
+        country: 'USA & Global',
         url: 'https://d36r8jifhgsk5j.cloudfront.net/Willow_TV.m3u8',
         logo: 'https://provider-static.plex.tv/epg/cms/production/acf3d1d8-c53e-49ca-86e9-0d9410b106b4/Willow_Sports_dark_Background_1500_1000_color.png',
         quality: '1080p LIVE',
       },
       {
         id: 'cricket-gold-hd',
-        name: 'Cricket Gold 24x7 Match Stream',
+        name: 'Cricket Gold Australia 24x7 Match Stream',
+        country: 'Australia',
         url: 'https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/b2048bb8-1686-4432-aa50-647245383e0c/manifest.m3u8',
         logo: 'https://resources.cricket-australia.pulselive.com/cricket-australia/photo/2025/07/25/836eddae-4329-4542-ad17-dcd37e9d951a/Cricket-Gold-1920x1080_noBG.png',
         quality: '1080p LIVE',
@@ -863,54 +865,85 @@ async function fetchVerifiedLiveCricketTvItems(): Promise<LiveCricketTvItem[]> {
       {
         id: 'dd-sports-live',
         name: 'DD Sports India Live Cricket TV',
+        country: 'India',
         url: 'https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/b17adfe543354fdd8d189b110617cddd/index.m3u8',
         logo: 'https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540',
         quality: '1080p LIVE',
       },
       {
         id: 'dd-sports-hd-alt',
-        name: 'DD Sports HD Live Feed 2',
+        name: 'DD Sports India Live Feed 2',
+        country: 'India',
         url: 'https://cdn.pishow.tv/ott/live/1161/master.m3u8',
         logo: 'https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540',
         quality: '1080p LIVE',
       },
       {
         id: 'trace-sport-stars',
-        name: 'Trace Sport Stars Live HD',
+        name: 'Trace Sport Stars UK & Global Live HD',
+        country: 'England & UK',
         url: 'https://lightning-tracesport-samsungau.amagi.tv/playlist.m3u8',
         quality: '1080p LIVE',
       },
       {
         id: 'unbeaten-sports-hd',
-        name: 'Unbeaten Live Sports Network',
+        name: 'Unbeaten Live International Sports Network',
+        country: 'Global',
         url: 'https://d1t5afz6qed3xk.cloudfront.net/Unbeaten.m3u8',
         quality: '1080p LIVE',
       },
     ];
 
-    const byUrl = new Map<string, { id: string; name: string; url: string; logo?: string; quality: string }>();
+    const inferCountryLabel = (sourceCountry: string, rawName: string): string => {
+      const hay = rawName.toLowerCase();
+      if (/willow/.test(hay)) return 'USA & Americas';
+      if (/dd\s*sport|star\s*sport|sports\s*18|sony\s*(?:ten|sport)|fancode|jio\s*sport/.test(hay)) return 'India';
+      if (/ptv\s*sport|a\s*sport|geo\s*super|ten\s*sport|tapmad/.test(hay)) return 'Pakistan';
+      if (/t\s*sport|gazi|gtv|rabbithole/.test(hay)) return 'Bangladesh';
+      if (/fox\s*cricket|cricket\s*gold|kayo|7\s*cricket/.test(hay)) return 'Australia';
+      if (/sky\s*sport|tnt\s*sport|bt\s*sport/.test(hay)) return 'England & UK';
+      if (/rupavahini|cric.*lanka|dialog|papare/.test(hay)) return 'Sri Lanka';
+      if (/supersport|sabc\s*sport/.test(hay)) return 'South Africa';
+      if (/spark\s*sport|tvnz|sky\s*nz/.test(hay)) return 'New Zealand';
+      if (/astro\s*cricket/.test(hay)) return 'Malaysia & Asia';
+      if (/cricbuzz|criclife|ad\s*sports|dubai\s*sports|icc/.test(hay)) return 'UAE & Global';
+      return sourceCountry;
+    };
+
+    const byUrl = new Map<string, { id: string; name: string; country: string; url: string; logo?: string; quality: string }>();
     for (const s of curatedSeeds) byUrl.set(s.url, s);
 
     try {
-      const m3uSources = [
-        'https://iptv-org.github.io/iptv/categories/sports.m3u',
-        'https://iptv-org.github.io/iptv/countries/in.m3u',
-        'https://iptv-org.github.io/iptv/countries/pk.m3u',
-        'https://iptv-org.github.io/iptv/countries/bd.m3u',
-        'https://iptv-org.github.io/iptv/countries/au.m3u',
-        'https://iptv-org.github.io/iptv/countries/gb.m3u',
-        'https://iptv-org.github.io/iptv/countries/ae.m3u',
+      const m3uSources: Array<{ url: string; country: string }> = [
+        { url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', country: 'Global' },
+        { url: 'https://iptv-org.github.io/iptv/countries/in.m3u', country: 'India' },
+        { url: 'https://iptv-org.github.io/iptv/countries/pk.m3u', country: 'Pakistan' },
+        { url: 'https://iptv-org.github.io/iptv/countries/bd.m3u', country: 'Bangladesh' },
+        { url: 'https://iptv-org.github.io/iptv/countries/au.m3u', country: 'Australia' },
+        { url: 'https://iptv-org.github.io/iptv/countries/gb.m3u', country: 'England & UK' },
+        { url: 'https://iptv-org.github.io/iptv/countries/ae.m3u', country: 'UAE & Global' },
+        { url: 'https://iptv-org.github.io/iptv/countries/lk.m3u', country: 'Sri Lanka' },
+        { url: 'https://iptv-org.github.io/iptv/countries/za.m3u', country: 'South Africa' },
+        { url: 'https://iptv-org.github.io/iptv/countries/nz.m3u', country: 'New Zealand' },
+        { url: 'https://iptv-org.github.io/iptv/countries/us.m3u', country: 'USA & Americas' },
+        { url: 'https://iptv-org.github.io/iptv/countries/ca.m3u', country: 'Canada & Americas' },
+        { url: 'https://iptv-org.github.io/iptv/countries/jm.m3u', country: 'West Indies' },
+        { url: 'https://iptv-org.github.io/iptv/countries/zw.m3u', country: 'Zimbabwe' },
+        { url: 'https://iptv-org.github.io/iptv/countries/ie.m3u', country: 'Ireland' },
+        { url: 'https://iptv-org.github.io/iptv/countries/nl.m3u', country: 'Netherlands' },
+        { url: 'https://iptv-org.github.io/iptv/countries/my.m3u', country: 'Malaysia & Asia' },
+        { url: 'https://iptv-org.github.io/iptv/countries/sg.m3u', country: 'Singapore' },
       ];
-      const texts = await Promise.all(
+      const fetchedFeeds = await Promise.all(
         m3uSources.map((src) =>
-          fetch(src, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(5000) })
-            .then((r) => (r.ok ? r.text() : ''))
-            .catch(() => '')
+          fetch(src.url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(5000) })
+            .then(async (r) => ({ country: src.country, m3u: r.ok ? await r.text() : '' }))
+            .catch(() => ({ country: src.country, m3u: '' }))
         )
       );
-      for (const m3u of texts) {
-        if (!m3u) continue;
-        const lines = m3u.split('\n');
+      for (const feed of fetchedFeeds) {
+        if (!feed.m3u) continue;
+        const lines = feed.m3u.split('\n');
         for (let i = 0; i < lines.length; i++) {
           if (!lines[i].startsWith('#EXTINF')) continue;
           const info = lines[i];
@@ -918,7 +951,7 @@ async function fetchVerifiedLiveCricketTvItems(): Promise<LiveCricketTvItem[]> {
           if (!url.startsWith('https://') || byUrl.has(url)) continue;
           const rawName = (info.split(',').pop() || '').trim();
           if (
-            !/cricket|willow|dd\s*sport|ptv\s*sport|a\s*sport|geo\s*super|t\s*sport|ten\s*sport|star\s*sport|sports\s*18|sony\s*sport|sony\s*ten|fancode|icc|sky\s*sports?\s*cricket|fox\s*cricket|astro\s*cricket|supersport\s*cricket/i.test(
+            !/cricket|willow|dd\s*sport|ptv\s*sport|a\s*sport|geo\s*super|t\s*sport|ten\s*sport|star\s*sport|sports\s*18|sony\s*sport|sony\s*ten|fancode|icc|sky\s*sports?\s*cricket|fox\s*cricket|astro\s*cricket|supersport|criclife|cricbuzz|dubai\s*sport|ad\s*sport|sabc\s*sport/i.test(
               rawName
             )
           ) {
@@ -933,6 +966,7 @@ async function fetchVerifiedLiveCricketTvItems(): Promise<LiveCricketTvItem[]> {
           byUrl.set(url, {
             id: `cric-iptv-${slug || byUrl.size}`,
             name: sanitizeExternalTitle(rawName),
+            country: inferCountryLabel(feed.country, rawName),
             url,
             logo: logo && logo.startsWith('http') ? logo : undefined,
             quality: /1080|hd/i.test(rawName) ? '1080p LIVE' : 'HD LIVE',
@@ -943,7 +977,7 @@ async function fetchVerifiedLiveCricketTvItems(): Promise<LiveCricketTvItem[]> {
       // Proceed with curated verified feeds
     }
 
-    const candidates = Array.from(byUrl.values()).slice(0, 32);
+    const candidates = Array.from(byUrl.values()).slice(0, 80);
     const probed = await Promise.all(
       candidates.map(async (ch) => ({
         ch,
@@ -952,17 +986,17 @@ async function fetchVerifiedLiveCricketTvItems(): Promise<LiveCricketTvItem[]> {
     );
 
     const verified = probed.filter((p) => p.ok).map((p) => p.ch);
-    const finalList = (verified.length > 0 ? verified : curatedSeeds.slice(0, 4)).map((ch) => ({
+    const finalList = (verified.length > 0 ? verified : curatedSeeds).map((ch) => ({
       id: `livecric-${ch.id}`,
-      title: `${ch.name} · 24x7 Live`,
+      title: `${ch.name} (${ch.country}) · 24x7 Live`,
       year: '24x7',
       category: 'Live Cricket' as const,
       duration: 'LIVE',
-      channel: 'Hotstar Sports & Live TV',
+      channel: `${ch.country} · Free Cricket TV`,
       servers: [
         {
           id: `srv-cric-direct-${ch.id}`,
-          label: 'Direct HLS Live · Fast Stream',
+          label: `${ch.country} HLS Live · Fast Stream`,
           embedUrl: ch.url,
           sourceUrl: ch.url,
           sourceHost: 'openframe-direct',
@@ -982,7 +1016,7 @@ async function fetchVerifiedLiveCricketTvItems(): Promise<LiveCricketTvItem[]> {
       downloads: [] as [],
       posterUrl: ch.logo,
       fallbackGradient: 'from-emerald-950/75 via-zinc-900 to-zinc-950',
-      description: `${ch.name} — 24x7 Free Live Cricket & Sports TV HLS broadcast without login.`,
+      description: `${ch.name} (${ch.country}) — 24x7 Free All-Country Live Cricket & Sports TV HLS broadcast without login or betting ads.`,
       addedAt: new Date().toISOString().slice(0, 10),
       published: true,
     }));
@@ -2437,7 +2471,7 @@ async function startServer() {
     }
 
     const payload = {
-      matches: matches.slice(0, 18),
+      matches: matches.slice(0, 36),
       ticker: rssTicker,
       updatedAt: Date.now(),
     };
@@ -2460,16 +2494,17 @@ async function startServer() {
     }
   });
 
-  // Live Match Auto-Stream Finder (India matches anywhere in world + IPL live match multi-server stream resolver)
+  // Live Match Auto-Stream Finder (All-Countries Free Live Cricket TV + Multi-Mirror HLS, Zero YouTube)
   app.get('/api/cricket/watch-match', async (req: Request, res: Response) => {
     const rawQ = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const rawName = typeof req.query.name === 'string' ? req.query.name.trim() : '';
     const isIplHint = req.query.isIpl === '1';
 
     try {
-      const [scoreboard, cricketTvDirect] = await Promise.all([
+      const [scoreboard, cricketTvDirect, worldSportsTv] = await Promise.all([
         fetchCricketScoreboardData().catch(() => ({ matches: [] as LiveCricketMatchCard[], ticker: [], updatedAt: Date.now() })),
         fetchVerifiedLiveCricketTvItems().catch(() => []),
+        fetchVerifiedWorldTvItems('sports', '', 1, 8).catch(() => ({ items: [] })),
       ]);
 
       const pickedMatch =
@@ -2478,57 +2513,26 @@ async function startServer() {
         scoreboard.matches.find((m) => /india|\bind\b/i.test(`${m.shortName} ${m.name}`) || m.isIpl) ??
         scoreboard.matches[0];
 
-      const matchTitle = rawName || rawQ || pickedMatch?.name || 'India & IPL Live Cricket Match';
+      const matchTitle = rawName || rawQ || pickedMatch?.name || 'All-Country Live Cricket Match';
       const searchBase =
         rawQ ||
         pickedMatch?.shortName ||
         pickedMatch?.name ||
-        (isIplHint ? 'IPL live cricket match' : 'India cricket live match');
+        (isIplHint ? 'IPL live cricket match' : 'international cricket match highlights');
 
-      const ytQueries = Array.from(
-        new Set([
-          `${searchBase} live match streaming today`,
-          isIplHint || pickedMatch?.isIpl
-            ? 'IPL live cricket match streaming today'
-            : 'india cricket match live streaming today',
-        ])
-      );
-
-      const [ytLiveBatches, dmLiveItems, ptItems] = await Promise.all([
-        Promise.all(
-          ytQueries.map((q) =>
-            fetchYoutubeQueryCandidates(q, 0, { liveOnly: true, allowAnyDuration: true }).catch(() => [])
-          )
-        ),
+      const [dmLiveItems, ptItems] = await Promise.all([
         fetchDailymotionFallbackItems(
-          `${searchBase} cricket live`,
+          `${searchBase} cricket`,
           'Live Cricket',
-          'OpenFrame Sports',
+          'CinePulse Sports',
           90,
           1,
-          5,
+          6,
           true
         ).catch(() => []),
-        fetchOpenTubeDirectItems(`${searchBase} cricket`, 'Live Cricket', 'OpenFrame Sports', 90, 3).catch(() => []),
+        fetchOpenTubeDirectItems(`${searchBase} cricket`, 'Live Cricket', 'CinePulse Sports', 90, 4).catch(() => []),
       ]);
 
-      let ytCandidates = Array.from(
-        new Map(ytLiveBatches.flat().map((c) => [c.videoId, c])).values()
-      );
-      if (ytCandidates.length === 0) {
-        const fallbackBatches = await Promise.all(
-          ytQueries.map((q) =>
-            fetchYoutubeQueryCandidates(`${searchBase} cricket match live highlights`, 120, {
-              allowAnyDuration: true,
-            }).catch(() => [])
-          )
-        );
-        ytCandidates = Array.from(
-          new Map(fallbackBatches.flat().map((c) => [c.videoId, c])).values()
-        );
-      }
-
-      const verifiedYt = await verifyEmbeddableCandidates(ytCandidates.slice(0, 6));
       const servers: ResolvedStreamServer[] = [];
       const seenEmbed = new Set<string>();
 
@@ -2543,34 +2547,29 @@ async function startServer() {
         }
       }
 
-      for (let i = 0; i < verifiedYt.length; i++) {
-        const c = verifiedYt[i];
-        const embedUrl = `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`;
-        if (seenEmbed.has(embedUrl)) continue;
-        seenEmbed.add(embedUrl);
-        servers.push({
-          id: `srv-match-yt-${c.videoId}`,
-          label: `${c.isLive ? 'Live Stream' : 'Match Feed'} ${i + 1} · ${c.title.slice(0, 26)}`,
-          embedUrl,
-          sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
-          sourceHost: 'stream-hd',
-          kind: 'iframe',
-          quality: c.isLive ? 'LIVE' : 'HD',
-        });
+      for (const sp of worldSportsTv.items) {
+        const srv = sp.servers?.[0];
+        if (srv && !seenEmbed.has(srv.embedUrl)) {
+          seenEmbed.add(srv.embedUrl);
+          servers.push({
+            ...srv,
+            label: `${sp.title.slice(0, 28)} · Live TV`,
+          });
+        }
       }
 
-      for (const dm of dmLiveItems.slice(0, 3)) {
+      for (const dm of dmLiveItems.slice(0, 4)) {
         const srv = dm.servers?.[0];
         if (srv && !seenEmbed.has(srv.embedUrl)) {
           seenEmbed.add(srv.embedUrl);
           servers.push({
             ...srv,
-            label: `Direct Match Mirror · ${dm.title.slice(0, 24)}`,
+            label: `Direct Match Stream · ${dm.title.slice(0, 24)}`,
           });
         }
       }
 
-      for (const pt of ptItems.slice(0, 2)) {
+      for (const pt of ptItems.slice(0, 3)) {
         const srv = pt.servers?.[0];
         if (srv && !seenEmbed.has(srv.embedUrl)) {
           seenEmbed.add(srv.embedUrl);
@@ -2591,12 +2590,12 @@ async function startServer() {
         year: 'LIVE',
         category: 'Live Cricket',
         duration: 'LIVE',
-        channel: pickedMatch?.leagueName || 'India & IPL Live Sports',
+        channel: pickedMatch?.leagueName || 'All-Country Free Live Cricket',
         servers,
         downloads: [],
         posterUrl: cricketTvDirect[0]?.posterUrl,
         fallbackGradient: 'from-emerald-950/75 via-zinc-900 to-zinc-950',
-        description: `${matchTitle}${pickedMatch?.summary ? ` — ${pickedMatch.summary}` : ' — Auto-discovered multi-server Live Cricket Sports TV & match stream.'}`,
+        description: `${matchTitle}${pickedMatch?.summary ? ` — ${pickedMatch.summary}` : ' — Auto-discovered multi-country Live Cricket HLS & sports TV stream.'}`,
         addedAt: new Date().toISOString().slice(0, 10),
         published: true,
       };
@@ -3038,10 +3037,17 @@ async function startServer() {
 
     hdPlayMasterInflight = (async () => {
       const byId = new Map<string, HdPlayIndexedEntry>();
-      const ingestRaw = (rawList: HdPlay4uApiItem[]) => {
+      const ingestRaw = (rawList: HdPlay4uApiItem[], tagHint?: string) => {
         for (const raw of rawList) {
           const item = mapHdPlayItemToVideo(raw);
-          if (!item || byId.has(item.id)) continue;
+          if (!item) continue;
+          const existing = byId.get(item.id);
+          if (existing) {
+            if (tagHint && !existing.tags.includes(tagHint)) {
+              existing.tags.push(tagHint);
+            }
+            continue;
+          }
           const isSeries =
             item.category === 'Series' ||
             raw.media_type === 'series' ||
@@ -3056,17 +3062,21 @@ async function startServer() {
               ? raw.genre_names.map((s) => s.toLowerCase())
               : [],
             langs: Array.isArray(raw.langs) ? raw.langs.map((s) => s.toLowerCase()) : [],
-            tags: [],
+            tags: tagHint ? [tagHint] : [],
           });
         }
       };
 
-      const fetchAllPagesForFilter = async (baseParams: Record<string, string>, maxPagesCap: number) => {
+      const fetchAllPagesForFilter = async (
+        baseParams: Record<string, string>,
+        maxPagesCap: number,
+        tagHint?: string
+      ) => {
         const first = await queryHdPlay4uRawApi({ ...baseParams, page: '1' }).catch(() => ({
           rawItems: [],
           pages: 1,
         }));
-        ingestRaw(first.rawItems);
+        ingestRaw(first.rawItems, tagHint);
         const totalP = Math.min(maxPagesCap, Math.max(1, first.pages));
         const pageNums: number[] = [];
         for (let p = 2; p <= totalP; p++) pageNums.push(p);
@@ -3080,16 +3090,22 @@ async function startServer() {
               }))
             )
           );
-          for (const res of settled) ingestRaw(res.rawItems);
+          for (const res of settled) ingestRaw(res.rawItems, tagHint);
         }
       };
 
       await Promise.all([
-        fetchAllPagesForFilter({ lang: 'hi' }, 35),
-        fetchAllPagesForFilter({ lang: 'hi', type: 'series' }, 12),
-        fetchAllPagesForFilter({ industry: 'bollywood' }, 10),
-        fetchAllPagesForFilter({ tag: 'netflix', lang: 'hi' }, 12),
-        fetchAllPagesForFilter({ tag: 'jiohotstar', lang: 'hi' }, 10),
+        fetchAllPagesForFilter({ tag: 'netflix', lang: 'hi' }, 15, 'netflix'),
+        fetchAllPagesForFilter({ tag: 'netflix' }, 12, 'netflix'),
+        fetchAllPagesForFilter({ tag: 'jiohotstar', lang: 'hi' }, 14, 'jiohotstar'),
+        fetchAllPagesForFilter({ tag: 'jiohotstar' }, 12, 'jiohotstar'),
+        fetchAllPagesForFilter({ tag: 'hotstar', lang: 'hi' }, 8, 'jiohotstar'),
+        fetchAllPagesForFilter({}, 30),
+        fetchAllPagesForFilter({ lang: 'hi' }, 45),
+        fetchAllPagesForFilter({ lang: 'hi', type: 'series' }, 15),
+        fetchAllPagesForFilter({ industry: 'bollywood' }, 12),
+        fetchAllPagesForFilter({ industry: 'hollywood', lang: 'hi' }, 12),
+        fetchAllPagesForFilter({ industry: 'tollywood', lang: 'hi' }, 10),
       ]);
 
       const entries = Array.from(byId.values());
@@ -3108,8 +3124,17 @@ async function startServer() {
 
   function matchesHdPlayCategory(entry: HdPlayIndexedEntry, cat: string): boolean {
     if (!cat || cat === 'all') return true;
-    const hay = `${entry.item.title} ${entry.item.description} ${entry.industries.join(' ')} ${entry.genres.join(' ')}`.toLowerCase();
+    const hay = `${entry.item.title} ${entry.item.description} ${entry.industries.join(' ')} ${entry.genres.join(' ')} ${entry.tags.join(' ')}`.toLowerCase();
     switch (cat) {
+      case 'netflix':
+        return entry.tags.includes('netflix') || /\bnetflix\b/.test(hay);
+      case 'hotstar':
+      case 'jiohotstar':
+        return (
+          entry.tags.includes('jiohotstar') ||
+          entry.tags.includes('hotstar') ||
+          /\b(jiohotstar|hotstar|jiocinema|jio\s*cinema|disney\+)\b/.test(hay)
+        );
       case 'webseries':
         return entry.isSeries;
       case 'bollywood':
@@ -3136,7 +3161,7 @@ async function startServer() {
       case 'bhojpuri_movies':
         return entry.langs.includes('bho') || /\bbhojpuri\b/.test(hay);
       case 'ott_hits':
-        return true;
+        return entry.tags.length > 0 || entry.isSeries || /\b(netflix|jiohotstar|hotstar|prime|jiocinema)\b/.test(hay);
       default:
         return true;
     }
@@ -3262,9 +3287,18 @@ async function startServer() {
         totalPages = Math.max(hiRes.pages, hiSeriesRes.pages);
         totalCount = Math.max(hdPlayMasterCache?.entries.length ?? 0, totalPages * 24);
       } else if (cat === 'netflix') {
-        const netRes = await queryHdPlay4uSearchApi({ tag: 'netflix', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 }));
-        merged = netRes.items;
-        totalPages = netRes.pages;
+        const [netHiRes, netAllRes] = await Promise.all([
+          queryHdPlay4uSearchApi({ tag: 'netflix', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ tag: 'netflix', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+        ]);
+        const seen = new Set<string>();
+        for (const it of [...netHiRes.items, ...netAllRes.items]) {
+          if (!seen.has(it.id)) {
+            seen.add(it.id);
+            merged.push(it);
+          }
+        }
+        totalPages = Math.max(netHiRes.pages, netAllRes.pages);
         totalCount = totalPages * 24;
       } else if (cat === 'south') {
         const [tagRes, tollyRes, kollyRes] = await Promise.all([
@@ -3280,7 +3314,22 @@ async function startServer() {
           }
         }
         totalPages = Math.max(tagRes.pages, tollyRes.pages, kollyRes.pages);
-      } else if (cat === 'ott_hits' || cat === 'hotstar' || cat === 'jiohotstar') {
+      } else if (cat === 'hotstar' || cat === 'jiohotstar') {
+        const [jioHiRes, jioAllRes, hotTagRes] = await Promise.all([
+          queryHdPlay4uSearchApi({ tag: 'jiohotstar', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ tag: 'jiohotstar', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+          queryHdPlay4uSearchApi({ tag: 'hotstar', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
+        ]);
+        const seen = new Set<string>();
+        for (const it of [...jioHiRes.items, ...jioAllRes.items, ...hotTagRes.items]) {
+          if (!seen.has(it.id)) {
+            seen.add(it.id);
+            merged.push(it);
+          }
+        }
+        totalPages = Math.max(jioHiRes.pages, jioAllRes.pages, hotTagRes.pages);
+        totalCount = totalPages * 24;
+      } else if (cat === 'ott_hits') {
         const [jioRes, netRes, primeRes] = await Promise.all([
           queryHdPlay4uSearchApi({ tag: 'jiohotstar', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
           queryHdPlay4uSearchApi({ tag: 'netflix', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
@@ -4380,7 +4429,7 @@ async function startServer() {
       }
 
       let upstream: globalThis.Response | null = null;
-      const allowFallback = req.query.fallback === '1';
+      const allowFallback = req.query.fallback !== '0';
       const resolved = await resolveVegaFastStreamUrl(postPath, qIdx, titleHint);
       if (resolved?.url) {
         const candidate = await safeExternalFetch(resolved.url, {
@@ -4393,7 +4442,7 @@ async function startServer() {
         }
       }
 
-      // Cross-source fallback only when explicitly requested via ?fallback=1
+      // Automatic atomic same-movie cross-source fallback (FilmyFly + HDHub4u) whenever Vega upstream fails
       if (!upstream && allowFallback && titleHint) {
         const ffFallback = await resolveFilmyFlyFastStreamUrl(titleHint, 0, titleHint).catch(() => null);
         if (ffFallback?.url) {
@@ -4404,6 +4453,21 @@ async function startServer() {
           const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
           if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
             upstream = candidate;
+          }
+        }
+        if (!upstream) {
+          const hubHits = await fetchHdHub4uCatalog({ q: titleHint, page: 1 }).catch(() => ({ items: [] }));
+          const strictHub = hubHits.items?.find((it) => isStrictTitleMatch(it.title, titleHint));
+          const hubSrc = strictHub?.servers?.[0]?.sourceUrl;
+          if (hubSrc) {
+            const hubRes = await resolveHdHubFastStreamUrl(normalizeVegaPath(hubSrc), 0, titleHint).catch(() => null);
+            if (hubRes?.url) {
+              const candidate = await safeExternalFetch(hubRes.url, { headers, signal: controller.signal }, 3).catch(() => null);
+              const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
+              if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
+                upstream = candidate;
+              }
+            }
           }
         }
       }
@@ -5189,7 +5253,7 @@ async function startServer() {
       }
 
       let upstream: globalThis.Response | null = null;
-      const allowFallback = req.query.fallback === '1';
+      const allowFallback = req.query.fallback !== '0';
       const resolved = await resolveFilmyFlyFastStreamUrl(target, qIdx, titleHint);
       if (resolved?.url) {
         const candidate = await safeExternalFetch(resolved.url, {
@@ -5202,7 +5266,7 @@ async function startServer() {
         }
       }
 
-      // Cross-source fallback only when explicitly requested via ?fallback=1
+      // Automatic atomic same-movie cross-source fallback (VegaMovies + HDHub4u) whenever FilmyFly fails
       if (!upstream && allowFallback && titleHint) {
         const vegaHits = await fetchVegaMoviesCatalog({ q: titleHint, page: 1 }).catch(() => ({ items: [] }));
         const strictVega = vegaHits.items?.find((it) => isStrictTitleMatch(it.title, titleHint));
@@ -5217,6 +5281,21 @@ async function startServer() {
             const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
             if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
               upstream = candidate;
+            }
+          }
+        }
+        if (!upstream) {
+          const hubHits = await fetchHdHub4uCatalog({ q: titleHint, page: 1 }).catch(() => ({ items: [] }));
+          const strictHub = hubHits.items?.find((it) => isStrictTitleMatch(it.title, titleHint));
+          const hubSrc = strictHub?.servers?.[0]?.sourceUrl;
+          if (hubSrc) {
+            const hubResolved = await resolveHdHubFastStreamUrl(normalizeVegaPath(hubSrc), 0, titleHint).catch(() => null);
+            if (hubResolved?.url) {
+              const candidate = await safeExternalFetch(hubResolved.url, { headers, signal: controller.signal }, 3).catch(() => null);
+              const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
+              if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
+                upstream = candidate;
+              }
             }
           }
         }
@@ -6088,7 +6167,7 @@ async function startServer() {
       }
 
       let upstream: globalThis.Response | null = null;
-      const allowFallback = req.query.fallback === '1';
+      const allowFallback = req.query.fallback !== '0';
       const resolved = await resolveHdHubFastStreamUrl(postPath, qIdx, titleHint);
       if (resolved?.url) {
         const candidate = await safeExternalFetch(resolved.url, {
@@ -6101,7 +6180,7 @@ async function startServer() {
         }
       }
 
-      // Cross-source title fallback only when explicitly requested via ?fallback=1
+      // Automatic atomic same-movie cross-source fallback (VegaMovies + FilmyFly) whenever HDHub4u fails
       if (!upstream && allowFallback && titleHint) {
         const vegaHits = await fetchVegaMoviesCatalog({ q: titleHint, page: 1 }).catch(() => ({ items: [] }));
         const strictVg = vegaHits.items?.find((it) => isStrictTitleMatch(it.title, titleHint));
@@ -6351,7 +6430,7 @@ async function startServer() {
   }) {
     const q = (opts.q ?? '').trim();
     const cat = (opts.cat ?? 'all').trim().toLowerCase();
-    const page = Math.max(1, Math.min(25, Number(opts.page) || 1));
+    const page = Math.max(1, Math.min(150, Number(opts.page) || 1));
     const limit = Math.max(10, Math.min(50, Number(opts.limit) || 32));
     const sortBy = opts.sortBy || (q ? 'download_count' : 'date_added');
     const cacheKey = `tpworld:v1:${cat}:${page}:${limit}:${sortBy}:${q.toLowerCase()}`;
@@ -6742,7 +6821,7 @@ async function startServer() {
   }
 
   // Movies & Web Series Discovery (Multi-Source 2016-2027 A-Z Catalog: HDPlay4u + VegaMovies + FilmyFly + Archive 22k+ + OpenTube)
-  app.get('/api/youtube/hindi-movies', async (req: Request, res: Response) => {
+  const handleMoviesCatalogDiscovery = async (req: Request, res: Response) => {
     const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
     const letter = typeof req.query.letter === 'string' ? req.query.letter.trim().toUpperCase() : 'ALL';
@@ -7008,7 +7087,9 @@ async function startServer() {
     } catch (err) {
       res.status(502).json({ error: getErrorMessage(err) });
     }
-  });
+  };
+  app.get('/api/movies/catalog', handleMoviesCatalogDiscovery);
+  app.get('/api/youtube/hindi-movies', handleMoviesCatalogDiscovery);
 
   // Dedicated Verified Live Cricket TV HLS Channels endpoint
   app.get('/api/cricket/live-tv', async (_req: Request, res: Response) => {
@@ -7089,7 +7170,7 @@ async function startServer() {
     }
   });
 
-  // Live & Full-Episode Indian TV Shows Hub (100% Zero-Iframe Direct HLS for Bigg Boss & Reality + Kapil, CID, Comedy)
+  // Live & Full-Episode Indian TV Shows Hub (100% Zero-YouTube Direct HLS + OpenTube)
   app.get('/api/tv-shows', async (req: Request, res: Response) => {
     const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
@@ -7099,15 +7180,14 @@ async function startServer() {
       string,
       {
         liveOnly?: boolean;
-        excludeYoutube?: boolean;
         minSec: number;
         titleMustMatch?: RegExp;
         dmQueries: string[];
-        queries: string[][];
+        ptQuery: string;
       }
     > = {
       all: {
-        minSec: 900,
+        minSec: 240,
         dmQueries: [
           'bigg boss hindi full episode',
           'bigg boss weekend ka vaar',
@@ -7115,33 +7195,19 @@ async function startServer() {
           'cid full episode hindi',
           'khatron ke khiladi full episode',
           'taarak mehta ka ooltah chashmah',
+          'crime patrol full episode hindi',
         ],
-        queries: [
-          [
-            'The Kapil Sharma Show Full Episode SET India',
-            'CID Full Episode Sony TV',
-            'Taarak Mehta Ka Ooltah Chashmah Full Episode',
-          ],
-          [
-            'Crime Patrol Full Episode Sony TV',
-            'Indian Idol Dance Plus Full Episode Hindi',
-            'Kaun Banega Crorepati KBC Full Episode Hindi',
-          ],
-        ],
+        ptQuery: 'indian hindi comedy tv show full episode',
       },
       live: {
         liveOnly: true,
-        minSec: 0,
-        titleMustMatch: /kapil|comedy|tkss|gulati|krushna|kiku|cid|taarak|show|live/i,
-        dmQueries: ['kapil sharma show comedy', 'comedy nights kapil full', 'taarak mehta comedy'],
-        queries: [
-          ['The Kapil Sharma Show live comedy nonstop', 'Kapil Sharma Comedy Live Hindi'],
-          ['Hindi Comedy Show Live Nonstop Full'],
-        ],
+        minSec: 120,
+        titleMustMatch: /kapil|comedy|tkss|gulati|krushna|kiku|cid|taarak|show|live|tv/i,
+        dmQueries: ['kapil sharma show comedy', 'comedy nights kapil full', 'taarak mehta comedy', 'indian comedy tv show'],
+        ptQuery: 'hindi comedy tv show live',
       },
       biggboss: {
-        excludeYoutube: true,
-        minSec: 360,
+        minSec: 300,
         dmQueries: [
           'bigg boss 18 episode',
           'bigg boss today full episode',
@@ -7150,55 +7216,44 @@ async function startServer() {
           'bigg boss salman khan episode',
           'bigg boss weekend ka vaar',
           'bigg boss full episode',
-          'big boss episode',
           'bigg boss 17 full episode',
-          'bigg boss ott full episode',
         ],
-        queries: [],
+        ptQuery: 'bigg boss hindi episode',
       },
       kapil: {
-        minSec: 600,
-        titleMustMatch: /kapil|gulati|tkss|sapna|comedy\s*circus|sunil\s*grover/i,
+        minSec: 240,
+        titleMustMatch: /kapil|gulati|tkss|sapna|comedy\s*circus|sunil\s*grover|comedy/i,
         dmQueries: [
           'kapil sharma show full episode',
           'comedy nights with kapil',
           'the kapil sharma show comedy',
           'dr mashoor gulati kapil sharma',
         ],
-        queries: [
-          ['The Kapil Sharma Show Full Episode SET India', 'Dr Mashoor Gulati Kapil Sharma Comedy Full'],
-          ['Kapil Sharma Sunil Grover Comedy Show Full Episode', 'Best of Comedy Circus Kapil Sharma Full'],
-        ],
+        ptQuery: 'kapil sharma comedy show',
       },
       cid: {
-        minSec: 900,
-        titleMustMatch: /\bcid\b|crime\s*patrol|savdhaan|pradyuman|daya|salunkhe/i,
+        minSec: 300,
+        titleMustMatch: /\bcid\b|crime\s*patrol|savdhaan|pradyuman|daya|salunkhe|police/i,
         dmQueries: [
           'cid hindi full episode',
           'crime patrol hindi full episode',
           'cid new episode sony',
           'savdhaan india full episode',
         ],
-        queries: [
-          ['CID Full Episode Sony TV', 'Crime Patrol Full Episode Sony TV'],
-          ['CID Season 2 Full Episode Mystery', 'Crime Patrol Satark Full Episode Hindi'],
-        ],
+        ptQuery: 'cid crime patrol hindi episode',
       },
       comedy: {
-        minSec: 600,
+        minSec: 240,
         dmQueries: [
           'taarak mehta ka ooltah chashmah',
           'bhabiji ghar par hain full episode',
           'kapil sharma comedy full',
+          'hindi comedy tv show episode',
         ],
-        queries: [
-          ['Taarak Mehta Ka Ooltah Chashmah Full Episode', 'Bhabiji Ghar Par Hain Full Episode'],
-          ['The Kapil Sharma Show Best Comedy Full Episode', 'Sarabhai vs Sarabhai Comedy Show Full'],
-        ],
+        ptQuery: 'taarak mehta comedy hindi show',
       },
       reality: {
-        excludeYoutube: true,
-        minSec: 600,
+        minSec: 300,
         dmQueries: [
           'khatron ke khiladi full episode',
           'bigg boss 18 full episode',
@@ -7207,35 +7262,22 @@ async function startServer() {
           'indian idol full episode',
           'bigg boss weekend ka vaar',
         ],
-        queries: [],
+        ptQuery: 'hindi reality tv show full episode',
       },
       serials: {
-        minSec: 900,
+        minSec: 300,
         dmQueries: [
           'anupama hindi serial full episode',
           'yeh rishta kya kehlata hai full episode',
           'hindi serial full episode',
+          'dangal tv serial full episode',
         ],
-        queries: [
-          ['Hindi TV Serial Full Episode Official Drama', 'Dangal TV Hindi Serial Full Episode'],
-          ['Anupama Yeh Rishta Hindi Serial Episode', 'Romantic Family Hindi TV Show Full Episode'],
-        ],
+        ptQuery: 'hindi family drama serial episode',
       },
     };
 
-    const nativeYt = req.query.nativeYt === '1' || req.query.nativeYt === 'true';
     const spec = tvSpecs[cat] ?? tvSpecs.all;
-    const isColorsGeoBlockedQuery =
-      Boolean(spec.excludeYoutube) || /bigg?\s*boss|khatron|splitsvilla|roadies|colors\s*tv/i.test(userQuery);
-    // Colors TV / JioHotstar geo-blocks Bigg Boss & Khatron on YouTube in India even in native YouTube APK — use Direct HLS!
-    const shouldFetchYoutube = !isColorsGeoBlockedQuery;
-    const queries = !shouldFetchYoutube
-      ? []
-      : userQuery
-      ? [`${userQuery} Hindi TV Show Full Episode`]
-      : spec.queries[(page - 1) % Math.max(1, spec.queries.length)] ?? [];
-
-    const cacheKey = `tvshows6:${nativeYt ? 'apk' : 'web'}:${cat}:${page}:${userQuery.toLowerCase()}`;
+    const cacheKey = `tvshows-noyt-v1:${cat}:${page}:${userQuery.toLowerCase()}`;
     const cached = ytSearchCache.get(cacheKey);
     res.setHeader('Cache-Control', 'public, max-age=240');
     if (cached && cached.expiresAt > Date.now()) {
@@ -7244,108 +7286,41 @@ async function startServer() {
     }
 
     try {
-      let liveBatches: YoutubeCandidate[][] = [];
-      if (cat === 'all' && page === 1 && !userQuery) {
-        liveBatches = [
-          await fetchYoutubeQueryCandidates('The Kapil Sharma Show live comedy nonstop', 0, {
-            liveOnly: true,
-            allowAnyDuration: true,
-          }),
-        ];
-      }
-
       const dmQueryList = userQuery
-        ? [userQuery, `${userQuery} episode`, `${userQuery} full episode`]
+        ? [userQuery, `${userQuery} full episode`, `${userQuery} hindi tv show`]
         : spec.dmQueries;
 
-      const [rawBatches, dmItems, ptDirectItems] = await Promise.all([
-        queries.length > 0
-          ? Promise.all(
-              queries.map((q) =>
-                fetchYoutubeQueryCandidates(q, spec.minSec, {
-                  liveOnly: Boolean(spec.liveOnly),
-                  allowAnyDuration: Boolean(spec.liveOnly),
-                })
-              )
-            )
-          : Promise.resolve([]),
+      const [dmItems, ptDirectItems, worldEntItems] = await Promise.all([
         fetchMultiQueryDirectHlsItems(
           dmQueryList,
           'TV Shows',
           'OpenFrame TV',
-          isColorsGeoBlockedQuery ? 360 : spec.liveOnly ? 180 : 300,
+          spec.minSec,
           page,
-          isColorsGeoBlockedQuery ? 30 : 20
+          30
         ),
         cat === 'biggboss'
           ? Promise.resolve([])
           : fetchOpenTubeDirectItems(
-              userQuery || 'indian comedy tv show',
+              userQuery || spec.ptQuery,
               'TV Shows',
               'OpenFrame TV',
-              300,
-              4
+              240,
+              6
             ),
+        cat === 'live' && page === 1 && !userQuery
+          ? fetchVerifiedWorldTvItems('entertainment', '', 1, 6).then((r) => r.items).catch(() => [])
+          : Promise.resolve([]),
       ]);
 
-      const dedup = new Map<string, YoutubeCandidate>();
-      if (shouldFetchYoutube) {
-        for (const batch of [...liveBatches, ...rawBatches]) {
-          for (const c of batch) {
-            if (
-              !nativeYt &&
-              /bigg?\s*boss|khatron\s*ke\s*khiladi|colors\s*tv|splitsvilla|roadies/i.test(c.title)
-            ) {
-              continue;
-            }
-            if (spec.titleMustMatch && !userQuery && !spec.titleMustMatch.test(c.title)) continue;
-            if (!dedup.has(c.videoId)) dedup.set(c.videoId, c);
-          }
-        }
-      }
-
-      const verified =
-        dedup.size > 0
-          ? nativeYt
-            ? Array.from(dedup.values()).slice(0, 28)
-            : await verifyEmbeddableCandidates(Array.from(dedup.values()).slice(0, 24))
-          : [];
-
-      const items = verified.map((c) => {
-        const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
-        return {
-          id: `yt-tv-${c.videoId}`,
-          title: c.title,
-          year: c.isLive ? '24x7' : yearMatch?.[1] ?? 'HD',
-          category: 'TV Shows' as const,
-          duration: c.isLive ? 'LIVE' : c.durationLabel,
-          channel: 'OpenFrame TV',
-          servers: [
-            {
-              id: `srv-yt-${c.videoId}`,
-              label: c.isLive ? 'Live Feed 1 · HD' : 'Server 1 · HD Stream',
-              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
-              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
-              sourceHost: 'stream-hd',
-              kind: 'iframe' as const,
-              quality: c.isLive ? 'LIVE' : 'HD',
-            },
-          ],
-          downloads: [],
-          posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
-          fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
-          description: `${c.title} — Indian TV Show stream in OpenFrame TV.`,
-          addedAt: new Date().toISOString().slice(0, 10),
-          published: true,
-        };
-      });
-
-      const directFirst = [...dmItems, ...ptDirectItems];
-      const finalItems = !shouldFetchYoutube
-        ? directFirst
-        : spec.liveOnly && items.length > 0
-        ? [...items.slice(0, 6), ...directFirst, ...items.slice(6)]
-        : [...directFirst, ...items];
+      const combined = deduplicateCinemaItems([...worldEntItems, ...dmItems, ...ptDirectItems]);
+      const finalItems =
+        spec.titleMustMatch && !userQuery
+          ? [
+              ...combined.filter((it) => spec.titleMustMatch!.test(it.title)),
+              ...combined.filter((it) => !spec.titleMustMatch!.test(it.title)),
+            ]
+          : combined;
 
       const payload = { items: finalItems, page, hasMore: finalItems.length > 0 && page < 15 };
       ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 8 * 60 * 1000, payload });
@@ -7383,107 +7358,95 @@ async function startServer() {
     }
   });
 
-  // Study & Live Classes Hub (Live 24x7 Classes, UPSC/SSC, JEE/NEET, Coding & AI, Class 10/12 Boards, English)
+  // Study & Live Classes Hub (Zero-YouTube Direct HLS + OpenTube Courses: UPSC/SSC, JEE/NEET, Coding & AI, Boards, English)
   app.get('/api/study', async (req: Request, res: Response) => {
     const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
     const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
-    const nativeYt = req.query.nativeYt === '1' || req.query.nativeYt === 'true';
 
     const studySpecs: Record<
       string,
       {
-        liveOnly?: boolean;
         minSec: number;
-        dmQuery: string;
-        queries: string[][];
+        dmQueries: string[];
+        ptQuery: string;
       }
     > = {
       all: {
-        minSec: 300,
-        dmQuery: 'upsc jee neet python coding math class hindi study',
-        queries: [
-          [
-            'UPSC Current Affairs Live Class Hindi',
-            'JEE NEET Physics Chemistry One Shot Hindi',
-            'Python Coding Programming Full Course Hindi',
-          ],
-          [
-            'Class 10 12 NCERT Science Maths One Shot Hindi',
-            'SSC CGL Reasoning Maths Live Class Hindi',
-            'Spoken English Practice Daily Course Hindi',
-          ],
-          [
-            'Study With Me Live Pomodoro Deep Focus',
-            'AI Machine Learning Full Course Tutorial',
-            'Indian Polity History Geography UPSC Class',
-          ],
+        minSec: 180,
+        dmQueries: [
+          'upsc ias current affairs polity hindi',
+          'jee neet physics chemistry lecture hindi',
+          'python coding programming tutorial hindi',
+          'class 10 12 ncert maths science hindi',
+          'spoken english grammar course hindi',
         ],
+        ptQuery: 'python coding science physics lecture tutorial',
       },
       live: {
-        liveOnly: true,
-        minSec: 0,
-        dmQuery: 'upsc live class current affairs ssc math',
-        queries: [
-          [
-            'UPSC Current Affairs Live Class Hindi',
-            'Study With Me Live Pomodoro Deep Work',
-            'SSC JEE NEET Live Class Today Hindi',
-          ],
-          [
-            'Daily Current Affairs Live Class Hindi',
-            'Class 10 12 Live Revision Class Hindi',
-          ],
+        minSec: 120,
+        dmQueries: [
+          'upsc current affairs daily analysis hindi',
+          'ssc cgl maths reasoning class hindi',
+          'jee neet live revision lecture hindi',
+          'daily current affairs gk quiz hindi',
         ],
+        ptQuery: 'science mathematics programming lecture',
       },
       upsc: {
-        minSec: 300,
-        dmQuery: 'upsc ias ssc current affairs polity history hindi',
-        queries: [
-          ['UPSC Current Affairs The Hindu Analysis Hindi', 'SSC CGL GK GS Maths Reasoning Full Class'],
-          ['Indian Polity Laxmikanth History UPSC Hindi', 'Bank Railway SSC Exam Preparation Full Class'],
+        minSec: 180,
+        dmQueries: [
+          'upsc ias current affairs hindi',
+          'indian polity history upsc lecture hindi',
+          'ssc cgl gk gs reasoning class hindi',
+          'upsc geography economy hindi class',
         ],
+        ptQuery: 'history geography economics lecture',
       },
       jeeneet: {
-        minSec: 600,
-        dmQuery: 'jee neet physics chemistry biology lecture hindi',
-        queries: [
-          ['JEE Main Physics Chemistry One Shot Hindi', 'NEET Biology Chemistry One Shot Revision'],
-          ['Organic Chemistry Calculus Physics JEE Lecture', 'NEET NCERT Biology Complete Chapter'],
+        minSec: 240,
+        dmQueries: [
+          'jee physics mechanics optics lecture hindi',
+          'neet biology chemistry class hindi',
+          'organic chemistry jee neet one shot',
+          'calculus mathematics jee lecture',
         ],
+        ptQuery: 'physics chemistry biology lecture',
       },
       coding: {
-        minSec: 600,
-        dmQuery: 'python javascript web development coding tutorial',
-        queries: [
-          ['Python Programming Full Course Hindi English', 'Web Development React JavaScript Full Course'],
-          ['DSA Data Structures Algorithms Full Course', 'AI Artificial Intelligence Machine Learning Course'],
+        minSec: 180,
+        dmQueries: [
+          'python programming full course hindi',
+          'javascript react web development tutorial',
+          'data structures algorithms course',
+          'machine learning artificial intelligence tutorial',
         ],
+        ptQuery: 'python programming web development ai course',
       },
       boards: {
-        minSec: 420,
-        dmQuery: 'class 10 class 12 ncert maths science hindi',
-        queries: [
-          ['Class 10 Science Maths NCERT One Shot Hindi', 'Class 12 Physics Chemistry Maths Board Exam'],
-          ['CBSE UP Bihar Board Class 10 12 Revision', 'Class 9 11 Foundation Maths Science'],
+        minSec: 180,
+        dmQueries: [
+          'class 10 ncert science maths hindi',
+          'class 12 physics chemistry board exam hindi',
+          'ncert mathematics full chapter hindi',
+          'cbse board revision science maths',
         ],
+        ptQuery: 'high school mathematics science chemistry',
       },
       english: {
-        minSec: 240,
-        dmQuery: 'spoken english grammar maths tricks hindi',
-        queries: [
-          ['Spoken English Daily Practice Course Hindi', 'Vedic Maths Fast Calculation Tricks Hindi'],
-          ['English Grammar Complete Course Competitive Exams', 'Basic Maths Foundation All Exams Hindi'],
+        minSec: 150,
+        dmQueries: [
+          'spoken english practice daily hindi',
+          'english grammar tense course hindi',
+          'vedic maths fast calculation tricks hindi',
+          'communication skills english speaking',
         ],
+        ptQuery: 'english grammar communication skills lesson',
       },
     };
 
     const spec = studySpecs[cat] ?? studySpecs.all;
-    const queries = userQuery
-      ? [`${userQuery} class study lecture`]
-      : spec.queries[(page - 1) % spec.queries.length];
-
-    const cacheKey = `study1:${nativeYt ? 'apk' : 'web'}:${cat}:${page}:${userQuery.toLowerCase()}`;
+    const cacheKey = `study-noyt-v1:${cat}:${page}:${userQuery.toLowerCase()}`;
     const cached = ytSearchCache.get(cacheKey);
     res.setHeader('Cache-Control', 'public, max-age=240');
     if (cached && cached.expiresAt > Date.now()) {
@@ -7492,88 +7455,29 @@ async function startServer() {
     }
 
     try {
-      let liveBatches: YoutubeCandidate[][] = [];
-      if (cat === 'all' && page === 1 && !userQuery) {
-        liveBatches = [
-          await fetchYoutubeQueryCandidates('UPSC JEE Study Live Class Hindi', 0, {
-            liveOnly: true,
-            allowAnyDuration: true,
-          }),
-        ];
-      }
+      const dmQueries = userQuery
+        ? [userQuery, `${userQuery} lecture`, `${userQuery} hindi course`]
+        : spec.dmQueries;
 
-      const [rawBatches, dmItems, ptDirectItems] = await Promise.all([
-        Promise.all(
-          queries.map((q) =>
-            fetchYoutubeQueryCandidates(q, spec.minSec, {
-              liveOnly: Boolean(spec.liveOnly),
-              allowAnyDuration: Boolean(spec.liveOnly),
-            })
-          )
-        ),
-        fetchDailymotionFallbackItems(
-          userQuery || spec.dmQuery,
+      const [dmItems, ptDirectItems] = await Promise.all([
+        fetchMultiQueryDirectHlsItems(
+          dmQueries,
           'Study & Live',
           'OpenFrame Study',
-          180,
+          spec.minSec,
           page,
-          10,
-          true
-        ).catch(() => []),
+          24
+        ),
         fetchOpenTubeDirectItems(
-          userQuery || 'python coding science lecture course',
+          userQuery || spec.ptQuery,
           'Study & Live',
           'OpenFrame Study',
-          300,
-          4
+          240,
+          8
         ),
       ]);
 
-      const dedup = new Map<string, YoutubeCandidate>();
-      for (const batch of [...liveBatches, ...rawBatches]) {
-        for (const c of batch) {
-          if (!dedup.has(c.videoId)) dedup.set(c.videoId, c);
-        }
-      }
-
-      const verified = nativeYt
-        ? Array.from(dedup.values()).slice(0, 28)
-        : await verifyEmbeddableCandidates(Array.from(dedup.values()).slice(0, 28));
-
-      const ytItems = verified.map((c) => {
-        const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
-        return {
-          id: `yt-study-${c.videoId}`,
-          title: c.title,
-          year: c.isLive ? '24x7' : yearMatch?.[1] ?? 'HD',
-          category: 'Study & Live' as const,
-          duration: c.isLive ? 'LIVE' : c.durationLabel,
-          channel: 'OpenFrame Study',
-          servers: [
-            {
-              id: `srv-yt-${c.videoId}`,
-              label: c.isLive ? 'Live Feed 1 · HD' : 'Server 1 · HD Stream',
-              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
-              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
-              sourceHost: 'stream-hd',
-              kind: 'iframe' as const,
-              quality: c.isLive ? 'LIVE' : 'HD',
-            },
-          ],
-          downloads: [],
-          posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
-          fallbackGradient: 'from-indigo-950/60 via-zinc-900 to-zinc-950',
-          description: `${c.title} — Study & Live Class stream inside OpenFrame.`,
-          addedAt: new Date().toISOString().slice(0, 10),
-          published: true,
-        };
-      });
-
-      const finalItems =
-        spec.liveOnly || dmItems.length === 0
-          ? [...ytItems, ...dmItems, ...ptDirectItems]
-          : [...ytItems.slice(0, 14), ...dmItems.slice(0, 6), ...ptDirectItems, ...ytItems.slice(14)];
-
+      const finalItems = deduplicateCinemaItems([...dmItems, ...ptDirectItems]);
       const payload = { items: finalItems, page, hasMore: finalItems.length > 0 && page < 15 };
       ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 8 * 60 * 1000, payload });
       res.json({ ...payload, cached: false });
@@ -7582,72 +7486,14 @@ async function startServer() {
     }
   });
 
-  // YouTube News & Songs Hub (Strictly News and Songs — Zero YouTube Movies)
-  app.get('/api/youtube/all', async (req: Request, res: Response) => {
+  // Live News & Music Hub (Zero-YouTube: World Live TV News + Direct HLS Songs + OpenTube)
+  const handleNewsAndMusicHub = async (req: Request, res: Response) => {
     const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
     const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
-    const nativeYt = req.query.nativeYt === '1' || req.query.nativeYt === 'true';
-
-    const ytAllSpecs: Record<
-      string,
-      {
-        liveOnly?: boolean;
-        minSec: number;
-        outCategory: string;
-        outChannel: string;
-        queries: string[][];
-      }
-    > = {
-      all: {
-        minSec: 90,
-        outCategory: 'Hindi Songs',
-        outChannel: 'OpenFrame Music & News',
-        queries: [
-          [
-            'Latest Bollywood Hindi Hit Video Songs',
-            'Hindi News Live 24x7 Aaj Tak ABP India TV',
-            'Bhojpuri Superhit New Song Pawan Singh Khesari',
-          ],
-          [
-            'Arijit Singh Jubin Nautiyal Romantic Songs',
-            'Breaking News Live India Hindi',
-            'Hindi DJ Party Nonstop Jukebox',
-          ],
-        ],
-      },
-      songs: {
-        minSec: 90,
-        outCategory: 'Hindi Songs',
-        outChannel: 'OpenFrame Music',
-        queries: [
-          ['Latest Bollywood Hindi Hit Video Songs', 'Bhojpuri Superhit New Song Pawan Singh Khesari'],
-          ['Arijit Singh Jubin Nautiyal Romantic Songs', 'Hindi DJ Party Nonstop Jukebox'],
-        ],
-      },
-      news: {
-        liveOnly: true,
-        minSec: 0,
-        outCategory: 'Live News',
-        outChannel: 'OpenFrame News',
-        queries: [
-          ['Hindi News Live 24x7 Aaj Tak ABP India TV', 'Breaking News Live India Hindi'],
-          ['World News English Live Stream 24x7'],
-        ],
-      },
-    };
 
     const normalizedCat = cat === 'news' || cat === 'live' ? 'news' : cat === 'songs' ? 'songs' : 'all';
-    const spec = ytAllSpecs[normalizedCat] ?? ytAllSpecs.all;
-    const queries = userQuery
-      ? [
-          normalizedCat === 'news'
-            ? `${userQuery} hindi news live`
-            : `${userQuery} song`,
-        ]
-      : spec.queries[(page - 1) % spec.queries.length];
-
-    const cacheKey = `ytall3:${nativeYt ? 'apk' : 'web'}:${normalizedCat}:${page}:${userQuery.toLowerCase()}`;
+    const cacheKey = `newsmusic-noyt-v1:${normalizedCat}:${page}:${userQuery.toLowerCase()}`;
     const cached = ytSearchCache.get(cacheKey);
     res.setHeader('Cache-Control', 'public, max-age=240');
     if (cached && cached.expiresAt > Date.now()) {
@@ -7655,85 +7501,63 @@ async function startServer() {
       return;
     }
 
-    const inferCategoryFromTitle = (title: string): string => {
-      const hay = `${title} ${userQuery}`.toLowerCase();
-      if (/live\s*news|breaking\s*news|aaj\s*tak|abp\s*news|ndtv|india\s*tv|news18|zee\s*news|wion|bbc|cnn/i.test(hay)) {
-        return 'Live News';
-      }
-      if (/bhojpuri|pawan\s*singh|khesari\s*lal|shilpi\s*raj|neelkamal/i.test(hay)) {
-        return 'Bhojpuri Songs';
-      }
-      return normalizedCat === 'news' ? 'Live News' : 'Hindi Songs';
-    };
-
     try {
-      const rawBatches = await Promise.all(
-        queries.map((q) =>
-          fetchYoutubeQueryCandidates(q, userQuery ? 60 : spec.minSec, {
-            liveOnly: Boolean(spec.liveOnly),
-            allowAnyDuration: Boolean(spec.liveOnly || userQuery),
-          })
-        )
-      );
+      const wantNews = normalizedCat === 'news' || normalizedCat === 'all';
+      const wantSongs = normalizedCat === 'songs' || normalizedCat === 'all';
 
-      const dedup = new Map<string, YoutubeCandidate>();
-      for (const batch of rawBatches) {
-        for (const c of batch) {
-          if (/\bfull\s*movie\b|\bhindi\s*dubbed\b|\bweb\s*series\b|\bbigg?\s*boss\b/i.test(c.title)) {
-            continue;
-          }
-          if (!dedup.has(c.videoId)) dedup.set(c.videoId, c);
-        }
-      }
+      const [worldNewsRes, dmNewsItems, dmSongItems, ptMusicItems] = await Promise.all([
+        wantNews
+          ? fetchVerifiedWorldTvItems('news', userQuery, page, normalizedCat === 'news' ? 18 : 10).catch(() => ({ items: [] }))
+          : Promise.resolve({ items: [] }),
+        wantNews
+          ? fetchMultiQueryDirectHlsItems(
+              userQuery
+                ? [`${userQuery} hindi news`, `${userQuery} breaking news`]
+                : ['hindi news bulletin today', 'india breaking news live', 'world news headlines'],
+              'Live News',
+              'OpenFrame News',
+              90,
+              page,
+              normalizedCat === 'news' ? 14 : 6
+            )
+          : Promise.resolve([]),
+        wantSongs
+          ? fetchMultiQueryDirectHlsItems(
+              userQuery
+                ? [`${userQuery} song`, `${userQuery} official video song`]
+                : ['hindi hit bollywood video song', 'arijit singh hindi song', 'pawan singh bhojpuri video song', 'khesari lal new bhojpuri song'],
+              'Hindi Songs',
+              'OpenFrame Music',
+              90,
+              page,
+              normalizedCat === 'songs' ? 22 : 12
+            )
+          : Promise.resolve([]),
+        wantSongs
+          ? fetchOpenTubeDirectItems(userQuery || 'music video song remix', 'Hindi Songs', 'OpenFrame Music', 90, 4)
+          : Promise.resolve([]),
+      ]);
 
-      const verified =
-        dedup.size === 0
-          ? []
-          : nativeYt
-          ? Array.from(dedup.values()).slice(0, 30)
-          : await verifyEmbeddableCandidates(Array.from(dedup.values()).slice(0, 28));
+      const combined = deduplicateCinemaItems([
+        ...(worldNewsRes.items ?? []),
+        ...dmNewsItems,
+        ...dmSongItems,
+        ...ptMusicItems,
+      ]);
 
-      const ytItems = verified.map((c) => {
-        const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
-        const itemCategory = inferCategoryFromTitle(c.title);
-        return {
-          id: `yt-all-${c.videoId}`,
-          title: c.title,
-          year: c.isLive ? '24x7' : yearMatch?.[1] ?? 'HD',
-          category: itemCategory,
-          duration: c.isLive ? 'LIVE' : c.durationLabel,
-          channel: itemCategory === 'Live News' ? 'OpenFrame News' : 'OpenFrame Music',
-          servers: [
-            {
-              id: `srv-yt-${c.videoId}`,
-              label: c.isLive ? 'Live Feed 1 · HD' : 'Server 1 · HD Stream',
-              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
-              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
-              sourceHost: 'stream-hd',
-              kind: 'iframe' as const,
-              quality: c.isLive ? 'LIVE' : 'HD',
-            },
-          ],
-          downloads: [],
-          posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
-          fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
-          description: `${c.title} — ${itemCategory} stream inside OpenFrame.`,
-          addedAt: new Date().toISOString().slice(0, 10),
-          published: true,
-        };
-      });
-
-      const payload = { items: ytItems, page, hasMore: ytItems.length > 0 && page < 20 };
+      const payload = { items: combined, page, hasMore: combined.length > 0 && page < 15 };
       ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 8 * 60 * 1000, payload });
       res.json({ ...payload, cached: false });
     } catch (err) {
       res.status(502).json({ error: getErrorMessage(err) });
     }
-  });
+  };
+  app.get('/api/news-and-music', handleNewsAndMusicHub);
+  app.get('/api/youtube/all', handleNewsAndMusicHub);
 
-  // Curated OTT Genre Shelves: Strictly Hindi / Hindi-Dubbed Movies & Series
+  // Curated OTT Genre Shelves: Strictly Non-YouTube New Movies, Full JioHotstar & Netflix Catalogs, Direct HLS TV & Study
   app.get('/api/ott-shelves', async (_req: Request, res: Response) => {
-    const cacheKey = 'ott:shelves:v18';
+    const cacheKey = 'ott:shelves:v20';
     const cached = ottShelvesCache.get(cacheKey);
     res.setHeader('Cache-Control', 'public, max-age=120');
     if (cached && cached.expiresAt > Date.now()) {
@@ -7746,27 +7570,25 @@ async function startServer() {
         key: 'studyLive',
         category: 'Study & Live' as const,
         channel: 'OpenFrame Study',
-        minSec: 300,
-        dmQuery: 'upsc jee neet coding python study hindi class',
         dmMinSec: 180,
-        queries: [
-          'UPSC Current Affairs Live Class Hindi',
-          'JEE NEET Physics Chemistry One Shot Hindi',
-          'Python Coding Programming Full Course Hindi',
+        dmQueries: [
+          'upsc ias current affairs hindi',
+          'jee neet physics chemistry lecture hindi',
+          'python coding programming tutorial hindi',
         ],
+        ptQuery: 'python coding science physics lecture',
       },
       {
         key: 'tvShows',
         category: 'TV Shows' as const,
         channel: 'OpenFrame TV',
-        minSec: 15 * 60,
-        dmQuery: 'kapil sharma cid bigg boss hindi',
-        dmMinSec: 300,
-        queries: [
-          'The Kapil Sharma Show Full Episode',
-          'CID Full Episode Hindi',
-          'Taarak Mehta Ka Ooltah Chashmah Full Episode',
+        dmMinSec: 240,
+        dmQueries: [
+          'kapil sharma show full episode',
+          'cid full episode hindi',
+          'taarak mehta ka ooltah chashmah',
         ],
+        ptQuery: 'indian comedy tv show full episode',
       },
     ];
 
@@ -7776,7 +7598,12 @@ async function startServer() {
         worldLiveTvRes,
         bbDirectShelf,
         hdAllRes,
+        hdAllPage2Res,
         hdOttHitsRes,
+        hdHotstarP1Res,
+        hdHotstarP2Res,
+        hdNetflixP1Res,
+        hdNetflixP2Res,
         hdSeriesRes,
         hdSouthRes,
         hdBollywoodRes,
@@ -7784,86 +7611,49 @@ async function startServer() {
         hdThrillerRes,
         hdAnimeRes,
         hdRegionalRes,
+        hdActionRes,
+        hdComedyRes,
+        hdHorrorRes,
         vegaLatestRes,
+        vegaPage2Res,
         vegaSeriesRes,
         vegaSouthRes,
         vegaBollywoodRes,
         vegaHollyRes,
         vegaThrillerRes,
         vegaAnimeRes,
+        vegaHotstarSearch,
+        vegaNetflixSearch,
         filmyFlyLatestRes,
+        filmyFlyPage2Res,
         filmyFlySeriesRes,
         filmyFlySouthRes,
         filmyFlyBollywoodRes,
         filmyFlyHollyRes,
         filmyFlyThrillerRes,
-        hdNetflixRes,
-        hdActionRes,
-        hdComedyRes,
-        hdHorrorRes,
         hdHubLatestRes,
         hdHubPage2Res,
-        hdAllPage2Res,
-        vegaPage2Res,
-        filmyFlyPage2Res,
+        hdHubHotstarSearch,
+        hdHubNetflixSearch,
         thirdPartyWorldRes,
         liveCricketTvItems,
       ] = await Promise.all([
         Promise.all(
           shelfSpecs.map(async (spec) => {
-            const [batches, dmItems] = await Promise.all([
-              Promise.all(spec.queries.map((q) => fetchYoutubeQueryCandidates(q, spec.minSec))),
-              fetchDailymotionFallbackItems(
-                spec.dmQuery,
+            const [dmItems, ptItems] = await Promise.all([
+              fetchMultiQueryDirectHlsItems(
+                spec.dmQueries,
                 spec.category,
                 spec.channel,
                 spec.dmMinSec,
                 1,
-                10,
-                true
-              ).catch(() => []),
+                14
+              ),
+              fetchOpenTubeDirectItems(spec.ptQuery, spec.category, spec.channel, 240, 4),
             ]);
-            const dedup = new Map<string, YoutubeCandidate>();
-            for (const batch of batches) {
-              for (const c of batch) {
-                if (/bigg?\s*boss|khatron\s*ke\s*khiladi|colors\s*tv|splitsvilla|roadies/i.test(c.title)) {
-                  continue;
-                }
-                if (!dedup.has(c.videoId)) dedup.set(c.videoId, c);
-              }
-            }
-            const verified = await verifyEmbeddableCandidates(Array.from(dedup.values()).slice(0, 12));
-            const ytItems = verified.map((c) => {
-              const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
-              return {
-                id: `yt-${c.videoId}`,
-                title: c.title,
-                year: yearMatch?.[1] ?? 'HD',
-                category: spec.category,
-                duration: c.durationLabel,
-                channel: spec.channel,
-                servers: [
-                  {
-                    id: `srv-yt-${c.videoId}`,
-                    label: 'Server 1 · HD Stream',
-                    embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
-                    sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
-                    sourceHost: 'stream-hd',
-                    kind: 'iframe' as const,
-                    quality: 'HD',
-                  },
-                ],
-                downloads: [],
-                posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
-                fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
-                description: `${c.title} — ${spec.category} stream in OpenFrame.`,
-                addedAt: new Date().toISOString().slice(0, 10),
-                published: true,
-              };
-            });
             return [
               spec.key,
-              deduplicateCinemaItems([...dmItems.slice(0, 6), ...ytItems]),
+              deduplicateCinemaItems([...dmItems, ...ptItems]),
             ] as [string, unknown[]];
           })
         ),
@@ -7877,7 +7667,12 @@ async function startServer() {
           10
         ),
         fetchHdPlay4uCatalog({ cat: 'all', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'all', page: 2 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
         fetchHdPlay4uCatalog({ cat: 'ott_hits', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'jiohotstar', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'jiohotstar', page: 2 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'netflix', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'netflix', page: 2 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
         fetchHdPlay4uCatalog({ cat: 'webseries', page: 1, forcedCategory: 'Series' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
         fetchHdPlay4uCatalog({ cat: 'south', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
         fetchHdPlay4uCatalog({ cat: 'bollywood', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
@@ -7885,28 +7680,30 @@ async function startServer() {
         fetchHdPlay4uCatalog({ cat: 'thriller', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
         fetchHdPlay4uCatalog({ cat: 'anime', page: 1, forcedCategory: 'Animation' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
         fetchHdPlay4uCatalog({ cat: 'punjabi', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'action', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'comedy', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
+        fetchHdPlay4uCatalog({ cat: 'horror', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
         fetchVegaMoviesCatalog({ cat: 'all', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+        fetchVegaMoviesCatalog({ cat: 'all', page: 2 }).catch(() => ({ items: [], hasMore: false, domain: '' })),
         fetchVegaMoviesCatalog({ cat: 'webseries', page: 1, forcedCategory: 'Series' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
         fetchVegaMoviesCatalog({ cat: 'south', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
         fetchVegaMoviesCatalog({ cat: 'bollywood', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
         fetchVegaMoviesCatalog({ cat: 'hollywood', page: 1, forcedCategory: 'Sci-Fi' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
         fetchVegaMoviesCatalog({ cat: 'thriller', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
         fetchVegaMoviesCatalog({ cat: 'anime', page: 1, forcedCategory: 'Animation' }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+        fetchVegaMoviesCatalog({ q: 'hotstar', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '' })),
+        fetchVegaMoviesCatalog({ q: 'netflix', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '' })),
         fetchFilmyFlyCatalog({ cat: 'all', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
+        fetchFilmyFlyCatalog({ cat: 'all', page: 2 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
         fetchFilmyFlyCatalog({ cat: 'webseries', page: 1, forcedCategory: 'Series' }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
         fetchFilmyFlyCatalog({ cat: 'south', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
         fetchFilmyFlyCatalog({ cat: 'bollywood', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
         fetchFilmyFlyCatalog({ cat: 'hollywood', page: 1, forcedCategory: 'Sci-Fi' }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
         fetchFilmyFlyCatalog({ cat: 'thriller', page: 1, forcedCategory: 'Hindi Dub' }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
-        fetchHdPlay4uCatalog({ cat: 'netflix', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
-        fetchHdPlay4uCatalog({ cat: 'action', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
-        fetchHdPlay4uCatalog({ cat: 'comedy', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
-        fetchHdPlay4uCatalog({ cat: 'horror', page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
         fetchHdHub4uCatalog({ cat: 'all', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
         fetchHdHub4uCatalog({ cat: 'all', page: 2 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
-        fetchHdPlay4uCatalog({ cat: 'all', page: 2 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
-        fetchVegaMoviesCatalog({ cat: 'all', page: 2 }).catch(() => ({ items: [], hasMore: false, domain: '' })),
-        fetchFilmyFlyCatalog({ cat: 'all', page: 2 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
+        fetchHdHub4uCatalog({ q: 'hotstar', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
+        fetchHdHub4uCatalog({ q: 'netflix', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
         fetchThirdPartyWorldCinemaCatalog({ page: 1, limit: 36, sortBy: 'date_added' }).catch(() => ({ items: [], hasMore: false, totalCount: 0 })),
         fetchVerifiedLiveCricketTvItems().catch(() => []),
       ]);
@@ -7941,11 +7738,17 @@ async function startServer() {
         ...(hdAllRes.items ?? []),
         ...(hdAllPage2Res.items ?? []),
       ]);
+      const sharedNewTrending = sharedState.sharedCatalog
+        .filter((it) => isStrictNewTrendingMovie(it))
+        .slice(0, 60)
+        .map(rewriteItemForActiveDomains);
+
       payload.vegaLatest = vegaItems;
       payload.filmyFlyLatest = ffItems;
       payload.hdhubLatest = hdHubItems;
       payload.thirdPartyWorld = thirdPartyWorldRes.items ?? [];
       payload.trendingLatest = deduplicateCinemaItems([
+        ...sharedNewTrending,
         ...hdAllCombined,
         ...hdHubItems,
         ...vegaItems,
@@ -7954,16 +7757,41 @@ async function startServer() {
       ])
         .filter((it) => isStrictNewTrendingMovie(it))
         .sort((a, b) => {
-          const ya = Number((`${a.year} ${a.title}`.match(/\b(202[5-7])\b/) ?? [])[1] ?? '2025');
-          const yb = Number((`${b.year} ${b.title}`.match(/\b(202[5-7])\b/) ?? [])[1] ?? '2025');
-          return yb - ya;
+          const ya = Number((`${a.year ?? ''} ${a.title}`.match(/\b(202[5-7])\b/) ?? [])[1] ?? '2025');
+          const yb = Number((`${b.year ?? ''} ${b.title}`.match(/\b(202[5-7])\b/) ?? [])[1] ?? '2025');
+          if (yb !== ya) return yb - ya;
+          const da = String((a as { addedAt?: string }).addedAt ?? '');
+          const db = String((b as { addedAt?: string }).addedAt ?? '');
+          return db.localeCompare(da);
         })
-        .slice(0, 48);
-      payload.hotstarMix = deduplicateCinemaItems(hdOttHitsRes.items ?? []);
+        .slice(0, 80);
+
+      const hotstarShared = sharedState.sharedCatalog
+        .filter((it) => /hotstar|jio\s*cinema/i.test(`${it.title} ${it.channel} ${it.description}`))
+        .slice(0, 20)
+        .map(rewriteItemForActiveDomains);
+      payload.hotstarMix = deduplicateCinemaItems([
+        ...(hdHotstarP1Res.items ?? []),
+        ...(hdHotstarP2Res.items ?? []),
+        ...(vegaHotstarSearch.items ?? []),
+        ...(hdHubHotstarSearch.items ?? []),
+        ...(hdOttHitsRes.items ?? []),
+        ...hotstarShared,
+      ]).slice(0, 60);
+
+      const netflixShared = sharedState.sharedCatalog
+        .filter((it) => /netflix/i.test(`${it.title} ${it.channel} ${it.description}`))
+        .slice(0, 20)
+        .map(rewriteItemForActiveDomains);
       payload.netflixOriginals = deduplicateCinemaItems([
-        ...(hdNetflixRes.items ?? []),
-        ...(hdSeriesRes.items ?? []).slice(0, 12),
-      ]);
+        ...(hdNetflixP1Res.items ?? []),
+        ...(hdNetflixP2Res.items ?? []),
+        ...(vegaNetflixSearch.items ?? []),
+        ...(hdHubNetflixSearch.items ?? []),
+        ...(hdSeriesRes.items ?? []).slice(0, 16),
+        ...netflixShared,
+      ]).slice(0, 60);
+
       payload.actionHits = deduplicateCinemaItems(hdActionRes.items ?? []);
       payload.comedyRomance = deduplicateCinemaItems(hdComedyRes.items ?? []);
       payload.horrorMystery = deduplicateCinemaItems(hdHorrorRes.items ?? []);
@@ -8196,62 +8024,28 @@ async function startServer() {
 
     try {
       const dmRelatedQuery = keywords || getCategoryFallbackDirectQuery(outCategory, rawTitle);
-      const [candidates, dmRelated] = await Promise.all([
-        fetchYoutubeQueryCandidates(searchQuery, minSec, {
-          liveOnly,
-          allowAnyDuration: liveOnly,
-        }),
-        fetchDailymotionFallbackItems(
-          dmRelatedQuery,
+      const [dmRelated, ptRelated, liveExtras] = await Promise.all([
+        fetchMultiQueryDirectHlsItems(
+          [dmRelatedQuery, getCategoryFallbackDirectQuery(outCategory, '')].filter(Boolean),
           outCategory,
           outChannel,
-          isSong ? 90 : isTvShow ? 240 : 480,
+          isSong ? 90 : isTvShow ? 240 : 180,
           1,
-          8,
-          true
-        ).catch(() => []),
+          14
+        ),
+        fetchOpenTubeDirectItems(dmRelatedQuery, outCategory, outChannel, isSong ? 90 : 180, 4),
+        isCricket
+          ? fetchVerifiedLiveCricketTvItems().catch(() => [])
+          : isNews
+          ? fetchVerifiedWorldTvItems('news', keywords, 1, 8).then((r) => r.items).catch(() => [])
+          : Promise.resolve([]),
       ]);
-      const verified = await verifyEmbeddableCandidates(candidates.slice(0, 14));
-      const ytItems = verified
-        .filter((c) => {
-          if (`yt-${c.videoId}` === excludeId || `yt-song-${c.videoId}` === excludeId || `yt-live-${c.videoId}` === excludeId) {
-            return false;
-          }
-          if (/bigg?\s*boss|khatron\s*ke\s*khiladi|colors\s*tv|splitsvilla|roadies/i.test(c.title)) {
-            return false;
-          }
-          return true;
-        })
-        .map((c) => {
-          const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
-          return {
-            id: isSong ? `yt-song-${c.videoId}` : isCricket || isNews ? `yt-live-${c.videoId}` : `yt-${c.videoId}`,
-            title: c.title,
-            year: yearMatch?.[1] ?? (c.isLive ? '24x7' : 'HD'),
-            category: outCategory,
-            duration: c.isLive ? 'LIVE' : c.durationLabel,
-            channel: outChannel,
-            servers: [
-              {
-                id: `srv-yt-${c.videoId}`,
-                label: c.isLive ? 'Live Feed 1 · HD' : 'Server 1 · HD Stream',
-                embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
-                sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
-                sourceHost: 'stream-hd',
-                kind: 'iframe' as const,
-                quality: c.isLive ? 'LIVE' : 'HD',
-              },
-            ],
-            downloads: [],
-            posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
-            fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
-            description: `${c.title} — Related ${outCategory} stream in OpenFrame.`,
-            addedAt: new Date().toISOString().slice(0, 10),
-            published: true,
-          };
-        });
 
-      const finalItems = [...dmRelated.filter((d) => d.id !== excludeId), ...ytItems];
+      const finalItems = deduplicateCinemaItems([
+        ...liveExtras,
+        ...dmRelated,
+        ...ptRelated,
+      ]).filter((i) => i.id !== excludeId);
 
       ytSearchCache.set(cacheKey, {
         expiresAt: Date.now() + 8 * 60 * 1000,
@@ -8263,600 +8057,747 @@ async function startServer() {
     }
   });
 
-  // Resilient Stream Health Check, Direct MP4/HLS Extraction & Multi-Mirror Backup Resolver
-  app.get('/api/stream/resolve', async (req: Request, res: Response) => {
-    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
-    let title = typeof req.query.title === 'string' ? req.query.title.trim() : '';
-    const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+  async function resolveSameMovieStreams(opts: {
+    rawUrl: string;
+    title: string;
+    category: string;
+    imdbId?: string;
+    findMirrors?: boolean;
+    saverMode?: boolean;
+    codecsParam?: string;
+  }): Promise<{
+    embedAllowed: boolean;
+    reason: string;
+    title?: string;
+    directServers: ResolvedStreamServer[];
+    backupServers: ResolvedStreamServer[];
+  }> {
+    const rawUrl = (opts.rawUrl || '').trim();
+    let title = (opts.title || '').trim();
+    const category = (opts.category || '').trim();
     const imdbParam =
-      typeof req.query.imdbId === 'string' && /^tt\d{6,10}$/i.test(req.query.imdbId.trim())
-        ? req.query.imdbId.trim().toLowerCase()
-        : '';
+      opts.imdbId && /^tt\d{6,10}$/i.test(opts.imdbId.trim()) ? opts.imdbId.trim().toLowerCase() : '';
+    const forceMirrors = Boolean(opts.findMirrors);
+    const saverMode = Boolean(opts.saverMode);
+    const codecsParam = (opts.codecsParam || 'av1,vp9,h264').toLowerCase();
 
     const directServers: ResolvedStreamServer[] = [];
     const backupServers: ResolvedStreamServer[] = [];
     let embedAllowed = true;
     let reason = '';
 
-    try {
-      const ytId = extractYoutubeIdFromUrl(rawUrl);
+    const dmDirectUrlId = extractDailymotionIdFromUrl(rawUrl);
+    if (dmDirectUrlId) {
+      const hlsUrl = await fetchDailymotionHlsUrl(dmDirectUrlId);
+      if (hlsUrl) {
+        directServers.push({
+          id: `srv-direct-dm-${dmDirectUrlId}`,
+          label: saverMode ? 'Direct HLS · Low MB Saver' : 'Direct Stream · No Block',
+          embedUrl: `/api/stream/dm-hls/${encodeURIComponent(dmDirectUrlId)}.m3u8${saverMode ? '?saver=1' : ''}`,
+          sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(dmDirectUrlId)}`,
+          sourceHost: 'openframe-direct',
+          kind: 'video',
+          quality: saverMode ? '360p/480p' : 'HD',
+          codec: 'HLS',
+        });
+      }
+    }
 
-      if (ytId) {
-        const oeRes = await fetch(
-          `https://www.youtube.com/oembed?url=${encodeURIComponent(
-            `https://www.youtube.com/watch?v=${ytId}`
-          )}&format=json`
-        );
-        if (oeRes.ok) {
-          const oeData = (await oeRes.json()) as { title?: string };
-          if (!title && oeData.title) title = sanitizeExternalTitle(oeData.title);
+    const ptTarget = extractPeerTubeTarget(rawUrl);
+    if (ptTarget) {
+      const ptInfo = await fetchPeerTubeMetadataAndDirectStreams(ptTarget.host, ptTarget.id);
+      if (ptInfo) {
+        if (!title && ptInfo.title) title = ptInfo.title;
+        directServers.push(...ptInfo.directServers);
+      }
+    }
+
+    const iaMatch = rawUrl.match(/archive\.org\/(?:embed|details)\/([^/?#]+)/i);
+    if (iaMatch?.[1]) {
+      const iaId = decodeURIComponent(iaMatch[1]);
+      const media = await fetchArchiveDirectMedia(iaId);
+      const list =
+        media.qualities && media.qualities.length > 0
+          ? media.qualities
+          : media.mp4File
+          ? [{ label: 'Direct MP4 (No Iframe)', quality: 'HD', file: media.mp4File, rank: 720 }]
+          : [];
+      for (const qItem of list.slice(0, 5)) {
+        const mp4Url = `https://archive.org/download/${encodeURIComponent(iaId)}/${qItem.file
+          .split('/')
+          .map(encodeURIComponent)
+          .join('/')}`;
+        directServers.push({
+          id: `srv-direct-ia-${qItem.rank}-${iaId}`,
+          label: qItem.label,
+          embedUrl: mp4Url,
+          sourceUrl: `https://archive.org/details/${encodeURIComponent(iaId)}`,
+          sourceHost: 'archive.org',
+          kind: 'video',
+          quality: qItem.quality,
+        });
+      }
+    }
+
+    if (!title) {
+      const urlTitleMatch = rawUrl.match(/[?&]title=([^&]+)/i);
+      if (urlTitleMatch?.[1]) {
+        title = sanitizeExternalTitle(decodeURIComponent(urlTitleMatch[1]));
+      }
+    }
+
+    const isHdPlayUrl = /(?:^|\.)hdplay4u\.[a-z.]{2,}/i.test(rawUrl);
+    if (isHdPlayUrl && !forceMirrors) {
+      const activeHpOrigin = getCurrentHdPlayOrigin();
+      const normalizedHpUrl = rawUrl.replace(/^https?:\/\/(?:[a-z0-9-]+\.)*hdplay4u\.[a-z.]{2,}/i, activeHpOrigin);
+      if (normalizedHpUrl !== rawUrl) {
+        directServers.push({
+          id: `srv-hp-relocated-${Date.now().toString(36)}`,
+          label: 'Server 1 · Active HDPlay4u Stream',
+          embedUrl: normalizedHpUrl,
+          sourceUrl: normalizedHpUrl,
+          sourceHost: activeHpOrigin.replace(/^https?:\/\//i, ''),
+          kind: 'iframe',
+          quality: '1080p',
+        });
+      }
+    }
+
+    const isVegaUrl =
+      /vegamovies\d*\.[a-z.]{2,}/i.test(rawUrl) || rawUrl.startsWith('/api/vegamovies/stream');
+    if (isVegaUrl) {
+      const postPath = rawUrl.startsWith('/api/vegamovies/stream')
+        ? decodeURIComponent(rawUrl.match(/[?&]path=([^&]+)/i)?.[1] ?? '')
+        : normalizeVegaPath(rawUrl);
+      if (postPath) {
+        const vegaDetails = await resolveVegaPostDetails(postPath, {
+          skipHdPlayProbe: !forceMirrors,
+          titleHint: title || undefined,
+        });
+        if (vegaDetails) {
+          if (!title) title = vegaDetails.title;
+          let hdPlayEmbed = vegaDetails.hdPlayEmbed;
+          if (!hdPlayEmbed && vegaDetails.title && forceMirrors) {
+            const hpMatches = await fetchHdPlay4uCatalog({ q: vegaDetails.title, page: 1 }).catch(() => ({
+              items: [],
+            }));
+            const matchedHp = (hpMatches.items ?? []).find((hpItem) =>
+              isStrictTitleMatch(hpItem.title, vegaDetails.title)
+            );
+            if (matchedHp?.servers?.[0]) {
+              hdPlayEmbed = {
+                embedUrl: matchedHp.servers[0].embedUrl,
+                sourceUrl: matchedHp.servers[0].sourceUrl,
+              };
+            }
+          }
+          if (hdPlayEmbed) {
+            backupServers.push({
+              id: `srv-vega-hp-${vegaDetails.imdbId || 'hd'}`,
+              label: 'Adaptive HLS · Auto Quality (Slow-Net Safe)',
+              embedUrl: hdPlayEmbed.embedUrl,
+              sourceUrl: hdPlayEmbed.sourceUrl,
+              sourceHost: getCurrentHdPlayOrigin().replace(/^https?:\/\//i, ''),
+              kind: 'iframe',
+              quality: 'Auto',
+            });
+          }
+          vegaDetails.nexdriveLinks.slice(0, 4).forEach((link, idx) => {
+            const qMatch = link.label.match(/2160p|4k|1080p|720p|480p|360p/i)?.[0];
+            const mbMatch = link.label.match(/(\d+(?:\.\d+)?)\s*(mb|gb)/i);
+            let inferredQ = qMatch || 'HD';
+            if (!qMatch && mbMatch) {
+              const val = Number(mbMatch[1]);
+              const isGb = mbMatch[2].toLowerCase() === 'gb';
+              const mb = isGb ? val * 1024 : val;
+              inferredQ = mb >= 3000 ? '4K' : mb >= 1250 ? '1080p' : mb >= 650 ? '720p' : '480p';
+            }
+            directServers.push({
+              id: `srv-vega-dl-${idx}`,
+              label: `${link.label} · Direct`,
+              embedUrl: `/api/vegamovies/stream?path=${encodeURIComponent(postPath)}&q=${idx}&title=${encodeURIComponent(vegaDetails.title)}`,
+              sourceUrl: hdPlayEmbed?.sourceUrl || link.url,
+              sourceHost: 'vegamovies',
+              kind: 'video',
+              quality: inferredQ,
+            });
+          });
+        }
+      }
+    }
+
+    const isFilmyFlyUrl =
+      /filmyfly\.[a-z.]{2,}/i.test(rawUrl) || rawUrl.startsWith('/api/filmyfly/stream');
+    if (isFilmyFlyUrl) {
+      const ffIdMatch = rawUrl.match(/[?&]id=([^&]+)/i);
+      const ffTarget = ffIdMatch?.[1] ? decodeURIComponent(ffIdMatch[1]) : rawUrl;
+      const ffDetails = await resolveFilmyFlyPostDetails(ffTarget, title || undefined);
+      if (ffDetails) {
+        if (!title) title = ffDetails.entry.title;
+        ffDetails.links.slice(0, 5).forEach((link, idx) => {
+          directServers.push({
+            id: `srv-ff-${ffDetails.entry.postId}-${idx}`,
+            label: `${link.label} · Direct`,
+            embedUrl: `/api/filmyfly/stream?id=${encodeURIComponent(ffDetails.entry.postId)}&q=${idx}&title=${encodeURIComponent(ffDetails.entry.title)}`,
+            sourceUrl: ffDetails.entry.sourceUrl,
+            sourceHost: 'filmyfly',
+            kind: 'video',
+            quality: link.quality,
+          });
+        });
+      }
+    }
+
+    const isHdHubUrl =
+      /hdhub4u\.[a-z.]{2,}/i.test(rawUrl) || rawUrl.startsWith('/api/hdhub4u/stream');
+    if (isHdHubUrl) {
+      const postPath = rawUrl.startsWith('/api/hdhub4u/stream')
+        ? normalizeVegaPath(decodeURIComponent(rawUrl.match(/[?&]path=([^&]+)/i)?.[1] ?? ''))
+        : normalizeVegaPath(rawUrl);
+      if (postPath && postPath !== '/') {
+        const hubDetails = await resolveHdHubPostDetails(postPath, {
+          skipHdPlayProbe: !forceMirrors,
+          titleHint: title || undefined,
+        });
+        if (hubDetails) {
+          if (!title) title = hubDetails.title;
+          if (hubDetails.hdPlayEmbed) {
+            backupServers.push({
+              id: `srv-hdhub-hp-${hubDetails.imdbId || 'hd'}`,
+              label: 'Adaptive HLS · Auto Quality (Slow-Net Safe)',
+              embedUrl: hubDetails.hdPlayEmbed.embedUrl,
+              sourceUrl: hubDetails.hdPlayEmbed.sourceUrl,
+              sourceHost: getCurrentHdPlayOrigin().replace(/^https?:\/\//i, ''),
+              kind: 'iframe',
+              quality: 'Auto',
+            });
+          }
+          if (hubDetails.watchEmbedUrl) {
+            backupServers.push({
+              id: `srv-hdhub-watch-${Buffer.from(postPath).toString('base64url').slice(0, 8)}`,
+              label: 'Watch Online · Mirror Stream',
+              embedUrl: hubDetails.watchEmbedUrl,
+              sourceUrl: hubDetails.watchEmbedUrl,
+              sourceHost: 'vidaraa',
+              kind: 'iframe',
+              quality: 'HD',
+            });
+          }
+          hubDetails.directLinks.slice(0, 4).forEach((link, idx) => {
+            directServers.push({
+              id: `srv-hdhub-dl-${idx}`,
+              label: `${link.label} · Direct`,
+              embedUrl: `/api/hdhub4u/stream?path=${encodeURIComponent(postPath)}&q=${idx}&title=${encodeURIComponent(hubDetails.title)}`,
+              sourceUrl: hubDetails.hdPlayEmbed?.sourceUrl || link.url,
+              sourceHost: 'hdhub4u',
+              kind: 'video',
+              quality: link.quality,
+            });
+          });
+        }
+      }
+    }
+
+    if (rawUrl && !iaMatch && !ptTarget && !isHdPlayUrl && !isVegaUrl && !isFilmyFlyUrl && !isHdHubUrl && !rawUrl.startsWith('/api/')) {
+      try {
+        const safeUrl = await assertSafeExternalUrl(rawUrl);
+        if (/\.(mp4|webm|m3u8|m4v|mov)(\?.*)?$/i.test(safeUrl.pathname)) {
+          directServers.push({
+            id: `srv-direct-${Date.now().toString(36)}`,
+            label: 'Direct Stream (No Iframe)',
+            embedUrl: safeUrl.toString(),
+            sourceUrl: safeUrl.toString(),
+            sourceHost: safeUrl.hostname,
+            kind: 'video',
+            quality: safeUrl.pathname.endsWith('.m3u8') ? 'HLS' : 'HD',
+          });
         } else {
-          embedAllowed = false;
-          reason = 'Primary iframe embedding was disabled; switched automatically to open backup mirror.';
-          if (!title) {
-            try {
-              const watchRes = await fetch(`https://www.youtube.com/watch?v=${ytId}`, {
-                headers: { 'User-Agent': 'Mozilla/5.0' },
-              });
-              if (watchRes.ok) {
-                const html = await watchRes.text();
-                const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
-                if (titleMatch?.[1]) {
-                  title = sanitizeExternalTitle(titleMatch[1].replace(/\s*-\s*YouTube\s*$/i, ''));
-                }
+          const probeRes = await safeExternalFetch(safeUrl.toString(), {
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+          });
+          const ctype = (probeRes.headers.get('content-type') ?? '').toLowerCase();
+          const xfo = (probeRes.headers.get('x-frame-options') ?? '').toLowerCase();
+          const csp = (probeRes.headers.get('content-security-policy') ?? '').toLowerCase();
+          const faMatch = csp.match(/frame-ancestors\s+([^;]+)/i);
+          const cspBlocksFrame = Boolean(faMatch && !faMatch[1].includes('*'));
+          if (xfo.includes('deny') || xfo.includes('sameorigin') || cspBlocksFrame) {
+            embedAllowed = false;
+            reason = 'Source site blocks iframe embedding; checking direct video stream.';
+          }
+          if (ctype.startsWith('video/') || ctype.includes('mpegurl')) {
+            directServers.push({
+              id: `srv-direct-${Date.now().toString(36)}`,
+              label: 'Direct Video Feed',
+              embedUrl: `/api/stream/proxy?url=${encodeURIComponent(safeUrl.toString())}`,
+              sourceUrl: safeUrl.toString(),
+              sourceHost: safeUrl.hostname,
+              kind: 'video',
+              quality: 'HD',
+            });
+          } else if (ctype.includes('text/html')) {
+            const htmlChunk = (await probeRes.text()).slice(0, 180000);
+            const mediaMatches = Array.from(
+              htmlChunk.matchAll(/https?:\/\/[^"'\\\s<>]+\.(?:mp4|m3u8|webm)(?:\?[^"'\\\s<>]*)?/gi)
+            )
+              .map((m) => m[0])
+              .slice(0, 3);
+            for (let i = 0; i < mediaMatches.length; i++) {
+              try {
+                const verifiedMedia = await assertSafeExternalUrl(mediaMatches[i]);
+                directServers.push({
+                  id: `srv-ext-${i}-${Date.now().toString(36)}`,
+                  label: `Direct Stream ${i + 1}`,
+                  embedUrl: verifiedMedia.toString(),
+                  sourceUrl: safeUrl.toString(),
+                  sourceHost: verifiedMedia.hostname,
+                  kind: 'video',
+                  quality: verifiedMedia.pathname.endsWith('.m3u8') ? 'HLS' : 'HD',
+                });
+              } catch {
+                // Skip unsafe extracted URL
               }
-            } catch {
-              // Ignore fallback title scrape error
             }
           }
         }
+      } catch {
+        // Handled via mirror lookup below
+      }
+    }
+
+    const cleanTitleKeywords = extractRelatedKeywords(title);
+    const shortKeywords = cleanTitleKeywords.split(/\s+/).slice(0, 2).join(' ');
+    const catLower = category.toLowerCase();
+    const isSong = catLower.includes('song');
+    const isTv = catLower.includes('tv');
+    const isNewsOrCricket = catLower.includes('news') || catLower.includes('cricket');
+    const isCinemaItem = !isSong && !isTv && !isNewsOrCricket;
+
+    const shouldResolveMirrors =
+      Boolean(cleanTitleKeywords) &&
+      (!embedAllowed || forceMirrors || directServers.length === 0 || (isCinemaItem && backupServers.length === 0));
+
+    if (shouldResolveMirrors) {
+      const dmSearchMinSec = isSong ? 90 : isTv ? 180 : 300;
+      const primaryQuery = cleanTitleKeywords;
+
+      const searchDmCandidates = async (q: string) => {
+        if (!q) return [];
+        const dmRes = await fetch(
+          `https://api.dailymotion.com/videos?search=${encodeURIComponent(
+            q
+          )}&fields=id,title,duration,allow_embed&sort=relevance&limit=8`,
+          { signal: AbortSignal.timeout(5500) }
+        )
+          .then((r) => (r.ok ? r.json() : { list: [] }))
+          .catch(() => ({ list: [] }));
+        const list = Array.isArray((dmRes as { list?: unknown[] }).list)
+          ? (
+              dmRes as {
+                list: Array<{
+                  id?: string;
+                  title?: string;
+                  duration?: number;
+                  allow_embed?: boolean;
+                }>;
+              }
+            ).list
+          : [];
+        return list.filter(
+          (d) =>
+            typeof d.id === 'string' &&
+            typeof d.title === 'string' &&
+            d.allow_embed !== false &&
+            (d.duration ?? 0) >= dmSearchMinSec &&
+            !BLOCKED_ADULT_RE.test(d.title) &&
+            isStrictTitleMatch(d.title, title)
+        );
+      };
+
+      const [
+        siblingHp,
+        siblingVg,
+        siblingFf,
+        siblingHub,
+        dmPrimary,
+        dmShort,
+        ptSearchRes,
+        archiveHits,
+      ] = await Promise.all([
+        isCinemaItem && !isHdPlayUrl
+          ? fetchHdPlay4uCatalog({ q: primaryQuery, page: 1 }).catch(() => ({ items: [] }))
+          : Promise.resolve({ items: [] }),
+        isCinemaItem && !isVegaUrl
+          ? fetchVegaMoviesCatalog({ q: primaryQuery, page: 1 }).catch(() => ({ items: [] }))
+          : Promise.resolve({ items: [] }),
+        isCinemaItem && !isFilmyFlyUrl
+          ? fetchFilmyFlyCatalog({ q: primaryQuery, page: 1 }).catch(() => ({ items: [] }))
+          : Promise.resolve({ items: [] }),
+        isCinemaItem && !isHdHubUrl
+          ? fetchHdHub4uCatalog({ q: primaryQuery, page: 1 }).catch(() => ({ items: [] }))
+          : Promise.resolve({ items: [] }),
+        searchDmCandidates(primaryQuery),
+        shortKeywords && shortKeywords !== primaryQuery
+          ? searchDmCandidates(shortKeywords)
+          : Promise.resolve([]),
+        fetch(
+          `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(
+            primaryQuery
+          )}&count=6&nsfw=false&sort=-match${isSong ? '&durationMin=90' : '&durationMin=300'}`,
+          { signal: AbortSignal.timeout(5500) }
+        )
+          .then((r) => (r.ok ? r.json() : { data: [] }))
+          .catch(() => ({ data: [] })),
+        !isTv && !isSong
+          ? lookupInternetArchive(primaryQuery).catch(() => [])
+          : Promise.resolve([]),
+      ]);
+
+      // Atomic cross-source same-movie repair from HDPlay4u / VegaMovies / FilmyFly / HDHub4u
+      for (const hpItem of (siblingHp.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
+        for (const srv of hpItem.servers ?? []) {
+          const item = {
+            id: `srv-atomic-hp-${hpItem.id}-${srv.id}`,
+            label: `HDPlay4u · ${srv.quality || '1080p'} Mirror`,
+            embedUrl: srv.embedUrl,
+            sourceUrl: srv.sourceUrl,
+            sourceHost: srv.sourceHost || getCurrentHdPlayOrigin().replace(/^https?:\/\//i, ''),
+            kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
+            quality: srv.quality || '1080p',
+          };
+          if (item.kind === 'video') directServers.push(item);
+          else backupServers.push(item);
+        }
       }
 
-      const saverMode = req.query.saver === '1';
-      const codecsParam = typeof req.query.codecs === 'string' ? req.query.codecs.toLowerCase() : 'av1,vp9,h264';
-      const dmDirectUrlId = extractDailymotionIdFromUrl(rawUrl);
-      if (dmDirectUrlId) {
-        const hlsUrl = await fetchDailymotionHlsUrl(dmDirectUrlId);
-        if (hlsUrl) {
+      for (const vgItem of (siblingVg.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
+        for (const srv of vgItem.servers ?? []) {
+          const item = {
+            id: `srv-atomic-vg-${vgItem.id}-${srv.id}`,
+            label: `Vega · ${srv.quality || 'HD'} Direct`,
+            embedUrl: srv.embedUrl,
+            sourceUrl: srv.sourceUrl,
+            sourceHost: srv.sourceHost || 'vegamovies',
+            kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
+            quality: srv.quality || '1080p',
+          };
+          if (item.kind === 'video') directServers.push(item);
+          else backupServers.push(item);
+        }
+      }
+
+      for (const ffItem of (siblingFf.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
+        for (const srv of ffItem.servers ?? []) {
+          const item = {
+            id: `srv-atomic-ff-${ffItem.id}-${srv.id}`,
+            label: `FilmyFly · ${srv.quality || 'HD'} Direct`,
+            embedUrl: srv.embedUrl,
+            sourceUrl: srv.sourceUrl,
+            sourceHost: srv.sourceHost || 'filmyfly',
+            kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
+            quality: srv.quality || '720p',
+          };
+          if (item.kind === 'video') directServers.push(item);
+          else backupServers.push(item);
+        }
+      }
+
+      for (const hubItem of (siblingHub.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
+        for (const srv of hubItem.servers ?? []) {
+          const item = {
+            id: `srv-atomic-hub-${hubItem.id}-${srv.id}`,
+            label: `HDHub4u · ${srv.quality || 'HD'} Mirror`,
+            embedUrl: srv.embedUrl,
+            sourceUrl: srv.sourceUrl,
+            sourceHost: srv.sourceHost || 'hdhub4u',
+            kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
+            quality: srv.quality || '1080p',
+          };
+          if (item.kind === 'video') directServers.push(item);
+          else backupServers.push(item);
+        }
+      }
+
+      const dmCandidates = [...dmPrimary, ...dmShort].filter(
+        (d, idx, arr) => arr.findIndex((x) => x.id === d.id) === idx
+      );
+      const dmHlsChecks = await Promise.all(
+        dmCandidates.slice(0, 4).map(async (dm) => ({
+          dm,
+          hls: await fetchDailymotionHlsUrl(dm.id!),
+        }))
+      );
+      for (const { dm, hls } of dmHlsChecks) {
+        if (hls) {
           directServers.push({
-            id: `srv-direct-dm-${dmDirectUrlId}`,
+            id: `srv-mirror-dm-hls-${dm.id}`,
             label: saverMode ? 'Direct HLS · Low MB Saver' : 'Direct Stream · No Block',
-            embedUrl: `/api/stream/dm-hls/${encodeURIComponent(dmDirectUrlId)}.m3u8${saverMode ? '?saver=1' : ''}`,
-            sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(dmDirectUrlId)}`,
+            embedUrl: `/api/stream/dm-hls/${encodeURIComponent(dm.id!)}.m3u8${saverMode ? '?saver=1' : ''}`,
+            sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(dm.id!)}`,
             sourceHost: 'openframe-direct',
             kind: 'video',
             quality: saverMode ? '360p/480p' : 'HD',
             codec: 'HLS',
           });
         }
+        backupServers.push({
+          id: `srv-mirror-dm-${dm.id}`,
+          label: 'Backup Server · Mirror HD',
+          embedUrl: `https://www.dailymotion.com/embed/video/${encodeURIComponent(
+            dm.id!
+          )}?autoplay=0&ui-logo=0&queue-enable=false&sharing-enable=false&ui-start-screen-info=false`,
+          sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(dm.id!)}`,
+          sourceHost: 'stream-hd',
+          kind: 'iframe',
+          quality: 'HD',
+        });
       }
 
-      const ptTarget = extractPeerTubeTarget(rawUrl);
-      if (ptTarget) {
-        const ptInfo = await fetchPeerTubeMetadataAndDirectStreams(ptTarget.host, ptTarget.id);
-        if (ptInfo) {
-          if (!title && ptInfo.title) title = ptInfo.title;
-          directServers.push(...ptInfo.directServers);
-        }
-      }
-
-      const iaMatch = rawUrl.match(/archive\.org\/(?:embed|details)\/([^/?#]+)/i);
-      if (iaMatch?.[1]) {
-        const iaId = decodeURIComponent(iaMatch[1]);
-        const media = await fetchArchiveDirectMedia(iaId);
-        const list =
-          media.qualities && media.qualities.length > 0
-            ? media.qualities
-            : media.mp4File
-            ? [{ label: 'Direct MP4 (No Iframe)', quality: 'HD', file: media.mp4File, rank: 720 }]
-            : [];
-        for (const qItem of list.slice(0, 5)) {
-          const mp4Url = `https://archive.org/download/${encodeURIComponent(iaId)}/${qItem.file
-            .split('/')
-            .map(encodeURIComponent)
-            .join('/')}`;
-          directServers.push({
-            id: `srv-direct-ia-${qItem.rank}-${iaId}`,
-            label: qItem.label,
-            embedUrl: mp4Url,
-            sourceUrl: `https://archive.org/details/${encodeURIComponent(iaId)}`,
-            sourceHost: 'archive.org',
-            kind: 'video',
-            quality: qItem.quality,
-          });
-        }
-      }
-
-      if (!title) {
-        const urlTitleMatch = rawUrl.match(/[?&]title=([^&]+)/i);
-        if (urlTitleMatch?.[1]) {
-          title = sanitizeExternalTitle(decodeURIComponent(urlTitleMatch[1]));
-        }
-      }
-
-      const isHdPlayUrl = /(?:^|\.)hdplay4u\.[a-z.]{2,}/i.test(rawUrl);
-      if (isHdPlayUrl && req.query.findMirrors !== '1') {
-        const activeHpOrigin = getCurrentHdPlayOrigin();
-        const normalizedHpUrl = rawUrl.replace(/^https?:\/\/(?:[a-z0-9-]+\.)*hdplay4u\.[a-z.]{2,}/i, activeHpOrigin);
-        if (normalizedHpUrl !== rawUrl) {
-          directServers.push({
-            id: `srv-hp-relocated-${Date.now().toString(36)}`,
-            label: 'Server 1 · Active HDPlay4u Stream',
-            embedUrl: normalizedHpUrl,
-            sourceUrl: normalizedHpUrl,
-            sourceHost: activeHpOrigin.replace(/^https?:\/\//i, ''),
-            kind: 'iframe',
-            quality: '1080p',
-          });
-        }
-      }
-      const isVegaUrl =
-        /vegamovies\d*\.[a-z.]{2,}/i.test(rawUrl) || rawUrl.startsWith('/api/vegamovies/stream');
-
-      if (isVegaUrl) {
-        const postPath = rawUrl.startsWith('/api/vegamovies/stream')
-          ? decodeURIComponent(rawUrl.match(/[?&]path=([^&]+)/i)?.[1] ?? '')
-          : normalizeVegaPath(rawUrl);
-        if (postPath) {
-          const vegaDetails = await resolveVegaPostDetails(postPath, {
-            skipHdPlayProbe: req.query.findMirrors !== '1',
-            titleHint: title || undefined,
-          });
-          if (vegaDetails) {
-            if (!title) title = vegaDetails.title;
-            let hdPlayEmbed = vegaDetails.hdPlayEmbed;
-            if (!hdPlayEmbed && vegaDetails.title && req.query.findMirrors === '1') {
-              const hpMatches = await fetchHdPlay4uCatalog({ q: vegaDetails.title, page: 1 }).catch(() => ({
-                items: [],
-              }));
-              const matchedHp = (hpMatches.items ?? []).find((hpItem) =>
-                isStrictTitleMatch(hpItem.title, vegaDetails.title)
-              );
-              if (matchedHp?.servers?.[0]) {
-                hdPlayEmbed = {
-                  embedUrl: matchedHp.servers[0].embedUrl,
-                  sourceUrl: matchedHp.servers[0].sourceUrl,
-                };
-              }
+      const ptData = Array.isArray((ptSearchRes as { data?: unknown[] }).data)
+        ? (
+            ptSearchRes as {
+              data: Array<{
+                uuid?: string;
+                name?: string;
+                embedPath?: string;
+                account?: { host?: string };
+              }>;
             }
-            if (hdPlayEmbed) {
-              backupServers.push({
-                id: `srv-vega-hp-${vegaDetails.imdbId || 'hd'}`,
-                label: 'Adaptive HLS · Auto Quality (Slow-Net Safe)',
-                embedUrl: hdPlayEmbed.embedUrl,
-                sourceUrl: hdPlayEmbed.sourceUrl,
-                sourceHost: getCurrentHdPlayOrigin().replace(/^https?:\/\//i, ''),
-                kind: 'iframe',
-                quality: 'Auto',
-              });
-            }
-            vegaDetails.nexdriveLinks.slice(0, 4).forEach((link, idx) => {
-              const qMatch = link.label.match(/2160p|4k|1080p|720p|480p|360p/i)?.[0];
-              const mbMatch = link.label.match(/(\d+(?:\.\d+)?)\s*(mb|gb)/i);
-              let inferredQ = qMatch || 'HD';
-              if (!qMatch && mbMatch) {
-                const val = Number(mbMatch[1]);
-                const isGb = mbMatch[2].toLowerCase() === 'gb';
-                const mb = isGb ? val * 1024 : val;
-                inferredQ = mb >= 3000 ? '4K' : mb >= 1250 ? '1080p' : mb >= 650 ? '720p' : '480p';
-              }
-              directServers.push({
-                id: `srv-vega-dl-${idx}`,
-                label: `${link.label} · Direct`,
-                embedUrl: `/api/vegamovies/stream?path=${encodeURIComponent(postPath)}&q=${idx}&title=${encodeURIComponent(vegaDetails.title)}`,
-                sourceUrl: hdPlayEmbed?.sourceUrl || link.url,
-                sourceHost: 'vegamovies',
-                kind: 'video',
-                quality: inferredQ,
-              });
-            });
-          }
+          ).data
+        : [];
+      for (const pt of ptData.slice(0, 4)) {
+        const ptHost = pt.account?.host?.trim();
+        const ptUuid = pt.uuid?.trim();
+        if (
+          !ptHost ||
+          !ptUuid ||
+          (pt.name && BLOCKED_ADULT_RE.test(pt.name)) ||
+          !isStrictTitleMatch(pt.name, title)
+        ) {
+          continue;
         }
-      }
-
-      const isFilmyFlyUrl =
-        /filmyfly\.[a-z.]{2,}/i.test(rawUrl) || rawUrl.startsWith('/api/filmyfly/stream');
-
-      if (isFilmyFlyUrl) {
-        const ffIdMatch = rawUrl.match(/[?&]id=([^&]+)/i);
-        const ffTarget = ffIdMatch?.[1] ? decodeURIComponent(ffIdMatch[1]) : rawUrl;
-        const ffDetails = await resolveFilmyFlyPostDetails(ffTarget, title || undefined);
-        if (ffDetails) {
-          if (!title) title = ffDetails.entry.title;
-          ffDetails.links.slice(0, 5).forEach((link, idx) => {
+        const ptInfo = await fetchPeerTubeMetadataAndDirectStreams(ptHost, ptUuid);
+        if (ptInfo && ptInfo.directServers.length > 0) {
+          for (const srv of ptInfo.directServers.slice(0, 3)) {
             directServers.push({
-              id: `srv-ff-${ffDetails.entry.postId}-${idx}`,
-              label: `${link.label} · Direct`,
-              embedUrl: `/api/filmyfly/stream?id=${encodeURIComponent(ffDetails.entry.postId)}&q=${idx}&title=${encodeURIComponent(ffDetails.entry.title)}`,
-              sourceUrl: ffDetails.entry.sourceUrl,
-              sourceHost: 'filmyfly',
-              kind: 'video',
-              quality: link.quality,
-            });
-          });
-          if (ffDetails.entry.title && req.query.findMirrors === '1') {
-            const hpMatches = await fetchHdPlay4uCatalog({ q: ffDetails.entry.title, page: 1 }).catch(() => ({
-              items: [],
-            }));
-            const matchedHp = (hpMatches.items ?? []).find((hpItem) =>
-              isStrictTitleMatch(hpItem.title, ffDetails.entry.title)
-            );
-            if (matchedHp?.servers?.[0]) {
-              backupServers.push({
-                id: `srv-ff-hp-${matchedHp.id}`,
-                label: 'Adaptive HLS · Auto Quality (Slow-Net Safe)',
-                embedUrl: matchedHp.servers[0].embedUrl,
-                sourceUrl: matchedHp.servers[0].sourceUrl,
-                sourceHost: getCurrentHdPlayOrigin().replace(/^https?:\/\//i, ''),
-                kind: 'iframe',
-                quality: 'Auto',
-              });
-            }
-          }
-        }
-      }
-
-      const isHdHubUrl =
-        /hdhub4u\.[a-z.]{2,}/i.test(rawUrl) || rawUrl.startsWith('/api/hdhub4u/stream');
-
-      if (isHdHubUrl) {
-        const postPath = rawUrl.startsWith('/api/hdhub4u/stream')
-          ? normalizeVegaPath(decodeURIComponent(rawUrl.match(/[?&]path=([^&]+)/i)?.[1] ?? ''))
-          : normalizeVegaPath(rawUrl);
-        if (postPath && postPath !== '/') {
-          const hubDetails = await resolveHdHubPostDetails(postPath, {
-            skipHdPlayProbe: req.query.findMirrors !== '1',
-            titleHint: title || undefined,
-          });
-          if (hubDetails) {
-            if (!title) title = hubDetails.title;
-            if (hubDetails.hdPlayEmbed) {
-              backupServers.push({
-                id: `srv-hdhub-hp-${hubDetails.imdbId || 'hd'}`,
-                label: 'Adaptive HLS · Auto Quality (Slow-Net Safe)',
-                embedUrl: hubDetails.hdPlayEmbed.embedUrl,
-                sourceUrl: hubDetails.hdPlayEmbed.sourceUrl,
-                sourceHost: getCurrentHdPlayOrigin().replace(/^https?:\/\//i, ''),
-                kind: 'iframe',
-                quality: 'Auto',
-              });
-            }
-            if (hubDetails.watchEmbedUrl) {
-              backupServers.push({
-                id: `srv-hdhub-watch-${Buffer.from(postPath).toString('base64url').slice(0, 8)}`,
-                label: 'Watch Online · Mirror Stream',
-                embedUrl: hubDetails.watchEmbedUrl,
-                sourceUrl: hubDetails.watchEmbedUrl,
-                sourceHost: 'vidaraa',
-                kind: 'iframe',
-                quality: 'HD',
-              });
-            }
-            hubDetails.directLinks.slice(0, 4).forEach((link, idx) => {
-              directServers.push({
-                id: `srv-hdhub-dl-${idx}`,
-                label: `${link.label} · Direct`,
-                embedUrl: `/api/hdhub4u/stream?path=${encodeURIComponent(postPath)}&q=${idx}&title=${encodeURIComponent(hubDetails.title)}`,
-                sourceUrl: hubDetails.hdPlayEmbed?.sourceUrl || link.url,
-                sourceHost: 'hdhub4u',
-                kind: 'video',
-                quality: link.quality,
-              });
+              ...srv,
+              label: `${srv.codec && srv.codec !== 'MP4' ? `${srv.codec} ` : ''}Mirror · ${srv.quality || 'HD'}`,
             });
           }
-        }
-      }
-
-      if (rawUrl && !ytId && !iaMatch && !ptTarget && !isHdPlayUrl && !isVegaUrl && !isFilmyFlyUrl && !isHdHubUrl && !rawUrl.startsWith('/api/')) {
-        try {
-          const safeUrl = await assertSafeExternalUrl(rawUrl);
-          if (/\.(mp4|webm|m3u8|m4v|mov)(\?.*)?$/i.test(safeUrl.pathname)) {
-            directServers.push({
-              id: `srv-direct-${Date.now().toString(36)}`,
-              label: 'Direct Stream (No Iframe)',
-              embedUrl: safeUrl.toString(),
-              sourceUrl: safeUrl.toString(),
-              sourceHost: safeUrl.hostname,
-              kind: 'video',
-              quality: safeUrl.pathname.endsWith('.m3u8') ? 'HLS' : 'HD',
-            });
-          } else {
-            const probeRes = await safeExternalFetch(safeUrl.toString(), {
-              headers: { 'User-Agent': 'Mozilla/5.0' },
-            });
-            const ctype = (probeRes.headers.get('content-type') ?? '').toLowerCase();
-            const xfo = (probeRes.headers.get('x-frame-options') ?? '').toLowerCase();
-            const csp = (probeRes.headers.get('content-security-policy') ?? '').toLowerCase();
-            const faMatch = csp.match(/frame-ancestors\s+([^;]+)/i);
-            const cspBlocksFrame = Boolean(faMatch && !faMatch[1].includes('*'));
-            if (xfo.includes('deny') || xfo.includes('sameorigin') || cspBlocksFrame) {
-              embedAllowed = false;
-              reason = 'Source site blocks iframe embedding; checking direct video stream.';
-            }
-            if (ctype.startsWith('video/') || ctype.includes('mpegurl')) {
-              directServers.push({
-                id: `srv-direct-${Date.now().toString(36)}`,
-                label: 'Direct Video Feed',
-                embedUrl: `/api/stream/proxy?url=${encodeURIComponent(safeUrl.toString())}`,
-                sourceUrl: safeUrl.toString(),
-                sourceHost: safeUrl.hostname,
-                kind: 'video',
-                quality: 'HD',
-              });
-            } else if (ctype.includes('text/html')) {
-              const htmlChunk = (await probeRes.text()).slice(0, 180000);
-              const mediaMatches = Array.from(
-                htmlChunk.matchAll(/https?:\/\/[^"'\\\s<>]+\.(?:mp4|m3u8|webm)(?:\?[^"'\\\s<>]*)?/gi)
-              )
-                .map((m) => m[0])
-                .slice(0, 3);
-              for (let i = 0; i < mediaMatches.length; i++) {
-                try {
-                  const verifiedMedia = await assertSafeExternalUrl(mediaMatches[i]);
-                  directServers.push({
-                    id: `srv-ext-${i}-${Date.now().toString(36)}`,
-                    label: `Direct Stream ${i + 1}`,
-                    embedUrl: verifiedMedia.toString(),
-                    sourceUrl: safeUrl.toString(),
-                    sourceHost: verifiedMedia.hostname,
-                    kind: 'video',
-                    quality: verifiedMedia.pathname.endsWith('.m3u8') ? 'HLS' : 'HD',
-                  });
-                } catch {
-                  // Skip unsafe extracted URL
-                }
-              }
-            }
-          }
-        } catch {
-          // Handled via mirror lookup below
-        }
-      }
-
-      const cleanTitleKeywords = extractRelatedKeywords(title);
-      const shortKeywords = cleanTitleKeywords.split(/\s+/).slice(0, 2).join(' ');
-      const forceMirrors = req.query.findMirrors === '1';
-      const shouldResolveMirrors =
-        !isVegaUrl &&
-        !isFilmyFlyUrl &&
-        (!isHdHubUrl || (directServers.length === 0 && backupServers.length === 0)) &&
-        (!isHdPlayUrl || !embedAllowed || forceMirrors || directServers.length === 0) &&
-        Boolean(cleanTitleKeywords) &&
-        (!embedAllowed || forceMirrors || directServers.length === 0);
-
-      if (shouldResolveMirrors) {
-        const isSong = category.toLowerCase().includes('song');
-        const isTv = category.toLowerCase().includes('tv');
-        const dmSearchMinSec = isSong ? 90 : isTv ? 180 : 300;
-        const primaryQuery = cleanTitleKeywords;
-
-        const searchDmCandidates = async (q: string) => {
-          if (!q) return [];
-          const dmRes = await fetch(
-            `https://api.dailymotion.com/videos?search=${encodeURIComponent(
-              q
-            )}&fields=id,title,duration,allow_embed&sort=relevance&limit=8`,
-            { signal: AbortSignal.timeout(5500) }
-          )
-            .then((r) => (r.ok ? r.json() : { list: [] }))
-            .catch(() => ({ list: [] }));
-          const list = Array.isArray((dmRes as { list?: unknown[] }).list)
-            ? (
-                dmRes as {
-                  list: Array<{
-                    id?: string;
-                    title?: string;
-                    duration?: number;
-                    allow_embed?: boolean;
-                  }>;
-                }
-              ).list
-            : [];
-          return list.filter(
-            (d) =>
-              typeof d.id === 'string' &&
-              typeof d.title === 'string' &&
-              d.allow_embed !== false &&
-              (d.duration ?? 0) >= dmSearchMinSec &&
-              !BLOCKED_ADULT_RE.test(d.title) &&
-              isStrictTitleMatch(d.title, title)
-          );
-        };
-
-        const [dmPrimary, dmShort, ptSearchRes, archiveHits] = await Promise.all([
-          searchDmCandidates(primaryQuery),
-          shortKeywords && shortKeywords !== primaryQuery
-            ? searchDmCandidates(shortKeywords)
-            : Promise.resolve([]),
-          fetch(
-            `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(
-              primaryQuery
-            )}&count=6&nsfw=false&sort=-match${isSong ? '&durationMin=90' : '&durationMin=300'}`,
-            { signal: AbortSignal.timeout(5500) }
-          )
-            .then((r) => (r.ok ? r.json() : { data: [] }))
-            .catch(() => ({ data: [] })),
-          !isTv && !isSong
-            ? lookupInternetArchive(primaryQuery).catch(() => [])
-            : Promise.resolve([]),
-        ]);
-
-        const dmCandidates = [...dmPrimary, ...dmShort].filter(
-          (d, idx, arr) => arr.findIndex((x) => x.id === d.id) === idx
-        );
-
-        // Verify Direct HLS unblocked playback ONLY for strictly title-matched Dailymotion mirrors
-        const dmHlsChecks = await Promise.all(
-          dmCandidates.slice(0, 4).map(async (dm) => ({
-            dm,
-            hls: await fetchDailymotionHlsUrl(dm.id!),
-          }))
-        );
-        for (const { dm, hls } of dmHlsChecks) {
-          if (hls) {
-            directServers.push({
-              id: `srv-mirror-dm-hls-${dm.id}`,
-              label: saverMode ? 'Direct HLS · Low MB Saver' : 'Direct Stream · No Block',
-              embedUrl: `/api/stream/dm-hls/${encodeURIComponent(dm.id!)}.m3u8${saverMode ? '?saver=1' : ''}`,
-              sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(dm.id!)}`,
-              sourceHost: 'openframe-direct',
-              kind: 'video',
-              quality: saverMode ? '360p/480p' : 'HD',
-              codec: 'HLS',
-            });
-          }
+        } else if (pt.embedPath) {
           backupServers.push({
-            id: `srv-mirror-dm-${dm.id}`,
-            label: 'Backup Server · Mirror HD',
-            embedUrl: `https://www.dailymotion.com/embed/video/${encodeURIComponent(
-              dm.id!
-            )}?autoplay=0&ui-logo=0&queue-enable=false&sharing-enable=false&ui-start-screen-info=false`,
-            sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(dm.id!)}`,
+            id: `srv-mirror-pt-${ptUuid.slice(0, 12)}`,
+            label: 'Backup Server · OpenTube HD',
+            embedUrl: `https://${ptHost}${pt.embedPath}?title=0&warningTitle=0&peertubeLink=0`,
+            sourceUrl: `https://${ptHost}/videos/watch/${encodeURIComponent(ptUuid)}`,
             sourceHost: 'stream-hd',
             kind: 'iframe',
             quality: 'HD',
           });
         }
+      }
 
-        const ptData = Array.isArray((ptSearchRes as { data?: unknown[] }).data)
-          ? (
-              ptSearchRes as {
-                data: Array<{
-                  uuid?: string;
-                  name?: string;
-                  embedPath?: string;
-                  account?: { host?: string };
-                }>;
-              }
-            ).data
-          : [];
-        for (const pt of ptData.slice(0, 4)) {
-          const ptHost = pt.account?.host?.trim();
-          const ptUuid = pt.uuid?.trim();
-          if (
-            !ptHost ||
-            !ptUuid ||
-            (pt.name && BLOCKED_ADULT_RE.test(pt.name)) ||
-            !isStrictTitleMatch(pt.name, title)
-          ) {
-            continue;
-          }
-          const ptInfo = await fetchPeerTubeMetadataAndDirectStreams(ptHost, ptUuid);
-          if (ptInfo && ptInfo.directServers.length > 0) {
-            for (const srv of ptInfo.directServers.slice(0, 3)) {
-              directServers.push({
-                ...srv,
-                label: `${srv.codec && srv.codec !== 'MP4' ? `${srv.codec} ` : ''}Mirror · ${srv.quality || 'HD'}`,
-              });
-            }
-          } else if (pt.embedPath) {
-            backupServers.push({
-              id: `srv-mirror-pt-${ptUuid.slice(0, 12)}`,
-              label: 'Backup Server · OpenTube HD',
-              embedUrl: `https://${ptHost}${pt.embedPath}?title=0&warningTitle=0&peertubeLink=0`,
-              sourceUrl: `https://${ptHost}/videos/watch/${encodeURIComponent(ptUuid)}`,
-              sourceHost: 'stream-hd',
-              kind: 'iframe',
-              quality: 'HD',
-            });
-          }
+      for (const arc of archiveHits.filter((a) => isStrictTitleMatch(a.title, title)).slice(0, 2)) {
+        const arcDirect = arc.suggestedServers.find((s) => s.kind === 'video');
+        if (arcDirect) {
+          directServers.push({
+            ...arcDirect,
+            label: 'Direct Archive · No Block',
+            codec: detectStreamCodecTag(`${arcDirect.embedUrl} ${arcDirect.label}`),
+          });
         }
+      }
+    }
 
-        for (const arc of archiveHits.filter((a) => isStrictTitleMatch(a.title, title)).slice(0, 2)) {
-          const arcDirect = arc.suggestedServers.find((s) => s.kind === 'video');
-          if (arcDirect) {
-            directServers.push({
-              ...arcDirect,
-              label: 'Direct Archive · No Block',
-              codec: detectStreamCodecTag(`${arcDirect.embedUrl} ${arcDirect.label}`),
-            });
-          }
-        }
-
-        // Query strictly title-matched embeddable YouTube mirrors only if no Direct HLS/MP4 was found
-        if (directServers.length === 0 && (backupServers.length < 2 || !embedAllowed || forceMirrors)) {
-          const mirrorMinSec = isSong ? 90 : isTv ? 360 : 1200;
-          const ytCands = await fetchYoutubeQueryCandidates(
-            `${primaryQuery} ${isSong ? 'official video song' : 'hindi full'}`,
-            mirrorMinSec,
-            { allowAnyDuration: category.toLowerCase().includes('live') }
-          ).catch(() => []);
-          const verifiedYt = await verifyEmbeddableCandidates(
-            ytCands
-              .filter((c) => c.videoId !== ytId && isStrictTitleMatch(c.title, title))
-              .slice(0, 3)
-          );
-          for (let i = 0; i < verifiedYt.length; i++) {
-            const c = verifiedYt[i];
-            backupServers.push({
-              id: `srv-mirror-yt-${c.videoId}`,
-              label: `Backup Server ${i + 1} · HD`,
-              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
-              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
-              sourceHost: 'stream-hd',
-              kind: 'iframe',
-              quality: 'HD',
-            });
+    // Attach verified third-party multi-website streaming mirrors (HNEmbed, VidLink, VidFast, 2Embed) for movies/series with IMDb IDs
+    const skipThirdPartyImdb = isSong || isNewsOrCricket || isTv || catLower.includes('study');
+    if (!skipThirdPartyImdb && (forceMirrors || !embedAllowed || directServers.length === 0 || backupServers.length < 2)) {
+      const directImdbMatch = imdbParam || rawUrl.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
+      const resolvedImdb =
+        directImdbMatch || (title ? await resolveImdbIdByTitle(title).catch(() => null) : null);
+      if (resolvedImdb) {
+        const isSeriesItem =
+          catLower === 'series' ||
+          /\/series\/|season\s*\d+|all\s*episodes/i.test(`${rawUrl} ${title}`);
+        const tpMirrors = buildThirdPartyStreamingMirrors(resolvedImdb, isSeriesItem).filter(
+          (m) => !(isHdPlayUrl && !embedAllowed && /hdplay4u\./i.test(m.embedUrl))
+        );
+        const existingEmbeds = new Set([
+          ...directServers.map((s) => s.embedUrl),
+          ...backupServers.map((s) => s.embedUrl),
+        ]);
+        for (const mirror of tpMirrors) {
+          if (!existingEmbeds.has(mirror.embedUrl)) {
+            existingEmbeds.add(mirror.embedUrl);
+            backupServers.push(mirror);
           }
         }
       }
+    }
 
-      // Attach verified third-party multi-website streaming mirrors (HNEmbed, VidLink, VidFast, 2Embed) for movies/series with IMDb IDs
-      const catLowerForImdb = category.toLowerCase();
-      const skipThirdPartyImdb =
-        catLowerForImdb.includes('song') ||
-        catLowerForImdb.includes('live') ||
-        catLowerForImdb.includes('cricket') ||
-        catLowerForImdb.includes('news') ||
-        catLowerForImdb.includes('study');
-      if (!skipThirdPartyImdb && (forceMirrors || !embedAllowed || directServers.length === 0 || backupServers.length < 2)) {
-        const directImdbMatch = imdbParam || rawUrl.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
-        const resolvedImdb =
-          directImdbMatch || (title ? await resolveImdbIdByTitle(title).catch(() => null) : null);
-        if (resolvedImdb) {
-          const isSeriesItem =
-            catLowerForImdb === 'series' ||
-            /\/series\/|season\s*\d+|all\s*episodes/i.test(`${rawUrl} ${title}`);
-          const tpMirrors = buildThirdPartyStreamingMirrors(resolvedImdb, isSeriesItem).filter(
-            (m) => !(isHdPlayUrl && !embedAllowed && /hdplay4u\./i.test(m.embedUrl))
-          );
-          const existingEmbeds = new Set([
-            ...directServers.map((s) => s.embedUrl),
-            ...backupServers.map((s) => s.embedUrl),
-          ]);
-          for (const mirror of tpMirrors) {
-            if (!existingEmbeds.has(mirror.embedUrl)) {
-              existingEmbeds.add(mirror.embedUrl);
-              backupServers.push(mirror);
-            }
-          }
-        }
-      }
+    if (saverMode && directServers.length > 1) {
+      const allowAv1 = codecsParam.includes('av1');
+      const allowVp9 = codecsParam.includes('vp9');
+      const allowHevc = codecsParam.includes('hevc');
+      const saverScore = (srv: ResolvedStreamServer): number => {
+        const c = (srv.codec || detectStreamCodecTag(`${srv.embedUrl} ${srv.label}`)).toUpperCase();
+        const q = `${srv.quality || ''} ${srv.label}`.toLowerCase();
+        let s = 500;
+        if (c.includes('AV1') && allowAv1) s -= 240;
+        else if (c.includes('VP9') && allowVp9) s -= 200;
+        else if (c.includes('HEVC') && allowHevc) s -= 150;
+        else if (c.includes('HLS')) s -= 170;
+        if (/360p|saver|512kb/.test(q)) s -= 120;
+        else if (/480p/.test(q)) s -= 90;
+        else if (/720p/.test(q)) s += 20;
+        else if (/1080p|2160p|4k/.test(q)) s += 160;
+        return s;
+      };
+      directServers.sort((a, b) => saverScore(a) - saverScore(b));
+    }
 
-      if (saverMode && directServers.length > 1) {
-        const allowAv1 = codecsParam.includes('av1');
-        const allowVp9 = codecsParam.includes('vp9');
-        const allowHevc = codecsParam.includes('hevc');
-        const saverScore = (srv: ResolvedStreamServer): number => {
-          const c = (srv.codec || detectStreamCodecTag(`${srv.embedUrl} ${srv.label}`)).toUpperCase();
-          const q = `${srv.quality || ''} ${srv.label}`.toLowerCase();
-          let s = 500;
-          if (c.includes('AV1') && allowAv1) s -= 240;
-          else if (c.includes('VP9') && allowVp9) s -= 200;
-          else if (c.includes('HEVC') && allowHevc) s -= 150;
-          else if (c.includes('HLS')) s -= 170;
-          if (/360p|saver|512kb/.test(q)) s -= 120;
-          else if (/480p/.test(q)) s -= 90;
-          else if (/720p/.test(q)) s += 20;
-          else if (/1080p|2160p|4k/.test(q)) s += 160;
-          return s;
-        };
-        directServers.sort((a, b) => saverScore(a) - saverScore(b));
-      }
+    const dedupByEmbed = (list: ResolvedStreamServer[]) => {
+      const seen = new Set<string>();
+      return list.filter((s) => {
+        if (!s.embedUrl || seen.has(s.embedUrl)) return false;
+        seen.add(s.embedUrl);
+        return true;
+      });
+    };
 
-      res.json({ embedAllowed, reason, title: title || undefined, directServers, backupServers });
+    return {
+      embedAllowed,
+      reason,
+      title: title || undefined,
+      directServers: dedupByEmbed(directServers),
+      backupServers: dedupByEmbed(backupServers),
+    };
+  }
+
+  // Resilient Stream Health Check, Direct MP4/HLS Extraction & Multi-Mirror Atomic Resolver
+  app.get('/api/stream/resolve', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    const title = typeof req.query.title === 'string' ? req.query.title.trim() : '';
+    const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+    const imdbParam = typeof req.query.imdbId === 'string' ? req.query.imdbId.trim() : '';
+
+    try {
+      const resolved = await resolveSameMovieStreams({
+        rawUrl,
+        title,
+        category,
+        imdbId: imdbParam,
+        findMirrors: req.query.findMirrors === '1',
+        saverMode: req.query.saver === '1',
+        codecsParam: typeof req.query.codecs === 'string' ? req.query.codecs : undefined,
+      });
+      res.json(resolved);
     } catch (err) {
       res.status(400).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  // Atomic Same-Movie Auto-Repair & Shared Catalog Persistence
+  app.post('/api/movies/repair', async (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as {
+      id?: string;
+      title?: string;
+      category?: string;
+      imdbId?: string;
+      currentUrl?: string;
+      posterUrl?: string;
+      year?: string;
+    };
+    const id = typeof body.id === 'string' ? body.id.trim().slice(0, 80) : '';
+    const title = typeof body.title === 'string' ? body.title.trim().slice(0, 140) : '';
+    const category = typeof body.category === 'string' ? body.category.trim() : 'Hindi Dub';
+    const imdbId = typeof body.imdbId === 'string' ? body.imdbId.trim() : '';
+    const currentUrl = typeof body.currentUrl === 'string' ? body.currentUrl.trim() : '';
+
+    if (!title && !currentUrl) {
+      res.status(400).json({ ok: false, error: 'Missing movie title or stream URL.' });
+      return;
+    }
+
+    try {
+      const resolved = await resolveSameMovieStreams({
+        rawUrl: currentUrl,
+        title,
+        category,
+        imdbId,
+        findMirrors: true,
+        saverMode: false,
+      });
+
+      const repairedServers = [...resolved.directServers, ...resolved.backupServers].filter(
+        (s) => !currentUrl || s.embedUrl !== currentUrl
+      );
+      const allServers = repairedServers.length > 0 ? repairedServers : [...resolved.directServers, ...resolved.backupServers];
+
+      let updatedItem: SharedVideoRecord | null = null;
+      if (allServers.length > 0 && (id || title)) {
+        const idx = sharedState.sharedCatalog.findIndex(
+          (it) =>
+            (id && it.id === id) ||
+            (title && isStrictTitleMatch(it.title, title))
+        );
+        if (idx >= 0) {
+          const existing = sharedState.sharedCatalog[idx];
+          const mergedServers: SharedServerItem[] = [
+            ...allServers.map((s) => ({
+              id: s.id,
+              label: s.label,
+              embedUrl: s.embedUrl,
+              sourceUrl: s.sourceUrl,
+              sourceHost: s.sourceHost,
+              kind: s.kind,
+              quality: s.quality,
+            })),
+            ...existing.servers.filter((old) => !allServers.some((ns) => ns.embedUrl === old.embedUrl)),
+          ].slice(0, 8);
+          updatedItem = { ...existing, servers: mergedServers };
+          sharedState.sharedCatalog[idx] = updatedItem;
+        } else if (title) {
+          const clean = await sanitizeSharedVideoItem({
+            id: id || `repaired-${Date.now().toString(36)}`,
+            title: resolved.title || title,
+            year: body.year || '2026',
+            imdbId: imdbId || undefined,
+            category,
+            duration: 'Full Movie',
+            channel: 'CinePulse Auto-Repaired',
+            servers: allServers.slice(0, 6),
+            posterUrl: body.posterUrl,
+            published: true,
+          });
+          if (clean) {
+            sharedState.sharedCatalog.unshift(clean);
+            if (sharedState.sharedCatalog.length > 7500) {
+              sharedState.sharedCatalog.length = 7500;
+            }
+            updatedItem = clean;
+          }
+        }
+        if (updatedItem) {
+          sharedState.catalogRevision += 1;
+          ottShelvesCache.clear();
+          saveSharedState();
+          broadcastSocial({
+            type: 'catalog:upsert',
+            item: updatedItem,
+            catalogRevision: sharedState.catalogRevision,
+          });
+        }
+      }
+
+      res.json({
+        ok: true,
+        repaired: allServers.length > 0,
+        title: resolved.title || title,
+        servers: allServers,
+        item: updatedItem,
+      });
+    } catch (err) {
+      res.status(502).json({ ok: false, error: getErrorMessage(err) });
     }
   });
 
@@ -10854,87 +10795,64 @@ async function startServer() {
     }
   });
 
-  // Live YouTube Hindi & Bhojpuri Songs discovery & embed verification (paginated)
-  app.get('/api/youtube/songs', async (req: Request, res: Response) => {
+  // Live Hindi & Bhojpuri Songs Discovery & Direct HLS Playback (Zero YouTube)
+  const handleMusicSongsDiscovery = async (req: Request, res: Response) => {
     const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
     const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
 
     const songQueryPages: Record<string, string[][]> = {
       all: [
-        [
-          'New Hindi Hit Songs Official Video',
-          'Pawan Singh Bhojpuri Hit Video Song',
-          'Khesari Lal Yadav New Bhojpuri Song',
-        ],
-        [
-          'Arijit Singh Hindi Romantic Songs Jukebox',
-          'Bhojpuri Superhit DJ Video Song',
-          'Bollywood Party Dance Songs Video',
-        ],
-        [
-          '90s Kumar Sanu Udit Narayan Hindi Songs',
-          'Arvind Akela Kallu Ritesh Pandey Bhojpuri Song',
-          'Jubin Nautiyal Hindi Hit Songs',
-        ],
-        [
-          'Shreya Ghoshal Sunidhi Chauhan Hindi Songs',
-          'Shilpi Raj Neelkamal Singh Bhojpuri Song',
-          'Neha Kakkar Badshah Hindi Dance Songs',
-        ],
+        ['hindi hit video song', 'pawan singh bhojpuri video song', 'khesari lal yadav bhojpuri song'],
+        ['arijit singh hindi romantic song', 'bhojpuri superhit dj song', 'bollywood dance video song'],
+        ['kumar sanu udit narayan hindi song', 'arvind akela kallu bhojpuri song', 'jubin nautiyal hindi song'],
+        ['shreya ghoshal hindi video song', 'shilpi raj neelkamal bhojpuri song', 'hindi party dj song'],
       ],
       hindi: [
-        ['New Hindi Hit Songs Official Video', 'Bollywood Romantic Video Songs Jukebox'],
-        ['Arijit Singh Best Hindi Songs Video', 'Bollywood Party Hit Songs T-Series'],
-        ['90s Evergreen Hindi Bollywood Songs', 'Atif Aslam Jubin Nautiyal Hindi Songs'],
-        ['Latest Bollywood Sad Love Songs Video', 'Old Hindi Classic Hits Jukebox'],
+        ['new hindi bollywood video song', 'bollywood romantic hit song'],
+        ['arijit singh best hindi song', 'bollywood party dance song'],
+        ['90s evergreen hindi video song', 'jubin nautiyal atif aslam song'],
+        ['hindi sad romantic video song', 'old hindi classic hit song'],
       ],
       bhojpuri: [
-        ['Pawan Singh New Bhojpuri Video Song', 'Khesari Lal Yadav New Bhojpuri Song'],
-        ['Bhojpuri Superhit Song Jukebox', 'Neelkamal Singh Shilpi Raj Bhojpuri Song'],
-        ['Ritesh Pandey Arvind Akela Kallu Bhojpuri Song', 'Bhojpuri DJ Dance Hit Songs'],
-        ['Dinesh Lal Yadav Nirahua Bhojpuri Hit Song', 'Gunjan Singh Pramod Premi Bhojpuri Song'],
+        ['pawan singh bhojpuri video song', 'khesari lal yadav bhojpuri song'],
+        ['bhojpuri superhit song video', 'neelkamal singh shilpi raj bhojpuri'],
+        ['ritesh pandey arvind akela kallu bhojpuri', 'bhojpuri dj dance hit song'],
+        ['nirahua bhojpuri hit song', 'pramod premi gunjan singh bhojpuri'],
       ],
       arijit: [
-        ['Arijit Singh Best Hindi Hit Songs Video'],
-        ['Arijit Singh Romantic Jukebox Full Songs'],
-        ['Arijit Singh Sad Soulful Hindi Songs'],
+        ['arijit singh hindi video song'],
+        ['arijit singh romantic song'],
+        ['arijit singh sad love song'],
       ],
       pawan: [
-        ['Pawan Singh Superhit Bhojpuri Video Song'],
-        ['Pawan Singh Shivani Singh Bhojpuri Hit Song'],
-        ['Pawan Singh Nonstop Bhojpuri Jukebox'],
+        ['pawan singh bhojpuri video song'],
+        ['pawan singh shivani singh bhojpuri'],
+        ['pawan singh new hit song'],
       ],
       khesari: [
-        ['Khesari Lal Yadav New Bhojpuri Video Song'],
-        ['Khesari Lal Yadav Shilpi Raj Hit Song'],
-        ['Khesari Lal Yadav Nonstop Bhojpuri Jukebox'],
+        ['khesari lal yadav bhojpuri video song'],
+        ['khesari lal shilpi raj hit song'],
+        ['khesari lal new bhojpuri song'],
       ],
       romantic: [
-        ['Hindi Romantic Love Songs Video Jukebox'],
-        ['Bhojpuri Romantic Sad Love Songs Video'],
-        ['Best Bollywood Monsoon Romantic Songs'],
+        ['hindi romantic love video song'],
+        ['bhojpuri romantic love song video'],
+        ['bollywood rain romantic hindi song'],
       ],
       dj: [
-        ['Bollywood Hindi DJ Party Dance Songs Video'],
-        ['Bhojpuri DJ Remix Dance Hit Video Song'],
-        ['New Year Hindi Bollywood Dance Party Jukebox'],
+        ['bollywood hindi dj party dance song'],
+        ['bhojpuri dj remix dance hit song'],
+        ['hindi party nonstop dance remix'],
       ],
     };
 
-    const userSuffixes = [
-      'Official Video Song',
-      'Full Video Song HD',
-      'Hit Songs Jukebox',
-      'New Song Official',
-    ];
-
     const pool = songQueryPages[cat] ?? songQueryPages.all;
     const queries = userQuery
-      ? [`${userQuery} ${userSuffixes[(page - 1) % userSuffixes.length]}`]
+      ? [userQuery, `${userQuery} video song`, `${userQuery} full song`]
       : pool[(page - 1) % pool.length];
 
-    const cacheKey = `songs2:${cat}:${page}:${userQuery.toLowerCase()}`;
+    const cacheKey = `songs-noyt-v1:${cat}:${page}:${userQuery.toLowerCase()}`;
     const cached = ytSearchCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       res.json({ ...cached.payload, cached: true });
@@ -10942,74 +10860,42 @@ async function startServer() {
     }
 
     try {
-      const songCategoryLabel = cat === 'bhojpuri' || cat === 'pawan' || cat === 'khesari' ? 'Bhojpuri Songs' : 'Hindi Songs';
-      const [rawBatches, dmSongs] = await Promise.all([
-        Promise.all(queries.map((q) => fetchYoutubeQueryCandidates(q, 90))),
+      const songCategoryLabel =
+        cat === 'bhojpuri' || cat === 'pawan' || cat === 'khesari' ? 'Bhojpuri Songs' : 'Hindi Songs';
+      const [dmSongs, ptSongs] = await Promise.all([
         fetchMultiQueryDirectHlsItems(
-          userQuery
-            ? [userQuery, `${userQuery} song`]
-            : cat === 'bhojpuri' || cat === 'pawan' || cat === 'khesari'
-            ? ['pawan singh bhojpuri song', 'khesari lal bhojpuri song', 'bhojpuri dj video song']
-            : ['hindi hit video song', 'arijit singh hindi song', 'bollywood video song'],
+          queries,
           songCategoryLabel,
           'OpenFrame Music',
           90,
           page,
-          8
+          24
+        ),
+        fetchOpenTubeDirectItems(
+          userQuery || (songCategoryLabel === 'Bhojpuri Songs' ? 'bhojpuri song' : 'hindi bollywood music video'),
+          songCategoryLabel,
+          'OpenFrame Music',
+          90,
+          4
         ),
       ]);
 
-      const dedup = new Map<string, YoutubeCandidate>();
-      for (const batch of rawBatches) {
-        for (const item of batch) {
-          if (!dedup.has(item.videoId)) dedup.set(item.videoId, item);
-        }
-      }
-
-      const verifiedCandidates = await verifyEmbeddableCandidates(
-        Array.from(dedup.values()).slice(0, 30)
-      );
-
-      const items = verifiedCandidates.map((c) => {
-        const yearMatch = c.title.match(/\b(19\d\d|20[0-2]\d)\b/);
-        const year = yearMatch?.[1] ?? 'HD';
+      const finalItems = deduplicateCinemaItems([...dmSongs, ...ptSongs]).map((item) => {
         const isBhojpuri =
           cat === 'bhojpuri' ||
           cat === 'pawan' ||
           cat === 'khesari' ||
-          /bhojpuri|pawan\s*singh|khesari|shilpi|neelkamal|nirahua|kallu|ritesh|pramod\s*premi|gunjan|samar\s*singh|antaras?ing/i.test(
-            `${c.title} ${c.channel} ${userQuery}`
+          /bhojpuri|pawan\s*singh|khesari|shilpi|neelkamal|nirahua|kallu|ritesh|pramod\s*premi|gunjan|samar\s*singh/i.test(
+            `${item.title} ${userQuery}`
           );
         return {
-          id: `yt-song-${c.videoId}`,
-          title: c.title,
-          year,
+          ...item,
           category: isBhojpuri ? ('Bhojpuri Songs' as const) : ('Hindi Songs' as const),
-          duration: c.durationLabel,
-          channel: 'OpenFrame Music',
-          servers: [
-            {
-              id: `srv-yt-${c.videoId}`,
-              label: 'Server 1 · HD Stream',
-              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
-              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
-              sourceHost: 'stream-hd',
-              kind: 'iframe' as const,
-              quality: 'HD',
-            },
-          ],
-          downloads: [],
-          posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
           fallbackGradient: isBhojpuri
             ? 'from-amber-950/60 via-zinc-900 to-zinc-950'
             : 'from-pink-950/60 via-zinc-900 to-zinc-950',
-          description: `${c.title} — ${isBhojpuri ? 'Bhojpuri' : 'Hindi'} music video stream.`,
-          addedAt: new Date().toISOString().slice(0, 10),
-          published: true,
         };
       });
-
-      const finalItems = dmSongs.length > 0 ? [...dmSongs.slice(0, 6), ...items, ...dmSongs.slice(6)] : items;
 
       const payload = { items: finalItems, page, hasMore: finalItems.length > 0 && page < 15 };
       ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 10 * 60 * 1000, payload });
@@ -11017,9 +10903,11 @@ async function startServer() {
     } catch (err) {
       res.status(502).json({ error: getErrorMessage(err) });
     }
-  });
+  };
+  app.get('/api/music/songs', handleMusicSongsDiscovery);
+  app.get('/api/youtube/songs', handleMusicSongsDiscovery);
 
-  // Live Broadcast Hub: Live Cricket, Cricket Highlights, Cricket News, 24x7 Hindi & World Live News (+ Direct World TV HLS)
+  // Live Broadcast Hub: All-Country Live Cricket TV + Highlights + 24x7 Hindi & World Live News (Zero YouTube)
   app.get('/api/live-hub', async (req: Request, res: Response) => {
     const section =
       typeof req.query.section === 'string' ? req.query.section.trim().toLowerCase() : 'cricket_live';
@@ -11029,88 +10917,86 @@ async function startServer() {
     const sectionSpecs: Record<
       string,
       {
-        liveOnly: boolean;
         minSec: number;
         category: 'Live Cricket' | 'Cricket News' | 'Live News';
         deskLabel: string;
         worldTvCat?: string;
-        queries: string[][];
+        dmQueries: string[][];
+        ptQuery: string;
       }
     > = {
       cricket_live: {
-        liveOnly: true,
-        minSec: 0,
+        minSec: 90,
         category: 'Live Cricket',
-        deskLabel: 'OpenFrame Sports',
+        deskLabel: 'OpenFrame Global Cricket',
         worldTvCat: 'sports',
-        queries: [
-          ['live cricket match today streaming', 'india cricket match live score commentary'],
-          ['T20 ODI cricket live match today', 'cricket watch along live hindi'],
-          ['IPL cricket live match commentary', 'ICC cricket match live stream'],
+        dmQueries: [
+          ['cricket live match highlights india', 't20 cricket match highlights', 'ipl cricket match highlights'],
+          ['odi test cricket highlights', 'big bash psl bpl cricket highlights', 'england australia cricket highlights'],
         ],
+        ptQuery: 'cricket match highlights sports',
       },
       cricket_highlights: {
-        liveOnly: false,
-        minSec: 240,
+        minSec: 120,
         category: 'Live Cricket',
         deskLabel: 'OpenFrame Sports',
-        queries: [
-          ['india cricket highlights full match', 'T20 ODI cricket match highlights'],
-          ['IPL cricket match highlights super over', 'ICC world cup cricket highlights'],
-          ['best cricket bowling batting highlights', 'india vs australia pakistan highlights'],
+        dmQueries: [
+          ['india cricket highlights full match', 't20 odi cricket match highlights', 'icc cricket highlights'],
+          ['ipl cricket super over highlights', 'india vs australia pakistan england cricket'],
         ],
+        ptQuery: 'cricket highlights match',
       },
       cricket_news: {
-        liveOnly: false,
-        minSec: 120,
+        minSec: 90,
         category: 'Cricket News',
         deskLabel: 'OpenFrame Cricket Desk',
-        queries: [
-          ['cricket news today hindi india', 'cricket breaking news latest update hindi'],
-          ['team india squad update cricket analysis hindi', 'IPL auction cricket news today'],
+        dmQueries: [
+          ['cricket news today hindi india', 'cricket breaking news latest update'],
+          ['ipl team india squad update news', 'icc cricket tournament news'],
         ],
+        ptQuery: 'cricket news analysis',
       },
       news_hindi: {
-        liveOnly: true,
-        minSec: 0,
+        minSec: 60,
         category: 'Live News',
         deskLabel: 'OpenFrame Hindi News',
         worldTvCat: 'news',
-        queries: [
-          ['hindi news live tv 24x7', 'aaj ki taja khabar hindi live news'],
-          ['breaking news hindi live india', 'desh duniya top news live hindi'],
+        dmQueries: [
+          ['hindi news live india breaking', 'aaj ki taja khabar hindi news'],
+          ['india top headlines hindi bulletin'],
         ],
+        ptQuery: 'india news bulletin hindi',
       },
       news_world: {
-        liveOnly: true,
-        minSec: 0,
+        minSec: 60,
         category: 'Live News',
         deskLabel: 'OpenFrame World News',
         worldTvCat: 'news',
-        queries: [
-          ['english world news live 24/7', 'international breaking news live stream'],
-          ['global headlines live news tv', 'science geopolitics world news live'],
+        dmQueries: [
+          ['world breaking news headlines', 'international news live report'],
+          ['global geopolitics economy news'],
         ],
+        ptQuery: 'world news broadcast report',
       },
       news_business: {
-        liveOnly: true,
-        minSec: 0,
+        minSec: 60,
         category: 'Live News',
         deskLabel: 'OpenFrame Market Desk',
         worldTvCat: 'news',
-        queries: [
-          ['share market stock market business news live india', 'nifty sensex live news'],
-          ['business finance economy live news bulletin', 'market closing bell live hindi'],
+        dmQueries: [
+          ['share market stock market news india', 'nifty sensex business news hindi'],
+          ['economy finance market closing news'],
         ],
+        ptQuery: 'business finance stock market news',
       },
     };
 
     const spec = sectionSpecs[section] ?? sectionSpecs.cricket_live;
-    const queries = userQuery
-      ? [`${userQuery} ${spec.liveOnly ? 'live' : section.includes('cricket') ? 'cricket' : 'news'}`]
-      : spec.queries[(page - 1) % spec.queries.length];
+    const dmPoolQueries = userQuery
+      ? [`${userQuery} ${section.includes('cricket') ? 'cricket' : 'news'}`, userQuery]
+      : spec.dmQueries[(page - 1) % spec.dmQueries.length];
 
-    const cacheKey = `livehub2:${section}:${page}:${userQuery.toLowerCase()}`;
+    const cacheKey = `livehub-noyt-v1:${section}:${page}:${userQuery.toLowerCase()}`;
     const cached = ytSearchCache.get(cacheKey);
     res.setHeader('Cache-Control', 'public, max-age=180');
     if (cached && cached.expiresAt > Date.now()) {
@@ -11119,128 +11005,65 @@ async function startServer() {
     }
 
     try {
-      const [rawBatchesResult, worldTvLive, cricketTvDirect, dmFallbackLive, scoreboardData] = await Promise.all([
-        Promise.all(
-          queries.map((q) =>
-            fetchYoutubeQueryCandidates(q, spec.minSec, {
-              liveOnly: spec.liveOnly,
-              allowAnyDuration: spec.liveOnly,
-            })
-          )
-        ),
-        page === 1 && !userQuery && spec.worldTvCat
-          ? fetchVerifiedWorldTvItems(spec.worldTvCat, '', 1, 6).catch(() => ({ items: [] }))
+      const [worldTvLive, cricketTvDirect, dmLiveItems, ptLiveItems, scoreboardData] = await Promise.all([
+        spec.worldTvCat
+          ? fetchVerifiedWorldTvItems(spec.worldTvCat, userQuery, page, section === 'cricket_live' ? 10 : 18).catch(() => ({ items: [] }))
           : Promise.resolve({ items: [] }),
         page === 1 && section === 'cricket_live'
           ? fetchVerifiedLiveCricketTvItems().catch(() => [])
           : Promise.resolve([]),
-        fetchDailymotionFallbackItems(
-          userQuery || (section.includes('news') ? 'hindi live news bulletin' : 'cricket match highlights india'),
+        fetchMultiQueryDirectHlsItems(
+          dmPoolQueries,
           spec.category,
           spec.deskLabel,
-          120,
+          spec.minSec,
           page,
-          6,
-          true
-        ).catch(() => []),
+          16
+        ),
+        fetchOpenTubeDirectItems(
+          userQuery || spec.ptQuery,
+          spec.category,
+          spec.deskLabel,
+          spec.minSec,
+          4
+        ),
         page === 1 && !userQuery && section === 'cricket_live'
           ? fetchCricketScoreboardData().catch(() => ({ matches: [] as LiveCricketMatchCard[], ticker: [], updatedAt: Date.now() }))
           : Promise.resolve({ matches: [] as LiveCricketMatchCard[], ticker: [], updatedAt: Date.now() }),
       ]);
 
-      let rawBatches = rawBatchesResult;
-      if (spec.liveOnly && rawBatches.flat().length === 0) {
-        rawBatches = await Promise.all(
-          queries.map((q) => fetchYoutubeQueryCandidates(q, 180, { allowAnyDuration: true }))
-        );
-      }
-
-      const dedup = new Map<string, YoutubeCandidate>();
-      for (const batch of rawBatches) {
-        for (const item of batch) {
-          if (!dedup.has(item.videoId)) dedup.set(item.videoId, item);
-        }
-      }
-
-      const verifiedCandidates = await verifyEmbeddableCandidates(
-        Array.from(dedup.values()).slice(0, 24)
-      );
-
-      const ytItems = verifiedCandidates.map((c) => {
-        return {
-          id: `yt-live-${c.videoId}`,
-          title: c.title,
-          year: c.isLive ? '24x7' : '2026',
-          category: spec.category,
-          duration: c.isLive ? 'LIVE' : c.durationLabel,
-          channel: spec.deskLabel,
-          servers: [
-            {
-              id: `srv-yt-${c.videoId}`,
-              label: c.isLive ? 'Live Feed 1 · HD' : 'Server 1 · HD Stream',
-              embedUrl: `https://www.youtube-nocookie.com/embed/${c.videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`,
-              sourceUrl: `https://www.youtube.com/watch?v=${c.videoId}`,
-              sourceHost: 'stream-hd',
-              kind: 'iframe' as const,
-              quality: c.isLive ? 'LIVE' : 'HD',
-            },
-          ],
-          downloads: [],
-          posterUrl: `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg`,
-          fallbackGradient:
-            spec.category === 'Live Cricket'
-              ? 'from-emerald-950/70 via-zinc-900 to-zinc-950'
-              : spec.category === 'Cricket News'
-              ? 'from-amber-950/70 via-zinc-900 to-zinc-950'
-              : 'from-rose-950/70 via-zinc-900 to-zinc-950',
-          description: `${c.title} — ${spec.category} broadcast stream inside OpenFrame.`,
-          addedAt: new Date().toISOString().slice(0, 10),
-          published: true,
-        };
-      });
+      const filteredCricketTv = userQuery
+        ? cricketTvDirect.filter((c) => `${c.title} ${c.channel} ${c.description}`.toLowerCase().includes(userQuery.toLowerCase()))
+        : cricketTvDirect;
 
       const directLiveFirst = deduplicateCinemaItems([
-        ...cricketTvDirect,
+        ...filteredCricketTv,
         ...worldTvLive.items,
-        ...dmFallbackLive,
+        ...dmLiveItems,
+        ...ptLiveItems,
       ]);
 
       const pinnedLiveMatches =
         section === 'cricket_live' && page === 1 && !userQuery
           ? scoreboardData.matches
               .filter((m) => m.status === 'live')
-              .slice(0, 3)
+              .slice(0, 6)
               .map((m) => {
                 const tvServers = cricketTvDirect
                   .flatMap((ch) => ch.servers.slice(0, 1))
-                  .slice(0, 4);
-                const ytMatchFeeds = ytItems
-                  .filter((yi) =>
-                    m.competitors.some((comp) => {
-                      const abbr = comp.abbreviation?.toLowerCase();
-                      const nm = comp.name?.toLowerCase();
-                      const hay = yi.title.toLowerCase();
-                      return (abbr && abbr.length >= 2 && hay.includes(abbr)) || (nm && nm.length >= 3 && hay.includes(nm));
-                    })
-                  )
-                  .flatMap((yi) => yi.servers.slice(0, 1))
-                  .slice(0, 2);
-                const combinedServers = [...tvServers, ...ytMatchFeeds];
+                  .slice(0, 6);
                 return {
                   id: `live-match-${m.leagueId}-${m.id}`,
                   title: `${m.isIpl ? 'LIVE IPL' : 'LIVE MATCH'} · ${m.shortName || m.name}`,
                   year: 'LIVE',
                   category: 'Live Cricket' as const,
                   duration: 'LIVE',
-                  channel: m.leagueName || 'India & IPL Live Cricket',
-                  servers:
-                    combinedServers.length > 0
-                      ? combinedServers
-                      : ytItems[0]?.servers ?? [],
+                  channel: m.leagueName || 'All-Country Free Cricket Live',
+                  servers: tvServers.length > 0 ? tvServers : worldTvLive.items[0]?.servers ?? [],
                   downloads: [],
                   posterUrl: cricketTvDirect[0]?.posterUrl,
                   fallbackGradient: 'from-emerald-950/80 via-zinc-900 to-zinc-950',
-                  description: `${m.name} — ${m.summary || m.statusDetail}. Auto-linked to verified live cricket broadcasts.`,
+                  description: `${m.name} — ${m.summary || m.statusDetail}. Multi-country free live cricket broadcast.`,
                   addedAt: new Date().toISOString().slice(0, 10),
                   published: true,
                 };
@@ -11248,7 +11071,7 @@ async function startServer() {
               .filter((m) => m.servers.length > 0)
           : [];
 
-      const finalItems = [...pinnedLiveMatches, ...directLiveFirst, ...ytItems];
+      const finalItems = [...pinnedLiveMatches, ...directLiveFirst];
 
       const payload = { items: finalItems, page, hasMore: finalItems.length > 0 && page < 8 };
       ytSearchCache.set(cacheKey, { expiresAt: Date.now() + 3 * 60 * 1000, payload });
@@ -12118,16 +11941,16 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   };
 
   const DEFAULT_AD_CONFIG: SharedAdConfig = {
-    enabled: false,
-    bannerEnabled: false,
-    bannerTitle: 'Sponsored Partner',
-    bannerText: 'Featured promotion — managed from Admin Panel.',
-    bannerCtaText: 'Visit Now',
+    enabled: true,
+    bannerEnabled: true,
+    bannerTitle: 'CinePulse House Sponsor · 5,000+ Movies & All-Country Cricket',
+    bannerText: 'Official CinePulse Home Ad — edit title, image, CTA link, pre-roll & footer links anytime in Admin Panel → Ads Manager.',
+    bannerCtaText: 'Manage Home Ad',
     preRollEnabled: false,
-    preRollTitle: 'Sponsored Pre-Roll',
+    preRollTitle: 'CinePulse House Pre-Roll',
     preRollSkipSec: 5,
-    footerAdEnabled: false,
-    footerAdText: 'Sponsored Partner Link',
+    footerAdEnabled: true,
+    footerAdText: 'CinePulse Official Network · 5,000+ Movies, JioHotstar, Netflix & Free Global Cricket',
     updatedAt: Date.now(),
   };
 
@@ -12215,6 +12038,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     try {
       if (fs.existsSync(SHARED_STATE_PATH)) {
         const raw = JSON.parse(fs.readFileSync(SHARED_STATE_PATH, 'utf8')) as Partial<SharedPersistedState>;
+        const sanitizedAd = sanitizeAdConfigSync(raw.adConfig);
+        const resolvedAdConfig =
+          !raw.adConfig || (!sanitizedAd.enabled && sanitizedAd.bannerTitle === 'Sponsored Partner')
+            ? { ...DEFAULT_AD_CONFIG }
+            : sanitizedAd;
         return {
           catalogRevision: Number.isFinite(raw.catalogRevision) ? Number(raw.catalogRevision) : 1,
           sharedCatalog: Array.isArray(raw.sharedCatalog)
@@ -12222,14 +12050,19 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                 .filter(
                   (it): it is SharedVideoRecord =>
                     Boolean(it && typeof it === 'object' && typeof (it as { id?: unknown }).id === 'string') &&
+                    !(it as { id: string }).id.startsWith('yt-') &&
+                    !(Array.isArray((it as { servers?: Array<{ embedUrl?: string; sourceUrl?: string }> }).servers) &&
+                      (it as { servers: Array<{ embedUrl?: string; sourceUrl?: string }> }).servers.every((s) =>
+                        /youtube\.com|youtube-nocookie\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
+                      )) &&
                     isHindiCinemaVideo(it as { id: string; title?: string; category?: string; description?: string; channel?: string })
                 )
-                .slice(0, 5000)
+                .slice(0, 7500)
             : [],
           deletedSharedIds: Array.isArray(raw.deletedSharedIds)
             ? raw.deletedSharedIds.filter((x): x is string => typeof x === 'string').slice(-600)
             : [],
-          adConfig: sanitizeAdConfigSync(raw.adConfig),
+          adConfig: resolvedAdConfig,
           domainConfig: sanitizeDomainConfigSync(raw.domainConfig),
           autoIngest: sanitizeAutoIngestSync(raw.autoIngest),
           discoveredDomains:
@@ -12732,8 +12565,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       } else {
         sharedState.sharedCatalog.unshift(clean);
       }
-      if (sharedState.sharedCatalog.length > 5000) {
-        sharedState.sharedCatalog.length = 5000;
+      if (sharedState.sharedCatalog.length > 7500) {
+        sharedState.sharedCatalog.length = 7500;
       }
       sharedState.deletedSharedIds = sharedState.deletedSharedIds.filter((id) => id !== clean.id);
       sharedState.catalogRevision += 1;
@@ -12778,7 +12611,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     sharedState.sharedCatalog = [
       ...sanitizedList,
       ...sharedState.sharedCatalog.filter((v) => !addedIds.has(v.id)),
-    ].slice(0, 5000);
+    ].slice(0, 7500);
     sharedState.deletedSharedIds = sharedState.deletedSharedIds.filter((id) => !addedIds.has(id));
     sharedState.catalogRevision += 1;
     saveSharedState();
@@ -12911,6 +12744,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     return { ...persistedDiscoveredDomains };
   }
 
+  let autoIngestBackfillPage = 1;
+
   async function runAutoMovieIngestCycle(
     forceRefresh = false
   ): Promise<{ added: number; totalCatalog: number; summary: string }> {
@@ -12922,54 +12757,100 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         await refreshAllRotatingDomains(true).catch(() => {});
       }
 
+      const needs5kBackfill = sharedState.sharedCatalog.length < 5200;
+      const cursorCycle = needs5kBackfill ? ((autoIngestBackfillPage++ - 1) % 30) + 1 : 2;
+      const tpBase = (cursorCycle - 1) * 4 + 1;
+
       const [
         hpRes,
         hpP2Res,
+        hpCursorRes,
         hpNetRes,
+        hpHotstarRes,
         hubP1Res,
+        hubCursorRes,
         vgRes,
         vgP2Res,
+        vgCursorRes,
         vgBollyRes,
         vgSouthRes,
         ffRes,
         ffP2Res,
+        ffCursorRes,
         ffBollyRes,
-        iaRes,
+        tpWorld1,
+        tpWorld2,
+        tpWorld3,
+        tpWorld4,
         dmList,
+        hpMasterEntries,
+        vgMasterData,
+        hubMasterData,
+        ffMasterData,
       ] = await Promise.allSettled([
         fetchHdPlay4uCatalog({ cat: 'all', page: 1 }),
         fetchHdPlay4uCatalog({ cat: 'all', page: 2 }),
+        fetchHdPlay4uCatalog({ cat: 'all', page: cursorCycle + 2 }),
         fetchHdPlay4uCatalog({ cat: 'netflix', page: 1 }),
+        fetchHdPlay4uCatalog({ cat: 'jiohotstar', page: 1 }),
         fetchHdHub4uCatalog({ cat: 'all', page: 1 }),
+        fetchHdHub4uCatalog({ cat: 'all', page: cursorCycle + 1 }),
         fetchVegaMoviesCatalog({ cat: 'all', page: 1 }),
         fetchVegaMoviesCatalog({ cat: 'all', page: 2 }),
+        fetchVegaMoviesCatalog({ cat: 'all', page: cursorCycle + 2 }),
         fetchVegaMoviesCatalog({ cat: 'bollywood', page: 1 }),
         fetchVegaMoviesCatalog({ cat: 'south', page: 1 }),
         fetchFilmyFlyCatalog({ cat: 'all', page: 1 }),
         fetchFilmyFlyCatalog({ cat: 'all', page: 2 }),
+        fetchFilmyFlyCatalog({ cat: 'all', page: cursorCycle + 2 }),
         fetchFilmyFlyCatalog({ cat: 'bollywood', page: 1 }),
-        fetchArchiveMoviesCatalog({ collection: 'hindi', page: 1, rows: 24, sort: 'addeddate+desc' }),
+        fetchThirdPartyWorldCinemaCatalog({ page: tpBase, limit: 50, sortBy: 'year' }),
+        fetchThirdPartyWorldCinemaCatalog({ page: tpBase + 1, limit: 50, sortBy: 'year' }),
+        fetchThirdPartyWorldCinemaCatalog({ page: tpBase + 2, limit: 50, sortBy: 'date_added' }),
+        fetchThirdPartyWorldCinemaCatalog({ page: tpBase + 3, limit: 50, sortBy: 'date_added' }),
         fetchRecentDailymotionMovies(),
+        needs5kBackfill ? getHdPlay4uMasterIndex() : Promise.resolve([]),
+        needs5kBackfill ? getVegaMasterIndex() : Promise.resolve({ items: [], domain: '' }),
+        needs5kBackfill ? getHdHubMasterIndex() : Promise.resolve({ items: [], domain: '' }),
+        needs5kBackfill ? getFilmyFlyMasterIndex() : Promise.resolve({ entries: [], domain: '' }),
       ]);
 
       const hpItems = [
         ...(hpRes.status === 'fulfilled' ? hpRes.value.items : []),
         ...(hpP2Res.status === 'fulfilled' ? hpP2Res.value.items : []),
+        ...(hpCursorRes.status === 'fulfilled' ? hpCursorRes.value.items : []),
+        ...(hpMasterEntries.status === 'fulfilled' ? hpMasterEntries.value.map((e) => e.item) : []),
       ];
-      const hpNetItems = hpNetRes.status === 'fulfilled' ? hpNetRes.value.items : [];
-      const hubItems = hubP1Res.status === 'fulfilled' ? hubP1Res.value.items : [];
+      const hpNetItems = [
+        ...(hpNetRes.status === 'fulfilled' ? hpNetRes.value.items : []),
+        ...(hpHotstarRes.status === 'fulfilled' ? hpHotstarRes.value.items : []),
+      ];
+      const hubItems = [
+        ...(hubP1Res.status === 'fulfilled' ? hubP1Res.value.items : []),
+        ...(hubCursorRes.status === 'fulfilled' ? hubCursorRes.value.items : []),
+        ...(hubMasterData.status === 'fulfilled' ? hubMasterData.value.items : []),
+      ];
       const vgItems = [
         ...(vgRes.status === 'fulfilled' ? vgRes.value.items : []),
         ...(vgP2Res.status === 'fulfilled' ? vgP2Res.value.items : []),
+        ...(vgCursorRes.status === 'fulfilled' ? vgCursorRes.value.items : []),
         ...(vgBollyRes.status === 'fulfilled' ? vgBollyRes.value.items : []),
         ...(vgSouthRes.status === 'fulfilled' ? vgSouthRes.value.items : []),
+        ...(vgMasterData.status === 'fulfilled' ? vgMasterData.value.items : []),
       ];
       const ffItems = [
         ...(ffRes.status === 'fulfilled' ? ffRes.value.items : []),
         ...(ffP2Res.status === 'fulfilled' ? ffP2Res.value.items : []),
+        ...(ffCursorRes.status === 'fulfilled' ? ffCursorRes.value.items : []),
         ...(ffBollyRes.status === 'fulfilled' ? ffBollyRes.value.items : []),
+        ...(ffMasterData.status === 'fulfilled' ? ffMasterData.value.entries.map((e) => e.item) : []),
       ];
-      const iaItems = iaRes.status === 'fulfilled' ? iaRes.value.items : [];
+      const tpItems = [
+        ...(tpWorld1.status === 'fulfilled' ? tpWorld1.value.items : []),
+        ...(tpWorld2.status === 'fulfilled' ? tpWorld2.value.items : []),
+        ...(tpWorld3.status === 'fulfilled' ? tpWorld3.value.items : []),
+        ...(tpWorld4.status === 'fulfilled' ? tpWorld4.value.items : []),
+      ];
       const dmItems = dmList.status === 'fulfilled' ? dmList.value : [];
 
       const existingIds = new Set(sharedState.sharedCatalog.map((v) => v.id));
@@ -12985,7 +12866,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
       // Interleave latest arrivals across all live sources so every cycle brings fresh variety
       const combinedPool: unknown[] = [];
-      const buckets = [hubItems, vgItems, ffItems, hpItems, hpNetItems, iaItems, dmItems];
+      const buckets = [hubItems, vgItems, ffItems, hpItems, hpNetItems, tpItems, dmItems];
       const maxLen = Math.max(0, ...buckets.map((b) => b.length));
       for (let i = 0; i < maxLen; i++) {
         for (const bucket of buckets) {
@@ -12995,13 +12876,13 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
       const today = new Date().toISOString().slice(0, 10);
       const newlyAdded: SharedVideoRecord[] = [];
-      const maxPerCycle = 120;
+      const maxPerCycle = needs5kBackfill ? 1200 : 200;
 
       for (const raw of combinedPool) {
         if (newlyAdded.length >= maxPerCycle) break;
         const candidate = raw as { id?: string; title?: string };
         const rawId = typeof candidate.id === 'string' ? candidate.id.trim() : '';
-        if (!rawId || existingIds.has(rawId) || deletedSet.has(rawId)) continue;
+        if (!rawId || rawId.startsWith('yt-') || existingIds.has(rawId) || deletedSet.has(rawId)) continue;
         const normTitle = (candidate.title || '')
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, ' ')
@@ -13023,13 +12904,20 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         newlyAdded.push(clean);
       }
 
-      const summary = `HDHub4u(${hubItems.length}) · Vega(${vgItems.length}) · FilmyFly(${ffItems.length}) · HDPlay(${hpItems.length + hpNetItems.length}) · Archive(${iaItems.length}) · Stream(${dmItems.length})`;
+      // Keep newest 2025-2027 launches right at the top of newlyAdded
+      newlyAdded.sort((a, b) => {
+        const ya = Number((`${a.year ?? ''} ${a.title}`.match(/\b(202[5-7])\b/) ?? [])[1] ?? '2020');
+        const yb = Number((`${b.year ?? ''} ${b.title}`.match(/\b(202[5-7])\b/) ?? [])[1] ?? '2020');
+        return yb - ya;
+      });
+
+      const summary = `HDHub4u(${hubItems.length}) · Vega(${vgItems.length}) · FilmyFly(${ffItems.length}) · HDPlay+OTT(${hpItems.length + hpNetItems.length}) · World(${tpItems.length}) · Direct(${dmItems.length})`;
       sharedState.autoIngest.lastRunAt = Date.now();
       sharedState.autoIngest.lastAddedCount = newlyAdded.length;
       sharedState.autoIngest.lastSourceSummary = summary;
 
       if (newlyAdded.length > 0) {
-        sharedState.sharedCatalog = [...newlyAdded, ...sharedState.sharedCatalog].slice(0, 5000);
+        sharedState.sharedCatalog = [...newlyAdded, ...sharedState.sharedCatalog].slice(0, 7500);
         sharedState.catalogRevision += 1;
         sharedState.autoIngest.totalAutoUploaded += newlyAdded.length;
         ottShelvesCache.clear();
@@ -13061,7 +12949,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
         broadcastSocial({
           type: 'catalog:bulk',
-          items: newlyAdded,
+          items: newlyAdded.slice(0, 120),
           catalogRevision: sharedState.catalogRevision,
         });
       }
@@ -13078,6 +12966,75 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
     return autoIngestInflight;
   }
+
+  // Paginated 5,000+ Movies Feed (Strictly Newest Releases First at Top)
+  app.get('/api/movies/trending-5k', async (req: Request, res: Response) => {
+    const page = Math.max(1, Math.min(250, Number(req.query.page) || 1));
+    const limit = Math.max(12, Math.min(120, Number(req.query.limit) || 60));
+    const strictOnly = req.query.strictOnly === '1';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : '';
+    const yearFilter = typeof req.query.year === 'string' ? req.query.year.trim() : '';
+
+    try {
+      const [hpMaster, vgMaster, hubMaster, ffMaster] = await Promise.all([
+        getHdPlay4uMasterIndex().catch(() => []),
+        getVegaMasterIndex().catch(() => ({ items: [], domain: '' })),
+        getHdHubMasterIndex().catch(() => ({ items: [], domain: '' })),
+        getFilmyFlyMasterIndex().catch(() => ({ entries: [], domain: '' })),
+      ]);
+
+      const allPool = deduplicateCinemaItems([
+        ...sharedState.sharedCatalog.map(rewriteItemForActiveDomains),
+        ...hubMaster.items,
+        ...vgMaster.items,
+        ...ffMaster.entries.map((e) => e.item),
+        ...hpMaster.map((e) => e.item),
+      ]).filter((it) => !it.id.startsWith('yt-') && isHindiCinemaVideo(it));
+
+      const strictNewCount = allPool.filter((it) => isStrictNewTrendingMovie(it)).length;
+      const merged = allPool.filter((it) => {
+        if (strictOnly && !isStrictNewTrendingMovie(it)) return false;
+        if (q && !`${it.title} ${it.category} ${it.year ?? ''} ${it.channel ?? ''}`.toLowerCase().includes(q)) return false;
+        if (cat && cat !== 'all' && it.category.toLowerCase() !== cat) return false;
+        if (/^\d{4}$/.test(yearFilter) && !matchesYearFilter(it.year, it.title, yearFilter)) return false;
+        return true;
+      });
+
+      const extractReleaseYear = (it: { year?: string; title: string }): number => {
+        const m = `${it.year ?? ''} ${it.title}`.match(/\b(202[5-7]|20[0-2]\d|19\d\d)\b/);
+        return Number(m?.[1] ?? '2019');
+      };
+
+      merged.sort((a, b) => {
+        const sa = isStrictNewTrendingMovie(a) ? 1 : 0;
+        const sb = isStrictNewTrendingMovie(b) ? 1 : 0;
+        if (sb !== sa) return sb - sa;
+        const ya = extractReleaseYear(a);
+        const yb = extractReleaseYear(b);
+        if (yb !== ya) return yb - ya;
+        const da = String((a as { addedAt?: string }).addedAt ?? '');
+        const db = String((b as { addedAt?: string }).addedAt ?? '');
+        return db.localeCompare(da);
+      });
+
+      const start = (page - 1) * limit;
+      const items = merged.slice(start, start + limit);
+
+      res.setHeader('Cache-Control', 'public, max-age=90');
+      res.json({
+        items,
+        page,
+        limit,
+        totalCount: merged.length,
+        totalAllCount: allPool.length,
+        strictNewCount,
+        hasMore: start + limit < merged.length,
+      });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
 
   function rescheduleAutoIngestTimer(): void {
     if (autoIngestTimer) {
@@ -15435,10 +15392,21 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       ]);
     }, 1500);
     setTimeout(() => {
-      if (sharedState.autoIngest.enabled) {
-        void runAutoMovieIngestCycle(false).catch(() => {});
-      }
-    }, 4000);
+      if (!sharedState.autoIngest.enabled) return;
+      void runAutoMovieIngestCycle(false)
+        .then(() => {
+          let ticks = 0;
+          const backfillTimer = setInterval(() => {
+            ticks += 1;
+            if (!sharedState.autoIngest.enabled || sharedState.sharedCatalog.length >= 5200 || ticks >= 30) {
+              clearInterval(backfillTimer);
+              return;
+            }
+            void runAutoMovieIngestCycle(false).catch(() => {});
+          }, 8000);
+        })
+        .catch(() => {});
+    }, 3000);
   });
 }
 
