@@ -96,7 +96,15 @@ export function FloatingMiniPlayer({
     appliedSeekRef.current = false;
     setCurrentSec(seekSec ?? 0);
     setPaused(false);
+    setMuted(false);
   }, [video.id, seekSec]);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.muted = muted;
+    el.volume = muted ? 0 : 1;
+  }, [muted, activeServer?.id]);
 
   // Clamp mini player within viewport on resize
   useEffect(() => {
@@ -307,6 +315,8 @@ export function FloatingMiniPlayer({
               onLoadedMetadata={() => {
                 const el = videoRef.current;
                 if (!el) return;
+                el.muted = muted;
+                el.volume = muted ? 0 : 1;
                 if (
                   !appliedSeekRef.current &&
                   typeof seekSec === 'number' &&
@@ -326,6 +336,11 @@ export function FloatingMiniPlayer({
               onPlaying={() => {
                 setBuffering(false);
                 setPaused(false);
+                const el = videoRef.current;
+                if (el) {
+                  el.muted = muted;
+                  el.volume = muted ? 0 : 1;
+                }
               }}
               onPause={() => setPaused(true)}
               className="h-full w-full object-contain"

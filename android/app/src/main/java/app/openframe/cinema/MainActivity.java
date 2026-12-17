@@ -110,7 +110,7 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, DmCacheEntry> dmHlsCache = new HashMap<>();
 
     // Built-in In-App OTA Bundle Updater (Updates UI/Features/TV/Code inside APK with ZERO reinstall)
-    private static final int BUNDLED_APP_BUILD_NUMBER = 200;
+    private static final int BUNDLED_APP_BUILD_NUMBER = 240;
     private static final String OTA_PREFS_NAME = "CinePulseOtaPrefs";
     private static final String OTA_KEY_BUILD = "ota_build_number";
     private static final String OTA_KEY_VERSION = "ota_version";
@@ -335,7 +335,7 @@ public class MainActivity extends BridgeActivity {
             + "    v.muted=true;try{v.playbackRate=16;}catch(e){}"
             + "  }else{"
             + "    try{if(v.playbackRate>2)v.playbackRate=1;}catch(e){}"
-            + "    if(v.paused&&!window.__ofUserPaused){v.muted=false;var pr=v.play();if(pr&&pr.catch){pr.catch(function(){v.muted=true;v.play().catch(function(){});});}}"
+            + "    if(v.paused&&!window.__ofUserPaused){v.muted=false;v.volume=1;var pr=v.play();if(pr&&pr.catch){pr.catch(function(){});}}"
             + "  }"
             + "}"
             + "var unmute=document.querySelector('.ytp-unmute');if(unmute&&unmute.offsetParent!==null){unmute.click();}"

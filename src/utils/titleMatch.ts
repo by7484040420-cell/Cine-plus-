@@ -77,12 +77,18 @@ function extractTitleTokens(raw: string): { tokens: string[]; numbers: string[];
   return { tokens, numbers, normalized };
 }
 
+const CLIP_OR_NEWS_RE =
+  /\b(official\s*trailer|movie\s*trailer|teaser|first\s*look|glimpse|promo|review|reaction|news\s*report|breaking\s*news|press\s*meet|interview|podcast|explainer|ending\s*explained|box\s*office|making\s*of|behind\s*the\s*scenes|short\s*film|dialogue\s*promo|fan\s*made|concept\s*trailer)\b/i;
+
 /**
- * Strict title integrity check to prevent a wrong movie / video mirror
+ * Strict title integrity check to prevent a wrong movie / trailer / news clip mirror
  * from ever being attached to or played inside another movie.
  */
 export function isStrictTitleMatch(candidateTitle: string | undefined, targetTitle: string | undefined): boolean {
   if (!candidateTitle || !targetTitle) return false;
+  if (CLIP_OR_NEWS_RE.test(candidateTitle) && !CLIP_OR_NEWS_RE.test(targetTitle)) {
+    return false;
+  }
   const cand = extractTitleTokens(candidateTitle);
   const targ = extractTitleTokens(targetTitle);
 

@@ -51,14 +51,24 @@ export interface DownloadOption {
   license: string;
 }
 
+export interface CastMember {
+  name: string;
+  role?: string;
+  imageUrl?: string;
+  imdbCode?: string;
+}
+
 export interface VideoItem {
   id: string;
   title: string;
   year: string;
   imdbId?: string;
   rating?: string;
+  votes?: string;
   director?: string;
   cast?: string;
+  castProfiles?: CastMember[];
+  backdropUrl?: string;
   category: VideoCategory;
   duration: string;
   channel: string;

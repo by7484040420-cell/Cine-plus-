@@ -49,17 +49,20 @@ function isYoutubeUrl(rawUrl: string): boolean {
   return /(?:youtube\.com|youtube-nocookie\.com|youtu\.be)/i.test(rawUrl);
 }
 
-function prepareEmbedUrl(rawUrl: string, autoplay: boolean): string {
+function prepareEmbedUrl(rawUrl: string, autoplay: boolean, muted: boolean): string {
   try {
     const parsed = new URL(rawUrl);
     if (autoplay) {
       parsed.searchParams.set('autoplay', '1');
       parsed.searchParams.set('playsinline', '1');
     }
+    parsed.searchParams.set('mute', muted ? '1' : '0');
+    parsed.searchParams.set('muted', muted ? '1' : '0');
     return parsed.toString();
   } catch {
     const sep = rawUrl.includes('?') ? '&' : '?';
-    return `${rawUrl}${sep}${autoplay ? 'autoplay=1&playsinline=1' : ''}`;
+    const soundQs = `mute=${muted ? '1' : '0'}&muted=${muted ? '1' : '0'}`;
+    return `${rawUrl}${sep}${autoplay ? `autoplay=1&playsinline=1&${soundQs}` : soundQs}`;
   }
 }
 
@@ -91,11 +94,13 @@ export function CleanCinemaFrame({
   const [shieldActive, setShieldActive] = useState(true);
   const [tvCornerCrop, setTvCornerCrop] = useState(false);
   const [frameErrored, setFrameErrored] = useState(false);
+  const [frameLoaded, setFrameLoaded] = useState(false);
   const [hasStarted, setHasStarted] = useState(autoStart);
   const [posterFailed, setPosterFailed] = useState(false);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const blockedNotifiedRef = useRef(false);
+  const loadWatchdogRef = useRef<number | null>(null);
   const onAutoBlockedRef = useRef(onAutoBlocked);
   useEffect(() => {
     onAutoBlockedRef.current = onAutoBlocked;
@@ -106,7 +111,12 @@ export function CleanCinemaFrame({
   useEffect(() => {
     closeNativeYoutubePlayer();
     setPosterFailed(false);
+    setFrameLoaded(false);
     blockedNotifiedRef.current = false;
+    if (loadWatchdogRef.current !== null) {
+      window.clearTimeout(loadWatchdogRef.current);
+      loadWatchdogRef.current = null;
+    }
     if (isLegacyYoutube) {
       setFrameErrored(true);
       setHasStarted(false);
@@ -117,13 +127,26 @@ export function CleanCinemaFrame({
     } else {
       setFrameErrored(false);
       setHasStarted(true);
+      // Watchdog: if embed iframe fails to finish loading within 11s, automatically try backup mirror
+      loadWatchdogRef.current = window.setTimeout(() => {
+        if (!blockedNotifiedRef.current) {
+          blockedNotifiedRef.current = true;
+          onAutoBlockedRef.current?.();
+        }
+      }, 11000);
     }
+    return () => {
+      if (loadWatchdogRef.current !== null) {
+        window.clearTimeout(loadWatchdogRef.current);
+        loadWatchdogRef.current = null;
+      }
+    };
   }, [embedUrl, autoStart, isLegacyYoutube]);
 
   const cleanTitle = sanitizeDisplayTitle(title);
   const isLive = isLiveStreamItem(duration, category);
   const baseSrc = optimizeEmbedUrl(embedUrl, dataSaver);
-  const activeSrc = prepareEmbedUrl(baseSrc, hasStarted);
+  const activeSrc = prepareEmbedUrl(baseSrc, hasStarted, muted);
 
   const resolvedPoster = optimizePosterUrl(posterUrl, dataSaver);
 
@@ -203,25 +226,46 @@ export function CleanCinemaFrame({
           </div>
         </button>
       ) : (
-        <iframe
-          ref={iframeRef}
-          key={`${embedUrl}-${dataSaver ? 'low' : 'hd'}-${hasStarted ? 'play' : 'idle'}`}
-          src={activeSrc}
-          title={cleanTitle}
-          onError={() => {
-            setFrameErrored(true);
-            if (!blockedNotifiedRef.current) {
-              blockedNotifiedRef.current = true;
-              onAutoBlocked?.();
-            }
-          }}
-          className={`h-full w-full border-0 transform-gpu ${
-            fillCover || tvCornerCrop ? 'transition-transform duration-200 ' : ''
-          }${frameScaleClass}`}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
-        />
+        <div className="relative h-full w-full">
+          <iframe
+            ref={iframeRef}
+            key={`${embedUrl}-${dataSaver ? 'low' : 'hd'}-${hasStarted ? 'play' : 'idle'}-${muted ? 'm' : 'u'}`}
+            src={activeSrc}
+            title={cleanTitle}
+            onLoad={() => {
+              setFrameLoaded(true);
+              if (loadWatchdogRef.current !== null) {
+                window.clearTimeout(loadWatchdogRef.current);
+                loadWatchdogRef.current = null;
+              }
+            }}
+            onError={() => {
+              setFrameErrored(true);
+              if (loadWatchdogRef.current !== null) {
+                window.clearTimeout(loadWatchdogRef.current);
+                loadWatchdogRef.current = null;
+              }
+              if (!blockedNotifiedRef.current) {
+                blockedNotifiedRef.current = true;
+                onAutoBlocked?.();
+              }
+            }}
+            className={`h-full w-full border-0 transform-gpu ${
+              fillCover || tvCornerCrop ? 'transition-transform duration-200 ' : ''
+            }${frameScaleClass}`}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
+          {!frameLoaded && !showBlockedRecovery && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/45">
+              <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/80 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-sm">
+                <Loader2 className="h-4 w-4 animate-spin text-rose-500" aria-hidden="true" />
+                <span>Loading Stream ({Math.round(volumePercent)}% Audio ON)...</span>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Top Channel & Uploader Title Shield (Auto-hides cleanly in Full Display after 3.4s) */}

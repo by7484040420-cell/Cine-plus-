@@ -48,7 +48,7 @@ jobs:
             const { execSync } = require("child_process");
             let commitCount = 0;
             try { commitCount = Number(execSync("git rev-list --count HEAD").toString().trim()) || 0; } catch {}
-            const num = (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 200;
+            const num = (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 240;
             const ver = "3.3." + num;
             const patch = (file, fn) => fs.writeFileSync(file, fn(fs.readFileSync(file, "utf8")));
             patch("src/utils/appRuntime.ts", (s) =>
@@ -67,7 +67,7 @@ jobs:
 
       - name: Build web bundle and sync Android assets
         env:
-          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-zs4u56eregkqxdv2kfd7rm-110169053172.asia-east1.run.app' }}
+          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-nhwhnnzuobhch67dacyofy-1036840441572.asia-southeast1.run.app' }}
         run: npm run cap:sync
 
       - name: Build Android Debug APK

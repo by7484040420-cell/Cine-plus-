@@ -27,9 +27,22 @@ function extractPeerTubeUuidFromStr(raw: string | undefined): string | null {
 export interface DedupeCandidate {
   id: string;
   title?: string;
+  imdbId?: string;
   posterUrl?: string;
   category?: string;
   servers?: ReadonlyArray<{ embedUrl?: string; sourceUrl?: string }>;
+}
+
+function extractImdbIdFromCandidate(item: DedupeCandidate): string | null {
+  const direct = item.imdbId?.trim().toLowerCase();
+  if (direct && /^tt\d{6,10}$/.test(direct)) return direct;
+  const fromId = item.id?.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
+  if (fromId) return fromId;
+  for (const s of item.servers ?? []) {
+    const m = `${s.embedUrl || ''} ${s.sourceUrl || ''}`.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
+    if (m) return m;
+  }
+  return null;
 }
 
 export function getCanonicalMediaKey(item: Pick<DedupeCandidate, 'id' | 'posterUrl' | 'servers'>): string {
@@ -70,7 +83,6 @@ export function getCanonicalPosterKey(posterUrl: string | undefined): string | n
   if (!posterUrl) return null;
   const trimmed = posterUrl.trim();
   if (!trimmed) return null;
-  // Local bundled fallback hero images are shared intentionally across starter items
   if (trimmed.startsWith('data:') || trimmed.startsWith('/') || !/^https?:\/\//i.test(trimmed)) {
     return null;
   }
@@ -79,7 +91,6 @@ export function getCanonicalPosterKey(posterUrl: string | undefined): string | n
   try {
     const parsed = new URL(trimmed);
     const cleanPath = parsed.pathname.replace(/\/+$/, '').toLowerCase();
-    // Skip generic fallback icons
     if (!cleanPath || cleanPath.length < 6) return null;
     return `${parsed.hostname.toLowerCase()}${cleanPath}`;
   } catch {
@@ -90,24 +101,24 @@ export function getCanonicalPosterKey(posterUrl: string | undefined): string | n
 export function getCanonicalMovieTitleKey(title: string | undefined): string {
   if (!title) return '';
   let s = title.toLowerCase();
-  // Strip bracketed upload metadata like [Hindi Dubbed], (2024), etc.
   s = s.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ');
-  // Keep only primary title before pipe/dash SEO tag walls if long
   const pipeParts = s.split(/\s*[|•·]\s*/);
-  if (pipeParts[0] && pipeParts[0].trim().length >= 4) {
+  if (pipeParts[0] && pipeParts[0].trim().length >= 3) {
     s = pipeParts[0];
   }
-  // Remove common movie SEO suffix words while preserving numbers/sequel markers (2, 3, chapter 2, part 2, etc.)
-  s = s.replace(
-    /\b(full\s+movie|hindi\s+dubbed|dubbed\s+in\s+hindi|in\s+hindi|hindi\s+movie|south\s+indian|south\s+movie|bollywood\s+movie|bhojpuri\s+movie|superhit|blockbuster|latest|new\s+movie|official|hd|4k|uhd|1080p|720p|480p|watch\s+online|free\s+movie|action\s+movie|thriller\s+movie|comedy\s+movie|romance\s+movie|family\s+movie|19\d\d|20[0-2]\d)\b/gi,
-    ' '
-  );
+  s = s
+    .replace(/\bii\b/g, '2')
+    .replace(/\biii\b/g, '3')
+    .replace(/\biv\b/g, '4')
+    .replace(
+      /\b(full\s+movie|hindi\s+dubbed|dubbed\s+in\s+hindi|in\s+hindi|hindi\s+movie|hindi|dual\s*audio|multi\s*audio|english|telugu|tamil|malayalam|kannada|south\s+indian|south\s+movie|bollywood\s+movie|bhojpuri\s+movie|superhit|blockbuster|latest|new\s+movie|official|uncut|extended|remastered|hdrip|web-?dl|webrip|bluray|brrip|hdts|hdtc|hdcam|camrip|esubs?|x264|x265|hevc|hd|4k|uhd|1080p|720p|480p|360p|watch\s+online|free\s+movie|action\s+movie|thriller\s+movie|comedy\s+movie|romance\s+movie|family\s+movie|19\d\d|20[0-2]\d)\b/gi,
+      ' '
+    );
   s = s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-  // Keep up to first 5 significant words as canonical movie identity
   const words = s.split(' ').filter((w) => w.length > 0);
   if (words.length === 0) return '';
   const core = words.slice(0, 5).join(' ');
-  return core.length >= 4 ? core : '';
+  return core.length >= 2 ? core : '';
 }
 
 export function deduplicateCinemaItems<T extends DedupeCandidate>(
@@ -116,6 +127,7 @@ export function deduplicateCinemaItems<T extends DedupeCandidate>(
 ): T[] {
   const dedupeByTitle = options?.dedupeByTitle !== false;
   const seenIds = new Set<string>();
+  const seenImdb = new Set<string>();
   const seenMediaKeys = new Set<string>();
   const seenPosters = new Set<string>();
   const seenTitles = new Set<string>();
@@ -125,21 +137,24 @@ export function deduplicateCinemaItems<T extends DedupeCandidate>(
     if (!item || !item.id) continue;
     if (seenIds.has(item.id)) continue;
 
+    const isSeriesOrEpisode = /\b(ep(?:isode)?|season|s\d+e\d+|part\s*\d+|chapter\s*\d+|highlights|day\s*\d+|live)\b/i.test(
+      item.title || ''
+    );
+    const imdbKey = !isSeriesOrEpisode ? extractImdbIdFromCandidate(item) : null;
+    if (imdbKey && seenImdb.has(imdbKey)) continue;
+
     const mediaKey = getCanonicalMediaKey(item);
     if (seenMediaKeys.has(mediaKey)) continue;
 
     const posterKey = getCanonicalPosterKey(item.posterUrl);
     if (posterKey && seenPosters.has(posterKey)) continue;
 
-    // Deduplicate movies/series/shows by normalized core title so the same film never appears twice under different upload titles
-    const isSeriesOrEpisode = /\b(ep(?:isode)?|season|s\d+e\d+|part\s*\d+|chapter\s*\d+|highlights|day\s*\d+|live)\b/i.test(
-      item.title || ''
-    );
     const titleKey =
       dedupeByTitle && !isSeriesOrEpisode ? getCanonicalMovieTitleKey(item.title) : '';
     if (titleKey && seenTitles.has(titleKey)) continue;
 
     seenIds.add(item.id);
+    if (imdbKey) seenImdb.add(imdbKey);
     seenMediaKeys.add(mediaKey);
     if (posterKey) seenPosters.add(posterKey);
     if (titleKey) seenTitles.add(titleKey);

@@ -27,7 +27,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import type { AdConfig, EmbedServer, VideoItem } from '../types/video.ts';
+import type { AdConfig, CastMember, EmbedServer, VideoItem } from '../types/video.ts';
 import { CleanCinemaFrame } from './CleanCinemaFrame.tsx';
 import { VideoCard } from './VideoCard.tsx';
 import {
@@ -169,6 +169,21 @@ export function TheaterPlayer({
   const [showDirectInput, setShowDirectInput] = useState(false);
   const [customDirectUrl, setCustomDirectUrl] = useState('');
   const [customDirectError, setCustomDirectError] = useState<string | null>(null);
+  const [needsSoundTap, setNeedsSoundTap] = useState(false);
+  const [movieDetails, setMovieDetails] = useState<{
+    imdbId?: string;
+    rating?: string;
+    votes?: string;
+    plot?: string;
+    director?: string;
+    runtime?: string;
+    genres?: string[];
+    posterUrl?: string;
+    backdropUrl?: string;
+    cast?: string;
+    castProfiles?: CastMember[];
+  } | null>(null);
+  const [detailsPosterFailed, setDetailsPosterFailed] = useState(false);
 
   // Mobile Downloads, Offline Cache Vault & Pro Playback Controls
   const [downloadBusy, setDownloadBusy] = useState(false);
@@ -313,6 +328,9 @@ export function TheaterPlayer({
     setShowDirectInput(false);
     setCustomDirectUrl('');
     setCustomDirectError(null);
+    setNeedsSoundTap(false);
+    setMovieDetails(null);
+    setDetailsPosterFailed(false);
     setRemoteRelated([]);
     checkedServerIdsRef.current = new Set();
     autoBlockedIdsRef.current = new Set();
@@ -769,6 +787,67 @@ export function TheaterPlayer({
     };
   }, [activeServer, video.id, video.title]);
 
+  // Fetch Netflix/JioHotstar movie metadata: IMDb rating, backdrop, plot, director & actor photos
+  useEffect(() => {
+    let cancelled = false;
+    const cleanTitle = sanitizeDisplayTitle(video.title).trim();
+    if (!cleanTitle || cleanTitle.length < 2) return;
+    const params = new URLSearchParams();
+    params.set('title', cleanTitle);
+    if (video.year) params.set('year', video.year);
+    const extractedImdb =
+      video.imdbId ||
+      video.id.match(/^(?:hp4u|tp|imdb)-(tt\d{6,10})/i)?.[1] ||
+      video.servers.map((s) => (s.embedUrl || s.sourceUrl || '').match(/\b(tt\d{6,10})\b/i)?.[1]).find(Boolean);
+    if (extractedImdb) params.set('imdbId', extractedImdb.toLowerCase());
+
+    void fetch(apiUrl(`/api/movie/details?${params.toString()}`), {
+      signal: AbortSignal.timeout(9000),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: {
+        imdbId?: string;
+        rating?: string;
+        votes?: string;
+        plot?: string;
+        director?: string;
+        runtime?: string;
+        genres?: string[];
+        posterUrl?: string;
+        backdropUrl?: string;
+        cast?: string;
+        castProfiles?: CastMember[];
+      } | null) => {
+        if (cancelled || !data) return;
+        setMovieDetails(data);
+        if (
+          onRepairMovieItem &&
+          ((data.rating && !video.rating) ||
+            (data.imdbId && !video.imdbId) ||
+            (data.posterUrl && !video.posterUrl) ||
+            (data.castProfiles && data.castProfiles.length > 0 && !(video.castProfiles?.length)))
+        ) {
+          onRepairMovieItem({
+            ...video,
+            imdbId: video.imdbId || data.imdbId,
+            rating: video.rating || data.rating,
+            votes: video.votes || data.votes,
+            director: video.director || data.director,
+            cast: video.cast || data.cast,
+            castProfiles: video.castProfiles?.length ? video.castProfiles : data.castProfiles,
+            posterUrl: video.posterUrl || data.posterUrl,
+            backdropUrl: video.backdropUrl || data.backdropUrl,
+            description: video.description || data.plot || video.description,
+          });
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [video.id, video.title, video.year, video.imdbId]);
+
   // Fetch YouTube-style category & keyword related items in background
   useEffect(() => {
     let cancelled = false;
@@ -954,7 +1033,24 @@ export function TheaterPlayer({
   useEffect(() => {
     const el = videoElRef.current;
     if (!el) return;
+    el.muted = false;
     el.volume = selectedLang !== 'en' && activeCues ? (duckOriginal ? 0.1 : 1.0) : 1.0;
+  }, [selectedLang, activeCues, duckOriginal]);
+
+  const tryPlayUnmuted = useCallback((el: HTMLVideoElement | null) => {
+    if (!el) return;
+    el.muted = false;
+    el.volume = selectedLang !== 'en' && activeCues ? (duckOriginal ? 0.1 : 1.0) : 1.0;
+    const promise = el.play();
+    if (promise && typeof promise.then === 'function') {
+      promise
+        .then(() => {
+          setNeedsSoundTap(false);
+        })
+        .catch(() => {
+          setNeedsSoundTap(true);
+        });
+    }
   }, [selectedLang, activeCues, duckOriginal]);
 
   const speakCueWithLipSync = useCallback(
@@ -1306,13 +1402,12 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    const watchdogMs = slow ? 13000 : isManagedDirect ? 9500 : 8500;
+    const watchdogMs = slow ? 11500 : isManagedDirect ? 8500 : 7500;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (
         el &&
-        el.readyState === 0 &&
-        (el.error !== null || el.networkState === HTMLMediaElement.NETWORK_NO_SOURCE || el.networkState === HTMLMediaElement.NETWORK_LOADING)
+        (el.error !== null || (el.readyState < 2 && el.currentTime === 0))
       ) {
         handleVideoElementError();
       }
@@ -1616,6 +1711,7 @@ export function TheaterPlayer({
                 const el = videoElRef.current;
                 if (!el) return;
                 el.playbackRate = playbackSpeed;
+                el.muted = false;
                 const resumeTarget = pendingResumeSecRef.current;
                 if (
                   typeof resumeTarget === 'number' &&
@@ -1635,19 +1731,19 @@ export function TheaterPlayer({
                   appliedInitialSeekRef.current = true;
                   el.currentTime = initialSeekSec;
                 }
-                void el.play().catch(() => {});
+                tryPlayUnmuted(el);
               }}
               onLoadedData={() => {
                 const el = videoElRef.current;
                 if (el && el.paused) {
-                  void el.play().catch(() => {});
+                  tryPlayUnmuted(el);
                 }
               }}
               onCanPlay={() => {
                 setIsBuffering(false);
                 const el = videoElRef.current;
                 if (el && el.paused) {
-                  void el.play().catch(() => {});
+                  tryPlayUnmuted(el);
                 }
                 if (stallTimerRef.current !== null) {
                   window.clearTimeout(stallTimerRef.current);
@@ -1660,6 +1756,12 @@ export function TheaterPlayer({
               }}
               onPlaying={() => {
                 setIsBuffering(false);
+                setNeedsSoundTap(false);
+                const el = videoElRef.current;
+                if (el && el.muted) {
+                  el.muted = false;
+                  el.volume = selectedLang !== 'en' && activeCues ? (duckOriginal ? 0.1 : 1.0) : 1.0;
+                }
                 if (stallTimerRef.current !== null) {
                   window.clearTimeout(stallTimerRef.current);
                   stallTimerRef.current = null;
@@ -1708,6 +1810,26 @@ export function TheaterPlayer({
                   <Loader2 className="h-4 w-4 animate-spin text-rose-500" aria-hidden="true" />
                   <span>Buffering · Adapting to network...</span>
                 </div>
+              </div>
+            )}
+
+            {needsSoundTap && (
+              <div className="absolute inset-0 z-25 flex items-center justify-center bg-black/60 backdrop-blur-[2px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = videoElRef.current;
+                    if (!el) return;
+                    el.muted = false;
+                    el.volume = 1.0;
+                    setNeedsSoundTap(false);
+                    void el.play().catch(() => {});
+                  }}
+                  className="inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-rose-600 px-6 py-3 text-sm font-bold text-white shadow-[0_12px_32px_rgba(225,29,72,0.55)] hover:bg-rose-500 transition-transform active:scale-95"
+                >
+                  <Volume2 className="h-5 w-5" aria-hidden="true" />
+                  <span>Tap to Play with Volume ON</span>
+                </button>
               </div>
             )}
 
@@ -1995,9 +2117,11 @@ export function TheaterPlayer({
             title={video.title}
             category={video.category}
             duration={video.duration}
-            posterUrl={video.posterUrl}
+            posterUrl={movieDetails?.backdropUrl || movieDetails?.posterUrl || video.backdropUrl || video.posterUrl}
             dataSaver={dataSaver}
             autoStart={true}
+            muted={false}
+            volumePercent={100}
             embedBlocked={embedBlocked}
             resolvingMirror={resolvingMirror}
             isFullDisplay={isFullDisplay || systemPipActive}
@@ -2220,58 +2344,180 @@ export function TheaterPlayer({
         )}
       </div>
 
-      {/* Movie Metadata & Action Controls */}
+      {/* Netflix / JioHotstar Movie Wallpaper, IMDb Rating & Actor Cast Strip */}
       <div className="p-5 sm:p-6 space-y-6">
-        <div className="flex flex-col gap-4">
-          <div className="w-full space-y-2 min-w-0">
-            <h2 className="text-lg sm:text-2xl font-bold text-white leading-snug break-words">
-              {sanitizeDisplayTitle(video.title)}
-            </h2>
+        {(() => {
+          const displayRating = movieDetails?.rating || video.rating;
+          const displayVotes = movieDetails?.votes || video.votes;
+          const displayImdbId = movieDetails?.imdbId || video.imdbId;
+          const displayPlot = movieDetails?.plot || video.description;
+          const displayDirector = movieDetails?.director || video.director;
+          const displayRuntime = movieDetails?.runtime || video.duration;
+          const displayCastStr = movieDetails?.cast || video.cast;
+          const displayCastProfiles: CastMember[] =
+            movieDetails?.castProfiles && movieDetails.castProfiles.length > 0
+              ? movieDetails.castProfiles
+              : video.castProfiles && video.castProfiles.length > 0
+              ? video.castProfiles
+              : displayCastStr
+              ? displayCastStr
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+                  .slice(0, 8)
+                  .map((name): CastMember => ({ name }))
+              : [];
+          const detailsPoster =
+            !detailsPosterFailed
+              ? movieDetails?.posterUrl ||
+                derivePrimaryPosterUrl(video, dataSaver) ||
+                getRealPosterResolveUrl(video)
+              : undefined;
+          const backdropThumb = movieDetails?.backdropUrl || video.backdropUrl;
 
-            <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-              <span className="font-mono-tabular text-zinc-200">{video.year}</span>
-              {video.rating && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 text-amber-400 font-mono-tabular">
-                    <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    <span>IMDb {video.rating}</span>
-                  </span>
-                </>
+          return (
+            <div className="relative overflow-hidden rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-4 sm:p-5 space-y-5">
+              {backdropThumb && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-20"
+                >
+                  <img
+                    src={backdropThumb}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-top"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/85 to-zinc-950/75" />
+                </div>
               )}
-              {video.imdbId && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono-tabular text-zinc-500">{video.imdbId}</span>
-                </>
-              )}
-              <span aria-hidden="true">·</span>
-              <span>{video.category}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono-tabular">{video.duration}</span>
-            </div>
 
-            {video.description && (
-              <p className="text-sm text-zinc-300 leading-relaxed max-w-4xl">
-                {video.description}
-              </p>
-            )}
+              <div className="relative z-10 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start">
+                {detailsPoster && (
+                  <div className="shrink-0 w-24 sm:w-32 aspect-[2/3] overflow-hidden rounded-xl border border-white/15 bg-zinc-900 shadow-lg">
+                    <img
+                      src={detailsPoster}
+                      alt={sanitizeDisplayTitle(video.title)}
+                      referrerPolicy="no-referrer"
+                      onError={() => setDetailsPosterFailed(true)}
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </div>
+                )}
 
-            {(video.director || video.cast) && (
-              <div className="pt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-zinc-400">
-                {video.director && (
-                  <span>
-                    <strong className="text-zinc-200 font-medium">Director:</strong> {video.director}
-                  </span>
-                )}
-                {video.cast && (
-                  <span>
-                    <strong className="text-zinc-200 font-medium">Cast:</strong> {video.cast}
-                  </span>
-                )}
+                <div className="flex-1 min-w-0 space-y-2.5">
+                  <h2 className="text-lg sm:text-2xl font-bold text-white leading-snug break-words">
+                    {sanitizeDisplayTitle(video.title)}
+                  </h2>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+                    <span className="font-mono-tabular font-semibold text-white">{video.year}</span>
+                    {displayRating && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-amber-300 font-mono-tabular font-bold">
+                          <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                          <span>IMDb {displayRating}/10</span>
+                          {displayVotes && (
+                            <span className="text-[10px] font-normal text-amber-200/80">
+                              ({displayVotes})
+                            </span>
+                          )}
+                        </span>
+                      </>
+                    )}
+                    {displayImdbId && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono-tabular text-zinc-400">{displayImdbId}</span>
+                      </>
+                    )}
+                    <span aria-hidden="true">·</span>
+                    <span>{video.category}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono-tabular">{displayRuntime}</span>
+                  </div>
+
+                  {movieDetails?.genres && movieDetails.genres.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {movieDetails.genres.slice(0, 5).map((g) => (
+                        <span
+                          key={g}
+                          className="rounded-md border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-zinc-200"
+                        >
+                          {g}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {displayPlot && (
+                    <p className="text-sm text-zinc-300 leading-relaxed max-w-4xl">
+                      {displayPlot}
+                    </p>
+                  )}
+
+                  {displayDirector && (
+                    <p className="text-xs text-zinc-400">
+                      <strong className="text-zinc-200 font-medium">Director:</strong> {displayDirector}
+                    </p>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
+
+              {displayCastProfiles.length > 0 && (
+                <div className="relative z-10 border-t border-white/10 pt-4 space-y-2.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+                    Top Cast &amp; Starred Actors
+                  </h3>
+                  <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                    {displayCastProfiles.map((actor, idx) => {
+                      const initials = actor.name
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((w) => w[0]?.toUpperCase() || '')
+                        .join('');
+                      return (
+                        <div
+                          key={`${actor.name}-${idx}`}
+                          className="flex w-24 sm:w-28 shrink-0 flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-zinc-900/80 p-2 text-center"
+                        >
+                          <div className="relative h-14 w-14 sm:h-16 sm:w-16 overflow-hidden rounded-full border border-white/20 bg-zinc-800 flex items-center justify-center">
+                            {actor.imageUrl ? (
+                              <img
+                                src={actor.imageUrl}
+                                alt={actor.name}
+                                loading="lazy"
+                                referrerPolicy="no-referrer"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                                className="h-full w-full object-cover object-top"
+                              />
+                            ) : (
+                              <span className="text-xs font-bold text-zinc-300">{initials || '★'}</span>
+                            )}
+                          </div>
+                          <p className="w-full truncate text-[11px] font-semibold text-white">
+                            {actor.name}
+                          </p>
+                          {actor.role && (
+                            <p className="w-full truncate text-[10px] text-zinc-400">
+                              {actor.role}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        <div className="flex flex-col gap-4">
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <button

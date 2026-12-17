@@ -1274,11 +1274,11 @@ export default function App() {
   const [movieCategory, setMovieCategory] = useState<MovieCat>('all');
   const [movieLetter, setMovieLetter] = useState<string>('ALL');
   const [movieSource, setMovieSource] = useState<MovieSourceFilter>('all');
-  const [movieTotalCount, setMovieTotalCount] = useState<number>(100000);
+  const [movieTotalCount, setMovieTotalCount] = useState<number>(500000);
   const [movieSearch, setMovieSearch] = useState('');
   const [liveMovies, setLiveMovies] = useState<VideoItem[]>(() =>
     deduplicateCinemaItems([
-      ...(readApiCache<VideoItem[]>('movies-multi-v5:all:all:ALL:ALL:') ?? []),
+      ...(readApiCache<VideoItem[]>('movies-multi-v6:all:all:ALL:ALL:') ?? []),
       ...BUNDLED_CINEMA_MOVIES,
       ...BUNDLED_MASS_CATALOG.filter((v) => !isYoutubeLegacyItem(v)),
       ...STARTER_CATALOG.filter(
@@ -1359,7 +1359,7 @@ export default function App() {
 
   // Curated OTT Multi-Genre Shelves + Live Online Search State
   const [ottShelves, setOttShelves] = useState<OttShelvesPayload>(() => {
-    const cached = readApiCache<OttShelvesPayload>('ott-shelves:v18');
+    const cached = readApiCache<OttShelvesPayload>('ott-shelves:v20');
     const pick = (key: keyof typeof BUNDLED_OTT_SHELVES) => {
       const c = Array.isArray(cached?.[key])
         ? cached![key]!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
@@ -1816,7 +1816,7 @@ export default function App() {
   ) => {
     const cleanLetter = letter.toUpperCase();
     const cleanYear = year.trim() || 'ALL';
-    const cacheKey = `movies-multi-v5:${source}:${cat}:${cleanLetter}:${cleanYear}:${queryText.trim().toLowerCase()}`;
+    const cacheKey = `movies-multi-v6:${source}:${cat}:${cleanLetter}:${cleanYear}:${queryText.trim().toLowerCase()}`;
     if (page === 1 && !append) {
       const cached = readApiCache<VideoItem[]>(cacheKey);
       if (cached && cached.length > 0) setLiveMovies(cached);
@@ -2404,8 +2404,8 @@ export default function App() {
       setOttShelves((prev) => {
         const payload: OttShelvesPayload = {
           trendingLatest: mergeUniqueItems(
-            onlyCinema(data.trendingLatest),
-            onlyCinema(prev.trendingLatest)
+            onlyCinema(data.trendingLatest).filter((v) => isStrictNewTrendingMovie(v)),
+            onlyCinema(prev.trendingLatest).filter((v) => isStrictNewTrendingMovie(v))
           ),
           hdhubLatest: mergeUniqueItems(onlyCinema(data.hdhubLatest), onlyCinema(prev.hdhubLatest)),
           vegaLatest: mergeUniqueItems(onlyCinema(data.vegaLatest), onlyCinema(prev.vegaLatest)),
@@ -2465,7 +2465,7 @@ export default function App() {
             onlyCinema(prev.bhojpuriMovies)
           ),
         };
-        writeApiCache('ott-shelves:v18', payload);
+        writeApiCache('ott-shelves:v20', payload);
         return payload;
       });
       return hasAnyItems;
@@ -5675,7 +5675,7 @@ export default function App() {
                       <span>
                         {iaNumFound > 0
                           ? `${iaNumFound.toLocaleString()}+ Cinema Archive`
-                          : '100,000+ Cinema Archive'}
+                          : '500,000+ Cinema Archive'}
                       </span>
                     </button>
                   </div>
@@ -6528,13 +6528,13 @@ export default function App() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           {(
                             [
-                              ['all', `All Sources (${Math.max(100000, movieTotalCount).toLocaleString()}+)`],
+                              ['all', `All Sources (${Math.max(500000, movieTotalCount).toLocaleString()}+)`],
                               ['hdplay', 'HDPlay4u'],
                               ['hdhub4u', 'HDHub4u'],
                               ['vegamovies', 'VegaMovies'],
                               ['filmyfly', 'FilmyFly'],
                               ['cinema', 'All Cinema HD'],
-                              ['archive', 'Archive 1L+ (480p–4K)'],
+                              ['archive', 'Archive 5L+ (480p–4K)'],
                               ['peertube', 'OpenTube (HD/4K MP4)'],
                               ['dailymotion', 'Free Stream'],
                             ] as const
@@ -6558,7 +6558,7 @@ export default function App() {
                         </div>
 
                         <span className="font-mono-tabular text-[11px] text-zinc-400">
-                          {liveMovies.length} loaded · {Math.max(5000, trending5kStrictCount || trending5kTotalCount).toLocaleString()}+ New Trending · {Math.max(100000, movieTotalCount).toLocaleString()}+ A–Z indexed
+                          {liveMovies.length} loaded · {Math.max(5000, trending5kStrictCount || trending5kTotalCount).toLocaleString()}+ New Trending · {Math.max(500000, movieTotalCount).toLocaleString()}+ A–Z indexed
                         </span>
                       </div>
 

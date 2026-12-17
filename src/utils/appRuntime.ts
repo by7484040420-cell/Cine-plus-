@@ -1,10 +1,12 @@
 import type { AppReleaseInfo } from '../types/video.ts';
+import { isNonMovieTrailerOrNewsTitle } from './brandSanitizer.ts';
 import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-ctykm6wo5m63f2k25sjtmv-110169053172.asia-east1.run.app';
+  'https://ais-pre-nhwhnnzuobhch67dacyofy-1036840441572.asia-southeast1.run.app';
 const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-ctykm6wo5m63f2k25sjtmv-110169053172.asia-east1.run.app',
   'https://ais-pre-zs4u56eregkqxdv2kfd7rm-110169053172.asia-east1.run.app',
   'https://ais-pre-jdj7y2gsh3rumyeasmujlr-110169053172.asia-east1.run.app',
   'https://ais-pre-3tlkitq3fsgabhcxgewgdc-384253300801.asia-northeast1.run.app',
@@ -269,7 +271,7 @@ export async function fetchDirectHdPlayFallback(options: {
       const title = (raw.title || '').trim();
       const imdb = (raw.imdb_id || raw.imdb || raw.key || '').trim();
       const watchPath = (raw.watch || '').trim();
-      if (!title || (!imdb && !watchPath)) continue;
+      if (!title || isNonMovieTrailerOrNewsTitle(title) || (!imdb && !watchPath)) continue;
       const isSeries = raw.media_type === 'series' || watchPath.startsWith('/series/');
       const pathPart = watchPath || (isSeries ? `/series/${imdb}` : `/movie/${imdb}`);
       const cleanPath = pathPart.startsWith('/') ? pathPart : `/${pathPart}`;
@@ -288,7 +290,58 @@ export async function fetchDirectHdPlayFallback(options: {
           : isSeries
           ? 'Full Series'
           : 'Full Movie';
-      const idSlug = (imdb || cleanPath.replace(/[^a-zA-Z0-9]+/g, '-')).toLowerCase();
+      const cleanImdb = /^tt\d{6,10}$/i.test(imdb) ? imdb.toLowerCase() : '';
+      const idSlug = (cleanImdb || imdb || cleanPath.replace(/[^a-zA-Z0-9]+/g, '-')).toLowerCase();
+      const servers: import('../types/video.ts').EmbedServer[] = cleanImdb
+        ? [
+            {
+              id: `srv-vl-${idSlug}`,
+              label: 'Server 1 · HD Stream (Multi-Audio)',
+              embedUrl: isSeries ? `https://vidlink.pro/tv/${cleanImdb}/1/1` : `https://vidlink.pro/movie/${cleanImdb}`,
+              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
+              sourceHost: 'vidlink.pro',
+              kind: 'iframe',
+              quality: '1080p',
+            },
+            {
+              id: `srv-vf-${idSlug}`,
+              label: 'Server 2 · Fast Mirror HD',
+              embedUrl: isSeries ? `https://vidfast.pro/tv/${cleanImdb}/1/1?autoPlay=true` : `https://vidfast.pro/movie/${cleanImdb}?autoPlay=true`,
+              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
+              sourceHost: 'vidfast.pro',
+              kind: 'iframe',
+              quality: '1080p',
+            },
+            {
+              id: `srv-hn-${idSlug}`,
+              label: 'Server 3 · Multi-Audio Cloud',
+              embedUrl: isSeries ? `https://hnembed.cc/embed/tv/${cleanImdb}/1/1` : `https://hnembed.cc/embed/movie/${cleanImdb}`,
+              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
+              sourceHost: 'hnembed.cc',
+              kind: 'iframe',
+              quality: '1080p',
+            },
+            {
+              id: `srv-vs-${idSlug}`,
+              label: 'Server 4 · Backup Stream',
+              embedUrl: isSeries ? `https://vidsrc.to/embed/tv/${cleanImdb}/1/1` : `https://vidsrc.to/embed/movie/${cleanImdb}`,
+              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
+              sourceHost: 'vidsrc.to',
+              kind: 'iframe',
+              quality: '1080p',
+            },
+          ]
+        : [
+            {
+              id: `srv-hp4u-${idSlug}`,
+              label: 'Server 1 · HD Stream',
+              embedUrl: `https://hdplay4u.tv${cleanPath}?embed=1`,
+              sourceUrl: `https://hdplay4u.tv${cleanPath}`,
+              sourceHost: 'hdplay4u.tv',
+              kind: 'iframe',
+              quality: '1080p',
+            },
+          ];
       mapped.push({
         id: `hp4u-${idSlug}`,
         title,
@@ -296,26 +349,8 @@ export async function fetchDirectHdPlayFallback(options: {
         category,
         duration,
         channel: 'HD Cinema · 1080p',
-        servers: [
-          {
-            id: `srv-hp4u-${idSlug}`,
-            label: 'Server 1 · HD Stream (Multi-Audio)',
-            embedUrl: `https://hdplay4u.tv${cleanPath}?embed=1`,
-            sourceUrl: `https://hdplay4u.tv${cleanPath}`,
-            sourceHost: 'hdplay4u.tv',
-            kind: 'iframe',
-            quality: '1080p',
-          },
-          {
-            id: `srv-hp4u-alt-${idSlug}`,
-            label: 'Server 2 · Mirror Player',
-            embedUrl: `https://hdplay4u.tv/${imdb || idSlug}`,
-            sourceUrl: `https://hdplay4u.tv${cleanPath}`,
-            sourceHost: 'hdplay4u.tv',
-            kind: 'iframe',
-            quality: '1080p',
-          },
-        ],
+        imdbId: cleanImdb || undefined,
+        servers,
         downloads: [],
         posterUrl: raw.poster || raw.poster_url || undefined,
         fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
@@ -1045,8 +1080,8 @@ export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.201';
-export const OPENFRAME_BUILD_NUMBER = 201;
+export const OPENFRAME_APP_VERSION = '3.3.240';
+export const OPENFRAME_BUILD_NUMBER = 240;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 
