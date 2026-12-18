@@ -1,7 +1,10 @@
 import type { VideoItem } from '../types/video.ts';
 import { apiUrl, optimizePosterUrl } from './appRuntime.ts';
 
-function extractImdbIdFromVideo(video: Pick<VideoItem, 'id' | 'servers'>): string {
+function extractImdbIdFromVideo(video: Pick<VideoItem, 'id' | 'imdbId' | 'servers'>): string {
+  if (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim())) {
+    return video.imdbId.trim().toLowerCase();
+  }
   const idHit = video.id.match(/(tt\d{6,10})/i)?.[1];
   if (idHit) return idHit.toLowerCase();
   for (const srv of video.servers ?? []) {
@@ -54,7 +57,7 @@ export function getPosterProxyUrl(rawPosterUrl: string): string | null {
 }
 
 export function getRealPosterResolveUrl(
-  video: Pick<VideoItem, 'id' | 'title' | 'year' | 'category' | 'servers' | 'posterUrl'>
+  video: Pick<VideoItem, 'id' | 'imdbId' | 'title' | 'year' | 'category' | 'servers' | 'posterUrl'>
 ): string {
   const params = new URLSearchParams();
   params.set('title', video.title);

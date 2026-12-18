@@ -29,14 +29,14 @@ export function sanitizeDisplayTitle(rawTitle: string): string {
 
 export function getCleanServerLabel(label: string | undefined, idx: number, kind: 'iframe' | 'video'): string {
   if (kind === 'video') {
-    return `Server ${idx + 1} · Direct Dub-Ready`;
+    return `Fast Direct ${idx + 1}`;
   }
-  if (!label) return `Server ${idx + 1} · HD Stream`;
+  if (!label) return `Mirror ${idx + 1} · HD`;
   const lower = label.toLowerCase();
   if (lower.includes('live')) return `Live Feed ${idx + 1} · HD`;
-  if (lower.includes('4k')) return `Server ${idx + 1} · 4K Stream`;
-  if (lower.includes('full film') || lower.includes('movie')) return `Server ${idx + 1} · Cinema HD`;
-  return `Server ${idx + 1} · HD Stream`;
+  if (lower.includes('4k')) return `Mirror ${idx + 1} · 4K`;
+  if (lower.includes('full film') || lower.includes('movie')) return `Mirror ${idx + 1} · Cinema`;
+  return `Mirror ${idx + 1} · HD`;
 }
 
 export function isLiveStreamItem(duration: string, category: string): boolean {

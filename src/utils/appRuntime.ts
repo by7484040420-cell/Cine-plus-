@@ -4,8 +4,9 @@ import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-iaowmeupjrlqcvgvsafvbi-110169053172.asia-east1.run.app';
+  'https://ais-pre-akvfntt22dcv4qnzzkekvd-384253300801.asia-northeast1.run.app';
 const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-iaowmeupjrlqcvgvsafvbi-110169053172.asia-east1.run.app',
   'https://ais-pre-nhwhnnzuobhch67dacyofy-1036840441572.asia-southeast1.run.app',
   'https://ais-pre-ctykm6wo5m63f2k25sjtmv-110169053172.asia-east1.run.app',
   'https://ais-pre-zs4u56eregkqxdv2kfd7rm-110169053172.asia-east1.run.app',
@@ -502,8 +503,8 @@ export function prewarmStreamForVideo(
   servers?: Array<{ embedUrl?: string; sourceUrl?: string; kind?: string }>
 ): void {
   if (!servers || servers.length === 0 || typeof window === 'undefined') return;
-  if (isEffectiveDataSaver(getSavedDataSaverMode())) return;
-  const primary = servers[0];
+  if (getSavedDataSaverMode() === 'on') return;
+  const primary = servers.find((s) => s.kind === 'video') ?? servers[0];
   const target = (primary?.embedUrl || primary?.sourceUrl || '').trim();
   if (!target) return;
   if (
@@ -736,6 +737,10 @@ export function optimizePosterUrl(url: string | undefined, dataSaver: boolean): 
   if (resolved.includes('image.tmdb.org/t/p/')) {
     const targetSize = dataSaver ? '/t/p/w342/' : '/t/p/w500/';
     return resolved.replace(/\/t\/p\/(?:original|w780|w500|w342|w185)\//i, targetSize);
+  }
+  if (/(?:m\.media-amazon\.com|ia\.media-imdb\.com)\/images\//i.test(resolved)) {
+    const targetW = dataSaver ? 320 : 500;
+    return resolved.replace(/\._V1_.*?\.(jpg|jpeg|webp|png)$/i, `._V1_UX${targetW}_.$1`);
   }
   if (!dataSaver) return resolved;
   // Use YouTube lightweight mqdefault (320x180, ~65% less data than hqdefault/maxresdefault)
@@ -1119,8 +1124,8 @@ export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.240';
-export const OPENFRAME_BUILD_NUMBER = 240;
+export const OPENFRAME_APP_VERSION = '3.3.241';
+export const OPENFRAME_BUILD_NUMBER = 241;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 

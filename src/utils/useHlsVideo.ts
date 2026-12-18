@@ -179,20 +179,22 @@ export function useHlsVideo(
         abrBandWidthFactor: dataSaver ? 0.65 : slowNet ? 0.72 : 0.8,
         abrBandWidthUpFactor: dataSaver ? 0.5 : slowNet ? 0.55 : 0.68,
         abrMaxWithRealBitrate: true,
-        maxBufferLength: dataSaver ? 6 : slowNet ? 7 : 10,
-        maxMaxBufferLength: dataSaver ? 12 : slowNet ? 14 : 20,
-        backBufferLength: 6,
+        maxBufferLength: dataSaver ? 4 : slowNet ? 5 : 8,
+        maxMaxBufferLength: dataSaver ? 10 : slowNet ? 12 : 18,
+        backBufferLength: 4,
         maxBufferHole: 1.0,
+        nudgeMaxRetry: 3,
+        nudgeOffset: 0.2,
         lowLatencyMode: false,
-        manifestLoadingTimeOut: 12000,
-        manifestLoadingMaxRetry: 4,
-        manifestLoadingRetryDelay: 350,
-        levelLoadingTimeOut: 12000,
-        levelLoadingMaxRetry: 4,
-        levelLoadingRetryDelay: 350,
-        fragLoadingTimeOut: 18000,
-        fragLoadingMaxRetry: 8,
-        fragLoadingRetryDelay: 250,
+        manifestLoadingTimeOut: 4500,
+        manifestLoadingMaxRetry: 1,
+        manifestLoadingRetryDelay: 200,
+        levelLoadingTimeOut: 5000,
+        levelLoadingMaxRetry: 1,
+        levelLoadingRetryDelay: 200,
+        fragLoadingTimeOut: 7000,
+        fragLoadingMaxRetry: 2,
+        fragLoadingRetryDelay: 180,
       });
       hlsRef.current = hls;
 
@@ -233,7 +235,7 @@ export function useHlsVideo(
       hls.attachMedia(el);
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (data.fatal) {
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 5) {
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 2) {
             networkRetries += 1;
             window.setTimeout(() => {
               try {
@@ -241,8 +243,8 @@ export function useHlsVideo(
               } catch {
                 // Ignore if already destroyed
               }
-            }, networkRetries * 400);
-          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 3) {
+            }, networkRetries * 250);
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 2) {
             mediaRetries += 1;
             hls.recoverMediaError();
           } else {

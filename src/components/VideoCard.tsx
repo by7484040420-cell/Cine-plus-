@@ -89,6 +89,7 @@ export const VideoCard = memo(function VideoCard({
         <button
           type="button"
           onMouseEnter={CAN_HOVER ? () => prewarmStreamForVideo(video.servers) : undefined}
+          onPointerDown={() => prewarmStreamForVideo(video.servers)}
           onClick={() => onPlay(video)}
           className="relative aspect-video w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           aria-label={`Continue watching ${displayTitle}`}
@@ -148,6 +149,7 @@ export const VideoCard = memo(function VideoCard({
         <button
           type="button"
           onMouseEnter={CAN_HOVER ? () => prewarmStreamForVideo(video.servers) : undefined}
+          onPointerDown={() => prewarmStreamForVideo(video.servers)}
           onClick={() => onPlay(video)}
           className="relative aspect-[4/5] w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           aria-label={`Watch ${displayTitle}`}
@@ -263,6 +265,7 @@ export const VideoCard = memo(function VideoCard({
       <button
         type="button"
         onMouseEnter={CAN_HOVER ? () => prewarmStreamForVideo(video.servers) : undefined}
+        onPointerDown={() => prewarmStreamForVideo(video.servers)}
         onClick={() => onPlay(video)}
         className="relative aspect-video w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
         aria-label={`Watch ${displayTitle}`}

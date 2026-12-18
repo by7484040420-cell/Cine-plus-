@@ -173,6 +173,7 @@ export function TheaterPlayer({
   const [resolvingMirror, setResolvingMirror] = useState(false);
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [proxyFallbackUrl, setProxyFallbackUrl] = useState<string | null>(null);
+  const [showAllServers, setShowAllServers] = useState(false);
   const [showDirectInput, setShowDirectInput] = useState(false);
   const [customDirectUrl, setCustomDirectUrl] = useState('');
   const [customDirectError, setCustomDirectError] = useState<string | null>(null);
@@ -248,6 +249,7 @@ export function TheaterPlayer({
   const lastTriggeredIdxRef = useRef<number>(-1);
   const checkedServerIdsRef = useRef<Set<string>>(new Set());
   const autoBlockedIdsRef = useRef<Set<string>>(new Set());
+  const autoHopCountRef = useRef<number>(0);
   const lastHistoryWriteSecRef = useRef<number>(-10);
   const appliedInitialSeekRef = useRef<boolean>(false);
   const pendingResumeSecRef = useRef<number | null>(null);
@@ -271,7 +273,16 @@ export function TheaterPlayer({
         map.set(s.embedUrl, s);
       }
     }
-    return Array.from(map.values());
+    const list = Array.from(map.values());
+    // Prioritize direct HLS/MP4 servers first so instant playback starts without slow iframe redirects
+    return list.sort((a, b) => {
+      const aDirect = a.kind === 'video' ? 0 : 1;
+      const bDirect = b.kind === 'video' ? 0 : 1;
+      if (aDirect !== bDirect) return aDirect - bDirect;
+      const aHls = isHlsStreamUrl(a.embedUrl) ? 0 : 1;
+      const bHls = isHlsStreamUrl(b.embedUrl) ? 0 : 1;
+      return aHls - bHls;
+    });
   }, [video.servers, resolvedServers]);
 
   const activeVideoIdRef = useRef(video.id);
@@ -347,6 +358,8 @@ export function TheaterPlayer({
     setRemoteRelated([]);
     checkedServerIdsRef.current = new Set();
     autoBlockedIdsRef.current = new Set();
+    autoHopCountRef.current = 0;
+    setShowAllServers(false);
 
     setHlsLevels([]);
     setSelectedHlsLevel(-1);
@@ -565,7 +578,7 @@ export function TheaterPlayer({
         if (forceFindMirrors) params.set('findMirrors', '1');
 
         const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`), {
-          signal: AbortSignal.timeout(14000),
+          signal: AbortSignal.timeout(7000),
         });
         if (activeVideoIdRef.current !== targetVideoId) return;
         if (!res.ok) {
@@ -1009,21 +1022,28 @@ export function TheaterPlayer({
     }
     autoBlockedIdsRef.current.add(activeServer.id);
     autoBlockedIdsRef.current.add(activeServer.embedUrl);
-    // Step 2: Try next available server in allServers (prefer HLS / working non-YouTube mirrors first)
+    if (autoHopCountRef.current >= 3) {
+      setEmbedBlocked(true);
+      setFallbackNotice('Slow or unavailable stream — tap Auto-Fix Same Movie or choose another server.');
+      return;
+    }
+    autoHopCountRef.current += 1;
+    // Step 2: Try next available server in allServers (prefer HLS / direct video mirrors first)
     const currentIdx = allServers.findIndex((s) => s.id === activeServer.id);
     const nextServer =
+      allServers.find(
+        (s, idx) =>
+          idx !== currentIdx &&
+          s.kind === 'video' &&
+          !autoBlockedIdsRef.current.has(s.id) &&
+          !autoBlockedIdsRef.current.has(s.embedUrl)
+      ) ??
       allServers.find(
         (s, idx) =>
           idx !== currentIdx &&
           !autoBlockedIdsRef.current.has(s.id) &&
           !autoBlockedIdsRef.current.has(s.embedUrl) &&
           !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl)
-      ) ??
-      allServers.find(
-        (s, idx) =>
-          idx !== currentIdx &&
-          !autoBlockedIdsRef.current.has(s.id) &&
-          !autoBlockedIdsRef.current.has(s.embedUrl)
       );
     if (nextServer) {
       if (videoElRef.current && videoElRef.current.currentTime > 2) {
@@ -1031,7 +1051,7 @@ export function TheaterPlayer({
       }
       setProxyFallbackUrl(null);
       setSelectedServerId(nextServer.id);
-      setFallbackNotice(`Switched automatically to working mirror (${nextServer.quality || 'HD'}).`);
+      setFallbackNotice(`Switched automatically to faster mirror (${nextServer.quality || 'HD'}).`);
     } else {
       void runStreamResolver(activeServer, true);
     }
@@ -1381,10 +1401,8 @@ export function TheaterPlayer({
     !rawResolvedDirectUrl.includes('saver=')
       ? `${rawResolvedDirectUrl}${rawResolvedDirectUrl.includes('?') ? '&' : '?'}saver=1`
       : rawResolvedDirectUrl;
-  const activeDirectSrc =
-    offlineBlobUrl && (typeof navigator !== 'undefined' && !navigator.onLine)
-      ? offlineBlobUrl
-      : resolvedDirectUrl;
+  // Play locally downloaded copy instantaneously whenever available (0ms startup, zero data)
+  const activeDirectSrc = offlineBlobUrl || resolvedDirectUrl;
   const isActiveDirectHls = activeServer?.kind === 'video' && isHlsStreamUrl(activeDirectSrc);
 
   useHlsVideo(
@@ -1437,7 +1455,7 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    const watchdogMs = slow ? 13000 : isManagedDirect ? 9500 : 8000;
+    const watchdogMs = slow ? 7500 : isManagedDirect ? 6000 : 5000;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (
@@ -1509,26 +1527,46 @@ export function TheaterPlayer({
             <Server className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Servers:</span>
           </span>
-          {allServers.map((srv, idx) => {
-            const isSelected = activeServer?.id === srv.id;
+          {(() => {
+            const visibleList = showAllServers ? allServers : allServers.slice(0, 4);
+            const hiddenCount = Math.max(0, allServers.length - 4);
             return (
-              <button
-                key={srv.id}
-                type="button"
-                onClick={() => handleSelectServerWithResume(srv, false)}
-                className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  isSelected
-                    ? 'border-rose-500 bg-rose-600 text-white'
-                    : srv.kind === 'video'
-                    ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200 hover:bg-emerald-950/60'
-                    : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
-                }`}
-              >
-                {getCleanServerLabel(srv.label, idx, srv.kind)}
-                {srv.quality ? ` (${srv.quality})` : ''}
-              </button>
+              <>
+                {visibleList.map((srv, idx) => {
+                  const isSelected = activeServer?.id === srv.id;
+                  return (
+                    <button
+                      key={srv.id}
+                      type="button"
+                      onClick={() => {
+                        autoHopCountRef.current = 0;
+                        handleSelectServerWithResume(srv, false);
+                      }}
+                      className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                        isSelected
+                          ? 'border-rose-500 bg-rose-600 text-white'
+                          : srv.kind === 'video'
+                          ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200 hover:bg-emerald-950/60'
+                          : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
+                      }`}
+                    >
+                      {getCleanServerLabel(srv.label, idx, srv.kind)}
+                      {srv.quality ? ` (${srv.quality})` : ''}
+                    </button>
+                  );
+                })}
+                {hiddenCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllServers((v) => !v)}
+                    className="min-h-[36px] rounded-lg border border-zinc-700 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap shrink-0"
+                  >
+                    {showAllServers ? 'Less' : `+${hiddenCount} More`}
+                  </button>
+                )}
+              </>
             );
-          })}
+          })()}
 
           {activeServer && (
             <button
@@ -1824,7 +1862,7 @@ export function TheaterPlayer({
                     setLocalSlowNet(true);
                     void runStreamResolver(activeServer, true);
                   }
-                }, 4200);
+                }, 2600);
               }}
               onTimeUpdate={handleVideoTimeUpdate}
               onError={handleVideoElementError}

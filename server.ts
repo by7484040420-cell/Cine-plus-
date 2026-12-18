@@ -9233,7 +9233,6 @@ async function startServer() {
               hdPlayEmbed = {
                 embedUrl: matchedHp.servers[0].embedUrl,
                 sourceUrl: matchedHp.servers[0].sourceUrl,
-                isDirectHls: matchedHp.servers[0].kind === 'video',
               };
             }
           }
@@ -10876,10 +10875,10 @@ async function startServer() {
     rawTitle
       .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
       .replace(
-        /\b(?:19\d{2}|20\d{2}|hindi\s*dub(?:bed)?|dual\s*audio|full\s*movie|official|hd\s*stream|hdtc|hdrip|web-dl|bluray|1080p|720p|480p|360p|4k|uhd|episode|season|part\s*\d+|s\d+e\d+)\b/gi,
+        /\b(?:19\d{2}|20\d{2}|hindi\s*dub(?:bed)?|dual\s*audio|full\s*movie|official|hd\s*stream|hdtc|hdts|hdcam|camrip|hdrip|webrip|web-dl|bluray|brrip|dvdrip|x264|x265|hevc|1080p|720p|480p|360p|2160p|4k|uhd|south\s*hindi|bollywood|hollywood|bhojpuri|punjabi|episode|season|part\s*\d+|s\d+e\d+|clean|org|esub|msub)\b/gi,
         ' '
       )
-      .replace(/[·|:/\\]+/g, ' ')
+      .replace(/[·|:/\\–—-]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
 
@@ -10896,7 +10895,7 @@ async function startServer() {
             Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
             Referer: `${safe.origin}/`,
           },
-          signal: AbortSignal.timeout(7000),
+          signal: AbortSignal.timeout(4500),
         },
         3
       );
@@ -11194,7 +11193,7 @@ async function startServer() {
       }
       posterResolveCache.set(cacheKey, {
         resolvedUrl,
-        expiresAt: Date.now() + (resolvedUrl ? 24 * 60 * 60 * 1000 : 20 * 60 * 1000),
+        expiresAt: Date.now() + (resolvedUrl ? 24 * 60 * 60 * 1000 : 2 * 60 * 1000),
       });
     }
 
@@ -11203,18 +11202,28 @@ async function startServer() {
       return;
     }
 
+    const isTrustedPosterCdn =
+      /^https:\/\/(?:m\.media-amazon\.com|ia\.media-imdb\.com|image\.tmdb\.org|is\d+-ssl\.mzstatic\.com|i\.ytimg\.com|archive\.org|upload\.wikimedia\.org)\//i.test(
+        resolvedUrl
+      );
+
     const img = await tryFetchVerifiedImage(resolvedUrl);
     if (!img) {
+      if (isTrustedPosterCdn) {
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.redirect(302, resolvedUrl);
+        return;
+      }
       posterResolveCache.set(cacheKey, {
         resolvedUrl: null,
-        expiresAt: Date.now() + 10 * 60 * 1000,
+        expiresAt: Date.now() + 2 * 60 * 1000,
       });
       res.status(404).end();
       return;
     }
 
     res.setHeader('Content-Type', img.contentType);
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
     res.send(img.buffer);
   });
 
@@ -13648,11 +13657,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   const SHARED_STATE_PATH = resolveSharedStatePath();
 
   const DEFAULT_APP_RELEASE: SharedAppRelease = {
-    version: '3.3.240',
-    buildNumber: 240,
-    title: 'CinePulse 5L+ Cinema, Cast Details & Auto-Healing Streams',
+    version: '3.3.241',
+    buildNumber: 241,
+    title: 'CinePulse Fast Playback, IMDb Posters & APK Sync',
     notes:
-      'Auto-repairing video mirrors, full movie cast photos & IMDb ratings, volume-on playback, faster loading, and 500,000+ movies.',
+      'Instant low-network playback startup, smart fast-direct server ranking, IMDb poster CDN redirect fallback, and synced live backend URL for APK.',
     githubRepo: 'by7484040420-cell/Cine-plus-',
     githubBranch: 'main',
     otaManifestUrl:
