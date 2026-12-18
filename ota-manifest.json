@@ -1,8 +1,8 @@
 {
-  "version": "3.3.265",
-  "buildNumber": 265,
-  "commitSha": "0cf3681",
-  "generatedAt": 1797624602439,
+  "version": "3.3.266",
+  "buildNumber": 266,
+  "commitSha": "d31981b",
+  "generatedAt": 1797625117427,
   "files": [
     {
       "path": "apple-touch-icon.png",
@@ -90,6 +90,11 @@
       "size": 554777
     },
     {
+      "path": "assets/aistudio/Screenshot_2026-12-19-01-41-54-01_e32da878483a88eede2a096f2706203c_1038a085.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-19-01-41-54-01_e32da878483a88eede2a096f2706203c_1038a085.jpg",
+      "size": 523590
+    },
+    {
       "path": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "url": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "size": 2204605
@@ -105,9 +110,9 @@
       "size": 578195
     },
     {
-      "path": "assets/index-DXZzobj2.js",
-      "url": "assets/index-DXZzobj2.js",
-      "size": 2714068
+      "path": "assets/index-CaceouWM.js",
+      "url": "assets/index-CaceouWM.js",
+      "size": 2714002
     },
     {
       "path": "assets/index-p9Nz2L3F.css",
