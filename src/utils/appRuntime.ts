@@ -311,8 +311,18 @@ export async function fetchDirectHdPlayFallback(options: {
       const servers: import('../types/video.ts').EmbedServer[] = cleanImdb
         ? [
             {
+              id: `srv-hp4u-hls-${idSlug}`,
+              label: 'Server 1 · Direct HLS (Multi-Audio · No Block)',
+              embedUrl: `/api/stream/hdplay/${encodeURIComponent(cleanImdb)}.m3u8${isSeries ? '?s=1&ep=1' : ''}`,
+              sourceUrl: `https://hdplay4u.tv${cleanPath}`,
+              sourceHost: 'openframe-direct',
+              kind: 'video',
+              quality: '1080p',
+              codec: 'HLS',
+            },
+            {
               id: `srv-ntg-${idSlug}`,
-              label: 'Server 1 · Fast Cinema HD (No-Block)',
+              label: 'Server 2 · Fast Cinema HD (Mirror)',
               embedUrl: isSeries
                 ? `https://www.nontongo.win/embed/tv/${cleanImdb}/1/1`
                 : `https://www.nontongo.win/embed/movie/${cleanImdb}`,
@@ -323,7 +333,7 @@ export async function fetchDirectHdPlayFallback(options: {
             },
             {
               id: `srv-vspm-${idSlug}`,
-              label: 'Server 2 · Multi-Audio Mirror HD',
+              label: 'Server 3 · Multi-Audio Mirror HD',
               embedUrl: isSeries
                 ? `https://vidsrc.pm/embed/tv/${cleanImdb}/1-1`
                 : `https://vidsrc.pm/embed/movie/${cleanImdb}`,
@@ -334,7 +344,7 @@ export async function fetchDirectHdPlayFallback(options: {
             },
             {
               id: `srv-vl-${idSlug}`,
-              label: 'Server 3 · HD Stream (Multi-Audio)',
+              label: 'Server 4 · HD Stream (Multi-Audio)',
               embedUrl: isSeries ? `https://vidlink.pro/tv/${cleanImdb}/1/1` : `https://vidlink.pro/movie/${cleanImdb}`,
               sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
               sourceHost: 'vidlink.pro',
@@ -343,7 +353,7 @@ export async function fetchDirectHdPlayFallback(options: {
             },
             {
               id: `srv-vf-${idSlug}`,
-              label: 'Server 4 · Fast Mirror HD',
+              label: 'Server 5 · Fast Mirror HD',
               embedUrl: isSeries ? `https://vidfast.pro/tv/${cleanImdb}/1/1?autoPlay=true` : `https://vidfast.pro/movie/${cleanImdb}?autoPlay=true`,
               sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
               sourceHost: 'vidfast.pro',
@@ -501,6 +511,8 @@ export function prewarmStreamForVideo(
     !target.startsWith('/api/filmyfly/stream') &&
     !target.startsWith('/api/hdhub4u/stream') &&
     !target.startsWith('/api/stream/dm-hls/') &&
+    !target.startsWith('/api/stream/hdplay/') &&
+    !target.startsWith('/api/stream/vidaraa/') &&
     !/archive\.org|dailymotion\.com|dai\.ly|\.(mp4|m3u8|webm)(\?|$)/i.test(target)
   ) {
     return;

@@ -994,6 +994,7 @@ export function TheaterPlayer({
       !raw.includes('/api/stream/proxy') &&
       !raw.includes('/api/stream/dm-hls/') &&
       !raw.includes('/api/stream/vidaraa/') &&
+      !raw.includes('/api/stream/hdplay/') &&
       !raw.includes('/api/vegamovies/stream') &&
       !raw.includes('/api/filmyfly/stream') &&
       !raw.includes('/api/hdhub4u/stream') &&
@@ -1374,7 +1375,9 @@ export function TheaterPlayer({
   const rawResolvedDirectUrl = proxyFallbackUrl ?? (activeServer ? resolveMediaUrl(activeServer.embedUrl) : '');
   const resolvedDirectUrl =
     effectivePlayerSaver &&
-    (rawResolvedDirectUrl.includes('/api/stream/dm-hls/') || rawResolvedDirectUrl.includes('/api/stream/vidaraa/')) &&
+    (rawResolvedDirectUrl.includes('/api/stream/dm-hls/') ||
+      rawResolvedDirectUrl.includes('/api/stream/vidaraa/') ||
+      rawResolvedDirectUrl.includes('/api/stream/hdplay/')) &&
     !rawResolvedDirectUrl.includes('saver=')
       ? `${rawResolvedDirectUrl}${rawResolvedDirectUrl.includes('?') ? '&' : '?'}saver=1`
       : rawResolvedDirectUrl;
@@ -1427,11 +1430,14 @@ export function TheaterPlayer({
     }
     if (!activeServer || activeServer.kind !== 'video') return;
     const isManagedDirect =
+      activeServer.embedUrl.startsWith('/api/stream/hdplay/') ||
+      activeServer.embedUrl.startsWith('/api/stream/vidaraa/') ||
+      activeServer.embedUrl.startsWith('/api/stream/dm-hls/') ||
       activeServer.embedUrl.startsWith('/api/vegamovies/stream') ||
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    const watchdogMs = slow ? 11500 : isManagedDirect ? 8500 : 7500;
+    const watchdogMs = slow ? 13000 : isManagedDirect ? 9500 : 8000;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (
