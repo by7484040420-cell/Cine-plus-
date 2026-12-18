@@ -47,14 +47,21 @@ import {
   closeNativeYoutubePlayer,
   enterNativeSystemPip,
   fetchDirectHdPlayFallback,
+  isKnownSandboxBlockingEmbed,
   isNativeCapacitorApp,
   isNativeSystemPipSupported,
+  isRunningInSandboxedIframe,
   prewarmStreamForVideo,
   resolveMediaUrl,
   searchArchiveHindiDirectFallback,
   setNativeImmersiveMode,
 } from '../utils/appRuntime.ts';
-import { getCleanServerLabel, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
+import {
+  getCleanServerLabel,
+  isHindiCinemaVideo,
+  isNonMovieTrailerOrNewsTitle,
+  sanitizeDisplayTitle,
+} from '../utils/brandSanitizer.ts';
 import { derivePrimaryPosterUrl, getRealPosterResolveUrl } from '../utils/posterFallback.ts';
 import { parseEmbedInput } from '../utils/embedParser.ts';
 import {
@@ -308,6 +315,7 @@ export function TheaterPlayer({
 
   useEffect(() => {
     const slowNet = isSlowNetworkConnection(dataSaver);
+    const inSandbox = isRunningInSandboxedIframe();
     const directCandidates = video.servers.filter((s) => s.kind === 'video');
     const requestedServer = initialServerId
       ? video.servers.find((s) => s.id === initialServerId)
@@ -318,6 +326,11 @@ export function TheaterPlayer({
         [...directCandidates].sort(
           (a, b) => scoreDirectServerForSaver(a, slowNet) - scoreDirectServerForSaver(b, slowNet)
         )[0] ?? directCandidates[0];
+    } else if (!requestedServer && inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
+      const nonSandboxPick = video.servers.find(
+        (s) => s.kind === 'video' || !isKnownSandboxBlockingEmbed(s.embedUrl)
+      );
+      if (nonSandboxPick) initialPick = nonSandboxPick;
     }
 
     setSelectedServerId(initialPick?.id ?? '');
@@ -552,7 +565,7 @@ export function TheaterPlayer({
         if (forceFindMirrors) params.set('findMirrors', '1');
 
         const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`), {
-          signal: AbortSignal.timeout(5500),
+          signal: AbortSignal.timeout(14000),
         });
         if (activeVideoIdRef.current !== targetVideoId) return;
         if (!res.ok) {
@@ -647,14 +660,14 @@ export function TheaterPlayer({
             .catch(() => {});
         }
 
+        const inSandbox = isRunningInSandboxedIframe();
         const freshDirect = data.directServers?.find(
           (d) => !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl)
         );
         const shouldAutoUpgradeWrapperIframe =
-          Boolean(freshDirect) &&
           server.kind === 'iframe' &&
-          /archive\.org\/embed|dailymotion\.com\/embed|dai\.ly/i.test(server.embedUrl) &&
-          !autoBlockedIdsRef.current.has(freshDirect!.id);
+          ((Boolean(freshDirect) && !autoBlockedIdsRef.current.has(freshDirect!.id)) ||
+            (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)));
 
         if (
           data.embedAllowed === false ||
@@ -678,6 +691,7 @@ export function TheaterPlayer({
           const bestNonYtBackup = data.backupServers?.find((b) => {
             if (/youtube(?:-nocookie)?\.com|youtu\.be/i.test(b.embedUrl)) return false;
             if (autoBlockedIdsRef.current.has(b.id) || autoBlockedIdsRef.current.has(b.embedUrl)) return false;
+            if (inSandbox && isKnownSandboxBlockingEmbed(b.embedUrl)) return false;
             if (data.embedAllowed === false && blockedHost) {
               try {
                 const candHost = new URL(b.embedUrl, window.location.origin).hostname.replace(/^www\./, '').toLowerCase();
@@ -688,20 +702,24 @@ export function TheaterPlayer({
             }
             return true;
           });
-          const bestBackup = bestNonYtBackup ?? data.backupServers?.[0];
+          const bestBackup =
+            bestNonYtBackup ??
+            (inSandbox
+              ? data.backupServers?.find((b) => !isKnownSandboxBlockingEmbed(b.embedUrl))
+              : data.backupServers?.[0]);
           const nextPick = bestDirect ?? bestBackup;
 
           if (nextPick) {
             setSelectedServerId(nextPick.id);
             setEmbedBlocked(false);
-            if (forceFindMirrors) {
+            if (forceFindMirrors || bestDirect) {
               setFallbackNotice(
                 bestDirect
-                  ? 'Auto-Fixed Same Movie · Switched to working Direct Stream.'
+                  ? 'Switched to Fast Direct Low-MB Stream.'
                   : data.reason || 'Auto-Fixed Same Movie · Switched to working Mirror Server.'
               );
             }
-          } else if (data.embedAllowed === false) {
+          } else if (data.embedAllowed === false || (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl))) {
             setEmbedBlocked(true);
             setFallbackNotice('Primary stream unavailable; paste a Direct MP4 / M3U8 link or retry Auto-Fix.');
           }
@@ -862,7 +880,9 @@ export function TheaterPlayer({
         if (!res.ok) return;
         const data = (await res.json()) as { items?: VideoItem[] };
         if (!cancelled && Array.isArray(data.items)) {
-          setRemoteRelated(data.items);
+          setRemoteRelated(
+            data.items.filter((it) => isHindiCinemaVideo(it) && !isNonMovieTrailerOrNewsTitle(it.title))
+          );
         }
       } catch {
         // Local catalog similarity still renders instantly
@@ -888,7 +908,13 @@ export function TheaterPlayer({
     const isSong = video.category.toLowerCase().includes('song');
 
     const scoredLocal = relatedCatalog
-      .filter((item) => item.id !== video.id && item.published !== false)
+      .filter(
+        (item) =>
+          item.id !== video.id &&
+          item.published !== false &&
+          isHindiCinemaVideo(item) &&
+          !isNonMovieTrailerOrNewsTitle(item.title)
+      )
       .map((item) => {
         let score = 0;
         if (item.category === video.category) score += 12;
@@ -967,6 +993,7 @@ export function TheaterPlayer({
       /^https?:\/\//i.test(raw) &&
       !raw.includes('/api/stream/proxy') &&
       !raw.includes('/api/stream/dm-hls/') &&
+      !raw.includes('/api/stream/vidaraa/') &&
       !raw.includes('/api/vegamovies/stream') &&
       !raw.includes('/api/filmyfly/stream') &&
       !raw.includes('/api/hdhub4u/stream') &&
@@ -1346,7 +1373,9 @@ export function TheaterPlayer({
 
   const rawResolvedDirectUrl = proxyFallbackUrl ?? (activeServer ? resolveMediaUrl(activeServer.embedUrl) : '');
   const resolvedDirectUrl =
-    effectivePlayerSaver && rawResolvedDirectUrl.includes('/api/stream/dm-hls/') && !rawResolvedDirectUrl.includes('saver=')
+    effectivePlayerSaver &&
+    (rawResolvedDirectUrl.includes('/api/stream/dm-hls/') || rawResolvedDirectUrl.includes('/api/stream/vidaraa/')) &&
+    !rawResolvedDirectUrl.includes('saver=')
       ? `${rawResolvedDirectUrl}${rawResolvedDirectUrl.includes('?') ? '&' : '?'}saver=1`
       : rawResolvedDirectUrl;
   const activeDirectSrc =
@@ -2137,13 +2166,15 @@ export function TheaterPlayer({
               if (!activeServer || autoBlockedIdsRef.current.has(activeServer.id)) return;
               autoBlockedIdsRef.current.add(activeServer.id);
               const readyDirect = allServers.find(
-                (s) => s.id !== activeServer.id && s.kind === 'video'
+                (s) => s.id !== activeServer.id && s.kind === 'video' && !autoBlockedIdsRef.current.has(s.id)
               );
+              const inSandbox = isRunningInSandboxedIframe();
               const readyNonYt = allServers.find(
                 (s) =>
                   s.id !== activeServer.id &&
                   !autoBlockedIdsRef.current.has(s.id) &&
-                  !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl)
+                  !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) &&
+                  (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl))
               );
               const readyPick = readyDirect ?? readyNonYt;
               if (readyPick) {

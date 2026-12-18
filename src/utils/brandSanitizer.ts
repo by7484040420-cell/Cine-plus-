@@ -47,12 +47,15 @@ export function isLiveStreamItem(duration: string, category: string): boolean {
 const NON_HINDI_JUNK_TITLE_RE =
   /(indy\s*300|indianapolis|taste\s*test|nyheter|march\s*madness|ddlc|playthrough|persona3r|sokol\s*movement|l['’]?atalante|dawson\s*city|voyage\s*to\s*the\s*planet|broadway\s*melody|lokala|test%20title|feiti[cç]o|destroys\s*family|steal\s*this\s*film|capitalism\s*is\s*the\s*crisis|capcut|template|tiktok|whatsapp\s*status|ringtone|tomris\s*hatun|largest\s*underground\s*business)/i;
 
+const GAMING_VIDEO_RE =
+  /\b(gameplay|walkthrough|playthrough|longplay|let'?s\s*play|speedrun|boss\s*fight|all\s*cutscenes|full\s*game|game\s*movie|gaming\s*(?:channel|live|stream|montage|highlights)|ps[345]\s*(?:pro|slim|gameplay|edition)|xbox\s*(?:one|series|360|gameplay)|nintendo\s*switch|pc\s*game(?:play)?|mobile\s*game(?:play)?|roblox|bgmi|pubg\s*(?:mobile|gameplay|live|montage)|free\s*fire|fortnite|valorant|gta\s*(?:5|v|vi|6|online|roleplay|rp)|minecraft\s*(?:gameplay|mod|survival|smp)|cod\s*mobile|call\s*of\s*duty\s*(?:gameplay|warzone|campaign)|fifa\s*\d+|esports|emulator\s*test)\b/i;
+
 const NON_MOVIE_CLIP_RE =
   /\b(official\s*trailer|movie\s*trailer|teaser\s*trailer|concept\s*trailer|fan\s*made\s*trailer|\btrailer\b|\bteaser\b|first\s*look|motion\s*poster|glimpse|promo\s*video|\bpromo\b|movie\s*review|public\s*review|critic\s*review|trailer\s*reaction|reaction\s*video|news\s*report|breaking\s*news|press\s*meet|audio\s*launch|success\s*meet|making\s*of|behind\s*the\s*scenes|\bbts\b|interview|podcast|explainer|ending\s*explained|box\s*office\s*collection|short\s*film|audiobook|unboxing|deleted\s*scene|sneak\s*peek|dialogue\s*promo)\b/i;
 
 export function isNonMovieTrailerOrNewsTitle(text: string | undefined): boolean {
   if (!text) return false;
-  return NON_MOVIE_CLIP_RE.test(text);
+  return NON_MOVIE_CLIP_RE.test(text) || GAMING_VIDEO_RE.test(text);
 }
 
 const HINDI_INDICATOR_RE =
@@ -69,6 +72,10 @@ export function isHindiCinemaVideo(item: {
   channel?: string;
   isCustom?: boolean;
 }): boolean {
+  const title = item.title ?? '';
+  if (GAMING_VIDEO_RE.test(`${title} ${item.channel ?? ''}`)) {
+    return false;
+  }
   const cat = item.category ?? '';
   if (
     cat === 'Live Cricket' ||
@@ -83,7 +90,6 @@ export function isHindiCinemaVideo(item: {
     return true;
   }
 
-  const title = item.title ?? '';
   if (NON_HINDI_JUNK_TITLE_RE.test(title) || NON_MOVIE_CLIP_RE.test(title)) {
     return false;
   }

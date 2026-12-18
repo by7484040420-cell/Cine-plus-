@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import {
   closeNativeYoutubePlayer,
+  isKnownSandboxBlockingEmbed,
+  isRunningInSandboxedIframe,
   optimizeEmbedUrl,
   optimizePosterUrl,
 } from '../utils/appRuntime.ts';
@@ -107,6 +109,10 @@ export function CleanCinemaFrame({
   }, [onAutoBlocked]);
 
   const isLegacyYoutube = isYoutubeUrl(embedUrl);
+  const isSandboxBlockedFrame =
+    !isLegacyYoutube &&
+    isRunningInSandboxedIframe() &&
+    isKnownSandboxBlockingEmbed(embedUrl);
 
   useEffect(() => {
     closeNativeYoutubePlayer();
@@ -117,7 +123,7 @@ export function CleanCinemaFrame({
       window.clearTimeout(loadWatchdogRef.current);
       loadWatchdogRef.current = null;
     }
-    if (isLegacyYoutube) {
+    if (isLegacyYoutube || isSandboxBlockedFrame) {
       setFrameErrored(true);
       setHasStarted(false);
       if (!blockedNotifiedRef.current) {
@@ -141,7 +147,7 @@ export function CleanCinemaFrame({
         loadWatchdogRef.current = null;
       }
     };
-  }, [embedUrl, autoStart, isLegacyYoutube]);
+  }, [embedUrl, autoStart, isLegacyYoutube, isSandboxBlockedFrame]);
 
   const cleanTitle = sanitizeDisplayTitle(title);
   const isLive = isLiveStreamItem(duration, category);
@@ -150,7 +156,7 @@ export function CleanCinemaFrame({
 
   const resolvedPoster = optimizePosterUrl(posterUrl, dataSaver);
 
-  const showBlockedRecovery = embedBlocked || frameErrored || isLegacyYoutube;
+  const showBlockedRecovery = embedBlocked || frameErrored || isLegacyYoutube || isSandboxBlockedFrame;
   const showOpenFramePrePlay = false;
   const showTopChrome = !systemPipActive && shieldActive && (!isFullDisplay || controlsVisible);
 

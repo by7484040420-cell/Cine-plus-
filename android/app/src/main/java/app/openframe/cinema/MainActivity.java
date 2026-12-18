@@ -970,7 +970,7 @@ public class MainActivity extends BridgeActivity {
                     writeSimpleResponse(out, 404, "Stream manifest unavailable");
                     return;
                 }
-                String rewritten = rewriteM3u8ForLocalProxy(resolved[0], resolved[1]);
+                String rewritten = rewriteM3u8ForLocalProxy(resolved[0], resolved[1], "https://www.dailymotion.com/");
                 byte[] body = rewritten.getBytes(StandardCharsets.UTF_8);
                 writeHttpHeaders(
                     out,
@@ -1069,7 +1069,9 @@ public class MainActivity extends BridgeActivity {
                     writeSimpleResponse(out, 400, "Invalid proxy url");
                     return;
                 }
-                proxyUpstreamUrl(targetUrl, rangeHeader, out);
+                String refParam = extractQueryParam(rawTarget, "ref");
+                boolean isSeg = "1".equals(extractQueryParam(rawTarget, "seg"));
+                proxyUpstreamUrl(targetUrl, refParam, isSeg, rangeHeader, out);
                 return;
             }
 
@@ -1194,9 +1196,16 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    private void proxyUpstreamUrl(String targetUrl, String rangeHeader, OutputStream out) throws IOException {
+    private void proxyUpstreamUrl(
+        String targetUrl,
+        String refParam,
+        boolean isSeg,
+        String rangeHeader,
+        OutputStream out
+    ) throws IOException {
         HttpURLConnection conn = null;
         String currentUrl = targetUrl;
+        String effectiveRef = refParam;
         for (int hop = 0; hop <= 3; hop++) {
             conn = (HttpURLConnection) new URL(currentUrl).openConnection();
             conn.setConnectTimeout(8000);
@@ -1204,9 +1213,19 @@ public class MainActivity extends BridgeActivity {
             conn.setInstanceFollowRedirects(false);
             conn.setRequestProperty("User-Agent", DM_DESKTOP_UA);
             String lower = currentUrl.toLowerCase(Locale.ROOT);
-            if (lower.contains("dailymotion.com") || lower.contains("dmcdn.net")) {
+            if (effectiveRef != null && (effectiveRef.startsWith("https://") || effectiveRef.startsWith("http://"))) {
+                conn.setRequestProperty("Referer", effectiveRef);
+                try {
+                    URL refUrl = new URL(effectiveRef);
+                    conn.setRequestProperty("Origin", refUrl.getProtocol() + "://" + refUrl.getAuthority());
+                } catch (Exception ignored) {}
+            } else if (lower.contains("dailymotion.com") || lower.contains("dmcdn.net")) {
                 conn.setRequestProperty("Referer", "https://www.dailymotion.com/");
                 conn.setRequestProperty("Origin", "https://www.dailymotion.com");
+            } else if (lower.contains("vjobaio") || lower.contains("vidaraa") || lower.contains("pioqthn") || lower.contains("s1q2105")) {
+                effectiveRef = "https://vjobaio.com/";
+                conn.setRequestProperty("Referer", effectiveRef);
+                conn.setRequestProperty("Origin", "https://vjobaio.com");
             } else if (lower.contains("filebin.net")) {
                 conn.setRequestProperty("Cookie", "verified=2024-05-24");
             }
@@ -1229,15 +1248,22 @@ public class MainActivity extends BridgeActivity {
         int code = conn.getResponseCode();
         InputStream in = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
         String ct = conn.getContentType() != null ? conn.getContentType() : "application/octet-stream";
+        String ctLower = ct.toLowerCase(Locale.ROOT);
         String finalUrl = conn.getURL().toString();
-        boolean isM3u8 = ct.toLowerCase(Locale.ROOT).contains("mpegurl")
+        boolean isM3u8 = ctLower.contains("mpegurl")
             || finalUrl.toLowerCase(Locale.ROOT).contains(".m3u8")
             || lower.contains(".m3u8");
+
+        if (!isM3u8 && (ctLower.contains("text/html") || ctLower.contains("application/json") || ctLower.contains("javascript"))) {
+            conn.disconnect();
+            writeSimpleResponse(out, 502, "Upstream returned non-media response");
+            return;
+        }
 
         if (isM3u8 && in != null && code >= 200 && code < 300) {
             String text = readStreamToString(in);
             conn.disconnect();
-            String rewritten = rewriteM3u8ForLocalProxy(text, finalUrl);
+            String rewritten = rewriteM3u8ForLocalProxy(text, finalUrl, effectiveRef);
             byte[] bytes = rewritten.getBytes(StandardCharsets.UTF_8);
             writeHttpHeaders(
                 out,
@@ -1251,6 +1277,10 @@ public class MainActivity extends BridgeActivity {
             out.write(bytes);
             out.flush();
             return;
+        }
+
+        if (isSeg && (ctLower.contains("font/") || ctLower.contains("image/") || ctLower.contains("octet-stream"))) {
+            ct = "video/mp2t";
         }
 
         long len = -1L;
@@ -1291,8 +1321,9 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    private String rewriteM3u8ForLocalProxy(String manifest, String baseUrl) {
+    private String rewriteM3u8ForLocalProxy(String manifest, String baseUrl, String referer) {
         String base = "http://127.0.0.1:" + localProxyPort + "/proxy?url=";
+        String refSuffix = (referer != null && !referer.isEmpty()) ? ("&ref=" + urlEncodeUtf8(referer)) : "";
         String[] lines = manifest.split("\\r?\\n");
         StringBuilder sb = new StringBuilder();
         Pattern uriPat = Pattern.compile("URI=\"([^\"]+)\"", Pattern.CASE_INSENSITIVE);
@@ -1313,14 +1344,15 @@ public class MainActivity extends BridgeActivity {
                 StringBuffer replaced = new StringBuffer();
                 while (m.find()) {
                     String abs = resolveAbsoluteUrl(ctxUrl, m.group(1));
-                    String prox = base + urlEncodeUtf8(abs);
+                    String prox = base + urlEncodeUtf8(abs) + refSuffix;
                     m.appendReplacement(replaced, Matcher.quoteReplacement("URI=\"" + prox + "\""));
                 }
                 m.appendTail(replaced);
                 sb.append(replaced).append('\n');
             } else {
                 String abs = resolveAbsoluteUrl(ctxUrl, trimmed);
-                sb.append(base).append(urlEncodeUtf8(abs)).append('\n');
+                String segSuffix = abs.toLowerCase(Locale.ROOT).contains(".m3u8") ? "" : "&seg=1";
+                sb.append(base).append(urlEncodeUtf8(abs)).append(refSuffix).append(segSuffix).append('\n');
             }
         }
         return sb.toString();
@@ -1670,6 +1702,14 @@ public class MainActivity extends BridgeActivity {
             settings.setDisplayZoomControls(false);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                CookieManager.getInstance().setAcceptCookie(true);
+                CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+            }
+            String origUa = settings.getUserAgentString();
+            if (origUa != null && origUa.contains("; wv)")) {
+                settings.setUserAgentString(origUa.replace("; wv)", ")"));
+            } else if (origUa == null || origUa.isEmpty()) {
+                settings.setUserAgentString(MOBILE_CHROME_UA);
             }
 
             webView.addJavascriptInterface(new OpenFrameNativeBridge(), "OpenFrameNative");

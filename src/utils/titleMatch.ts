@@ -78,7 +78,7 @@ function extractTitleTokens(raw: string): { tokens: string[]; numbers: string[];
 }
 
 const CLIP_OR_NEWS_RE =
-  /\b(official\s*trailer|movie\s*trailer|teaser|first\s*look|glimpse|promo|review|reaction|news\s*report|breaking\s*news|press\s*meet|interview|podcast|explainer|ending\s*explained|box\s*office|making\s*of|behind\s*the\s*scenes|short\s*film|dialogue\s*promo|fan\s*made|concept\s*trailer)\b/i;
+  /\b(official\s*trailer|movie\s*trailer|teaser|first\s*look|glimpse|promo|review|reaction|news\s*report|breaking\s*news|press\s*meet|interview|podcast|explainer|ending\s*explained|box\s*office|making\s*of|behind\s*the\s*scenes|short\s*film|dialogue\s*promo|fan\s*made|concept\s*trailer|gameplay|walkthrough|playthrough|longplay|let'?s\s*play|speedrun|boss\s*fight|all\s*cutscenes|full\s*game|game\s*movie|ps4|ps5|xbox|nintendo\s*switch|pc\s*game(?:play)?|mobile\s*game(?:play)?|roblox|bgmi|pubg|free\s*fire|fortnite|valorant|gta\s*(?:5|v|vi|6|online|rp)|minecraft\s*(?:gameplay|mod|smp)|cod\s*mobile|esports|gaming|emulator)\b/i;
 
 /**
  * Strict title integrity check to prevent a wrong movie / trailer / news clip mirror

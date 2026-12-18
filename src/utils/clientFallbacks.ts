@@ -1,6 +1,6 @@
 import { STARTER_CATALOG } from '../data/starterCatalog.ts';
 import type { VideoCategory, VideoItem } from '../types/video.ts';
-import { sanitizeDisplayTitle } from './brandSanitizer.ts';
+import { isNonMovieTrailerOrNewsTitle, sanitizeDisplayTitle } from './brandSanitizer.ts';
 
 function formatSec(totalInput: number): string {
   const s = Math.max(0, Math.floor(Number(totalInput) || 0));
@@ -24,7 +24,7 @@ export async function fetchClientDailymotionVideos(
     const res = await fetch(
       `https://api.dailymotion.com/videos?search=${encodeURIComponent(
         query
-      )}&fields=id,title,duration,thumbnail_360_url,allow_embed&sort=relevance&limit=${limit}&page=${page}`,
+      )}&fields=id,title,duration,thumbnail_360_url,allow_embed,channel&sort=relevance&limit=${limit}&page=${page}`,
       { signal: AbortSignal.timeout(7000) }
     );
     if (!res.ok) return [];
@@ -35,8 +35,10 @@ export async function fetchClientDailymotionVideos(
         duration?: number;
         thumbnail_360_url?: string;
         allow_embed?: boolean;
+        channel?: string;
       }>;
     };
+    const isMovieOrSeries = !/news|song|cricket|reel|study/i.test(category);
     return (data.list ?? [])
       .filter(
         (d) =>
@@ -44,6 +46,9 @@ export async function fetchClientDailymotionVideos(
           typeof d.title === 'string' &&
           d.allow_embed !== false &&
           (d.duration ?? 0) >= minSeconds &&
+          d.channel !== 'videogames' &&
+          d.channel !== 'games' &&
+          (!isMovieOrSeries || !isNonMovieTrailerOrNewsTitle(d.title)) &&
           !(
             category === 'TV Shows' &&
             /\b(samsung|galaxy|carryminati|ai\s*video|short\s*film|promo|teaser|reaction|gossip)\b/i.test(
@@ -120,13 +125,17 @@ export async function fetchClientPeerTubeVideos(
         previewPath?: string;
         thumbnailPath?: string;
         embedPath?: string;
+        category?: { id?: number; label?: string };
         account?: { host?: string };
       }>;
     };
+    const isMovieOrSeries = !/news|song|cricket|reel|study/i.test(category);
     const seenUuids = new Set<string>();
     return (data.data ?? [])
       .filter((v) => {
         if (!v.uuid || !v.name || !v.embedPath || !v.account?.host) return false;
+        if (v.category?.id === 7 || /gaming|video\s*games/i.test(v.category?.label || '')) return false;
+        if (isMovieOrSeries && isNonMovieTrailerOrNewsTitle(v.name)) return false;
         if (seenUuids.has(v.uuid)) return false;
         seenUuids.add(v.uuid);
         return true;

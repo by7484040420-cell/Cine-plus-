@@ -1259,7 +1259,7 @@ export default function App() {
 
   // 5,000+ (5K) Strict Newest-First Trending Movies Pool
   const [trending5kItems, setTrending5kItems] = useState<VideoItem[]>(
-    () => readApiCache<VideoItem[]>('trending-5k-v1:p1') ?? []
+    () => readApiCache<VideoItem[]>('trending-5k-v2:p1') ?? []
   );
   const [trending5kPage, setTrending5kPage] = useState(1);
   const [trending5kTotalCount, setTrending5kTotalCount] = useState(5000);
@@ -1278,7 +1278,7 @@ export default function App() {
   const [movieSearch, setMovieSearch] = useState('');
   const [liveMovies, setLiveMovies] = useState<VideoItem[]>(() =>
     deduplicateCinemaItems([
-      ...(readApiCache<VideoItem[]>('movies-multi-v6:all:all:ALL:ALL:') ?? []),
+      ...(readApiCache<VideoItem[]>('movies-multi-v7:all:all:ALL:ALL:') ?? []),
       ...BUNDLED_CINEMA_MOVIES,
       ...BUNDLED_MASS_CATALOG.filter((v) => !isYoutubeLegacyItem(v)),
       ...STARTER_CATALOG.filter(
@@ -1359,7 +1359,7 @@ export default function App() {
 
   // Curated OTT Multi-Genre Shelves + Live Online Search State
   const [ottShelves, setOttShelves] = useState<OttShelvesPayload>(() => {
-    const cached = readApiCache<OttShelvesPayload>('ott-shelves:v20');
+    const cached = readApiCache<OttShelvesPayload>('ott-shelves:v21');
     const pick = (key: keyof typeof BUNDLED_OTT_SHELVES) => {
       const c = Array.isArray(cached?.[key])
         ? cached![key]!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
@@ -1780,7 +1780,7 @@ export default function App() {
           setTrending5kItems((prev) => {
             const next = mergeUniqueItems(append ? prev : [], incoming);
             if (page === 1 && !append && !queryText.trim()) {
-              writeApiCache('trending-5k-v1:p1', next.slice(0, 90));
+              writeApiCache('trending-5k-v2:p1', next.slice(0, 90));
             }
             return next;
           });
@@ -1816,7 +1816,7 @@ export default function App() {
   ) => {
     const cleanLetter = letter.toUpperCase();
     const cleanYear = year.trim() || 'ALL';
-    const cacheKey = `movies-multi-v6:${source}:${cat}:${cleanLetter}:${cleanYear}:${queryText.trim().toLowerCase()}`;
+    const cacheKey = `movies-multi-v7:${source}:${cat}:${cleanLetter}:${cleanYear}:${queryText.trim().toLowerCase()}`;
     if (page === 1 && !append) {
       const cached = readApiCache<VideoItem[]>(cacheKey);
       if (cached && cached.length > 0) setLiveMovies(cached);
@@ -2465,7 +2465,7 @@ export default function App() {
             onlyCinema(prev.bhojpuriMovies)
           ),
         };
-        writeApiCache('ott-shelves:v20', payload);
+        writeApiCache('ott-shelves:v21', payload);
         return payload;
       });
       return hasAnyItems;

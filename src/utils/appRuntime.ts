@@ -4,8 +4,9 @@ import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-nhwhnnzuobhch67dacyofy-1036840441572.asia-southeast1.run.app';
+  'https://ais-pre-iaowmeupjrlqcvgvsafvbi-110169053172.asia-east1.run.app';
 const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-nhwhnnzuobhch67dacyofy-1036840441572.asia-southeast1.run.app',
   'https://ais-pre-ctykm6wo5m63f2k25sjtmv-110169053172.asia-east1.run.app',
   'https://ais-pre-zs4u56eregkqxdv2kfd7rm-110169053172.asia-east1.run.app',
   'https://ais-pre-jdj7y2gsh3rumyeasmujlr-110169053172.asia-east1.run.app',
@@ -153,6 +154,21 @@ export function isNativeCapacitorApp(): boolean {
   return window.location.protocol === 'capacitor:';
 }
 
+export function isRunningInSandboxedIframe(): boolean {
+  if (typeof window === 'undefined' || isNativeCapacitorApp()) return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
+export function isKnownSandboxBlockingEmbed(rawUrl: string): boolean {
+  return /(?:^|\/\/|\.)(?:vidlink\.pro|vidfast\.(?:pro|in|me)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in)|vidprime\.top|2embed\.|hdplay4u\.)/i.test(
+    rawUrl || ''
+  );
+}
+
 export function getBackendOrigin(): string {
   try {
     const saved = localStorage.getItem(BACKEND_ORIGIN_STORAGE_KEY)?.trim();
@@ -295,8 +311,30 @@ export async function fetchDirectHdPlayFallback(options: {
       const servers: import('../types/video.ts').EmbedServer[] = cleanImdb
         ? [
             {
+              id: `srv-ntg-${idSlug}`,
+              label: 'Server 1 · Fast Cinema HD (No-Block)',
+              embedUrl: isSeries
+                ? `https://www.nontongo.win/embed/tv/${cleanImdb}/1/1`
+                : `https://www.nontongo.win/embed/movie/${cleanImdb}`,
+              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
+              sourceHost: 'nontongo.win',
+              kind: 'iframe',
+              quality: '1080p',
+            },
+            {
+              id: `srv-vspm-${idSlug}`,
+              label: 'Server 2 · Multi-Audio Mirror HD',
+              embedUrl: isSeries
+                ? `https://vidsrc.pm/embed/tv/${cleanImdb}/1-1`
+                : `https://vidsrc.pm/embed/movie/${cleanImdb}`,
+              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
+              sourceHost: 'vidsrc.pm',
+              kind: 'iframe',
+              quality: '1080p',
+            },
+            {
               id: `srv-vl-${idSlug}`,
-              label: 'Server 1 · HD Stream (Multi-Audio)',
+              label: 'Server 3 · HD Stream (Multi-Audio)',
               embedUrl: isSeries ? `https://vidlink.pro/tv/${cleanImdb}/1/1` : `https://vidlink.pro/movie/${cleanImdb}`,
               sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
               sourceHost: 'vidlink.pro',
@@ -305,28 +343,10 @@ export async function fetchDirectHdPlayFallback(options: {
             },
             {
               id: `srv-vf-${idSlug}`,
-              label: 'Server 2 · Fast Mirror HD',
+              label: 'Server 4 · Fast Mirror HD',
               embedUrl: isSeries ? `https://vidfast.pro/tv/${cleanImdb}/1/1?autoPlay=true` : `https://vidfast.pro/movie/${cleanImdb}?autoPlay=true`,
               sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
               sourceHost: 'vidfast.pro',
-              kind: 'iframe',
-              quality: '1080p',
-            },
-            {
-              id: `srv-hn-${idSlug}`,
-              label: 'Server 3 · Multi-Audio Cloud',
-              embedUrl: isSeries ? `https://hnembed.cc/embed/tv/${cleanImdb}/1/1` : `https://hnembed.cc/embed/movie/${cleanImdb}`,
-              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
-              sourceHost: 'hnembed.cc',
-              kind: 'iframe',
-              quality: '1080p',
-            },
-            {
-              id: `srv-vs-${idSlug}`,
-              label: 'Server 4 · Backup Stream',
-              embedUrl: isSeries ? `https://vidsrc.to/embed/tv/${cleanImdb}/1/1` : `https://vidsrc.to/embed/movie/${cleanImdb}`,
-              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
-              sourceHost: 'vidsrc.to',
               kind: 'iframe',
               quality: '1080p',
             },
@@ -383,7 +403,12 @@ export async function searchArchiveHindiDirectFallback(
       response?: { docs?: Array<{ identifier?: string; title?: string }> };
     };
     const docs = (Array.isArray(data?.response?.docs) ? data.response!.docs : []).filter(
-      (d) => d.identifier && d.title && isStrictTitleMatch(d.title, query)
+      (d) =>
+        d.identifier &&
+        d.title &&
+        !isNonMovieTrailerOrNewsTitle(d.title) &&
+        !/youtube-|mirrortube|trailer|gameplay/i.test(d.identifier) &&
+        isStrictTitleMatch(d.title, query)
     );
     const servers: Array<{ id: string; label: string; embedUrl: string; sourceUrl: string; sourceHost: string; kind: 'video' | 'iframe'; quality: string; codec?: string }> = [];
     for (const d of docs.slice(0, limit)) {
@@ -398,10 +423,12 @@ export async function searchArchiveHindiDirectFallback(
           result?: Array<{ name?: string; size?: string; height?: string; format?: string }>;
         };
         const mediaFiles = (filesJson.result ?? []).filter(
-          (f) => typeof f.name === 'string' && /\.(mp4|webm|m4v)$/i.test(f.name)
+          (f) => typeof f.name === 'string' && /\.(mp4|webm|m4v)$/i.test(f.name) && !/trailer|teaser|sample|promo/i.test(f.name)
         );
         if (mediaFiles.length === 0) continue;
-        const ranked = mediaFiles
+        const featureFiles = mediaFiles.filter((f) => !Number(f.size) || Number(f.size) >= 35 * 1024 * 1024);
+        if (featureFiles.length === 0) continue;
+        const ranked = featureFiles
           .map((f) => {
             const name = f.name!;
             const codec = detectStreamCodecTag(`${name} ${f.format || ''}`);

@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
@@ -185,13 +186,24 @@ async function fetchYoutubeQueryCandidates(
 function rewriteM3u8Manifest(
   manifestText: string,
   baseUrl: string,
-  options?: { saver?: boolean; maxBandwidthBps?: number; maxHeight?: number }
+  options?: { saver?: boolean; maxBandwidthBps?: number; maxHeight?: number; referer?: string; segTag?: boolean }
 ): string {
-  const toProxyUrl = (rawRef: string): string => {
+  const toProxyUrl = (rawRef: string, isSegmentLine: boolean): string => {
     try {
       const abs = new URL(rawRef.trim(), baseUrl);
       if (abs.protocol !== 'https:' && abs.protocol !== 'http:') return rawRef;
-      return `/api/stream/proxy?url=${encodeURIComponent(abs.toString())}`;
+      const isNestedPlaylist = /\.m3u8(\?|$|#)/i.test(abs.pathname) || !isSegmentLine;
+      let out = `/api/stream/proxy?url=${encodeURIComponent(abs.toString())}`;
+      if (options?.referer) {
+        out += `&ref=${encodeURIComponent(options.referer)}`;
+      }
+      if (isSegmentLine && !/\.m3u8(\?|$|#)/i.test(abs.pathname)) {
+        out += '&seg=1';
+      }
+      if (options?.saver && isNestedPlaylist) {
+        out += '&saver=1';
+      }
+      return out;
     } catch {
       return rawRef;
     }
@@ -228,7 +240,7 @@ function rewriteM3u8Manifest(
       }
       headerLines.push(
         trimmed.startsWith('#')
-          ? lines[i].replace(/URI="([^"]+)"/gi, (_m, uri: string) => `URI="${toProxyUrl(uri)}"`)
+          ? lines[i].replace(/URI="([^"]+)"/gi, (_m, uri: string) => `URI="${toProxyUrl(uri, false)}"`)
           : lines[i]
       );
     }
@@ -241,11 +253,11 @@ function rewriteM3u8Manifest(
         ? compact
         : [...variants].sort((a, b) => (a.height - b.height) || (a.bandwidth - b.bandwidth)).slice(0, 2);
       // Prefer AV1 / VP9 / lowest-MB-efficient variants first in master playlist
-      picked.sort((a, b) => (b.codecRank - a.codecRank) || (b.height - a.height) || (a.bandwidth - b.bandwidth));
+      picked.sort((a, b) => (b.codecRank - a.codecRank) || (a.height - b.height) || (a.bandwidth - b.bandwidth));
       const out = [...headerLines];
       for (const v of picked) {
         out.push(v.inf);
-        out.push(toProxyUrl(v.uri));
+        out.push(toProxyUrl(v.uri, false));
       }
       return out.join('\n');
     }
@@ -256,9 +268,10 @@ function rewriteM3u8Manifest(
       const trimmed = line.trim();
       if (!trimmed) return line;
       if (trimmed.startsWith('#')) {
-        return line.replace(/URI="([^"]+)"/gi, (_m, uri: string) => `URI="${toProxyUrl(uri)}"`);
+        return line.replace(/URI="([^"]+)"/gi, (_m, uri: string) => `URI="${toProxyUrl(uri, Boolean(options?.segTag && !isMaster))}"`);
       }
-      return toProxyUrl(trimmed);
+      const isSeg = !isMaster && !/\.m3u8(\?|$|#)/i.test(trimmed);
+      return toProxyUrl(trimmed, isSeg);
     })
     .join('\n');
 }
@@ -368,7 +381,7 @@ async function fetchDailymotionFallbackItems(
   try {
     const dmUrl = `https://api.dailymotion.com/videos?search=${encodeURIComponent(
       query
-    )}&fields=id,title,duration,thumbnail_360_url,allow_embed&sort=relevance&limit=${limit}&page=${page}`;
+    )}&fields=id,title,duration,thumbnail_360_url,allow_embed,channel&sort=relevance&limit=${limit}&page=${page}`;
     const res = await fetch(dmUrl, { signal: AbortSignal.timeout(7000) });
     if (!res.ok) return [];
     const data = (await res.json()) as {
@@ -378,6 +391,7 @@ async function fetchDailymotionFallbackItems(
         duration?: number;
         thumbnail_360_url?: string;
         allow_embed?: boolean;
+        channel?: string;
       }>;
     };
     const isMovieCat = !/news|song|cricket|reel/i.test(category);
@@ -386,6 +400,8 @@ async function fetchDailymotionFallbackItems(
         typeof d.id === 'string' &&
         typeof d.title === 'string' &&
         d.allow_embed !== false &&
+        d.channel !== 'videogames' &&
+        d.channel !== 'games' &&
         (d.duration ?? 0) >= minSec &&
         !BLOCKED_ADULT_RE.test(d.title) &&
         (!isMovieCat || !isNonMovieTrailerOrNewsTitle(d.title))
@@ -461,7 +477,7 @@ async function fetchMultiQueryDirectHlsItems(
       queries.map(async (q) => {
         const dmUrl = `https://api.dailymotion.com/videos?search=${encodeURIComponent(
           q
-        )}&fields=id,title,duration,thumbnail_360_url,allow_embed&sort=relevance&limit=15&page=${page}`;
+        )}&fields=id,title,duration,thumbnail_360_url,allow_embed,channel&sort=relevance&limit=15&page=${page}`;
         const res = await fetch(dmUrl, { signal: AbortSignal.timeout(7000) });
         if (!res.ok) return [];
         const data = (await res.json()) as {
@@ -471,6 +487,7 @@ async function fetchMultiQueryDirectHlsItems(
             duration?: number;
             thumbnail_360_url?: string;
             allow_embed?: boolean;
+            channel?: string;
           }>;
         };
         const isMovieCat = !/news|song|cricket|reel/i.test(category);
@@ -479,6 +496,8 @@ async function fetchMultiQueryDirectHlsItems(
             typeof d.id === 'string' &&
             typeof d.title === 'string' &&
             d.allow_embed !== false &&
+            d.channel !== 'videogames' &&
+            d.channel !== 'games' &&
             (d.duration ?? 0) >= minSec &&
             !BLOCKED_ADULT_RE.test(d.title) &&
             (!isMovieCat || !isNonMovieTrailerOrNewsTitle(d.title))
@@ -1061,6 +1080,7 @@ async function fetchOpenTubeDirectItems(
         previewPath?: string;
         thumbnailPath?: string;
         embedPath?: string;
+        category?: { id?: number; label?: string };
         account?: { host?: string };
       }>;
     };
@@ -1070,9 +1090,12 @@ async function fetchOpenTubeDirectItems(
       .map((w) => w.trim())
       .filter((w) => w.length >= 3 && !['hindi', 'full', 'show', 'video', 'movie', 'episode'].includes(w));
 
+    const isMovieOrSeries = !/news|song|cricket|reel|study/i.test(category);
     const candidates = (data.data ?? []).filter((v) => {
       if (!v.uuid || !v.name || !v.account?.host) return false;
+      if (v.category?.id === 7 || /gaming|video\s*games/i.test(v.category?.label || '')) return false;
       if (BLOCKED_ADULT_RE.test(v.name) || !/^[a-z0-9.-]+$/i.test(v.account.host)) return false;
+      if (isMovieOrSeries && isNonMovieTrailerOrNewsTitle(v.name)) return false;
       if (queryTokens.length > 0) {
         const hayTitle = v.name.toLowerCase();
         const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -1813,7 +1836,17 @@ async function lookupInternetArchive(query: string) {
     };
   };
 
-  const docs = (data.response?.docs ?? []).filter((d) => d.identifier && d.title);
+  const docs = (data.response?.docs ?? []).filter((d) => {
+    if (!d.identifier || !d.title) return false;
+    if (BLOCKED_ADULT_RE.test(d.title) || isNonMovieTrailerOrNewsTitle(d.title)) return false;
+    if (/youtube-|mirrortube|joblo/i.test(d.identifier)) return false;
+    const rt = String(d.runtime || '').trim();
+    const minMatch = rt.match(/^(\d{1,3}):(\d{2})/);
+    const justMin = rt.match(/^(\d{1,3})\s*m/i);
+    if (minMatch && !rt.includes('h') && Number(minMatch[1]) < 30 && rt.split(':').length === 2) return false;
+    if (justMin && Number(justMin[1]) < 30) return false;
+    return true;
+  });
   const enriched = await Promise.all(
     docs.map(async (d) => {
       const id = d.identifier!;
@@ -1830,19 +1863,20 @@ async function lookupInternetArchive(query: string) {
         quality: string;
       }> = [];
 
-      if (media.mp4File) {
-        const mp4Url = `https://archive.org/download/${encodeURIComponent(id)}/${media.mp4File
+      const pickedFile = media.fastMp4File || media.mp4File;
+      if (pickedFile) {
+        const mp4Url = `https://archive.org/download/${encodeURIComponent(id)}/${pickedFile
           .split('/')
           .map(encodeURIComponent)
           .join('/')}`;
         servers.push({
           id: `srv-ia-mp4-${id}`,
-          label: 'Server 1 · Direct MP4 (Dub-Ready)',
+          label: 'Server 1 · Direct MP4 (Fast Low-MB)',
           embedUrl: mp4Url,
           sourceUrl: `https://archive.org/details/${encodeURIComponent(id)}`,
           sourceHost: 'archive.org',
           kind: 'video',
-          quality: 'MP4',
+          quality: media.fastMp4File ? '480p' : 'MP4',
         });
       }
 
@@ -4225,6 +4259,213 @@ async function startServer() {
     return null;
   }
 
+  const vidaraaStreamCache = new Map<string, { origin: string; streamingUrl: string; expiresAt: number }>();
+
+  async function probePlayableStreamUrl(candidateUrl: string, headersOverride?: Record<string, string>): Promise<boolean> {
+    try {
+      await assertSafeExternalUrl(candidateUrl);
+      const probe = await safeExternalFetch(candidateUrl, {
+        headers: { 'User-Agent': DM_UA, Range: 'bytes=0-1023', ...(headersOverride || {}) },
+        signal: AbortSignal.timeout(4500),
+      }, 4);
+      const ctype = (probe.headers.get('content-type') ?? '').toLowerCase();
+      await probe.body?.cancel().catch(() => {});
+      return probe.ok && !ctype.includes('text/html') && !ctype.includes('application/json') && !ctype.includes('xml');
+    } catch {
+      return false;
+    }
+  }
+
+  async function resolveVidaraaHlsStream(
+    embedUrl: string,
+    forceFresh = false
+  ): Promise<{ filecode: string; origin: string; streamingUrl: string } | null> {
+    try {
+      const safe = await assertSafeExternalUrl(embedUrl);
+      const fcMatch = safe.pathname.match(/\/(?:e|embed|v)\/([a-zA-Z0-9_-]{4,40})/i);
+      const filecode = fcMatch?.[1] || '';
+      if (!filecode) return null;
+      const cacheKey = `${filecode}`;
+      if (!forceFresh) {
+        const cached = vidaraaStreamCache.get(cacheKey);
+        if (cached && cached.expiresAt > Date.now()) {
+          return { filecode, origin: cached.origin, streamingUrl: cached.streamingUrl };
+        }
+      }
+
+      let targetOrigin = safe.origin;
+      let pageReferer = safe.toString();
+      try {
+        const pageRes = await safeExternalFetch(safe.toString(), {
+          headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+          signal: AbortSignal.timeout(4800),
+        }, 4);
+        if (pageRes.ok) {
+          const finalUrl = pageRes.url || safe.toString();
+          const finalParsed = new URL(finalUrl);
+          targetOrigin = finalParsed.origin;
+          pageReferer = finalUrl;
+          const html = await pageRes.text();
+          const mirrorMatch = html.match(/var\s+MIRROR\s*=\s*['"](https?:\/\/[^'"]+)['"]/i);
+          if (mirrorMatch?.[1]) {
+            const mirrorSafe = await assertSafeExternalUrl(mirrorMatch[1]);
+            targetOrigin = mirrorSafe.origin;
+            pageReferer = mirrorSafe.toString();
+          }
+        }
+      } catch {
+        // Fallback directly to origin/api/stream
+      }
+
+      const originsToTry = Array.from(new Set([targetOrigin, 'https://vjobaio.com', 'https://vidaraa.cc']));
+      for (const apiOrigin of originsToTry) {
+        try {
+          await assertSafeExternalUrl(apiOrigin);
+          const apiRes = await safeExternalFetch(`${apiOrigin}/api/stream`, {
+            method: 'POST',
+            headers: {
+              'User-Agent': DM_UA,
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              Referer: pageReferer.startsWith(apiOrigin) ? pageReferer : `${apiOrigin}/e/${filecode}`,
+              Origin: apiOrigin,
+            },
+            body: JSON.stringify({ filecode, device: 'web', codecs: ['av1', 'h265'] }),
+            signal: AbortSignal.timeout(5200),
+          }, 3);
+          if (!apiRes.ok) continue;
+          const json = (await apiRes.json()) as { streaming_url?: string };
+          if (json.streaming_url && /^https?:\/\//i.test(json.streaming_url)) {
+            await assertSafeExternalUrl(json.streaming_url);
+            vidaraaStreamCache.set(cacheKey, {
+              origin: apiOrigin,
+              streamingUrl: json.streaming_url,
+              expiresAt: Date.now() + 10 * 60 * 1000,
+            });
+            return { filecode, origin: apiOrigin, streamingUrl: json.streaming_url };
+          }
+        } catch {
+          // Try next Vidaraa/Vjobaio origin
+        }
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function resolveHubCloudDirectUrls(startUrl: string): Promise<string[]> {
+    const out: string[] = [];
+    const seenVisited = new Set<string>();
+    const cleanExtractedUrl = (raw: string): string =>
+      decodeHtmlEntities(raw)
+        .replace(/\\u0026/gi, '&')
+        .replace(/\\\//g, '/')
+        .replace(/["'\\]+$/g, '')
+        .trim();
+
+    const collectCandidatesFromHtml = async (html: string, baseUrl: string) => {
+      const pdMatches = Array.from(html.matchAll(/https?:\/\/[^"'\s<>]*pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)/gi));
+      for (const m of pdMatches) {
+        if (m[1]) out.push(`https://pixeldrain.dev/api/file/${m[1]}`);
+      }
+      const r2Matches = Array.from(
+        html.matchAll(/https?:\/\/[^"'\s<>]*\.r2\.cloudflarestorage\.com\/[^"'\s<>]+/gi)
+      );
+      for (const m of r2Matches) {
+        out.push(cleanExtractedUrl(m[0]));
+      }
+      const mediaMatches = Array.from(
+        html.matchAll(/https?:\/\/[^"'\s<>]+\.(?:mp4|mkv|webm|m3u8)(?:\?[^"'\s<>]*)?/gi)
+      );
+      for (const m of mediaMatches) {
+        const u = cleanExtractedUrl(m[0]);
+        if (!/vidaraa|fonts|googleapis|cloudflare/i.test(u)) {
+          out.push(u);
+        }
+      }
+      const t3Match = html.match(/https?:\/\/[^"'\s<>]*hubcloud\.[^"'\s<>]+\/drive\/t3dl\.php\?[^"'\s<>]+/i);
+      if (t3Match?.[0]) {
+        try {
+          const t3Url = cleanExtractedUrl(t3Match[0]);
+          await assertSafeExternalUrl(t3Url);
+          const redir = await fetch(t3Url, {
+            headers: { 'User-Agent': DM_UA, Referer: baseUrl },
+            redirect: 'manual',
+            signal: AbortSignal.timeout(4000),
+          });
+          const loc = redir.headers.get('location');
+          if (loc && /^https?:\/\//i.test(loc)) {
+            await assertSafeExternalUrl(loc);
+            out.push(loc);
+          }
+        } catch {
+          // Ignore failed t3dl redirect
+        }
+      }
+      const fastDlMatches = Array.from(html.matchAll(/https?:\/\/[^"'\s<>]*fast-dl\.[^"'\s<>]+/gi));
+      for (const m of fastDlMatches.slice(0, 2)) {
+        const fastRes = await resolveFastDlDirectUrl(cleanExtractedUrl(m[0])).catch(() => null);
+        if (fastRes?.url) out.push(fastRes.url);
+      }
+    };
+
+    const followHop = async (urlToFetch: string, referer: string, depth: number): Promise<void> => {
+      if (depth > 3 || seenVisited.has(urlToFetch)) return;
+      seenVisited.add(urlToFetch);
+      try {
+        await assertSafeExternalUrl(urlToFetch);
+        const resp = await safeExternalFetch(urlToFetch, {
+          headers: { 'User-Agent': DM_UA, Accept: 'text/html', Referer: referer },
+          signal: AbortSignal.timeout(4800),
+        }, 4);
+        if (!resp.ok) return;
+        const ctype = (resp.headers.get('content-type') ?? '').toLowerCase();
+        if (ctype.startsWith('video/') || ctype.includes('octet-stream')) {
+          await resp.body?.cancel().catch(() => {});
+          out.push(resp.url || urlToFetch);
+          return;
+        }
+        const html = await resp.text();
+        const curUrl = resp.url || urlToFetch;
+        await collectCandidatesFromHtml(html, curUrl);
+
+        // Follow gamerxyt.com/hubcloud.php, var url='...', or hubcloud.* /drive/ links cleanly
+        const jsVarUrl = html.match(/var\s+url\s*=\s*['"](https?:\/\/[^'"]+)['"]/i)?.[1];
+        const nextHopMatches = [
+          ...(jsVarUrl ? [cleanExtractedUrl(jsVarUrl)] : []),
+          ...Array.from(html.matchAll(/https?:\/\/[^"'\s<>]*gamerxyt\.com\/hubcloud\.php[^"'\s<>]*/gi)).map((m) => cleanExtractedUrl(m[0])),
+          ...Array.from(html.matchAll(/href=["'](https?:\/\/[^"']*hubcloud\.[^"']+\/drive\/[^"']+)["']/gi)).map((m) => cleanExtractedUrl(m[1])),
+          ...Array.from(html.matchAll(/href=["'](https?:\/\/[^"']*hubdrive\.[^"']+\/file\/[^"']+)["']/gi)).map((m) => cleanExtractedUrl(m[1])),
+        ];
+        for (const nextUrl of Array.from(new Set(nextHopMatches)).slice(0, 3)) {
+          if (!seenVisited.has(nextUrl)) {
+            await followHop(nextUrl, curUrl, depth + 1);
+          }
+        }
+      } catch {
+        // Ignore broken hop
+      }
+    };
+
+    const initialRef = (cachedHdHubOrigin?.origin || 'https://hdhub4u.cl') + '/';
+    await followHop(startUrl, initialRef, 0);
+    // Prioritize Cloudflare R2 (preferring 480p/720p smaller streams) then Pixeldrain then other direct URLs
+    const unique = Array.from(new Set(out));
+    const scoreCand = (u: string): number => {
+      const l = u.toLowerCase();
+      let s = 500;
+      if (l.includes('r2.cloudflarestorage.com')) s = 100;
+      else if (l.includes('pixeldrain.')) s = 150;
+      if (/480p/.test(l)) s -= 40;
+      else if (/720p/.test(l)) s -= 20;
+      else if (/1080p/.test(l)) s += 20;
+      if (l.includes('googleusercontent.com')) s += 300;
+      return s;
+    };
+    return unique.sort((a, b) => scoreCand(a) - scoreCand(b));
+  }
+
   async function resolveVegaFastStreamUrl(
     postPath: string,
     linkIndex = 0,
@@ -4247,25 +4488,42 @@ async function startServer() {
       const resolveEntry = async (entry: { label: string; url: string }) => {
         const hosts = await resolveNexdriveDirectLinks(entry.url);
         const fastDlCandidates = hosts.filter((h) => /fast-dl\./i.test(h.url)).slice(0, 3);
+        const hubCandidates = hosts.filter((h) => /hubcloud\.|hubdrive\./i.test(h.url)).slice(0, 2);
         const directMedia = hosts.find((h) => /\.(?:mp4|mkv|webm|m3u8)(?:\?|$)/i.test(h.url));
         const pdHost = hosts.find((h) => /pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)/i.test(h.url));
-        const tasks: Array<() => Promise<{ url: string; qualityLabel: string } | null>> = fastDlCandidates.map(
-          (candidate) => async () => {
-            const res = await resolveFastDlDirectUrl(candidate.url);
-            return res?.url ? { url: res.url, qualityLabel: entry.label } : null;
-          }
-        );
+        const tasks: Array<() => Promise<{ url: string; qualityLabel: string } | null>> = [];
+
         if (pdHost) {
           const m = pdHost.url.match(/pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)/i);
           if (m?.[1]) {
-            tasks.push(async () => ({
-              url: `https://pixeldrain.dev/api/file/${m[1]}`,
-              qualityLabel: entry.label,
-            }));
+            const pdApi = `https://pixeldrain.dev/api/file/${m[1]}`;
+            tasks.push(async () => ((await probePlayableStreamUrl(pdApi)) ? { url: pdApi, qualityLabel: entry.label } : null));
           }
         }
+        for (const hc of hubCandidates) {
+          tasks.push(async () => {
+            const urls = await resolveHubCloudDirectUrls(hc.url);
+            for (const cand of urls.slice(0, 3)) {
+              if (await probePlayableStreamUrl(cand)) {
+                return { url: cand, qualityLabel: entry.label };
+              }
+            }
+            return null;
+          });
+        }
+        for (const candidate of fastDlCandidates) {
+          tasks.push(async () => {
+            const res = await resolveFastDlDirectUrl(candidate.url);
+            if (res?.url && (await probePlayableStreamUrl(res.url))) {
+              return { url: res.url, qualityLabel: entry.label };
+            }
+            return null;
+          });
+        }
         if (directMedia) {
-          tasks.push(async () => ({ url: directMedia.url, qualityLabel: entry.label }));
+          tasks.push(async () =>
+            (await probePlayableStreamUrl(directMedia.url)) ? { url: directMedia.url, qualityLabel: entry.label } : null
+          );
         }
         return raceFirstTruthy(tasks);
       };
@@ -5041,6 +5299,13 @@ async function startServer() {
       const pdProxy = html.match(/href=["'](https?:\/\/[^"']*\/u\/([a-zA-Z0-9]{6,16})\?download[^"']*)["']/i);
       if (pdProxy?.[2]) {
         out.push(`https://pixeldrain.dev/api/file/${pdProxy[2]}`);
+      }
+
+      // 1b. HubCloud mirror inside filesdl.in/cloud/... pages
+      const hubCloudMatch = html.match(/href=["'](https?:\/\/[^"']*hubcloud\.[^"']+)["']/i);
+      if (hubCloudMatch?.[1]) {
+        const hcUrls = await resolveHubCloudDirectUrls(decodeHtmlEntities(hubCloudMatch[1]));
+        out.push(...hcUrls);
       }
 
       // 2. 10Gbps zdownload.php redirect -> direct GoogleUserContent stream
@@ -6022,42 +6287,31 @@ async function startServer() {
       const resolveLink = async (link: { label: string; url: string }): Promise<{ url: string; qualityLabel: string } | null> => {
         const pdMatch = link.url.match(/pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)/i);
         if (pdMatch?.[1]) {
-          return { url: `https://pixeldrain.dev/api/file/${pdMatch[1]}`, qualityLabel: link.label };
+          const pdApi = `https://pixeldrain.dev/api/file/${pdMatch[1]}`;
+          if (await probePlayableStreamUrl(pdApi)) {
+            return { url: pdApi, qualityLabel: link.label };
+          }
         }
         if (/fast-dl\./i.test(link.url)) {
           const fastRes = await resolveFastDlDirectUrl(link.url);
-          if (fastRes?.url) return { url: fastRes.url, qualityLabel: link.label };
+          if (fastRes?.url && (await probePlayableStreamUrl(fastRes.url))) {
+            return { url: fastRes.url, qualityLabel: link.label };
+          }
         }
         if (/filesdl\./i.test(link.url)) {
           const dlList = await extractDirectMediaFromFilesDl(link.url);
-          if (dlList[0]) return { url: dlList[0], qualityLabel: link.label };
-        }
-        if (/hubdrive\.|gadgetsweb\.|hblinks\.|hubcloud\./i.test(link.url)) {
-          try {
-            const pageRes = await safeExternalFetch(link.url, {
-              headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
-              signal: AbortSignal.timeout(4000),
-            }, 3);
-            if (pageRes.ok) {
-              const html = await pageRes.text();
-              const subPd = html.match(/https?:\/\/[^"'\s]*pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)/i);
-              if (subPd?.[1]) {
-                return { url: `https://pixeldrain.dev/api/file/${subPd[1]}`, qualityLabel: link.label };
-              }
-              const subFastDl = html.match(/https?:\/\/[^"'\s]*fast-dl\.[^"'\s]+/i);
-              if (subFastDl?.[0]) {
-                const fastRes = await resolveFastDlDirectUrl(decodeHtmlEntities(subFastDl[0]));
-                if (fastRes?.url) return { url: fastRes.url, qualityLabel: link.label };
-              }
-              const rawMedia = html.match(/https?:\/\/[^"'\s<>]+\.(?:mp4|mkv|webm)(?:\?[^"'\s<>]*)?/i);
-              if (rawMedia?.[0]) {
-                const mediaUrl = decodeHtmlEntities(rawMedia[0]);
-                await assertSafeExternalUrl(mediaUrl);
-                return { url: mediaUrl, qualityLabel: link.label };
-              }
+          for (const cand of dlList.slice(0, 3)) {
+            if (await probePlayableStreamUrl(cand)) {
+              return { url: cand, qualityLabel: link.label };
             }
-          } catch {
-            // Try next HDHub4u mirror
+          }
+        }
+        if (/hubdrive\.|gadgetsweb\.|hblinks\.|hubcloud\.|hubcdn\.|gdflix\./i.test(link.url)) {
+          const hcList = await resolveHubCloudDirectUrls(link.url);
+          for (const cand of hcList.slice(0, 4)) {
+            if (await probePlayableStreamUrl(cand)) {
+              return { url: cand, qualityLabel: link.label };
+            }
           }
         }
         return null;
@@ -6392,6 +6646,24 @@ async function startServer() {
     if (isSeries) {
       return [
         {
+          id: `srv-tp-nonton-${cleanId}`,
+          label: 'NonTonGo · Sandbox-Free Series HD',
+          embedUrl: `https://www.nontongo.win/embed/tv/${cleanId}/1/1`,
+          sourceUrl: `https://www.nontongo.win/embed/tv/${cleanId}/1/1`,
+          sourceHost: 'nontongo.win',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tp-vidsrcpm-${cleanId}`,
+          label: 'VidSrc PM · Sandbox-Free Series',
+          embedUrl: `https://vidsrc.pm/embed/tv/${cleanId}/1-1`,
+          sourceUrl: `https://vidsrc.pm/embed/tv/${cleanId}/1-1`,
+          sourceHost: 'vidsrc.pm',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
           id: `srv-tp-vidlink-${cleanId}`,
           label: 'VidLink Pro · Fast Series HD',
           embedUrl: `https://vidlink.pro/tv/${cleanId}/1/1`,
@@ -6427,18 +6699,27 @@ async function startServer() {
           kind: 'iframe',
           quality: '1080p',
         },
-        {
-          id: `srv-tp-2em-${cleanId}`,
-          label: '2Embed · Mirror Player',
-          embedUrl: `https://www.2embed.cc/embedtv/${cleanId}&s=1&e=1`,
-          sourceUrl: `https://www.2embed.cc/embedtv/${cleanId}&s=1&e=1`,
-          sourceHost: '2embed.cc',
-          kind: 'iframe',
-          quality: 'HD',
-        },
       ];
     }
     return [
+      {
+        id: `srv-tp-nonton-${cleanId}`,
+        label: 'NonTonGo · Sandbox-Free HD',
+        embedUrl: `https://www.nontongo.win/embed/movie/${cleanId}`,
+        sourceUrl: `https://www.nontongo.win/embed/movie/${cleanId}`,
+        sourceHost: 'nontongo.win',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tp-vidsrcpm-${cleanId}`,
+        label: 'VidSrc PM · Sandbox-Free HD',
+        embedUrl: `https://vidsrc.pm/embed/movie/${cleanId}`,
+        sourceUrl: `https://vidsrc.pm/embed/movie/${cleanId}`,
+        sourceHost: 'vidsrc.pm',
+        kind: 'iframe',
+        quality: '1080p',
+      },
       {
         id: `srv-tp-vidlink-${cleanId}`,
         label: 'VidLink Pro · Fast HD Stream',
@@ -6474,24 +6755,6 @@ async function startServer() {
         sourceHost: 'vidsrc.to',
         kind: 'iframe',
         quality: '1080p',
-      },
-      {
-        id: `srv-tp-2embed-${cleanId}`,
-        label: '2Embed · Backup Player',
-        embedUrl: `https://www.2embed.cc/embed/${cleanId}`,
-        sourceUrl: `https://www.2embed.cc/embed/${cleanId}`,
-        sourceHost: '2embed.cc',
-        kind: 'iframe',
-        quality: 'HD',
-      },
-      {
-        id: `srv-tp-2ems-${cleanId}`,
-        label: '2Embed Stream · Alt Mirror',
-        embedUrl: `https://www.2embed.stream/embed/movie/${cleanId}`,
-        sourceUrl: `https://www.2embed.stream/embed/movie/${cleanId}`,
-        sourceHost: '2embed.stream',
-        kind: 'iframe',
-        quality: 'HD',
       },
     ];
   }
@@ -6935,7 +7198,7 @@ async function startServer() {
         ? ('Animation' as const)
         : undefined;
 
-    const cacheKey = `movies-multi-v5:${source}:${cat}:${letter}:${year}:${page}:${userQuery.toLowerCase()}`;
+    const cacheKey = `movies-multi-v6:${source}:${cat}:${letter}:${year}:${page}:${userQuery.toLowerCase()}`;
     const cached = ytSearchCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       res.json({ ...cached.payload, cached: true });
@@ -7056,11 +7319,23 @@ async function startServer() {
                 const rows = Array.isArray(d.data) ? d.data : [];
                 return rows
                   .filter(
-                    (v) =>
+                    (v: {
+                      uuid?: string;
+                      name?: string;
+                      embedPath?: string;
+                      category?: { id?: number; label?: string };
+                      account?: { host?: string };
+                      previewPath?: string;
+                      thumbnailPath?: string;
+                      publishedAt?: string;
+                      duration?: number;
+                    }) =>
                       v.uuid &&
                       v.name &&
                       v.embedPath &&
                       v.account?.host &&
+                      v.category?.id !== 7 &&
+                      !/gaming|video\s*games/i.test(v.category?.label || '') &&
                       !BLOCKED_ADULT_RE.test(v.name) &&
                       !isNonMovieTrailerOrNewsTitle(v.name)
                   )
@@ -7153,10 +7428,10 @@ async function startServer() {
         dmFiltered.length
       );
       for (let i = 0; i < maxLen; i++) {
-        if (i < thirdPartyItems.length) interleaved.push(thirdPartyItems[i]);
         if (i < hdHubItems.length) interleaved.push(hdHubItems[i]);
         if (i < vegaItems.length) interleaved.push(vegaItems[i]);
         if (i < filmyFlyItems.length) interleaved.push(filmyFlyItems[i]);
+        if (i < thirdPartyItems.length) interleaved.push(thirdPartyItems[i]);
         if (i < hdPlayItems.length) interleaved.push(hdPlayItems[i]);
         if (i < archiveItems.length) interleaved.push(archiveItems[i]);
         if (i < ptItems.length) interleaved.push(ptItems[i]);
@@ -8025,7 +8300,7 @@ async function startServer() {
           );
         }
       }
-      ottShelvesCache.set('ott:shelves:v20', { expiresAt: Date.now() + 8 * 60 * 1000, payload });
+      ottShelvesCache.set('ott:shelves:v21', { expiresAt: Date.now() + 8 * 60 * 1000, payload });
       scheduleTopShelfStreamPrewarm([
         ...(payload.vegaLatest ?? []).slice(0, 4),
         ...(payload.filmyFlyLatest ?? []).slice(0, 4),
@@ -8040,7 +8315,7 @@ async function startServer() {
   }
 
   app.get('/api/ott-shelves', async (_req: Request, res: Response) => {
-    const cacheKey = 'ott:shelves:v20';
+    const cacheKey = 'ott:shelves:v21';
     const cached = ottShelvesCache.get(cacheKey);
     res.setHeader('Cache-Control', 'public, max-age=180');
     if (cached) {
@@ -8445,6 +8720,19 @@ async function startServer() {
             });
           }
           if (hubDetails.watchEmbedUrl) {
+            const vidaraaHls = await resolveVidaraaHlsStream(hubDetails.watchEmbedUrl).catch(() => null);
+            if (vidaraaHls) {
+              directServers.push({
+                id: `srv-hdhub-vidaraa-hls-${vidaraaHls.filecode}`,
+                label: saverMode ? 'Direct HLS · Low-MB 480p' : 'Direct HLS · Fast Stream',
+                embedUrl: `/api/stream/vidaraa/${encodeURIComponent(vidaraaHls.filecode)}.m3u8?host=${encodeURIComponent(vidaraaHls.origin)}${saverMode ? '&saver=1' : ''}`,
+                sourceUrl: hubDetails.watchEmbedUrl,
+                sourceHost: 'openframe-direct',
+                kind: 'video',
+                quality: saverMode ? '480p' : 'HD',
+                codec: 'HLS',
+              });
+            }
             backupServers.push({
               id: `srv-hdhub-watch-${Buffer.from(postPath).toString('base64url').slice(0, 8)}`,
               label: 'Watch Online · Mirror Stream',
@@ -8508,6 +8796,10 @@ async function startServer() {
             });
           } else if (ctype.includes('text/html')) {
             const htmlChunk = (await probeRes.text()).slice(0, 180000);
+            if (/disable\s*sandbox|sbx\.js|frameElement/i.test(htmlChunk)) {
+              embedAllowed = false;
+              reason = 'Source embed blocks sandboxed playback; switching to direct/unblocked stream.';
+            }
             const mediaMatches = Array.from(
               htmlChunk.matchAll(/https?:\/\/[^"'\\\s<>]+\.(?:mp4|m3u8|webm)(?:\?[^"'\\\s<>]*)?/gi)
             )
@@ -8544,12 +8836,15 @@ async function startServer() {
     const isNewsOrCricket = catLower.includes('news') || catLower.includes('cricket');
     const isCinemaItem = !isSong && !isTv && !isNewsOrCricket;
 
+    const isSandboxBlockedHost =
+      /(?:vidlink\.pro|vidfast\.|hnembed\.cc|vidsrc\.to|vidsrc\.sh|vidprime\.top|2embed\.|hdplay4u\.)/i.test(rawUrl);
+
     const shouldResolveMirrors =
       Boolean(cleanTitleKeywords) &&
-      (!embedAllowed || forceMirrors || directServers.length === 0 || (isCinemaItem && backupServers.length === 0));
+      (!embedAllowed || isSandboxBlockedHost || forceMirrors || directServers.length === 0 || (isCinemaItem && backupServers.length === 0));
 
     if (shouldResolveMirrors) {
-      const dmSearchMinSec = isSong ? 90 : isTv ? 180 : 300;
+      const dmSearchMinSec = isSong ? 90 : isTv ? 180 : 1200;
       const primaryQuery = cleanTitleKeywords;
 
       const searchDmCandidates = async (q: string) => {
@@ -8557,7 +8852,7 @@ async function startServer() {
         const dmRes = await fetch(
           `https://api.dailymotion.com/videos?search=${encodeURIComponent(
             q
-          )}&fields=id,title,duration,allow_embed&sort=relevance&limit=8`,
+          )}&fields=id,title,duration,allow_embed,channel&sort=relevance&limit=8`,
           { signal: AbortSignal.timeout(5500) }
         )
           .then((r) => (r.ok ? r.json() : { list: [] }))
@@ -8570,6 +8865,7 @@ async function startServer() {
                   title?: string;
                   duration?: number;
                   allow_embed?: boolean;
+                  channel?: string;
                 }>;
               }
             ).list
@@ -8579,8 +8875,11 @@ async function startServer() {
             typeof d.id === 'string' &&
             typeof d.title === 'string' &&
             d.allow_embed !== false &&
+            d.channel !== 'videogames' &&
+            d.channel !== 'games' &&
             (d.duration ?? 0) >= dmSearchMinSec &&
             !BLOCKED_ADULT_RE.test(d.title) &&
+            (!isCinemaItem || !isNonMovieTrailerOrNewsTitle(d.title)) &&
             isStrictTitleMatch(d.title, title)
         );
       };
@@ -8623,7 +8922,7 @@ async function startServer() {
           fetch(
             `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(
               primaryQuery
-            )}&count=6&nsfw=false&sort=-match${isSong ? '&durationMin=90' : '&durationMin=300'}`,
+            )}&count=6&nsfw=false&sort=-match${isSong ? '&durationMin=90' : '&durationMin=900'}`,
             { signal: AbortSignal.timeout(3200) }
           ).then((r) => (r.ok ? r.json() : { data: [] })),
           3400,
@@ -8634,31 +8933,39 @@ async function startServer() {
           : Promise.resolve([]),
       ]);
 
-      // Atomic cross-source same-movie repair from HDPlay4u / VegaMovies / FilmyFly / HDHub4u
-      for (const hpItem of (siblingHp.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
-        for (const srv of hpItem.servers ?? []) {
-          const item = {
-            id: `srv-atomic-hp-${hpItem.id}-${srv.id}`,
-            label: `HDPlay4u · ${srv.quality || '1080p'} Mirror`,
-            embedUrl: srv.embedUrl,
-            sourceUrl: srv.sourceUrl,
-            sourceHost: srv.sourceHost || getCurrentHdPlayOrigin().replace(/^https?:\/\//i, ''),
-            kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
-            quality: srv.quality || '1080p',
-          };
-          if (item.kind === 'video') directServers.push(item);
-          else backupServers.push(item);
+      // Atomic cross-source same-movie repair from HDHub4u (Vidaraa HLS + R2 Direct) / FilmyFly / VegaMovies / HDPlay4u
+      const strictHubSibling = (siblingHub.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2);
+      if (strictHubSibling[0]?.servers?.[0]?.sourceUrl) {
+        const sibHubPath = normalizeVegaPath(strictHubSibling[0].servers[0].sourceUrl);
+        const sibDetails = await resolveTimeout(
+          resolveHdHubPostDetails(sibHubPath, { skipHdPlayProbe: true, titleHint: title }),
+          3500,
+          null
+        );
+        if (sibDetails?.watchEmbedUrl) {
+          const vHls = await resolveTimeout(resolveVidaraaHlsStream(sibDetails.watchEmbedUrl), 3500, null);
+          if (vHls) {
+            directServers.push({
+              id: `srv-atomic-vidaraa-${vHls.filecode}`,
+              label: saverMode ? 'Direct HLS · Low-MB 480p' : 'Direct HLS · Fast Stream',
+              embedUrl: `/api/stream/vidaraa/${encodeURIComponent(vHls.filecode)}.m3u8?host=${encodeURIComponent(vHls.origin)}${saverMode ? '&saver=1' : ''}`,
+              sourceUrl: sibDetails.watchEmbedUrl,
+              sourceHost: 'openframe-direct',
+              kind: 'video',
+              quality: saverMode ? '480p' : 'HD',
+              codec: 'HLS',
+            });
+          }
         }
       }
-
-      for (const vgItem of (siblingVg.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
-        for (const srv of vgItem.servers ?? []) {
+      for (const hubItem of strictHubSibling) {
+        for (const srv of hubItem.servers ?? []) {
           const item = {
-            id: `srv-atomic-vg-${vgItem.id}-${srv.id}`,
-            label: `Vega · ${srv.quality || 'HD'} Direct`,
+            id: `srv-atomic-hub-${hubItem.id}-${srv.id}`,
+            label: `HDHub4u · ${srv.quality || 'HD'} Direct`,
             embedUrl: srv.embedUrl,
             sourceUrl: srv.sourceUrl,
-            sourceHost: srv.sourceHost || 'vegamovies',
+            sourceHost: srv.sourceHost || 'hdhub4u',
             kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
             quality: srv.quality || '1080p',
           };
@@ -8683,14 +8990,30 @@ async function startServer() {
         }
       }
 
-      for (const hubItem of (siblingHub.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
-        for (const srv of hubItem.servers ?? []) {
+      for (const vgItem of (siblingVg.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
+        for (const srv of vgItem.servers ?? []) {
           const item = {
-            id: `srv-atomic-hub-${hubItem.id}-${srv.id}`,
-            label: `HDHub4u · ${srv.quality || 'HD'} Mirror`,
+            id: `srv-atomic-vg-${vgItem.id}-${srv.id}`,
+            label: `Vega · ${srv.quality || 'HD'} Direct`,
             embedUrl: srv.embedUrl,
             sourceUrl: srv.sourceUrl,
-            sourceHost: srv.sourceHost || 'hdhub4u',
+            sourceHost: srv.sourceHost || 'vegamovies',
+            kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
+            quality: srv.quality || '1080p',
+          };
+          if (item.kind === 'video') directServers.push(item);
+          else backupServers.push(item);
+        }
+      }
+
+      for (const hpItem of (siblingHp.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
+        for (const srv of hpItem.servers ?? []) {
+          const item = {
+            id: `srv-atomic-hp-${hpItem.id}-${srv.id}`,
+            label: `Mirror · ${srv.quality || '1080p'}`,
+            embedUrl: srv.embedUrl,
+            sourceUrl: srv.sourceUrl,
+            sourceHost: srv.sourceHost || getCurrentHdPlayOrigin().replace(/^https?:\/\//i, ''),
             kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
             quality: srv.quality || '1080p',
           };
@@ -8741,6 +9064,7 @@ async function startServer() {
                 uuid?: string;
                 name?: string;
                 embedPath?: string;
+                category?: { id?: number; label?: string };
                 account?: { host?: string };
               }>;
             }
@@ -8752,7 +9076,9 @@ async function startServer() {
         if (
           !ptHost ||
           !ptUuid ||
-          (pt.name && BLOCKED_ADULT_RE.test(pt.name)) ||
+          pt.category?.id === 7 ||
+          /gaming|video\s*games/i.test(pt.category?.label || '') ||
+          (pt.name && (BLOCKED_ADULT_RE.test(pt.name) || (isCinemaItem && isNonMovieTrailerOrNewsTitle(pt.name)))) ||
           !isStrictTitleMatch(pt.name, title)
         ) {
           continue;
@@ -8778,7 +9104,7 @@ async function startServer() {
         }
       }
 
-      for (const arc of archiveHits.filter((a) => isStrictTitleMatch(a.title, title)).slice(0, 2)) {
+      for (const arc of archiveHits.filter((a) => !isNonMovieTrailerOrNewsTitle(a.title) && isStrictTitleMatch(a.title, title)).slice(0, 2)) {
         const arcDirect = arc.suggestedServers.find((s) => s.kind === 'video');
         if (arcDirect) {
           directServers.push({
@@ -8790,7 +9116,7 @@ async function startServer() {
       }
     }
 
-    // Attach verified third-party multi-website streaming mirrors (HNEmbed, VidLink, VidFast, 2Embed) for movies/series with IMDb IDs
+    // Attach verified third-party multi-website streaming mirrors (NonTonGo + VidSrc PM first, then VidLink/VidFast/HNEmbed)
     const skipThirdPartyImdb = isSong || isNewsOrCricket || isTv || catLower.includes('study');
     if (!skipThirdPartyImdb && (forceMirrors || !embedAllowed || directServers.length === 0 || backupServers.length < 2)) {
       const directImdbMatch = imdbParam || rawUrl.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
@@ -8827,7 +9153,7 @@ async function startServer() {
         if (c.includes('AV1') && allowAv1) s -= 240;
         else if (c.includes('VP9') && allowVp9) s -= 200;
         else if (c.includes('HEVC') && allowHevc) s -= 150;
-        else if (c.includes('HLS')) s -= 170;
+        else if (c.includes('HLS')) s -= 190;
         if (/360p|saver|512kb/.test(q)) s -= 120;
         else if (/480p/.test(q)) s -= 90;
         else if (/720p/.test(q)) s += 20;
@@ -8850,14 +9176,14 @@ async function startServer() {
     const probeResults = await Promise.all(
       rawBackup.slice(0, 8).map(async (srv) => {
         const lower = srv.embedUrl.toLowerCase();
-        // Known hdplay4u.tv/tt... embeds often return 404 or XFO SAMEORIGIN; verify quickly
         const ok = await isEmbedUrlReachableAndEmbeddable(srv.embedUrl);
-        return { srv, ok, isHdPlay: /hdplay4u\./i.test(lower) };
+        const isSandboxRisky = /(?:vidlink\.pro|vidfast\.|hnembed\.cc|vidsrc\.to|vidsrc\.sh|2embed\.|hdplay4u\.)/i.test(lower);
+        return { srv, ok, isSandboxRisky };
       })
     );
     const checkedBackups = [
-      ...probeResults.filter((r) => r.ok && !r.isHdPlay).map((r) => r.srv),
-      ...probeResults.filter((r) => r.ok && r.isHdPlay).map((r) => r.srv),
+      ...probeResults.filter((r) => r.ok && !r.isSandboxRisky).map((r) => r.srv),
+      ...probeResults.filter((r) => r.ok && r.isSandboxRisky).map((r) => r.srv),
       ...rawBackup.slice(8),
     ];
     const finalBackups =
@@ -9458,6 +9784,83 @@ async function startServer() {
     }
   });
 
+  // Unblocked Direct HLS Manifest Endpoint for Vidaraa / Vjobaio streams (480p Low-MB + HD, bypasses sandbox & IP lock)
+  app.get('/api/stream/vidaraa/:id', async (req: Request, res: Response) => {
+    const rawId = typeof req.params.id === 'string' ? req.params.id.replace(/\.m3u8$/i, '') : '';
+    if (!/^[a-zA-Z0-9_-]{4,40}$/.test(rawId)) {
+      res.status(400).json({ error: 'Invalid Vidaraa stream identifier.' });
+      return;
+    }
+    const rawHost = typeof req.query.host === 'string' ? req.query.host.trim() : 'https://vjobaio.com';
+    let hostOrigin = 'https://vjobaio.com';
+    try {
+      const parsedHost = await assertSafeExternalUrl(rawHost);
+      if (/(?:vidaraa|vjobaio|pioqthn)\./i.test(parsedHost.hostname)) {
+        hostOrigin = parsedHost.origin;
+      }
+    } catch {
+      hostOrigin = 'https://vjobaio.com';
+    }
+    const isSaver = req.query.saver === '1';
+
+    try {
+      let info = await resolveVidaraaHlsStream(`${hostOrigin}/e/${rawId}`, false);
+      if (!info) {
+        info = await resolveVidaraaHlsStream(`${hostOrigin}/e/${rawId}`, true);
+      }
+      if (!info) {
+        res.status(404).json({ error: 'Direct Vidaraa HLS stream unavailable.' });
+        return;
+      }
+      let manifestRes = await safeExternalFetch(info.streamingUrl, {
+        headers: {
+          'User-Agent': DM_UA,
+          Accept: 'application/x-mpegURL, application/vnd.apple.mpegurl, */*',
+          Referer: `${info.origin}/`,
+          Origin: info.origin,
+        },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!manifestRes.ok) {
+        info = await resolveVidaraaHlsStream(`${hostOrigin}/e/${rawId}`, true);
+        if (!info) {
+          res.status(404).json({ error: 'Direct Vidaraa HLS stream unavailable.' });
+          return;
+        }
+        manifestRes = await safeExternalFetch(info.streamingUrl, {
+          headers: {
+            'User-Agent': DM_UA,
+            Accept: 'application/x-mpegURL, application/vnd.apple.mpegurl, */*',
+            Referer: `${info.origin}/`,
+            Origin: info.origin,
+          },
+          signal: AbortSignal.timeout(7000),
+        });
+      }
+      if (!manifestRes.ok) {
+        res.status(502).json({ error: 'Upstream Vidaraa playlist unavailable.' });
+        return;
+      }
+      const text = await manifestRes.text();
+      if (!text.includes('#EXTM3U')) {
+        res.status(502).json({ error: 'Invalid Vidaraa HLS playlist.' });
+        return;
+      }
+      const rewritten = rewriteM3u8Manifest(text, manifestRes.url || info.streamingUrl, {
+        saver: isSaver,
+        maxBandwidthBps: 980_000,
+        maxHeight: 480,
+        referer: `${info.origin}/`,
+        segTag: true,
+      });
+      res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(rewritten);
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
   // Unblocked Direct HLS Manifest Endpoint for Dailymotion streams (bypasses geo-blocks & iframe bans)
   app.get('/api/stream/dm-hls/:id', async (req: Request, res: Response) => {
     const rawId = typeof req.params.id === 'string' ? req.params.id.replace(/\.m3u8$/i, '') : '';
@@ -9480,6 +9883,8 @@ async function startServer() {
         saver: isSaver,
         maxBandwidthBps: 900_000,
         maxHeight: 480,
+        referer: 'https://www.dailymotion.com/',
+        segTag: true,
       });
       res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
       res.setHeader('Cache-Control', 'no-store');
@@ -9509,11 +9914,30 @@ async function startServer() {
       const headers: Record<string, string> = {
         'User-Agent': DM_UA,
       };
-      if (/dailymotion\.com|dmcdn\.net/i.test(rawUrl)) {
-        headers.Referer = 'https://www.dailymotion.com/';
-        headers.Origin = 'https://www.dailymotion.com';
-      } else if (/filebin\.net/i.test(rawUrl)) {
-        headers.Cookie = 'verified=2024-05-24';
+      let refererForManifest = '';
+      const rawRef = typeof req.query.ref === 'string' ? req.query.ref.trim() : '';
+      if (rawRef) {
+        try {
+          const safeRef = await assertSafeExternalUrl(rawRef);
+          headers.Referer = `${safeRef.origin}/`;
+          headers.Origin = safeRef.origin;
+          refererForManifest = `${safeRef.origin}/`;
+        } catch {
+          // Ignore invalid optional referer
+        }
+      }
+      if (!headers.Referer) {
+        if (/dailymotion\.com|dmcdn\.net/i.test(rawUrl)) {
+          headers.Referer = 'https://www.dailymotion.com/';
+          headers.Origin = 'https://www.dailymotion.com';
+          refererForManifest = 'https://www.dailymotion.com/';
+        } else if (/vjobaio|vidaraa|pioqthn|s1q2105/i.test(rawUrl)) {
+          headers.Referer = 'https://vjobaio.com/';
+          headers.Origin = 'https://vjobaio.com';
+          refererForManifest = 'https://vjobaio.com/';
+        } else if (/filebin\.net/i.test(rawUrl)) {
+          headers.Cookie = 'verified=2024-05-24';
+        }
       }
       if (typeof req.headers.range === 'string') {
         headers.Range = req.headers.range;
@@ -9526,13 +9950,27 @@ async function startServer() {
       clearTimeout(connectTimer);
 
       const contentType = (upstream.headers.get('content-type') ?? '').toLowerCase();
+      const isSeg = req.query.seg === '1';
+      const isSaver = req.query.saver === '1';
       const looksLikeM3u8 =
         contentType.includes('mpegurl') ||
         /\.m3u8(\?|$|#)/i.test(upstream.url || rawUrl) ||
         /\.m3u8(\?|$|#)/i.test(rawUrl);
 
+      const isDisguisedTsSegment =
+        isSeg &&
+        !contentType.includes('text/html') &&
+        !contentType.includes('application/json') &&
+        !contentType.includes('javascript') &&
+        (contentType.startsWith('font/') ||
+          contentType.startsWith('image/') ||
+          contentType.includes('woff') ||
+          contentType.includes('octet-stream') ||
+          contentType === '');
+
       if (
         !looksLikeM3u8 &&
+        !isDisguisedTsSegment &&
         contentType !== '' &&
         !contentType.startsWith('video/') &&
         !contentType.startsWith('audio/') &&
@@ -9549,7 +9987,13 @@ async function startServer() {
           res.status(415).json({ error: 'Upstream URL did not return a valid HLS playlist.' });
           return;
         }
-        const rewritten = rewriteM3u8Manifest(text, upstream.url || rawUrl);
+        const rewritten = rewriteM3u8Manifest(text, upstream.url || rawUrl, {
+          saver: isSaver,
+          maxBandwidthBps: 980_000,
+          maxHeight: 480,
+          referer: refererForManifest || undefined,
+          segTag: true,
+        });
         res.status(upstream.status);
         res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
@@ -9558,7 +10002,9 @@ async function startServer() {
       }
 
       const normalizedCtype =
-        contentType.includes('mkv') || contentType.includes('matroska')
+        isDisguisedTsSegment
+          ? 'video/mp2t'
+          : contentType.includes('mkv') || contentType.includes('matroska')
           ? 'video/webm'
           : contentType || 'video/mp4';
 
@@ -9570,7 +10016,7 @@ async function startServer() {
       if (contentLen) res.setHeader('Content-Length', contentLen);
       const contentRange = upstream.headers.get('content-range');
       if (contentRange) res.setHeader('Content-Range', contentRange);
-      if (/\.(ts|m4s)(\?|$)/i.test(rawUrl) || contentType.includes('mp2t')) {
+      if (isSeg || /\.(ts|m4s|woff2?)(\?|$)/i.test(rawUrl) || contentType.includes('mp2t')) {
         res.setHeader('Cache-Control', 'public, max-age=300');
       }
 
@@ -12493,17 +12939,55 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
           catalogRevision: Number.isFinite(raw.catalogRevision) ? Number(raw.catalogRevision) : 1,
           sharedCatalog: Array.isArray(raw.sharedCatalog)
             ? deduplicateCinemaItems(
-                raw.sharedCatalog.filter(
-                  (it): it is SharedVideoRecord =>
-                    Boolean(it && typeof it === 'object' && typeof (it as { id?: unknown }).id === 'string') &&
-                    !(it as { id: string }).id.startsWith('yt-') &&
-                    !isNonMovieTrailerOrNewsTitle((it as { title?: string }).title) &&
-                    !(Array.isArray((it as { servers?: Array<{ embedUrl?: string; sourceUrl?: string }> }).servers) &&
-                      (it as { servers: Array<{ embedUrl?: string; sourceUrl?: string }> }).servers.every((s) =>
-                        /youtube\.com|youtube-nocookie\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
-                      )) &&
-                    isHindiCinemaVideo(it as { id: string; title?: string; category?: string; description?: string; channel?: string })
-                ),
+                raw.sharedCatalog
+                  .filter(
+                    (it): it is SharedVideoRecord =>
+                      Boolean(it && typeof it === 'object' && typeof (it as { id?: unknown }).id === 'string') &&
+                      !(it as { id: string }).id.startsWith('yt-') &&
+                      !isNonMovieTrailerOrNewsTitle((it as { title?: string }).title) &&
+                      !(Array.isArray((it as { servers?: Array<{ embedUrl?: string; sourceUrl?: string }> }).servers) &&
+                        (it as { servers: Array<{ embedUrl?: string; sourceUrl?: string }> }).servers.every((s) =>
+                          /youtube\.com|youtube-nocookie\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
+                        )) &&
+                      isHindiCinemaVideo(it as { id: string; title?: string; category?: string; description?: string; channel?: string })
+                  )
+                  .map((it) => {
+                    const existingSrvs = Array.isArray(it.servers) ? it.servers : [];
+                    const cleanImdb =
+                      (typeof it.imdbId === 'string' && /^tt\d{6,10}$/i.test(it.imdbId) ? it.imdbId.toLowerCase() : undefined) ||
+                      it.id.match(/^(?:hp4u|tp|imdb)-(tt\d{6,10})/i)?.[1]?.toLowerCase() ||
+                      existingSrvs.map((s) => `${s.embedUrl || ''} ${s.sourceUrl || ''}`.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase()).find(Boolean);
+                    const isSeries =
+                      it.category === 'Series' ||
+                      existingSrvs.some((s) => /\/tv\/|\/series\//i.test(s.embedUrl || ''));
+                    const sandboxSafeSrvs = cleanImdb
+                      ? buildThirdPartyStreamingMirrors(cleanImdb, isSeries)
+                          .filter((m) => /nontongo\.win|vidsrc\.pm/i.test(m.embedUrl))
+                          .map((m) => ({
+                            id: m.id,
+                            label: m.label,
+                            embedUrl: m.embedUrl,
+                            sourceUrl: m.sourceUrl,
+                            sourceHost: m.sourceHost,
+                            kind: m.kind,
+                            quality: m.quality || 'HD',
+                          }))
+                      : [];
+                    const mergedMap = new Map<string, SharedVideoRecord['servers'][number]>();
+                    for (const s of [...existingSrvs, ...sandboxSafeSrvs]) {
+                      if (!s?.embedUrl || /youtube(?:-nocookie)?\.com|youtu\.be|2embed\./i.test(s.embedUrl)) continue;
+                      if (!mergedMap.has(s.embedUrl)) mergedMap.set(s.embedUrl, s);
+                    }
+                    const rankServer = (s: SharedVideoRecord['servers'][number]) => {
+                      if (s.kind === 'video') return 0;
+                      const u = (s.embedUrl || '').toLowerCase();
+                      if (/nontongo\.win|vidsrc\.pm/.test(u)) return 1;
+                      if (/vidlink\.pro|vidfast\.|hnembed\.|vidsrc\.to|vidsrc\.sh|vidprime\.|hdplay4u\./.test(u)) return 4;
+                      return 2;
+                    };
+                    const orderedServers = Array.from(mergedMap.values()).sort((a, b) => rankServer(a) - rankServer(b));
+                    return orderedServers.length > 0 ? { ...it, servers: orderedServers } : it;
+                  }),
                 { dedupeByTitle: true }
               ).slice(0, 7500)
             : [],
@@ -12743,7 +13227,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     return (
       url === '/api/dub/demo-video.mp4' ||
       /^\/api\/party\/media\/[a-f0-9-]+\.(mp4|webm)$/i.test(url) ||
-      /^\/api\/stream\/dm-hls\/[a-zA-Z0-9]{4,24}(\.m3u8)?$/i.test(url)
+      /^\/api\/stream\/dm-hls\/[a-zA-Z0-9]{4,24}(\.m3u8)?(\?saver=1)?$/i.test(url) ||
+      /^\/api\/stream\/vidaraa\/[a-zA-Z0-9_-]{4,40}\.m3u8(\?[^#\s]{0,300})?$/i.test(url)
     );
   }
 

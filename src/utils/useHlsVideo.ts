@@ -20,7 +20,7 @@ export interface HlsQualityLevel {
 export function isHlsStreamUrl(url: string): boolean {
   const clean = url.trim();
   if (/\.m3u8(\?.*)?$/i.test(clean)) return true;
-  if (/\/api\/stream\/dm-hls\//i.test(clean)) return true;
+  if (/\/api\/stream\/(?:dm-hls|vidaraa)\//i.test(clean)) return true;
   if (/\/api\/stream\/proxy\?.*m3u8/i.test(clean)) return true;
   return false;
 }
@@ -221,7 +221,7 @@ export function useHlsVideo(
           hls.autoLevelCapping = -1;
           hls.currentLevel = selectedLevel;
         } else {
-          hls.autoLevelCapping = dataSaver ? pickDataSaverCapLevel(rawLevels, caps) : -1;
+          hls.autoLevelCapping = dataSaver || slowNet ? pickDataSaverCapLevel(rawLevels, caps) : -1;
         }
       });
 
