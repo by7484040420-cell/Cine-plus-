@@ -1,8 +1,8 @@
 {
-  "version": "3.3.266",
-  "buildNumber": 266,
-  "commitSha": "d31981b",
-  "generatedAt": 1797625117427,
+  "version": "3.3.267",
+  "buildNumber": 267,
+  "commitSha": "037827f",
+  "generatedAt": 1797626145698,
   "files": [
     {
       "path": "apple-touch-icon.png",
@@ -95,6 +95,11 @@
       "size": 523590
     },
     {
+      "path": "assets/aistudio/Screenshot_2026-12-19-01-56-57-77_40deb401b9ffe8e1df2f1cc5ba480b12_f9afcb4e.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-19-01-56-57-77_40deb401b9ffe8e1df2f1cc5ba480b12_f9afcb4e.jpg",
+      "size": 39000
+    },
+    {
       "path": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "url": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "size": 2204605
@@ -110,9 +115,9 @@
       "size": 578195
     },
     {
-      "path": "assets/index-CaceouWM.js",
-      "url": "assets/index-CaceouWM.js",
-      "size": 2714002
+      "path": "assets/index-koxXeFlq.js",
+      "url": "assets/index-koxXeFlq.js",
+      "size": 2714319
     },
     {
       "path": "assets/index-p9Nz2L3F.css",
@@ -137,12 +142,12 @@
     {
       "path": "index.html",
       "url": "index.html",
-      "size": 2369
+      "size": 2467
     },
     {
       "path": "manifest.webmanifest",
       "url": "manifest.webmanifest",
-      "size": 562
+      "size": 817
     },
     {
       "path": "pwa-192x192.png",
@@ -202,7 +207,7 @@
     {
       "path": "sw.js",
       "url": "sw.js",
-      "size": 2951
+      "size": 2785
     },
     {
       "path": "workbox-5a76e2bc.js",
