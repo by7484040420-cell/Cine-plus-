@@ -110,7 +110,7 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, DmCacheEntry> dmHlsCache = new HashMap<>();
 
     // Built-in In-App OTA Bundle Updater (Updates UI/Features/TV/Code inside APK with ZERO reinstall)
-    private static final int BUNDLED_APP_BUILD_NUMBER = 243;
+    private static final int BUNDLED_APP_BUILD_NUMBER = 244;
     private static final String OTA_PREFS_NAME = "CinePulseOtaPrefs";
     private static final String OTA_KEY_BUILD = "ota_build_number";
     private static final String OTA_KEY_VERSION = "ota_version";
@@ -993,37 +993,56 @@ public class MainActivity extends BridgeActivity {
                     return;
                 }
                 String[] vegaHosts = new String[] {
+                    "https://vegamovies31.co.in",
+                    "https://vegamovies30.co.in",
                     "https://vegamovies29.co.in",
                     "https://vegamovies28.co.in",
                     "https://vegamovies.pm"
                 };
                 for (String host : vegaHosts) {
-                    try {
-                        HttpURLConnection conn = (HttpURLConnection) new URL(host + pathParam).openConnection();
-                        conn.setConnectTimeout(6000);
-                        conn.setReadTimeout(8000);
-                        conn.setRequestProperty("User-Agent", MOBILE_CHROME_UA);
-                        conn.setRequestProperty("Referer", host + "/");
-                        int code = conn.getResponseCode();
-                        if (code >= 200 && code < 300) {
-                            byte[] imgBytes;
-                            try (InputStream in = new BufferedInputStream(conn.getInputStream())) {
-                                ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                                byte[] buf = new byte[16384];
-                                int n;
-                                while ((n = in.read(buf)) != -1) baos.write(buf, 0, n);
-                                imgBytes = baos.toByteArray();
-                            } finally {
+                    String currentUrl = host + pathParam;
+                    for (int hop = 0; hop <= 3; hop++) {
+                        HttpURLConnection conn = null;
+                        try {
+                            conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+                            conn.setConnectTimeout(6000);
+                            conn.setReadTimeout(8000);
+                            conn.setInstanceFollowRedirects(false);
+                            conn.setRequestProperty("User-Agent", MOBILE_CHROME_UA);
+                            conn.setRequestProperty("Referer", host + "/");
+                            int code = conn.getResponseCode();
+                            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                                String loc = conn.getHeaderField("Location");
                                 conn.disconnect();
+                                if (loc != null && !loc.isEmpty()) {
+                                    currentUrl = new URL(new URL(currentUrl), loc).toString();
+                                    continue;
+                                }
+                                break;
                             }
-                            String ct = conn.getContentType() != null ? conn.getContentType() : "image/webp";
-                            writeHttpHeaders(out, 200, "OK", ct, imgBytes.length, null, null);
-                            out.write(imgBytes);
-                            out.flush();
-                            return;
+                            if (code >= 200 && code < 300) {
+                                byte[] imgBytes;
+                                try (InputStream in = new BufferedInputStream(conn.getInputStream())) {
+                                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                                    byte[] buf = new byte[16384];
+                                    int n;
+                                    while ((n = in.read(buf)) != -1) baos.write(buf, 0, n);
+                                    imgBytes = baos.toByteArray();
+                                }
+                                String ct = conn.getContentType() != null ? conn.getContentType() : "image/webp";
+                                conn.disconnect();
+                                writeHttpHeaders(out, 200, "OK", ct, imgBytes.length, null, null);
+                                out.write(imgBytes);
+                                out.flush();
+                                return;
+                            }
+                            conn.disconnect();
+                            break;
+                        } catch (Exception ignored) {
+                            if (conn != null) conn.disconnect();
+                            break;
                         }
-                        conn.disconnect();
-                    } catch (Exception ignored) {}
+                    }
                 }
                 writeSimpleResponse(out, 404, "Poster not found");
                 return;

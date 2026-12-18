@@ -13742,11 +13742,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   const SHARED_STATE_PATH = resolveSharedStatePath();
 
   const DEFAULT_APP_RELEASE: SharedAppRelease = {
-    version: '3.3.243',
-    buildNumber: 243,
-    title: 'CinePulse APK Playback & Stream Compatibility Fix',
+    version: '3.3.244',
+    buildNumber: 244,
+    title: 'CinePulse APK Poster, Hero & Sync Fix',
     notes:
-      'Fixed Android APK HLS detection, added automatic fallback from local device proxy to CinePulse Cloud Server, emitted absolute HLS URLs for cross-origin WebView playback, and synced Android web assets.',
+      'Fixed Android local vega-poster proxy domains and redirect handling, prevented localhost double-proxying, removed bad Part-1 hero clip, prioritized real postered movies in Hero & Trending, and made shared state writes atomic.',
     githubRepo: 'by7484040420-cell/Cine-plus-',
     githubBranch: 'main',
     otaManifestUrl:
@@ -14075,7 +14075,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
   function saveSharedState(): void {
     try {
-      fs.writeFileSync(SHARED_STATE_PATH, JSON.stringify(sharedState, null, 2), 'utf8');
+      const tmpPath = `${SHARED_STATE_PATH}.${process.pid}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(sharedState), 'utf8');
+      fs.renameSync(tmpPath, SHARED_STATE_PATH);
     } catch {
       // Ignore disk write restriction gracefully
     }

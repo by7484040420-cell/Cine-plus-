@@ -46,6 +46,13 @@ export function derivePrimaryPosterUrl(video: VideoItem, dataSaver: boolean): st
 
 export function getPosterProxyUrl(rawPosterUrl: string): string | null {
   if (!rawPosterUrl || !/^https?:\/\//i.test(rawPosterUrl)) return null;
+  if (/^http:\/\/127\.0\.0\.1:\d+\/vega-poster\?/i.test(rawPosterUrl)) {
+    const qIdx = rawPosterUrl.indexOf('?');
+    return qIdx >= 0 ? apiUrl(`/api/vega/poster${rawPosterUrl.slice(qIdx)}`) : null;
+  }
+  if (/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\//i.test(rawPosterUrl)) {
+    return null;
+  }
   if (
     rawPosterUrl.includes('/api/poster/proxy') ||
     rawPosterUrl.includes('/api/poster/resolve') ||

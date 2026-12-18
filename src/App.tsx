@@ -2879,6 +2879,12 @@ export default function App() {
     ])
       .filter((v) => !v.id.startsWith('yt-') && isStrictNewTrendingMovie(v))
       .sort((a, b) => {
+        const aIsDm = a.id.startsWith('dm-') ? 1 : 0;
+        const bIsDm = b.id.startsWith('dm-') ? 1 : 0;
+        if (aIsDm !== bIsDm) return aIsDm - bIsDm;
+        const aNoPoster = !a.posterUrl ? 1 : 0;
+        const bNoPoster = !b.posterUrl ? 1 : 0;
+        if (aNoPoster !== bNoPoster) return aNoPoster - bNoPoster;
         const yDiff = inferYearNum(b.year, b.title) - inferYearNum(a.year, a.title);
         if (yDiff !== 0) return yDiff;
         return String(b.addedAt || '').localeCompare(String(a.addedAt || ''));
@@ -3173,6 +3179,12 @@ export default function App() {
     )
       .filter((v) => !v.id.startsWith('yt-') && isStrictNewTrendingMovie(v))
       .sort((a, b) => {
+        const aIsDm = a.id.startsWith('dm-') ? 1 : 0;
+        const bIsDm = b.id.startsWith('dm-') ? 1 : 0;
+        if (aIsDm !== bIsDm) return aIsDm - bIsDm;
+        const aNoPoster = !a.posterUrl ? 1 : 0;
+        const bNoPoster = !b.posterUrl ? 1 : 0;
+        if (aNoPoster !== bNoPoster) return aNoPoster - bNoPoster;
         const yDiff = inferYearNum(b.year, b.title) - inferYearNum(a.year, a.title);
         if (yDiff !== 0) return yDiff;
         const aDoom = /avengers:\s*doomsday/i.test(a.title) ? 1 : 0;
