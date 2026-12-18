@@ -110,7 +110,7 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, DmCacheEntry> dmHlsCache = new HashMap<>();
 
     // Built-in In-App OTA Bundle Updater (Updates UI/Features/TV/Code inside APK with ZERO reinstall)
-    private static final int BUNDLED_APP_BUILD_NUMBER = 242;
+    private static final int BUNDLED_APP_BUILD_NUMBER = 243;
     private static final String OTA_PREFS_NAME = "CinePulseOtaPrefs";
     private static final String OTA_KEY_BUILD = "ota_build_number";
     private static final String OTA_KEY_VERSION = "ota_version";
@@ -1071,7 +1071,8 @@ public class MainActivity extends BridgeActivity {
                 }
                 String refParam = extractQueryParam(rawTarget, "ref");
                 boolean isSeg = "1".equals(extractQueryParam(rawTarget, "seg"));
-                proxyUpstreamUrl(targetUrl, refParam, isSeg, rangeHeader, out);
+                boolean headOnly = "HEAD".equals(method);
+                proxyUpstreamUrl(targetUrl, refParam, isSeg, headOnly, rangeHeader, out);
                 return;
             }
 
@@ -1200,13 +1201,14 @@ public class MainActivity extends BridgeActivity {
         String targetUrl,
         String refParam,
         boolean isSeg,
+        boolean headOnly,
         String rangeHeader,
         OutputStream out
     ) throws IOException {
         HttpURLConnection conn = null;
         String currentUrl = targetUrl;
         String effectiveRef = refParam;
-        for (int hop = 0; hop <= 3; hop++) {
+        for (int hop = 0; hop <= 5; hop++) {
             conn = (HttpURLConnection) new URL(currentUrl).openConnection();
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(15000);
@@ -1283,6 +1285,40 @@ public class MainActivity extends BridgeActivity {
             ct = "video/mp2t";
         }
 
+        byte[] peek = null;
+        int peekLen = 0;
+        BufferedInputStream bis = in != null ? new BufferedInputStream(in) : null;
+        if (!isSeg && !isM3u8 && bis != null && (ctLower.isEmpty() || ctLower.contains("octet-stream") || ctLower.contains("text/plain"))) {
+            peek = new byte[64];
+            peekLen = bis.read(peek);
+            if (peekLen > 0) {
+                String headStr = new String(peek, 0, peekLen, StandardCharsets.UTF_8).trim();
+                if (headStr.startsWith("#EXTM3U") && code >= 200 && code < 300) {
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    baos.write(peek, 0, peekLen);
+                    byte[] restBuf = new byte[8192];
+                    int r;
+                    while ((r = bis.read(restBuf)) != -1) baos.write(restBuf, 0, r);
+                    conn.disconnect();
+                    String rewritten = rewriteM3u8ForLocalProxy(baos.toString(StandardCharsets.UTF_8.name()), finalUrl, effectiveRef);
+                    byte[] bytes = rewritten.getBytes(StandardCharsets.UTF_8);
+                    writeHttpHeaders(out, 200, "OK", "application/vnd.apple.mpegurl; charset=utf-8", bytes.length, null, null);
+                    if (!headOnly) out.write(bytes);
+                    out.flush();
+                    return;
+                }
+                if (peekLen >= 4
+                    && (peek[0] & 0xFF) == 0x1A
+                    && (peek[1] & 0xFF) == 0x45
+                    && (peek[2] & 0xFF) == 0xDF
+                    && (peek[3] & 0xFF) == 0xA3) {
+                    ct = "video/webm";
+                } else if (ctLower.isEmpty() || ctLower.contains("octet-stream")) {
+                    ct = "video/mp4";
+                }
+            }
+        }
+
         long len = -1L;
         String lenHdr = conn.getHeaderField("Content-Length");
         if (lenHdr != null && !lenHdr.isEmpty()) {
@@ -1292,19 +1328,22 @@ public class MainActivity extends BridgeActivity {
         }
         String contentRange = conn.getHeaderField("Content-Range");
         String acceptRanges = conn.getHeaderField("Accept-Ranges");
+        String reason = code == 206 ? "Partial Content" : (code >= 400 ? "Error" : "OK");
         writeHttpHeaders(
             out,
             code,
-            code == 206 ? "Partial Content" : "OK",
+            reason,
             ct,
             len,
             contentRange,
             acceptRanges != null ? acceptRanges : "bytes"
         );
-        if (in != null) {
+        if (!headOnly && bis != null) {
+            if (peek != null && peekLen > 0) {
+                out.write(peek, 0, peekLen);
+            }
             byte[] buf = new byte[16384];
             int n;
-            BufferedInputStream bis = new BufferedInputStream(in);
             while ((n = bis.read(buf)) != -1) {
                 out.write(buf, 0, n);
             }
@@ -1406,9 +1445,10 @@ public class MainActivity extends BridgeActivity {
         StringBuilder h = new StringBuilder();
         h.append("HTTP/1.1 ").append(status).append(' ').append(reason).append("\r\n");
         h.append("Access-Control-Allow-Origin: *\r\n");
-        h.append("Access-Control-Allow-Methods: GET,OPTIONS\r\n");
-        h.append("Access-Control-Allow-Headers: Range,Content-Type\r\n");
+        h.append("Access-Control-Allow-Methods: GET,HEAD,OPTIONS\r\n");
+        h.append("Access-Control-Allow-Headers: Range,Content-Type,Accept,Origin,If-Range\r\n");
         h.append("Access-Control-Expose-Headers: Content-Length,Content-Range,Accept-Ranges\r\n");
+        h.append("Cross-Origin-Resource-Policy: cross-origin\r\n");
         h.append("Content-Type: ").append(contentType).append("\r\n");
         if (contentLength >= 0) {
             h.append("Content-Length: ").append(contentLength).append("\r\n");

@@ -1003,7 +1003,20 @@ export function TheaterPlayer({
     }
     setIsBuffering(false);
     const raw = resolveMediaUrl(activeServer.embedUrl);
-    // Step 1: If direct external HTTPS video failed CORS/playback, auto-retry through our SSRF-safe range proxy (never double-proxy /api/stream/*)
+    // Step 1a: In native APK, if the phone's 127.0.0.1 local proxy failed (e.g. ISP/geo block or HTTP error), retry through the cloud backend
+    if (
+      !proxyFallbackUrl &&
+      raw.startsWith('http://127.0.0.1:') &&
+      activeServer.embedUrl.startsWith('/api/')
+    ) {
+      if (videoElRef.current && videoElRef.current.currentTime > 2) {
+        pendingResumeSecRef.current = videoElRef.current.currentTime;
+      }
+      setProxyFallbackUrl(apiUrl(activeServer.embedUrl));
+      setFallbackNotice('Switching stream from local device proxy to CinePulse Cloud Server...');
+      return;
+    }
+    // Step 1b: If direct external HTTPS video failed CORS/playback, auto-retry through our SSRF-safe range proxy (never double-proxy /api/stream/*)
     if (
       !proxyFallbackUrl &&
       /^https?:\/\//i.test(raw) &&

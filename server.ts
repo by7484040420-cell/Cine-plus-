@@ -183,17 +183,37 @@ async function fetchYoutubeQueryCandidates(
   }
 }
 
+function getCrossOriginProxyBase(req: Request): string | undefined {
+  const originHeader = String(req.headers.origin || '').trim().toLowerCase();
+  const isCapacitorOrigin =
+    originHeader === 'https://localhost' ||
+    originHeader === 'http://localhost' ||
+    originHeader === 'capacitor://localhost' ||
+    req.query.abs === '1';
+  if (!isCapacitorOrigin) return undefined;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  if (!host || !/^[a-zA-Z0-9.-]+(?::\d{1,5})?$/.test(host)) return undefined;
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const proto = forwardedProto === 'https' || forwardedProto === 'http'
+    ? forwardedProto
+    : host.startsWith('localhost') || host.startsWith('127.0.0.1')
+    ? 'http'
+    : 'https';
+  return `${proto}://${host}`;
+}
+
 function rewriteM3u8Manifest(
   manifestText: string,
   baseUrl: string,
-  options?: { saver?: boolean; maxBandwidthBps?: number; maxHeight?: number; referer?: string; segTag?: boolean }
+  options?: { saver?: boolean; maxBandwidthBps?: number; maxHeight?: number; referer?: string; segTag?: boolean; proxyBase?: string }
 ): string {
+  const basePrefix = options?.proxyBase ? options.proxyBase.replace(/\/+$/, '') : '';
   const toProxyUrl = (rawRef: string, isSegmentLine: boolean): string => {
     try {
       const abs = new URL(rawRef.trim(), baseUrl);
       if (abs.protocol !== 'https:' && abs.protocol !== 'http:') return rawRef;
       const isNestedPlaylist = /\.m3u8(\?|$|#)/i.test(abs.pathname) || !isSegmentLine;
-      let out = `/api/stream/proxy?url=${encodeURIComponent(abs.toString())}`;
+      let out = `${basePrefix}/api/stream/proxy?url=${encodeURIComponent(abs.toString())}`;
       if (options?.referer) {
         out += `&ref=${encodeURIComponent(options.referer)}`;
       }
@@ -1932,9 +1952,10 @@ async function startServer() {
   // Allow Capacitor Android APK (https://localhost / capacitor://localhost) and browser access to /api/*
   app.use('/api', (req: Request, res: Response, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range, Authorization');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,POST,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range, Authorization, Accept, If-Range');
     res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     if (req.method === 'OPTIONS') {
       res.status(204).end();
       return;
@@ -10552,6 +10573,7 @@ async function startServer() {
         maxHeight: 480,
         referer: `${resolvedManifest.origin}/`,
         segTag: true,
+        proxyBase: getCrossOriginProxyBase(req),
       });
       res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
       res.setHeader('Cache-Control', 'no-store');
@@ -10629,6 +10651,7 @@ async function startServer() {
         maxHeight: 480,
         referer: `${info.origin}/`,
         segTag: true,
+        proxyBase: getCrossOriginProxyBase(req),
       });
       res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
       res.setHeader('Cache-Control', 'no-store');
@@ -10662,6 +10685,7 @@ async function startServer() {
         maxHeight: 480,
         referer: 'https://www.dailymotion.com/',
         segTag: true,
+        proxyBase: getCrossOriginProxyBase(req),
       });
       res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
       res.setHeader('Cache-Control', 'no-store');
@@ -10748,6 +10772,7 @@ async function startServer() {
           maxHeight: 480,
           referer: refererForManifest || 'https://hdplay4u.tv/',
           segTag: true,
+          proxyBase: getCrossOriginProxyBase(req),
         });
         res.status(upstream.status);
         res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
@@ -10817,6 +10842,7 @@ async function startServer() {
             maxHeight: 480,
             referer: refererForManifest || 'https://hdplay4u.tv/',
             segTag: true,
+            proxyBase: getCrossOriginProxyBase(req),
           });
           res.status(upstream.status);
           res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
@@ -10848,6 +10874,12 @@ async function startServer() {
         return;
       }
 
+      const isEbmlMatroska =
+        head.byteLength >= 4 &&
+        head[0] === 0x1a &&
+        head[1] === 0x45 &&
+        head[2] === 0xdf &&
+        head[3] === 0xa3;
       const isNativeMediaType =
         contentType.startsWith('video/') ||
         contentType.startsWith('audio/') ||
@@ -10855,7 +10887,7 @@ async function startServer() {
       const normalizedCtype =
         isSeg && !isNativeMediaType
           ? 'video/mp2t'
-          : contentType.includes('mkv') || contentType.includes('matroska')
+          : isEbmlMatroska || contentType.includes('mkv') || contentType.includes('matroska')
           ? 'video/webm'
           : isNativeMediaType
           ? contentType
@@ -13710,11 +13742,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   const SHARED_STATE_PATH = resolveSharedStatePath();
 
   const DEFAULT_APP_RELEASE: SharedAppRelease = {
-    version: '3.3.242',
-    buildNumber: 242,
-    title: 'CinePulse Live APK Sync & Clean Player Header',
+    version: '3.3.243',
+    buildNumber: 243,
+    title: 'CinePulse APK Playback & Stream Compatibility Fix',
     notes:
-      'Fixed live server sync and stream playback in APK by pointing all builds and fallbacks to the active backend, and moved server/player controls cleanly below the video keeping only Watch Party on top.',
+      'Fixed Android APK HLS detection, added automatic fallback from local device proxy to CinePulse Cloud Server, emitted absolute HLS URLs for cross-origin WebView playback, and synced Android web assets.',
     githubRepo: 'by7484040420-cell/Cine-plus-',
     githubBranch: 'main',
     otaManifestUrl:

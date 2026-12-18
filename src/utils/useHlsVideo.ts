@@ -20,8 +20,8 @@ export interface HlsQualityLevel {
 export function isHlsStreamUrl(url: string): boolean {
   const clean = url.trim();
   if (/\.m3u8(\?.*)?$/i.test(clean)) return true;
-  if (/\/api\/stream\/(?:dm-hls|vidaraa)\//i.test(clean)) return true;
-  if (/\/api\/stream\/proxy\?.*m3u8/i.test(clean)) return true;
+  if (/\/(?:api\/stream\/)?(?:dm-hls|vidaraa|hdplay)\//i.test(clean)) return true;
+  if (/\/(?:api\/stream\/)?proxy\?[^#]*(?:m3u8|pl=1)/i.test(clean)) return true;
   return false;
 }
 
