@@ -245,6 +245,7 @@ export async function fetchDirectHdPlayFallback(options: {
   letter?: string;
   year?: string;
   page?: number;
+  preferDirectEmbeds?: boolean;
 }): Promise<{ items: import('../types/video.ts').VideoItem[]; hasMore: boolean }> {
   const localBase = getNativeLocalStreamBaseUrl();
   if (!localBase) return { items: [], hasMore: false };
@@ -253,6 +254,10 @@ export async function fetchDirectHdPlayFallback(options: {
     const page = Math.max(1, options.page ?? 1);
     params.set('page', String(page));
     const qClean = (options.q || '').trim();
+    const yearClean = (options.year || '').trim();
+    if (/^\d{4}$/.test(yearClean)) {
+      params.set('year', yearClean);
+    }
     if (qClean) {
       params.set('q', qClean);
     } else {
@@ -270,7 +275,7 @@ export async function fetchDirectHdPlayFallback(options: {
       else params.set('lang', 'hi');
     }
     const res = await fetch(`${localBase}/hdplay-api?${params.toString()}`, {
-      signal: AbortSignal.timeout(9000),
+      signal: AbortSignal.timeout(6500),
     });
     if (!res.ok) return { items: [], hasMore: false };
     const data = (await res.json()) as {
@@ -317,21 +322,23 @@ export async function fetchDirectHdPlayFallback(options: {
           : 'Full Movie';
       const cleanImdb = /^tt\d{6,10}$/i.test(imdb) ? imdb.toLowerCase() : '';
       const idSlug = (cleanImdb || imdb || cleanPath.replace(/[^a-zA-Z0-9]+/g, '-')).toLowerCase();
-      const servers: import('../types/video.ts').EmbedServer[] = cleanImdb
+      const hlsServer: import('../types/video.ts').EmbedServer | null = cleanImdb
+        ? {
+            id: `srv-hp4u-hls-${idSlug}`,
+            label: 'Server 1 · Direct HLS (Multi-Audio · No Block)',
+            embedUrl: `/api/stream/hdplay/${encodeURIComponent(cleanImdb)}.m3u8${isSeries ? '?s=1&ep=1' : ''}`,
+            sourceUrl: `https://hdplay4u.tv${cleanPath}`,
+            sourceHost: 'openframe-direct',
+            kind: 'video',
+            quality: '1080p',
+            codec: 'HLS',
+          }
+        : null;
+      const directEmbedMirrors: import('../types/video.ts').EmbedServer[] = cleanImdb
         ? [
             {
-              id: `srv-hp4u-hls-${idSlug}`,
-              label: 'Server 1 · Direct HLS (Multi-Audio · No Block)',
-              embedUrl: `/api/stream/hdplay/${encodeURIComponent(cleanImdb)}.m3u8${isSeries ? '?s=1&ep=1' : ''}`,
-              sourceUrl: `https://hdplay4u.tv${cleanPath}`,
-              sourceHost: 'openframe-direct',
-              kind: 'video',
-              quality: '1080p',
-              codec: 'HLS',
-            },
-            {
               id: `srv-ntg-${idSlug}`,
-              label: 'Server 2 · Fast Cinema HD (Mirror)',
+              label: 'Server 2 · Fast Cinema HD (Direct)',
               embedUrl: isSeries
                 ? `https://www.nontongo.win/embed/tv/${cleanImdb}/1/1`
                 : `https://www.nontongo.win/embed/movie/${cleanImdb}`,
@@ -370,6 +377,11 @@ export async function fetchDirectHdPlayFallback(options: {
               quality: '1080p',
             },
           ]
+        : [];
+      const servers: import('../types/video.ts').EmbedServer[] = cleanImdb
+        ? options.preferDirectEmbeds
+          ? [...directEmbedMirrors, ...(hlsServer ? [hlsServer] : [])]
+          : [...(hlsServer ? [hlsServer] : []), ...directEmbedMirrors]
         : [
             {
               id: `srv-hp4u-${idSlug}`,

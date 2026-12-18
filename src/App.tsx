@@ -1828,7 +1828,22 @@ export default function App() {
     let hasMore = page < 100;
     let totalAvailable = 0;
 
-    try {
+    if (source === 'hdplay') {
+      const directFirst = await fetchDirectHdPlayFallback({
+        q: queryText,
+        cat,
+        letter: cleanLetter,
+        year: cleanYear,
+        page,
+      });
+      if (directFirst.items.length > 0) {
+        fetched = directFirst.items;
+        hasMore = directFirst.hasMore;
+      }
+    }
+
+    if (fetched.length === 0) {
+      try {
       const params = new URLSearchParams();
       params.set('cat', cat);
       params.set('page', String(page));
@@ -1837,7 +1852,7 @@ export default function App() {
       if (cleanYear !== 'ALL') params.set('year', cleanYear);
       if (queryText.trim()) params.set('q', queryText.trim());
       const res = await fetch(apiUrl(`/api/movies/catalog?${params.toString()}`), {
-        signal: AbortSignal.timeout(14000),
+        signal: AbortSignal.timeout(6500),
       });
       if (res.ok) {
         const data = (await res.json()) as {
@@ -1853,8 +1868,9 @@ export default function App() {
           totalAvailable = data.totalAvailable;
         }
       }
-    } catch {
-      // Fall through cleanly to direct multi-source endpoints
+      } catch {
+        // Fall through cleanly to direct multi-source endpoints
+      }
     }
 
     if (fetched.length === 0) {
@@ -1865,19 +1881,19 @@ export default function App() {
         const [hpRes, hubRes, vgRes, ffRes, iaRes] = await Promise.allSettled([
           fetch(
             apiUrl(`/api/hdplay/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
-            { signal: AbortSignal.timeout(9500) }
+            { signal: AbortSignal.timeout(5500) }
           ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
           fetch(
             apiUrl(`/api/hdhub4u/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
-            { signal: AbortSignal.timeout(9500) }
+            { signal: AbortSignal.timeout(5500) }
           ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
           fetch(
             apiUrl(`/api/vegamovies/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
-            { signal: AbortSignal.timeout(9500) }
+            { signal: AbortSignal.timeout(5500) }
           ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
           fetch(
             apiUrl(`/api/filmyfly/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
-            { signal: AbortSignal.timeout(9500) }
+            { signal: AbortSignal.timeout(5500) }
           ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
           fetch(
             apiUrl(
@@ -1885,7 +1901,7 @@ export default function App() {
                 encoded ? `&q=${encoded}` : ''
               }`
             ),
-            { signal: AbortSignal.timeout(9000) }
+            { signal: AbortSignal.timeout(5500) }
           ).then((r) =>
             r.ok ? (r.json() as Promise<{ items?: VideoItem[]; numFound?: number }>) : { items: [] }
           ),

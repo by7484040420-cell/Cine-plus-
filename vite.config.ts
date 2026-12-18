@@ -24,13 +24,27 @@ export default defineConfig(() => {
           runtimeCaching: [
             {
               urlPattern:
-                /\/api\/(youtube|archive|free-movies|peertube|live-hub|ott-shelves|tv-shows).*/i,
+                /\/api\/(youtube|archive|free-movies|peertube|live-hub|ott-shelves|tv-shows|movies|hdplay|hdhub4u|vegamovies|filmyfly).*/i,
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'openframe-catalog-api-cache',
                 expiration: {
-                  maxEntries: 80,
+                  maxEntries: 120,
                   maxAgeSeconds: 60 * 60 * 24,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/image\.tmdb\.org\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'openframe-tmdb-posters-cache',
+                expiration: {
+                  maxEntries: 350,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],
@@ -114,6 +128,19 @@ export default defineConfig(() => {
         output: {
           manualChunks(id) {
             if (id.includes('hls.js')) return 'hls';
+            if (
+              id.includes('bundledCinemaSnapshot.json') ||
+              id.includes('bundledMassCatalog') ||
+              id.includes('bundledReels')
+            ) {
+              return 'catalog-data';
+            }
+            if (id.includes('node_modules/lucide-react') || id.includes('node_modules/motion')) {
+              return 'vendor-ui';
+            }
+            if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) {
+              return 'vendor-react';
+            }
             return undefined;
           },
         },

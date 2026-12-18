@@ -565,7 +565,52 @@ export function TheaterPlayer({
       const targetVideoTitle = video.title;
       const saverFlag = isSlowNetworkConnection(dataSaver);
       const caps = getBrowserCodecCapabilities();
+      const extractedImdb =
+        video.imdbId ||
+        video.id.match(/^(?:hp4u|tp|imdb)-(tt\d{6,10})/i)?.[1] ||
+        (server.embedUrl || server.sourceUrl || '').match(/\b(tt\d{6,10})\b/i)?.[1];
       setResolvingMirror(true);
+      const tryHdPlayClientFallback = async (forceSwitch: boolean): Promise<boolean> => {
+        const cleanTitle = sanitizeDisplayTitle(targetVideoTitle).replace(/\([^)]*\)/g, ' ').trim();
+        if (cleanTitle.length < 2) return false;
+        const [directHp, iaMirrors] = await Promise.all([
+          fetchDirectHdPlayFallback({ q: cleanTitle, page: 1, preferDirectEmbeds: true }),
+          searchArchiveHindiDirectFallback(cleanTitle, 3),
+        ]);
+        if (activeVideoIdRef.current !== targetVideoId) return false;
+        const matchedHpItems = (directHp.items ?? []).filter(
+          (hp) =>
+            (extractedImdb && hp.imdbId?.toLowerCase() === extractedImdb.toLowerCase()) ||
+            isStrictTitleMatch(hp.title, targetVideoTitle)
+        );
+        const hpPool = matchedHpItems.length > 0 ? matchedHpItems : (directHp.items ?? []).slice(0, 1);
+        const altServers = [
+          ...hpPool.flatMap((hp) => hp.servers ?? []),
+          ...iaMirrors,
+        ];
+        if (altServers.length === 0) return false;
+        setResolvedServers((prev) => {
+          const map = new Map<string, EmbedServer>();
+          for (const s of prev) map.set(s.embedUrl, s);
+          for (const s of altServers) {
+            if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+          }
+          return Array.from(map.values());
+        });
+        if (forceSwitch) {
+          const nonBlocked =
+            altServers.find(
+              (s) =>
+                !autoBlockedIdsRef.current.has(s.id) &&
+                !autoBlockedIdsRef.current.has(s.embedUrl)
+            ) ?? altServers[0];
+          setSelectedServerId(nonBlocked.id);
+          setEmbedBlocked(false);
+          setFallbackNotice('Loaded working mirror from HDPlay4u.');
+        }
+        return true;
+      };
+
       try {
         const params = new URLSearchParams();
         params.set('url', server.sourceUrl || server.embedUrl);
@@ -573,10 +618,6 @@ export function TheaterPlayer({
         params.set('category', video.category);
         params.set('saver', saverFlag ? '1' : '0');
         params.set('codecs', caps.preferredCodecsParam);
-        const extractedImdb =
-          video.imdbId ||
-          video.id.match(/^(?:hp4u|tp|imdb)-(tt\d{6,10})/i)?.[1] ||
-          (server.embedUrl || server.sourceUrl || '').match(/\b(tt\d{6,10})\b/i)?.[1];
         if (extractedImdb) params.set('imdbId', extractedImdb.toLowerCase());
         if (forceFindMirrors) params.set('findMirrors', '1');
 
@@ -585,36 +626,7 @@ export function TheaterPlayer({
         });
         if (activeVideoIdRef.current !== targetVideoId) return;
         if (!res.ok) {
-          const cleanTitle = sanitizeDisplayTitle(targetVideoTitle).replace(/\([^)]*\)/g, ' ').trim();
-          if (cleanTitle.length >= 2) {
-            const [directHp, iaMirrors] = await Promise.all([
-              fetchDirectHdPlayFallback({ q: cleanTitle, page: 1 }),
-              searchArchiveHindiDirectFallback(cleanTitle, 3),
-            ]);
-            if (activeVideoIdRef.current !== targetVideoId) return;
-            const matchedHpItems = (directHp.items ?? []).filter((hp) =>
-              isStrictTitleMatch(hp.title, targetVideoTitle)
-            );
-            const altServers = [
-              ...matchedHpItems.flatMap((hp) => hp.servers ?? []),
-              ...iaMirrors,
-            ];
-            if (altServers.length > 0) {
-              setResolvedServers((prev) => {
-                const map = new Map<string, EmbedServer>();
-                for (const s of prev) map.set(s.embedUrl, s);
-                for (const s of altServers) {
-                  if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
-                }
-                return Array.from(map.values());
-              });
-              if (forceFindMirrors) {
-                setSelectedServerId(altServers[0].id);
-                setEmbedBlocked(false);
-                setFallbackNotice('Switched to Fast Direct Stream Mirror.');
-              }
-            }
-          }
+          await tryHdPlayClientFallback(forceFindMirrors);
           return;
         }
         const data = (await res.json()) as {
@@ -735,13 +747,17 @@ export function TheaterPlayer({
                   : data.reason || 'Auto-Fixed Same Movie · Switched to working Mirror Server.'
               );
             }
-          } else if (data.embedAllowed === false || (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl))) {
-            setEmbedBlocked(true);
-            setFallbackNotice('Primary stream unavailable; paste a Direct MP4 / M3U8 link or retry Auto-Fix.');
+          } else {
+            const recovered = await tryHdPlayClientFallback(true);
+            if (!recovered && (data.embedAllowed === false || (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)))) {
+              setEmbedBlocked(true);
+              setFallbackNotice('Primary stream unavailable; paste a Direct MP4 / M3U8 link or retry Auto-Fix.');
+            }
           }
         }
       } catch {
-        // Keep current stream untouched on transient network error
+        // When backend URL is unreachable (e.g. standalone APK offline from cloud server), fetch directly from HDPlay4u
+        await tryHdPlayClientFallback(forceFindMirrors);
       } finally {
         if (activeVideoIdRef.current === targetVideoId) {
           setResolvingMirror(false);
