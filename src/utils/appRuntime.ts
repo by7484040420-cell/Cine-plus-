@@ -3,8 +3,7 @@ import { isNonMovieTrailerOrNewsTitle } from './brandSanitizer.ts';
 import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
-export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-vox5umckjh66eg3glywgwh-384253300801.asia-northeast1.run.app';
+export const DEFAULT_CLOUD_API_ORIGIN = 'https://cine-plus.ai.studio';
 const LEGACY_CLOUD_API_ORIGINS = new Set([
   'https://ais-pre-iaowmeupjrlqcvgvsafvbi-110169053172.asia-east1.run.app',
   'https://ais-pre-nhwhnnzuobhch67dacyofy-1036840441572.asia-southeast1.run.app',
@@ -13,6 +12,7 @@ const LEGACY_CLOUD_API_ORIGINS = new Set([
   'https://ais-pre-jdj7y2gsh3rumyeasmujlr-110169053172.asia-east1.run.app',
   'https://ais-pre-3tlkitq3fsgabhcxgewgdc-384253300801.asia-northeast1.run.app',
   'https://ais-pre-akvfntt22dcv4qnzzkekvd-384253300801.asia-northeast1.run.app',
+  'https://ais-pre-vox5umckjh66eg3glywgwh-384253300801.asia-northeast1.run.app',
 ]);
 export const GITHUB_OTA_FALLBACK_MANIFEST =
   'https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json';
@@ -1130,8 +1130,8 @@ export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.244';
-export const OPENFRAME_BUILD_NUMBER = 244;
+export const OPENFRAME_APP_VERSION = '3.3.245';
+export const OPENFRAME_BUILD_NUMBER = 245;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 

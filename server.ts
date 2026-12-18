@@ -13742,11 +13742,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   const SHARED_STATE_PATH = resolveSharedStatePath();
 
   const DEFAULT_APP_RELEASE: SharedAppRelease = {
-    version: '3.3.244',
-    buildNumber: 244,
-    title: 'CinePulse APK Poster, Hero & Sync Fix',
+    version: '3.3.245',
+    buildNumber: 245,
+    title: 'CinePulse Live Server URL Fix',
     notes:
-      'Fixed Android local vega-poster proxy domains and redirect handling, prevented localhost double-proxying, removed bad Part-1 hero clip, prioritized real postered movies in Hero & Trending, and made shared state writes atomic.',
+      'Switched Android APK and OTA workflows from the inactive preview URL to live https://cine-plus.ai.studio so catalog, posters, Watch Party, and streams match the website.',
     githubRepo: 'by7484040420-cell/Cine-plus-',
     githubBranch: 'main',
     otaManifestUrl:

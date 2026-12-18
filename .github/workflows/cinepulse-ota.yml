@@ -29,7 +29,7 @@ jobs:
 
       - name: Install dependencies & build web bundle
         env:
-          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-vox5umckjh66eg3glywgwh-384253300801.asia-northeast1.run.app' }}
+          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://cine-plus.ai.studio' }}
         run: |
           npm install --no-audit --no-fund
           npm run build
@@ -102,7 +102,7 @@ jobs:
             const { execSync } = require("child_process");
             let commitCount = 0;
             try { commitCount = Number(execSync("git rev-list --count HEAD").toString().trim()) || 0; } catch {}
-            const url = (process.env.SERVER_URL || "https://ais-pre-vox5umckjh66eg3glywgwh-384253300801.asia-northeast1.run.app").replace(/\/+$/, "") + "/api/github/webhook";
+            const url = (process.env.SERVER_URL || "https://cine-plus.ai.studio").replace(/\/+$/, "") + "/api/github/webhook";
             const repo = process.env.REPO_NAME;
             const buildNum = (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 240;
             fetch(url, {
