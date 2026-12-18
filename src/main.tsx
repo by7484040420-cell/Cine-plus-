@@ -32,6 +32,20 @@ win.__openframeApplySwUpdate = async () => {
   window.location.reload();
 };
 
+// Prevent permanent blank screen on Android PWA if an old SW references a replaced chunk hash
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    const key = 'cinepulse_preload_recovered';
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, '1');
+      event.preventDefault();
+      void win.__openframeApplySwUpdate?.();
+    }
+  } catch {
+    // Ignore storage restriction
+  }
+});
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

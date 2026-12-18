@@ -133,13 +133,13 @@ export function CleanCinemaFrame({
     } else {
       setFrameErrored(false);
       setHasStarted(true);
-      // Watchdog: if embed iframe fails to finish loading within 11s, automatically try backup mirror
+      // Watchdog: if embed iframe fails to finish loading within 16s, automatically try backup mirror
       loadWatchdogRef.current = window.setTimeout(() => {
         if (!blockedNotifiedRef.current) {
           blockedNotifiedRef.current = true;
           onAutoBlockedRef.current?.();
         }
-      }, 11000);
+      }, 16000);
     }
     return () => {
       if (loadWatchdogRef.current !== null) {

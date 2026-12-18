@@ -1112,6 +1112,12 @@ export function TheaterPlayer({
           setNeedsSoundTap(false);
         })
         .catch(() => {
+          // If unmuted autoplay is blocked by WebView/Chrome policy, start playback muted and show unmute tap pill
+          el.muted = true;
+          const mutedAttempt = el.play();
+          if (mutedAttempt && typeof mutedAttempt.catch === 'function') {
+            mutedAttempt.catch(() => {});
+          }
           setNeedsSoundTap(true);
         });
     }
@@ -1471,7 +1477,7 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    const watchdogMs = slow ? 3800 : isManagedDirect ? 3200 : 2800;
+    const watchdogMs = slow ? 18000 : isManagedDirect ? 15000 : 12000;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (

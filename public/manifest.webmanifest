@@ -1,11 +1,15 @@
 {
-  "name": "CinePulse",
+  "id": "/",
+  "name": "CinePulse — Cinema, Live TV & Watch Party",
   "short_name": "CinePulse",
   "description": "CinePulse Cinema, Live TV Shows, Cricket, Watch Party & Automatic In-App Updates.",
+  "lang": "en",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "display_override": ["standalone", "fullscreen"],
+  "background_color": "#060609",
+  "theme_color": "#060609",
   "orientation": "any",
   "icons": [
     {

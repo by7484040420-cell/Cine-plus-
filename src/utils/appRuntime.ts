@@ -155,9 +155,11 @@ export function setSavedBackendOrigin(url: string): void {
 
 export function isNativeCapacitorApp(): boolean {
   if (typeof window === 'undefined') return false;
-  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
-    .Capacitor;
-  if (cap?.isNativePlatform?.()) return true;
+  const w = window as unknown as {
+    Capacitor?: { isNativePlatform?: () => boolean };
+    OpenFrameNative?: unknown;
+  };
+  if (w.Capacitor?.isNativePlatform?.() || Boolean(w.OpenFrameNative)) return true;
   return window.location.protocol === 'capacitor:';
 }
 
