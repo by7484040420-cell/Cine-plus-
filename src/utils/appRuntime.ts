@@ -4,7 +4,7 @@ import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-akvfntt22dcv4qnzzkekvd-384253300801.asia-northeast1.run.app';
+  'https://ais-pre-vox5umckjh66eg3glywgwh-384253300801.asia-northeast1.run.app';
 const LEGACY_CLOUD_API_ORIGINS = new Set([
   'https://ais-pre-iaowmeupjrlqcvgvsafvbi-110169053172.asia-east1.run.app',
   'https://ais-pre-nhwhnnzuobhch67dacyofy-1036840441572.asia-southeast1.run.app',
@@ -12,6 +12,7 @@ const LEGACY_CLOUD_API_ORIGINS = new Set([
   'https://ais-pre-zs4u56eregkqxdv2kfd7rm-110169053172.asia-east1.run.app',
   'https://ais-pre-jdj7y2gsh3rumyeasmujlr-110169053172.asia-east1.run.app',
   'https://ais-pre-3tlkitq3fsgabhcxgewgdc-384253300801.asia-northeast1.run.app',
+  'https://ais-pre-akvfntt22dcv4qnzzkekvd-384253300801.asia-northeast1.run.app',
 ]);
 export const GITHUB_OTA_FALLBACK_MANIFEST =
   'https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json';
@@ -102,7 +103,12 @@ export function normalizeDomainToOrigin(rawInput: string): string {
 
 export function getSharedCustomDomain(): string {
   try {
-    return localStorage.getItem(SHARED_DOMAIN_STORAGE_KEY)?.trim() ?? '';
+    const saved = localStorage.getItem(SHARED_DOMAIN_STORAGE_KEY)?.trim() ?? '';
+    if (saved && LEGACY_CLOUD_API_ORIGINS.has(saved.replace(/\/+$/, ''))) {
+      localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
+      return '';
+    }
+    return saved;
   } catch {
     return '';
   }
@@ -111,7 +117,7 @@ export function getSharedCustomDomain(): string {
 export function setSharedCustomDomain(url: string): void {
   try {
     const clean = normalizeDomainToOrigin(url);
-    if (clean) {
+    if (clean && !LEGACY_CLOUD_API_ORIGINS.has(clean)) {
       localStorage.setItem(SHARED_DOMAIN_STORAGE_KEY, clean);
     } else {
       localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
@@ -1124,13 +1130,21 @@ export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.241';
-export const OPENFRAME_BUILD_NUMBER = 241;
+export const OPENFRAME_APP_VERSION = '3.3.242';
+export const OPENFRAME_BUILD_NUMBER = 242;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 
 export function ensureBootCacheCoherence(): void {
   try {
+    const savedBackend = localStorage.getItem(BACKEND_ORIGIN_STORAGE_KEY)?.trim() ?? '';
+    if (savedBackend && LEGACY_CLOUD_API_ORIGINS.has(savedBackend.replace(/\/+$/, ''))) {
+      localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
+    }
+    const savedDomain = localStorage.getItem(SHARED_DOMAIN_STORAGE_KEY)?.trim() ?? '';
+    if (savedDomain && LEGACY_CLOUD_API_ORIGINS.has(savedDomain.replace(/\/+$/, ''))) {
+      localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
+    }
     const prev = localStorage.getItem(BOOT_BUILD_STORAGE_KEY);
     if (prev !== String(OPENFRAME_BUILD_NUMBER)) {
       clearCatalogApiCaches();

@@ -46,21 +46,12 @@ export function isSlowNetworkConnection(dataSaver = false): boolean {
 }
 
 export function getInitialAbrEstimateBps(dataSaver = false): number {
-  if (typeof navigator === 'undefined') return 260_000;
+  if (typeof navigator === 'undefined') return 95_000;
   const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
-  if (dataSaver || conn?.saveData) return 165_000;
-  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 140_000;
-  if (conn?.effectiveType === '3g') return 210_000;
-  if (conn?.effectiveType === '4g') {
-    if (typeof conn.downlink === 'number' && conn.downlink > 0) {
-      return Math.max(200_000, Math.min(950_000, Math.round(conn.downlink * 220_000)));
-    }
-    return 320_000;
-  }
-  if (typeof conn?.downlink === 'number' && conn.downlink > 0) {
-    return Math.max(180_000, Math.min(1_200_000, Math.round(conn.downlink * 250_000)));
-  }
-  return 280_000;
+  if (dataSaver || conn?.saveData) return 85_000;
+  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 80_000;
+  if (conn?.effectiveType === '3g') return 95_000;
+  return 110_000;
 }
 
 function formatHlsLevelLabel(
@@ -186,15 +177,15 @@ export function useHlsVideo(
         nudgeMaxRetry: 3,
         nudgeOffset: 0.2,
         lowLatencyMode: false,
-        manifestLoadingTimeOut: 4500,
+        manifestLoadingTimeOut: 3200,
         manifestLoadingMaxRetry: 1,
-        manifestLoadingRetryDelay: 200,
-        levelLoadingTimeOut: 5000,
+        manifestLoadingRetryDelay: 120,
+        levelLoadingTimeOut: 3500,
         levelLoadingMaxRetry: 1,
-        levelLoadingRetryDelay: 200,
-        fragLoadingTimeOut: 7000,
+        levelLoadingRetryDelay: 120,
+        fragLoadingTimeOut: 5000,
         fragLoadingMaxRetry: 2,
-        fragLoadingRetryDelay: 180,
+        fragLoadingRetryDelay: 120,
       });
       hlsRef.current = hls;
 

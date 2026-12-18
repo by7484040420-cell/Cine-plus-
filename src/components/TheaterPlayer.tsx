@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Bookmark,
   Check,
+  ChevronDown,
   Download,
   Expand,
   Eye,
@@ -174,6 +175,7 @@ export function TheaterPlayer({
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [proxyFallbackUrl, setProxyFallbackUrl] = useState<string | null>(null);
   const [showAllServers, setShowAllServers] = useState(false);
+  const [showServerDrawer, setShowServerDrawer] = useState(false);
   const [showDirectInput, setShowDirectInput] = useState(false);
   const [customDirectUrl, setCustomDirectUrl] = useState('');
   const [customDirectError, setCustomDirectError] = useState<string | null>(null);
@@ -360,6 +362,7 @@ export function TheaterPlayer({
     autoBlockedIdsRef.current = new Set();
     autoHopCountRef.current = 0;
     setShowAllServers(false);
+    setShowServerDrawer(false);
 
     setHlsLevels([]);
     setSelectedHlsLevel(-1);
@@ -1455,7 +1458,7 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    const watchdogMs = slow ? 7500 : isManagedDirect ? 6000 : 5000;
+    const watchdogMs = slow ? 3800 : isManagedDirect ? 3200 : 2800;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (
@@ -1495,154 +1498,34 @@ export function TheaterPlayer({
       aria-label="Video player and details"
       className="rounded-none sm:rounded-2xl border-y sm:border border-zinc-800 bg-zinc-900/90 overflow-hidden w-full"
     >
-      {/* Multi-Server & Direct Link Recovery Bar with YouTube/Netflix-style Back Arrow */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-950/75 px-2.5 sm:px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              const resumeTime = videoElRef.current?.currentTime ?? currentTimeSec;
-              stopSpeech();
-              closeNativeYoutubePlayer();
-              exitFullDisplay();
-              if (onMinimizeToPop) {
-                onMinimizeToPop({
-                  video,
-                  serverId: activeServer?.id,
-                  seekSec: resumeTime > 1 ? resumeTime : undefined,
-                });
-              } else {
-                onClose();
-              }
-            }}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-600 hover:border-rose-500 transition-colors whitespace-nowrap shrink-0 mr-1"
-            aria-label="Back to browse with mini player"
-            title="Back (keeps video playing in top-right popup)"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back</span>
-          </button>
+      {/* Clean Minimal Top Bar: Only Back, Watch Party & Close */}
+      <div className="flex items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-950/75 px-2.5 sm:px-4 py-2">
+        <button
+          type="button"
+          onClick={() => {
+            const resumeTime = videoElRef.current?.currentTime ?? currentTimeSec;
+            stopSpeech();
+            closeNativeYoutubePlayer();
+            exitFullDisplay();
+            if (onMinimizeToPop) {
+              onMinimizeToPop({
+                video,
+                serverId: activeServer?.id,
+                seekSec: resumeTime > 1 ? resumeTime : undefined,
+              });
+            } else {
+              onClose();
+            }
+          }}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-600 hover:border-rose-500 transition-colors whitespace-nowrap shrink-0"
+          aria-label="Back to browse with mini player"
+          title="Back (keeps video playing in top-right popup)"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Back</span>
+        </button>
 
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 mr-1">
-            <Server className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Servers:</span>
-          </span>
-          {(() => {
-            const visibleList = showAllServers ? allServers : allServers.slice(0, 4);
-            const hiddenCount = Math.max(0, allServers.length - 4);
-            return (
-              <>
-                {visibleList.map((srv, idx) => {
-                  const isSelected = activeServer?.id === srv.id;
-                  return (
-                    <button
-                      key={srv.id}
-                      type="button"
-                      onClick={() => {
-                        autoHopCountRef.current = 0;
-                        handleSelectServerWithResume(srv, false);
-                      }}
-                      className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                        isSelected
-                          ? 'border-rose-500 bg-rose-600 text-white'
-                          : srv.kind === 'video'
-                          ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200 hover:bg-emerald-950/60'
-                          : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
-                      }`}
-                    >
-                      {getCleanServerLabel(srv.label, idx, srv.kind)}
-                      {srv.quality ? ` (${srv.quality})` : ''}
-                    </button>
-                  );
-                })}
-                {hiddenCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllServers((v) => !v)}
-                    className="min-h-[36px] rounded-lg border border-zinc-700 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap shrink-0"
-                  >
-                    {showAllServers ? 'Less' : `+${hiddenCount} More`}
-                  </button>
-                )}
-              </>
-            );
-          })()}
-
-          {activeServer && (
-            <button
-              type="button"
-              disabled={resolvingMirror}
-              onClick={() => void runStreamResolver(activeServer, true)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-950/60 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
-              title="Automatically search and switch to a working stream for this same movie"
-            >
-              {resolvingMirror ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span>Auto-Fix Same Movie</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setShowDirectInput((v) => !v)}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0"
-          >
-            <Link2 className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-            <span>Direct Link</span>
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
-          {(isNativeSystemPipSupported() || activeServer?.kind === 'video') && (
-            <button
-              type="button"
-              onClick={() => void handleTogglePiP()}
-              title="Float video outside app over your phone home screen"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500 hover:text-zinc-950 transition-colors whitespace-nowrap shrink-0"
-            >
-              <PictureInPicture2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Outside Pop</span>
-            </button>
-          )}
-
-          {onMinimizeToPop && (
-            <button
-              type="button"
-              onClick={() => {
-                const resumeTime = videoElRef.current?.currentTime ?? currentTimeSec;
-                stopSpeech();
-                closeNativeYoutubePlayer();
-                exitFullDisplay();
-                onMinimizeToPop({
-                  video,
-                  serverId: activeServer?.id,
-                  seekSec: resumeTime > 1 ? resumeTime : undefined,
-                });
-              }}
-              title="Minimize to floating resizable popup inside app"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 px-2.5 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
-              <PictureInPicture2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Mini Pop</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={toggleFullDisplay}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
-          >
-            {isFullDisplay ? (
-              <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            <span>{isFullDisplay ? 'Exit Full Display' : 'Full Display'}</span>
-          </button>
-
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -1650,7 +1533,7 @@ export function TheaterPlayer({
               closeNativeYoutubePlayer();
               onStartWatchParty(video);
             }}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-950/60 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-950/45 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/60 transition-colors whitespace-nowrap shrink-0"
           >
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Watch Party</span>
@@ -1671,36 +1554,6 @@ export function TheaterPlayer({
           </button>
         </div>
       </div>
-
-      {/* Inline Custom Direct MP4 / M3U8 / Mirror Attachment Bar */}
-      {showDirectInput && (
-        <form
-          onSubmit={handleAttachCustomDirectUrl}
-          className="border-b border-zinc-800 bg-zinc-950/90 px-4 py-3 space-y-2"
-        >
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input
-              type="text"
-              value={customDirectUrl}
-              onChange={(e) => setCustomDirectUrl(e.target.value)}
-              placeholder="Paste direct .mp4, .m3u8, .webm link or backup <iframe> URL..."
-              aria-label="Direct or backup stream URL"
-              className="flex-1 min-h-[40px] rounded-lg border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="min-h-[40px] rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 whitespace-nowrap"
-            >
-              Play Direct Link
-            </button>
-          </div>
-          {customDirectError && (
-            <p className="text-xs text-amber-400" role="alert">
-              {customDirectError}
-            </p>
-          )}
-        </form>
-      )}
 
       {fallbackNotice && (
         <div className="flex items-center justify-between gap-2 border-b border-emerald-500/30 bg-emerald-950/30 px-4 py-2 text-xs text-emerald-200">
@@ -1771,7 +1624,7 @@ export function TheaterPlayer({
               key={`${activeServer.id}-${activeDirectSrc}`}
               src={isActiveDirectHls ? undefined : activeDirectSrc}
               poster={derivePrimaryPosterUrl(video, dataSaver) ?? getRealPosterResolveUrl(video)}
-              preload={isActiveDirectHls ? 'auto' : 'metadata'}
+              preload="auto"
               autoPlay
               controls={!systemPipActive}
               controlsList="nodownload nofullscreen"
@@ -2296,6 +2149,175 @@ export function TheaterPlayer({
                 </a>
               )}
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* Below-Video Controls & Collapsible Server Switcher (Moved from top header) */}
+      <div className="border-b border-zinc-800 bg-zinc-950/85 px-3 sm:px-4 py-2.5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setShowServerDrawer((v) => !v)}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition-colors whitespace-nowrap"
+          >
+            <Server className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+            <span>Servers &amp; Fix ({allServers.length})</span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${showServerDrawer ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(isNativeSystemPipSupported() || activeServer?.kind === 'video') && (
+              <button
+                type="button"
+                onClick={() => void handleTogglePiP()}
+                title="Float video outside app over your phone home screen"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500 hover:text-zinc-950 transition-colors whitespace-nowrap shrink-0"
+              >
+                <PictureInPicture2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Outside Pop</span>
+              </button>
+            )}
+
+            {onMinimizeToPop && (
+              <button
+                type="button"
+                onClick={() => {
+                  const resumeTime = videoElRef.current?.currentTime ?? currentTimeSec;
+                  stopSpeech();
+                  closeNativeYoutubePlayer();
+                  exitFullDisplay();
+                  onMinimizeToPop({
+                    video,
+                    serverId: activeServer?.id,
+                    seekSec: resumeTime > 1 ? resumeTime : undefined,
+                  });
+                }}
+                title="Minimize to floating resizable popup inside app"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 px-2.5 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
+              >
+                <PictureInPicture2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Mini Pop</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={toggleFullDisplay}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              {isFullDisplay ? (
+                <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{isFullDisplay ? 'Exit Full Display' : 'Full Display'}</span>
+            </button>
+          </div>
+        </div>
+
+        {showServerDrawer && (
+          <div className="space-y-2.5 border-t border-zinc-800/80 pt-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(() => {
+                const visibleList = showAllServers ? allServers : allServers.slice(0, 4);
+                const hiddenCount = Math.max(0, allServers.length - 4);
+                return (
+                  <>
+                    {visibleList.map((srv, idx) => {
+                      const isSelected = activeServer?.id === srv.id;
+                      return (
+                        <button
+                          key={srv.id}
+                          type="button"
+                          onClick={() => {
+                            autoHopCountRef.current = 0;
+                            handleSelectServerWithResume(srv, false);
+                          }}
+                          className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                            isSelected
+                              ? 'border-rose-500 bg-rose-600 text-white'
+                              : srv.kind === 'video'
+                              ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200 hover:bg-emerald-950/60'
+                              : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
+                          }`}
+                        >
+                          {getCleanServerLabel(srv.label, idx, srv.kind)}
+                          {srv.quality ? ` (${srv.quality})` : ''}
+                        </button>
+                      );
+                    })}
+                    {hiddenCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllServers((v) => !v)}
+                        className="min-h-[36px] rounded-lg border border-zinc-700 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap shrink-0"
+                      >
+                        {showAllServers ? 'Less' : `+${hiddenCount} More`}
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
+
+              {activeServer && (
+                <button
+                  type="button"
+                  disabled={resolvingMirror}
+                  onClick={() => void runStreamResolver(activeServer, true)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-950/60 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                  title="Automatically search and switch to a working stream for this same movie"
+                >
+                  {resolvingMirror ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>Auto-Fix Same Movie</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowDirectInput((v) => !v)}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Link2 className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+                <span>Direct Link</span>
+              </button>
+            </div>
+
+            {showDirectInput && (
+              <form
+                onSubmit={handleAttachCustomDirectUrl}
+                className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-3 space-y-2"
+              >
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <input
+                    type="text"
+                    value={customDirectUrl}
+                    onChange={(e) => setCustomDirectUrl(e.target.value)}
+                    placeholder="Paste direct .mp4, .m3u8, .webm link or backup <iframe> URL..."
+                    aria-label="Direct or backup stream URL"
+                    className="flex-1 min-h-[40px] rounded-lg border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-[40px] rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 whitespace-nowrap"
+                  >
+                    Play Direct Link
+                  </button>
+                </div>
+                {customDirectError && (
+                  <p className="text-xs text-amber-400" role="alert">
+                    {customDirectError}
+                  </p>
+                )}
+              </form>
+            )}
           </div>
         )}
       </div>

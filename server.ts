@@ -5267,7 +5267,7 @@ async function startServer() {
     const postPath = normalizeVegaPath(rawPath);
     const titleHint = rawTitle !== 'cinepulse-movie' ? rawTitle : undefined;
     const controller = new AbortController();
-    const connectTimer = setTimeout(() => controller.abort(), 14000);
+    const connectTimer = setTimeout(() => controller.abort(), 5500);
     req.on('close', () => {
       clearTimeout(connectTimer);
       controller.abort();
@@ -5313,8 +5313,20 @@ async function startServer() {
       const upstream = opened.resp;
 
       const rawCtype = (upstream.headers.get('content-type') ?? '').toLowerCase();
+      const firstBytes = opened.firstChunk;
+      const isEbmlMkv =
+        firstBytes !== null &&
+        firstBytes.length >= 4 &&
+        firstBytes[0] === 0x1a &&
+        firstBytes[1] === 0x45 &&
+        firstBytes[2] === 0xdf &&
+        firstBytes[3] === 0xa3;
       const normalizedCtype =
-        rawCtype.includes('mkv') || rawCtype.includes('matroska') ? 'video/webm' : rawCtype || 'video/mp4';
+        rawCtype.includes('mkv') || rawCtype.includes('matroska') || isEbmlMkv
+          ? 'video/webm'
+          : !rawCtype || rawCtype.includes('octet-stream')
+          ? 'video/mp4'
+          : rawCtype;
 
       res.status(upstream.status);
       res.setHeader('Content-Type', normalizedCtype);
@@ -6128,8 +6140,31 @@ async function startServer() {
       }
 
       const rawCtype = (upstream.headers.get('content-type') ?? '').toLowerCase();
+      let firstChunk: Uint8Array | null = null;
+      let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+      if (upstream.body && (!rawCtype || rawCtype.includes('octet-stream'))) {
+        reader = upstream.body.getReader();
+        const firstRead = await reader.read();
+        firstChunk = firstRead.done || !firstRead.value ? null : firstRead.value;
+        if (firstChunk && isArchiveOrHtmlMagic(firstChunk)) {
+          await reader.cancel().catch(() => {});
+          res.status(404).json({ error: 'Invalid non-video response from upstream.' });
+          return;
+        }
+      }
+      const isEbmlMkv =
+        firstChunk !== null &&
+        firstChunk.length >= 4 &&
+        firstChunk[0] === 0x1a &&
+        firstChunk[1] === 0x45 &&
+        firstChunk[2] === 0xdf &&
+        firstChunk[3] === 0xa3;
       const normalizedCtype =
-        rawCtype.includes('mkv') || rawCtype.includes('matroska') ? 'video/webm' : rawCtype || 'video/mp4';
+        rawCtype.includes('mkv') || rawCtype.includes('matroska') || isEbmlMkv
+          ? 'video/webm'
+          : !rawCtype || rawCtype.includes('octet-stream')
+          ? 'video/mp4'
+          : rawCtype;
 
       res.status(upstream.status);
       res.setHeader('Content-Type', normalizedCtype);
@@ -6156,7 +6191,25 @@ async function startServer() {
         return;
       }
       const { Readable } = await import('node:stream');
-      const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
+      const nodeStream = reader
+        ? new Readable({
+            async read() {
+              try {
+                const { done, value } = await reader!.read();
+                if (done) this.push(null);
+                else this.push(Buffer.from(value));
+              } catch (err) {
+                this.destroy(err instanceof Error ? err : new Error(String(err)));
+              }
+            },
+            destroy(err, cb) {
+              void reader!.cancel().catch(() => {}).finally(() => cb(err));
+            },
+          })
+        : Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
+      if (firstChunk) {
+        nodeStream.unshift(Buffer.from(firstChunk));
+      }
       nodeStream.on('error', () => {
         if (!res.headersSent) res.status(502).end();
         else res.end();
@@ -13657,11 +13710,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   const SHARED_STATE_PATH = resolveSharedStatePath();
 
   const DEFAULT_APP_RELEASE: SharedAppRelease = {
-    version: '3.3.241',
-    buildNumber: 241,
-    title: 'CinePulse Fast Playback, IMDb Posters & APK Sync',
+    version: '3.3.242',
+    buildNumber: 242,
+    title: 'CinePulse Live APK Sync & Clean Player Header',
     notes:
-      'Instant low-network playback startup, smart fast-direct server ranking, IMDb poster CDN redirect fallback, and synced live backend URL for APK.',
+      'Fixed live server sync and stream playback in APK by pointing all builds and fallbacks to the active backend, and moved server/player controls cleanly below the video keeping only Watch Party on top.',
     githubRepo: 'by7484040420-cell/Cine-plus-',
     githubBranch: 'main',
     otaManifestUrl:
