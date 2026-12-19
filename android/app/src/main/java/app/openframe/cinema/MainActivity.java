@@ -778,8 +778,8 @@ public class MainActivity extends BridgeActivity {
                 emitOtaProgressToWebView(6, "Connecting to CinePulse update server...");
                 byte[] manifestBytes = downloadBytesFollowingRedirects(manifestUrl);
                 JSONObject manifestJson = new JSONObject(new String(manifestBytes, StandardCharsets.UTF_8));
-                int manifestBuild = manifestJson.optInt("buildNumber", targetBuild);
-                if (manifestBuild > 0 && manifestBuild <= getInstalledOtaBuild()) {
+                int manifestBuild = manifestJson.optInt("buildNumber", 0);
+                if (manifestBuild <= 0 || manifestBuild <= getInstalledOtaBuild()) {
                     emitOtaProgressToWebView(100, "Already on latest build.");
                     emitOtaResultToWebView(true, "Already running latest build.");
                     return;
@@ -824,15 +824,15 @@ public class MainActivity extends BridgeActivity {
                     throw new IOException("Update missing index.html.");
                 }
 
-                File liveDir = new File(getFilesDir(), "ota_live_" + targetBuild + "_" + System.currentTimeMillis());
+                File liveDir = new File(getFilesDir(), "ota_live_" + manifestBuild + "_" + System.currentTimeMillis());
                 if (!stageDir.renameTo(liveDir)) {
                     liveDir = stageDir;
                 }
 
                 getSharedPreferences(OTA_PREFS_NAME, Context.MODE_PRIVATE)
                     .edit()
-                    .putInt(OTA_KEY_BUILD, targetBuild)
-                    .putString(OTA_KEY_VERSION, targetVersion != null ? targetVersion : "")
+                    .putInt(OTA_KEY_BUILD, manifestBuild)
+                    .putString(OTA_KEY_VERSION, manifestJson.optString("version", targetVersion != null ? targetVersion : ""))
                     .apply();
 
                 getSharedPreferences(com.getcapacitor.plugin.WebView.WEBVIEW_PREFS_NAME, Context.MODE_PRIVATE)

@@ -697,18 +697,30 @@ export function TheaterPlayer({
           ((Boolean(freshDirect) && !autoBlockedIdsRef.current.has(freshDirect!.id)) ||
             (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)));
 
+        const currentVideoNotPlaying =
+          server.kind === 'video' &&
+          (!videoElRef.current || videoElRef.current.readyState < 2 || videoElRef.current.paused);
+        const shouldUpgradeSlowOneFeed =
+          currentVideoNotPlaying &&
+          allServers.length <= 1 &&
+          incoming.some((s) => s.embedUrl !== server.embedUrl);
+
         if (
           data.embedAllowed === false ||
           shouldAutoUpgradeWrapperIframe ||
+          shouldUpgradeSlowOneFeed ||
           forceFindMirrors
         ) {
           const directPool = (data.directServers ?? []).filter(
-            (d) => !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl)
+            (d) =>
+              d.embedUrl !== server.embedUrl &&
+              !autoBlockedIdsRef.current.has(d.id) &&
+              !autoBlockedIdsRef.current.has(d.embedUrl)
           );
           const bestDirect =
             [...directPool].sort(
               (a, b) => scoreDirectServerForSaver(a, saverFlag) - scoreDirectServerForSaver(b, saverFlag)
-            )[0] ?? freshDirect;
+            )[0] ?? (freshDirect && freshDirect.embedUrl !== server.embedUrl ? freshDirect : undefined);
           const blockedHost = (() => {
             try {
               return new URL(server.embedUrl, window.location.origin).hostname.replace(/^www\./, '').toLowerCase();
@@ -800,14 +812,18 @@ export function TheaterPlayer({
     }
   }, [activeServer, runStreamResolver, video.id, video.title]);
 
-  // If primary video is a managed /api/vegamovies|filmyfly|hdhub4u proxy stream, pre-warm strictly matching mirrors
+  // Immediately resolve all working servers on open for ANY 1-feed movie or managed Vega/FilmyFly/HDHub4u proxy stream
   useEffect(() => {
     if (!activeServer) return;
     const isManaged =
       activeServer.embedUrl.startsWith('/api/vegamovies/stream') ||
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
-    if (!isManaged) return;
+    const isSingleServer = allServers.length <= 1;
+    if (!isManaged && !isSingleServer) return;
+    if (checkedServerIdsRef.current.has(`fast:${activeServer.id}`)) return;
+    checkedServerIdsRef.current.add(`fast:${activeServer.id}`);
+    void runStreamResolver(activeServer, true);
     const targetVideoId = video.id;
     const targetVideoTitle = video.title;
     const cleanTitle = sanitizeDisplayTitle(targetVideoTitle).replace(/\([^)]*\)/g, ' ').trim();
@@ -835,7 +851,7 @@ export function TheaterPlayer({
     return () => {
       cancelled = true;
     };
-  }, [activeServer, video.id, video.title]);
+  }, [activeServer, allServers.length, runStreamResolver, video.id, video.title]);
 
   // Fetch Netflix/JioHotstar movie metadata: IMDb rating, backdrop, plot, director & actor photos
   useEffect(() => {
@@ -1493,7 +1509,7 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    const watchdogMs = slow ? 18000 : isManagedDirect ? 15000 : 12000;
+    const watchdogMs = slow ? 9500 : isManagedDirect ? 6500 : 5500;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (
@@ -1730,27 +1746,39 @@ export function TheaterPlayer({
               }}
               onWaiting={() => {
                 setIsBuffering(true);
-                if (isActiveDirectHls || !qualityAutoMode) return;
+                if (!qualityAutoMode) return;
                 if (stallTimerRef.current !== null) {
                   window.clearTimeout(stallTimerRef.current);
                 }
                 stallTimerRef.current = window.setTimeout(() => {
-                  const curRank = inferServerQualityRank(activeServer);
+                  const el = videoElRef.current;
+                  if (el && !el.paused && el.readyState >= 3) {
+                    setIsBuffering(false);
+                    return;
+                  }
                   const fasterAlternative =
-                    directVideoServers.find((s) => s.id !== activeServer.id && isHlsStreamUrl(s.embedUrl)) ??
-                    [...directVideoServers]
-                      .sort((a, b) => inferServerQualityRank(a) - inferServerQualityRank(b))
-                      .find((s) => s.id !== activeServer.id && inferServerQualityRank(s) < curRank);
-                  if (fasterAlternative) {
-                    setFallbackNotice(
-                      `3G/4G network detected — switched to ${fasterAlternative.quality || 'fast'} stream.`
+                    directVideoServers.find(
+                      (s) =>
+                        s.id !== activeServer.id &&
+                        !autoBlockedIdsRef.current.has(s.id) &&
+                        !autoBlockedIdsRef.current.has(s.embedUrl)
+                    ) ??
+                    allServers.find(
+                      (s) =>
+                        s.id !== activeServer.id &&
+                        !autoBlockedIdsRef.current.has(s.id) &&
+                        !autoBlockedIdsRef.current.has(s.embedUrl) &&
+                        !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl)
                     );
+                  if (fasterAlternative) {
+                    autoBlockedIdsRef.current.add(activeServer.id);
+                    autoBlockedIdsRef.current.add(activeServer.embedUrl);
+                    setFallbackNotice('Switched to faster server for smooth playback.');
                     handleSelectServerWithResume(fasterAlternative, true);
                   } else if (activeServer) {
-                    setLocalSlowNet(true);
                     void runStreamResolver(activeServer, true);
                   }
-                }, 2600);
+                }, isActiveDirectHls ? 5500 : 3200);
               }}
               onTimeUpdate={handleVideoTimeUpdate}
               onError={handleVideoElementError}

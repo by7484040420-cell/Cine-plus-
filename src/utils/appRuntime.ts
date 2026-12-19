@@ -918,10 +918,10 @@ export function triggerNativeOtaUpdate(
 
   const safeManifestUrl = sanitizeOtaManifestUrl(release.otaManifestUrl);
   const rawCandidates = [
-    apiUrl('/api/ota/manifest'),
-    `${DEFAULT_CLOUD_API_ORIGIN}/api/ota/manifest`,
     safeManifestUrl || '',
     GITHUB_OTA_FALLBACK_MANIFEST,
+    apiUrl('/api/ota/manifest'),
+    `${DEFAULT_CLOUD_API_ORIGIN}/api/ota/manifest`,
   ].filter((u) => Boolean(u) && !/by7484040420-cell\/Ai(?:\/|$)/i.test(u));
   const manifestCandidates = Array.from(new Set(rawCandidates));
 

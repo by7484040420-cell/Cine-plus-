@@ -7502,6 +7502,24 @@ async function startServer() {
     if (isSeries) {
       return [
         {
+          id: `srv-tp-hn-${cleanId}`,
+          label: 'HNEmbed · Multi-Audio Fast HD',
+          embedUrl: `https://hnembed.cc/embed/tv/${cleanId}`,
+          sourceUrl: `https://hnembed.cc/embed/tv/${cleanId}`,
+          sourceHost: 'hnembed.cc',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tp-vidprime-${cleanId}`,
+          label: 'VidPrime · Direct Series HD',
+          embedUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
+          sourceUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
+          sourceHost: 'vidprime.top',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
           id: `srv-tp-framextv-${cleanId}`,
           label: 'FrameXTV · Verified Series HD',
           embedUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
@@ -7520,29 +7538,11 @@ async function startServer() {
           quality: '1080p',
         },
         {
-          id: `srv-tp-hn-${cleanId}`,
-          label: 'HNEmbed · Multi-Audio Cloud',
-          embedUrl: `https://hnembed.cc/embed/tv/${cleanId}`,
-          sourceUrl: `https://hnembed.cc/embed/tv/${cleanId}`,
-          sourceHost: 'hnembed.cc',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
           id: `srv-tp-arrowtv-${cleanId}`,
           label: 'ArrowTV · Live Mirror Series',
           embedUrl: `${arrowOrigin}/tv/${cleanId}`,
           sourceUrl: `${arrowOrigin}/tv/${cleanId}`,
           sourceHost: new URL(arrowOrigin).hostname,
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-vidprime-${cleanId}`,
-          label: 'VidPrime · Direct Series HD',
-          embedUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
-          sourceUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
-          sourceHost: 'vidprime.top',
           kind: 'iframe',
           quality: '1080p',
         },
@@ -7568,6 +7568,24 @@ async function startServer() {
     }
     return [
       {
+        id: `srv-tp-hn-${cleanId}`,
+        label: 'HNEmbed · Multi-Audio Fast HD',
+        embedUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
+        sourceUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
+        sourceHost: 'hnembed.cc',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tp-vidprime-${cleanId}`,
+        label: 'VidPrime · Direct HD',
+        embedUrl: `https://vidprime.top/movie/${cleanId}`,
+        sourceUrl: `https://vidprime.top/movie/${cleanId}`,
+        sourceHost: 'vidprime.top',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
         id: `srv-tp-framextv-${cleanId}`,
         label: 'FrameXTV · Verified HD Player',
         embedUrl: `${fxOrigin}/embed/movie/${cleanId}`,
@@ -7586,29 +7604,11 @@ async function startServer() {
         quality: '1080p',
       },
       {
-        id: `srv-tp-hn-${cleanId}`,
-        label: 'HNEmbed · Multi-Audio Cloud',
-        embedUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
-        sourceUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
-        sourceHost: 'hnembed.cc',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
         id: `srv-tp-arrowtv-${cleanId}`,
         label: 'ArrowTV · Live Mirror HD',
         embedUrl: `${arrowOrigin}/movie/${cleanId}`,
         sourceUrl: `${arrowOrigin}/movie/${cleanId}`,
         sourceHost: new URL(arrowOrigin).hostname,
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-vidprime-${cleanId}`,
-        label: 'VidPrime · Direct HD',
-        embedUrl: `https://vidprime.top/movie/${cleanId}`,
-        sourceUrl: `https://vidprime.top/movie/${cleanId}`,
-        sourceHost: 'vidprime.top',
         kind: 'iframe',
         quality: '1080p',
       },
@@ -14966,27 +14966,33 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     if (!distHash) return false;
     const prevHash = sharedState.appRelease.distHash;
     if (prevHash === distHash) return false;
-
-    const nextBuild = prevHash
-      ? Math.max(DEFAULT_APP_RELEASE.buildNumber, sharedState.appRelease.buildNumber + 1)
-      : Math.max(DEFAULT_APP_RELEASE.buildNumber, sharedState.appRelease.buildNumber);
-    const prevParts = sharedState.appRelease.version.split('.');
-    const nextVersion =
-      prevHash && prevParts.length >= 2
-        ? `${prevParts[0]}.${prevParts[1]}.${nextBuild}`
-        : sharedState.appRelease.version;
-
+    // Never auto-inflate buildNumber above GitHub ota-dist / APK builds on local dev rebuilds
+    let manifestBuild = 0;
+    try {
+      const mPath = path.resolve(process.cwd(), 'dist', 'ota-manifest.json');
+      if (fs.existsSync(mPath)) {
+        const parsed = JSON.parse(fs.readFileSync(mPath, 'utf8')) as { buildNumber?: number };
+        if (typeof parsed.buildNumber === 'number' && parsed.buildNumber > 0) {
+          manifestBuild = parsed.buildNumber;
+        }
+      }
+    } catch {
+      // Ignore invalid manifest
+    }
+    const nextBuild =
+      manifestBuild > 0
+        ? manifestBuild
+        : Math.max(DEFAULT_APP_RELEASE.buildNumber, sharedState.appRelease.buildNumber);
     sharedState.appRelease = {
       ...sharedState.appRelease,
-      version: nextVersion,
       buildNumber: nextBuild,
       distHash,
       commitSha: distHash.slice(0, 7),
-      forceUpdate: Boolean(prevHash && broadcastIfChanged),
+      forceUpdate: manifestBuild > 0 ? Boolean(prevHash && broadcastIfChanged) : false,
       updatedAt: Date.now(),
     };
     saveSharedState();
-    if (broadcastIfChanged) {
+    if (broadcastIfChanged && manifestBuild > 0) {
       broadcastSocial({ type: 'app:update', release: sharedState.appRelease });
     }
     return true;
@@ -15201,6 +15207,40 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     };
   }
 
+  let cachedTitleImdbRev = -1;
+  let cachedTitleImdbMap = new Map<string, string>();
+  function normCatalogMovieTitleKey(raw: string): string {
+    return raw
+      .toLowerCase()
+      .replace(/\[[^\]]*\]/g, ' ')
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/\*[^*]*\*/g, ' ')
+      .replace(/\b(19\d{2}|20\d{2})\b/g, ' ')
+      .replace(/\b(full\s*movie|hindi|english|tamil|telugu|malayalam|kannada|punjabi|bengali|bhojpuri|arabic|dual\s*audio|dubbed|multi\s*audio|line|hdcam|camrip|cam|web-?dl|web-?rip|hd-?rip|blu-?ray|br-?rip|x264|x265|hevc|hq|hd|4k|1080p|720p|480p|uncut|unrated|extended|esub|msub|v2cam|season\s*\d+|all\s*episodes)\b/g, ' ')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+  function getCatalogTitleToImdbMap(): Map<string, string> {
+    if (cachedTitleImdbRev === sharedState.catalogRevision && cachedTitleImdbMap.size > 0) {
+      return cachedTitleImdbMap;
+    }
+    const map = new Map<string, string>();
+    for (const it of sharedState.sharedCatalog) {
+      const imdb =
+        (it.imdbId && /^tt\d{6,10}$/i.test(it.imdbId.trim()) ? it.imdbId.trim().toLowerCase() : '') ||
+        it.id.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase() ||
+        '';
+      if (!imdb) continue;
+      const key = normCatalogMovieTitleKey(it.title);
+      if (key.length >= 3 && !map.has(key)) {
+        map.set(key, imdb);
+      }
+    }
+    cachedTitleImdbMap = map;
+    cachedTitleImdbRev = sharedState.catalogRevision;
+    return map;
+  }
+
   function rewriteItemForActiveDomains(item: SharedVideoRecord): SharedVideoRecord {
     const hpOrigin = getCurrentHdPlayOrigin();
     const vgOrigin = cachedVegaOrigin?.origin || persistedDiscoveredDomains.vega;
@@ -15239,10 +15279,12 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       embedUrl: rewriteUrlOrigin(s.embedUrl),
       sourceUrl: rewriteUrlOrigin(s.sourceUrl),
     }));
+    const rawKey = normCatalogMovieTitleKey(item.title);
     const extractedImdb =
       item.imdbId?.trim().toLowerCase() ||
       item.id.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase() ||
-      rewrittenServers.map((s) => `${s.embedUrl} ${s.sourceUrl}`.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase()).find(Boolean);
+      rewrittenServers.map((s) => `${s.embedUrl} ${s.sourceUrl}`.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase()).find(Boolean) ||
+      (rawKey.length >= 3 ? getCatalogTitleToImdbMap().get(rawKey) : undefined);
     const hasDeadHdPlayPrimary =
       rewrittenServers.length > 0 && /hdplay4u\./i.test(rewrittenServers[0].embedUrl);
     const alreadyHasDirectHp = rewrittenServers.some((s) => s.embedUrl.startsWith('/api/stream/hdplay/'));
@@ -15310,11 +15352,33 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     };
   }
 
-  // Get Shared Live Catalog & App Release state (synced across all users/devices)
+  // Get Shared Live Catalog & App Release state (synced across all users/devices, hiding inferior 1-feed duplicates)
   app.get('/api/catalog/shared', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
+    const enriched = sharedState.sharedCatalog.map(rewriteItemForActiveDomains);
+    const seenBestByTitle = new Set<string>();
+    const dedupedItems: SharedVideoRecord[] = [];
+    // Keep highest-server version first when multiple entries share the exact same clean movie title
+    const sortedForKeep = [...enriched].sort((a, b) => {
+      const aScore = (a.imdbId ? 10 : 0) + a.servers.length;
+      const bScore = (b.imdbId ? 10 : 0) + b.servers.length;
+      return bScore - aScore;
+    });
+    const keptIds = new Set<string>();
+    for (const it of sortedForKeep) {
+      const key = normCatalogMovieTitleKey(it.title);
+      if (key.length >= 4 && !/live\s*cricket|live\s*news|songs?|study/i.test(it.category || '')) {
+        const pairKey = `${key}|${(it.year || '').slice(0, 4)}`;
+        if (seenBestByTitle.has(pairKey)) continue;
+        seenBestByTitle.add(pairKey);
+      }
+      keptIds.add(it.id);
+    }
+    for (const it of enriched) {
+      if (keptIds.has(it.id)) dedupedItems.push(it);
+    }
     res.json({
-      items: sharedState.sharedCatalog.map(rewriteItemForActiveDomains),
+      items: dedupedItems,
       deletedIds: sharedState.deletedSharedIds,
       catalogRevision: sharedState.catalogRevision,
       appRelease: sharedState.appRelease,
@@ -16173,10 +16237,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         if (Array.isArray(manifest.files) && manifest.files.length > 0) {
           const remoteSha = String(manifest.commitSha || '').slice(0, 40);
           const remoteBuild = Number(manifest.buildNumber || 0);
-          const changed =
-            forceBroadcast ||
-            remoteBuild > sharedState.appRelease.buildNumber ||
-            (remoteSha && remoteSha !== (sharedState.appRelease.commitSha || ''));
+          const isStrictlyNewerBuild = remoteBuild > sharedState.appRelease.buildNumber;
+          const changed = isStrictlyNewerBuild || (forceBroadcast && remoteBuild > 0);
           if (changed) {
             const nextRelease: SharedAppRelease = {
               ...sharedState.appRelease,
@@ -16184,14 +16246,14 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                 typeof manifest.version === 'string' && manifest.version.trim()
                   ? manifest.version.trim().slice(0, 24)
                   : sharedState.appRelease.version,
-              buildNumber: Math.max(sharedState.appRelease.buildNumber + 1, remoteBuild),
+              buildNumber: remoteBuild,
               title: 'New GitHub Update Ready',
               notes: `Fresh build synced from ${repo} (${remoteSha || 'latest'}). Tap Update to apply immediately.`,
               otaManifestUrl: `https://raw.githubusercontent.com/${repo}/ota-dist/ota-manifest.json`,
               githubRepo: repo,
               githubBranch: branch,
               commitSha: remoteSha || sharedState.appRelease.commitSha,
-              forceUpdate: true,
+              forceUpdate: isStrictlyNewerBuild,
               updatedAt: Date.now(),
             };
             sharedState.appRelease = nextRelease;
