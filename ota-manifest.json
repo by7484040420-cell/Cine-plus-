@@ -1,8 +1,8 @@
 {
-  "version": "3.3.284",
-  "buildNumber": 284,
-  "commitSha": "cb8fabc",
-  "generatedAt": 1797693539744,
+  "version": "3.3.285",
+  "buildNumber": 285,
+  "commitSha": "9092d8c",
+  "generatedAt": 1797694222149,
   "files": [
     {
       "path": "apple-touch-icon.png",
@@ -160,14 +160,14 @@
       "size": 578195
     },
     {
-      "path": "assets/index-CL-nEQ4T.js",
-      "url": "assets/index-CL-nEQ4T.js",
-      "size": 677338
+      "path": "assets/index-Curb7FAl.js",
+      "url": "assets/index-Curb7FAl.js",
+      "size": 672632
     },
     {
-      "path": "assets/index-DyCRH4BJ.css",
-      "url": "assets/index-DyCRH4BJ.css",
-      "size": 136700
+      "path": "assets/index-DBlImx9q.css",
+      "url": "assets/index-DBlImx9q.css",
+      "size": 135288
     },
     {
       "path": "assets/live_news_desk_1796662538667-zdM8GpeQ.jpg",
@@ -185,9 +185,9 @@
       "size": 217834
     },
     {
-      "path": "assets/vendor-ui-BFwiYaid.js",
-      "url": "assets/vendor-ui-BFwiYaid.js",
-      "size": 19889
+      "path": "assets/vendor-ui-D18FEkvZ.js",
+      "url": "assets/vendor-ui-D18FEkvZ.js",
+      "size": 19688
     },
     {
       "path": "assets/workbox-window.prod.es5-Bd17z0YL.js",
