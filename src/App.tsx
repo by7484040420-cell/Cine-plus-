@@ -400,6 +400,15 @@ function getInitialPartyCode(): string | null {
   }
 }
 
+function getInitialWatchVideoId(): string | null {
+  try {
+    const id = new URLSearchParams(window.location.search).get('watch')?.trim();
+    return id && id.length >= 2 && id.length <= 180 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 function getInitialConnectParams(): { userId: string | null; name?: string } {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -551,6 +560,8 @@ export default function App() {
 
   const [initialConnectParams] = useState(getInitialConnectParams);
   const [activePartyCode, setActivePartyCode] = useState<string | null>(getInitialPartyCode);
+  const pendingWatchIdRef = useRef<string | null>(getInitialWatchVideoId());
+  const watchLookupDoneRef = useRef(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
     getInitialPartyCode() ? 'party' : initialConnectParams.userId ? 'social' : 'browse'
   );
@@ -3744,7 +3755,7 @@ export default function App() {
       ...(hindiDubMovies.length > 0
         ? [
             {
-              title: `Hindi Dubbed Only · Fast Auto-Play (${hindiDubMovies.length}+)`,
+              title: `Hindi Dubbed Cinema (${hindiDubMovies.length}+)`,
               hub: 'both' as const,
               variant: 'poster' as const,
               maxItems: 48,
@@ -3763,7 +3774,7 @@ export default function App() {
       ...(frameXArrowItems.length > 0
         ? [
             {
-              title: `FrameXTV & ArrowTV · Fresh Movies & Series (${frameXArrowItems.length}+)`,
+              title: `Latest Cinema & Series (${frameXArrowItems.length}+)`,
               hub: 'both' as const,
               variant: 'poster' as const,
               maxItems: 50,
@@ -3959,7 +3970,7 @@ export default function App() {
       ...(hdCinemaItems.length > 0
         ? [
             {
-              title: 'HDPlay4u · Fast Multi-Audio Stream',
+              title: 'Multi-Audio Cinema',
               hub: 'archive' as const,
               variant: 'poster' as const,
               items: hdCinemaItems,
@@ -3976,7 +3987,7 @@ export default function App() {
       ...(hdHubLatestItems.length > 0
         ? [
             {
-              title: 'HDHub4u · Daily Auto-Sync',
+              title: 'Daily Fresh Releases',
               hub: 'archive' as const,
               variant: 'poster' as const,
               items: hdHubLatestItems,
@@ -3993,7 +4004,7 @@ export default function App() {
       ...(vegaLatestItems.length > 0
         ? [
             {
-              title: 'VegaMovies · Latest Auto-Sync',
+              title: 'Trending Blockbusters',
               hub: 'archive' as const,
               variant: 'poster' as const,
               items: vegaLatestItems,
@@ -4010,7 +4021,7 @@ export default function App() {
       ...(filmyFlyItems.length > 0
         ? [
             {
-              title: 'FilmyFly · Direct Fast Stream',
+              title: 'Fast HD Movies',
               hub: 'archive' as const,
               variant: 'poster' as const,
               items: filmyFlyItems,
@@ -4158,7 +4169,7 @@ export default function App() {
           ]
         : []),
       {
-        title: 'OpenTube Movies & Indie Cinema',
+        title: 'Indie & World Cinema',
         hub: 'archive' as const,
         variant: 'poster' as const,
         items: peertubeVideos,
@@ -4445,6 +4456,64 @@ export default function App() {
     },
     []
   );
+
+  // Auto-open shared app-only link (/?watch=<videoId>) directly inside CinePulse
+  useEffect(() => {
+    const targetId = pendingWatchIdRef.current;
+    if (!targetId) return;
+    const allLoaded: VideoItem[] = [
+      ...videos,
+      ...hindiDubMovies,
+      ...frameXArrowItems,
+      ...liveSportsStreams,
+      ...liveMovies,
+      ...trending5kItems,
+    ];
+    const found = allLoaded.find((v) => v.id === targetId);
+    if (found) {
+      pendingWatchIdRef.current = null;
+      try {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('watch');
+        window.history.replaceState({}, '', cleanUrl.toString());
+      } catch {}
+      setActiveTab('browse');
+      handleSelectVideo(found);
+      return;
+    }
+    if (watchLookupDoneRef.current) return;
+    watchLookupDoneRef.current = true;
+    void (async () => {
+      try {
+        const [hdRes, fxRes, spRes] = await Promise.allSettled([
+          fetch(apiUrl('/api/movies/hindi-dub?page=1&limit=100'), { signal: AbortSignal.timeout(6000) }).then((r) =>
+            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+          ),
+          fetch(apiUrl('/api/movies/framex-arrow?page=1&limit=100'), { signal: AbortSignal.timeout(6000) }).then((r) =>
+            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+          ),
+          fetch(apiUrl('/api/sports/live'), { signal: AbortSignal.timeout(6000) }).then((r) =>
+            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+          ),
+        ]);
+        const pool: VideoItem[] = [];
+        if (hdRes.status === 'fulfilled' && Array.isArray(hdRes.value.items)) pool.push(...hdRes.value.items);
+        if (fxRes.status === 'fulfilled' && Array.isArray(fxRes.value.items)) pool.push(...fxRes.value.items);
+        if (spRes.status === 'fulfilled' && Array.isArray(spRes.value.items)) pool.push(...spRes.value.items);
+        const hit = pool.find((v) => v.id === targetId);
+        if (hit) {
+          pendingWatchIdRef.current = null;
+          try {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('watch');
+            window.history.replaceState({}, '', cleanUrl.toString());
+          } catch {}
+          setActiveTab('browse');
+          handleSelectVideo(hit);
+        }
+      } catch {}
+    })();
+  }, [videos, hindiDubMovies, frameXArrowItems, liveSportsStreams, liveMovies, trending5kItems, handleSelectVideo]);
 
   const handleContinuePlay = useCallback(
     (v: VideoItem) => {
@@ -6047,7 +6116,7 @@ export default function App() {
                       }`}
                     >
                       <Clapperboard className="h-4 w-4" aria-hidden="true" />
-                      <span>OpenTube Platform</span>
+                      <span>Indie Cinema</span>
                     </button>
 
                     <button
@@ -6888,20 +6957,17 @@ export default function App() {
                         {(
                           [
                             ['all', 'All Movies'],
-                            ['netflix', 'Netflix Hub'],
-                            ['hotstar', 'JioHotstar'],
-                            ['ott_hits', 'OTT Hits (No Login)'],
                             ['south', 'South Hindi'],
-                            ['bollywood', 'Bollywood Hits'],
+                            ['bollywood', 'Bollywood'],
                             ['webseries', 'Web Series'],
-                            ['hollywood', 'Hollywood Sci-Fi'],
+                            ['hollywood', 'Sci-Fi'],
                             ['thriller', 'Crime & Thriller'],
                             ['action', 'Action'],
                             ['comedy', 'Comedy'],
                             ['horror', 'Horror'],
-                            ['punjabi', 'Punjabi Hits'],
-                            ['bhojpuri_movies', 'Bhojpuri Movies'],
-                            ['anime', 'Anime Hindi'],
+                            ['punjabi', 'Punjabi'],
+                            ['bhojpuri_movies', 'Bhojpuri'],
+                            ['anime', 'Anime'],
                           ] as const
                         ).map(([key, label]) => (
                           <button
@@ -6912,10 +6978,8 @@ export default function App() {
                               setMovieSearch('');
                               void loadHindiMovies(key, '', 1, false, movieLetter, movieSource, movieYear);
                             }}
-                            className={`min-h-[34px] rounded-lg border px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
-                              movieCategory === key
-                                ? 'border-rose-500 bg-rose-600 text-white'
-                                : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:bg-zinc-800'
+                            className={`min-h-[34px] rounded-xl px-3.5 py-1 text-xs font-semibold whitespace-nowrap ${
+                              movieCategory === key ? 'cp-chip-active' : 'cp-chip'
                             }`}
                           >
                             {label}
@@ -6934,60 +6998,63 @@ export default function App() {
                           type="search"
                           value={movieSearch}
                           onChange={(e) => setMovieSearch(e.target.value)}
-                          placeholder="Search A–Z actor or movie (e.g. Allu Arjun, Horror)..."
+                          placeholder="Search movie, actor or genre (Crime, Comedy, Drama)..."
                           aria-label="Search Hindi dubbed movies"
-                          className="flex-1 md:w-64 min-h-[38px] rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
+                          className="flex-1 md:w-64 min-h-[38px] rounded-xl border border-white/10 bg-zinc-950/90 px-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
                         />
                         <button
                           type="submit"
                           disabled={movieLoading}
-                          className="min-h-[38px] rounded-xl bg-rose-600 px-3.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50 whitespace-nowrap"
+                          className="cp-btn-primary min-h-[38px] rounded-xl px-4 text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
                         >
                           {movieLoading ? 'Loading...' : 'Find'}
                         </button>
                       </form>
                     </div>
 
-                    {/* Multi-Source + Year (2016–2027) + Live Catalog Counter */}
-                    <div className="flex flex-col gap-2.5 rounded-2xl border border-white/[0.08] bg-zinc-950/60 p-3">
+                    {/* Mood / Genre Collections + Year (2016–2027) — Zero Source Names */}
+                    <div className="flex flex-col gap-2.5 rounded-2xl border border-white/[0.08] bg-zinc-950/65 p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                           {(
                             [
-                              ['all', `All Sources (${Math.max(500000, movieTotalCount).toLocaleString()}+)`],
-                              ['hindidub', `Hindi Dub Only (${hindiDubMovies.length || 'Fast'})`],
-                              ['framextv', `FrameXTV (${frameXArrowItems.length || 'New'})`],
-                              ['arrowtv', 'ArrowTV'],
-                              ['hdplay', 'HDPlay4u'],
-                              ['hdhub4u', 'HDHub4u'],
-                              ['vegamovies', 'VegaMovies'],
-                              ['filmyfly', 'FilmyFly'],
-                              ['cinema', 'All Cinema HD'],
-                              ['archive', 'Archive 5L+ (480p–4K)'],
-                              ['peertube', 'OpenTube (HD/4K MP4)'],
-                              ['dailymotion', 'Free Stream'],
-                            ] as const
-                          ).map(([srcKey, srcLabel]) => (
-                            <button
-                              key={srcKey}
-                              type="button"
-                              onClick={() => {
-                                setMovieSource(srcKey);
-                                void loadHindiMovies(movieCategory, movieSearch, 1, false, movieLetter, srcKey, movieYear);
-                              }}
-                              className={`min-h-[32px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                                movieSource === srcKey
-                                  ? 'border-amber-500/60 bg-amber-500/20 text-amber-200'
-                                  : 'border-zinc-800 bg-zinc-900/90 text-zinc-400 hover:text-zinc-200'
-                              }`}
-                            >
-                              {srcLabel}
-                            </button>
-                          ))}
+                              { id: 'all-genre', label: 'All Genres', src: 'all' as const, q: '' },
+                              { id: 'hindi-dub', label: `Hindi Dub (${hindiDubMovies.length || 'HD'})`, src: 'hindidub' as const, q: '' },
+                              { id: 'crime', label: 'Crime', src: 'all' as const, q: 'crime' },
+                              { id: 'drama', label: 'Drama', src: 'all' as const, q: 'drama' },
+                              { id: 'romance', label: 'Romance', src: 'all' as const, q: 'romance' },
+                              { id: 'mystery', label: 'Mystery', src: 'all' as const, q: 'mystery' },
+                              { id: 'family', label: 'Family', src: 'all' as const, q: 'family' },
+                              { id: 'adventure', label: 'Adventure', src: 'all' as const, q: 'adventure' },
+                              { id: 'fantasy', label: 'Fantasy', src: 'all' as const, q: 'fantasy' },
+                              { id: 'classic', label: 'Classic HD', src: 'archive' as const, q: '' },
+                            ]
+                          ).map((chip) => {
+                            const active =
+                              (chip.q && movieSearch.toLowerCase() === chip.q) ||
+                              (!chip.q && movieSource === chip.src && !movieSearch);
+                            return (
+                              <button
+                                key={chip.id}
+                                type="button"
+                                onClick={() => {
+                                  setMovieSource(chip.src);
+                                  setMovieSearch(chip.q);
+                                  setMovieCategory('all');
+                                  void loadHindiMovies('all', chip.q, 1, false, movieLetter, chip.src, movieYear);
+                                }}
+                                className={`min-h-[32px] rounded-xl px-3 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                                  active ? 'cp-chip-active' : 'cp-chip'
+                                }`}
+                              >
+                                {chip.label}
+                              </button>
+                            );
+                          })}
                         </div>
 
                         <span className="font-mono-tabular text-[11px] text-zinc-400">
-                          {liveMovies.length} loaded · {Math.max(5000, trending5kStrictCount || trending5kTotalCount).toLocaleString()}+ New Trending · {Math.max(500000, movieTotalCount).toLocaleString()}+ A–Z indexed
+                          {liveMovies.length} loaded · {Math.max(500000, movieTotalCount).toLocaleString()}+ indexed
                         </span>
                       </div>
 
@@ -7500,7 +7567,7 @@ export default function App() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         {(
                           [
-                            ['all', 'All OpenTube Movies'],
+                            ['all', 'All Indie'],
                             ['hindi', 'Hindi & Indian'],
                             ['action', 'Action & Thriller'],
                             ['scifi', 'Sci-Fi & Fantasy'],
@@ -7516,10 +7583,8 @@ export default function App() {
                               setPeertubeSearch('');
                               void loadPeerTubeVideos(key, '', 1, false);
                             }}
-                            className={`min-h-[34px] rounded-lg border px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
-                              peertubeCat === key
-                                ? 'border-rose-500 bg-rose-600 text-white'
-                                : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:bg-zinc-800'
+                            className={`min-h-[34px] rounded-xl px-3 py-1 text-xs font-semibold whitespace-nowrap ${
+                              peertubeCat === key ? 'cp-chip-active' : 'cp-chip'
                             }`}
                           >
                             {label}
@@ -7538,14 +7603,14 @@ export default function App() {
                           type="search"
                           value={peertubeSearch}
                           onChange={(e) => setPeertubeSearch(e.target.value)}
-                          placeholder="Search OpenTube movies & indie videos..."
-                          aria-label="Search OpenTube catalog"
-                          className="flex-1 md:w-72 min-h-[38px] rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
+                          placeholder="Search indie movies & videos..."
+                          aria-label="Search indie catalog"
+                          className="flex-1 md:w-72 min-h-[38px] rounded-xl border border-white/10 bg-zinc-950/90 px-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
                         />
                         <button
                           type="submit"
                           disabled={peertubeLoading}
-                          className="min-h-[38px] rounded-xl bg-rose-600 px-3.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50 whitespace-nowrap"
+                          className="cp-btn-primary min-h-[38px] rounded-xl px-3.5 text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
                         >
                           {peertubeLoading ? 'Loading...' : 'Search'}
                         </button>
@@ -7561,7 +7626,7 @@ export default function App() {
                     {peertubeLoading && peertubeVideos.length === 0 ? (
                       <div className="flex items-center justify-center gap-2 py-8 text-xs text-zinc-400">
                         <Loader2 className="h-4 w-4 animate-spin text-rose-500" aria-hidden="true" />
-                        <span>Loading OpenTube movies &amp; direct HLS streams...</span>
+                        <span>Loading indie movies...</span>
                       </div>
                     ) : (
                       <>
@@ -7607,7 +7672,7 @@ export default function App() {
                                   <span>Loading Page {peertubePage + 1}...</span>
                                 </>
                               ) : (
-                                <span>Load More OpenTube Movies</span>
+                                <span>Load More Movies</span>
                               )}
                             </button>
                           </div>

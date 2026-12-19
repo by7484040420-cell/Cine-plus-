@@ -315,8 +315,8 @@ function extractStreamsFromWillowMatch(w: Record<string, unknown>): DirectMatchS
   const seen = new Set<string>();
   const key = normalizeClearKey(w.drm_key);
   const groups: Array<{ prefix: string; obj: unknown }> = [
-    { prefix: 'WILLOW Fast', obj: w.stream_url_alpha },
-    { prefix: 'WILLOW Backup', obj: w.stream_url_bravo },
+    { prefix: 'HD Feed A', obj: w.stream_url_alpha },
+    { prefix: 'HD Feed B', obj: w.stream_url_bravo },
   ];
   for (const g of groups) {
     if (!g.obj || typeof g.obj !== 'object' || Array.isArray(g.obj)) continue;
@@ -495,10 +495,10 @@ export function buildVideoItemFromDirectMatch(
   const servers: VideoItem['servers'] = [
     {
       id: `srv-alr-match-${m.slug}`,
-      label: `AllrounderLive · Exact Match (${m.streams.length || 1} Feeds · Low MB)`,
+      label: `Live Match · HD Stream`,
       embedUrl: `/api/sports/embed?sport=${m.sport}&slug=${safeSlug}`,
       sourceUrl: `/api/sports/embed?sport=${m.sport}&slug=${safeSlug}`,
-      sourceHost: 'alrounderlive.in',
+      sourceHost: 'live-match',
       kind: 'iframe',
       quality: isLive ? 'LIVE' : 'HD',
       isExactMatch: true,
@@ -506,16 +506,16 @@ export function buildVideoItemFromDirectMatch(
     },
   ];
 
-  // Attach verified direct HLS feeds from the exact match itself (skip 403-prone tapmad/hotstar as top server)
+  // Attach verified direct HLS feeds from the exact match itself (skip 403-prone hosts as top server)
   for (let i = 0; i < m.streams.length; i++) {
     const s = m.streams[i];
     if (s.type === 'hls' && Object.keys(s.key).length === 0 && s.priority >= 60) {
       servers.push({
         id: `srv-alr-hls-${m.slug}-${i}`,
-        label: `${s.title} · Exact Match HLS`,
+        label: `Live Feed ${i + 1} · HD`,
         embedUrl: s.url,
         sourceUrl: s.url,
-        sourceHost: s.host,
+        sourceHost: `feed-${i + 1}`,
         kind: 'video',
         quality: isLive ? 'LIVE' : 'HD',
         isExactMatch: true,
@@ -529,21 +529,21 @@ export function buildVideoItemFromDirectMatch(
     year: '2026',
     category: m.sport === 'cricket' ? 'Live Cricket' : 'TV Shows',
     duration: isLive ? 'LIVE' : m.startTimeIST || 'UPCOMING',
-    channel: `${m.sport === 'cricket' ? 'Cricket' : 'Football'} · AllrounderLive (Ad-Free)`,
+    channel: `${m.sport === 'cricket' ? 'Live Cricket' : 'Live Sports'} · Ad-Free HD`,
     servers,
     downloads: [],
     posterUrl: buildPoster({
       title: m.title,
       teamA: m.teamA,
       teamB: m.teamB,
-      subtitle: m.startTimeIST || 'AllrounderLive · Fast Low-MB Stream',
+      subtitle: m.startTimeIST || 'Fast Low-MB Live Stream',
       isLive,
     }),
     fallbackGradient:
       m.sport === 'cricket'
         ? 'from-emerald-950/75 via-zinc-900 to-zinc-950'
         : 'from-sky-950/75 via-zinc-900 to-zinc-950',
-    description: `${m.title}${m.startTimeIST ? ` · ${m.startTimeIST}` : ''} — Ad-free live ${m.sport} from AllrounderLive.`,
+    description: `${m.title}${m.startTimeIST ? ` · ${m.startTimeIST}` : ''} — Ad-free live ${m.sport}.`,
     addedAt: new Date().toISOString().slice(0, 10),
     published: true,
   };

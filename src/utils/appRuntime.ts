@@ -211,56 +211,56 @@ export function buildVerifiedMovieMirrors(
   return [
     {
       id: `srv-hne-${cleanImdb}`,
-      label: 'Server 1 · HNEmbed HD (Fast)',
+      label: 'Feed 1 · Fast HD',
       embedUrl: isSeries
         ? `https://hnembed.cc/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://hnembed.cc/embed/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'hnembed.cc',
+      sourceHost: 'stream-1',
       kind: 'iframe',
       quality: '1080p',
     },
     {
       id: `srv-vpr-${cleanImdb}`,
-      label: 'Server 2 · VidPrime HD (Direct)',
+      label: 'Feed 2 · Direct HD',
       embedUrl: isSeries
         ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://vidprime.top/embed/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'vidprime.top',
+      sourceHost: 'stream-2',
       kind: 'iframe',
       quality: '1080p',
     },
     {
       id: `srv-ftv-${cleanImdb}`,
-      label: 'Server 3 · FrameXTV HD',
+      label: 'Feed 3 · HD',
       embedUrl: isSeries
         ? `https://framextv.app/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://framextv.app/embed/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'framextv.app',
+      sourceHost: 'stream-3',
       kind: 'iframe',
       quality: '1080p',
     },
     {
       id: `srv-vsto-${cleanImdb}`,
-      label: 'Server 4 · VidSrc HD Mirror',
+      label: 'Feed 4 · Backup HD',
       embedUrl: isSeries
         ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://vidsrc.to/embed/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'vidsrc.to',
+      sourceHost: 'stream-4',
       kind: 'iframe',
       quality: '1080p',
     },
     {
       id: `srv-ae-${cleanImdb}`,
-      label: 'Server 5 · AutoEmbed Backup HD',
+      label: 'Feed 5 · Mirror HD',
       embedUrl: isSeries
         ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}`
         : `https://autoembed.me/movie/imdb/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'autoembed.me',
+      sourceHost: 'stream-5',
       kind: 'iframe',
       quality: '1080p',
     },
@@ -637,15 +637,19 @@ export function wsUrl(path: string): string {
 }
 
 export function getInviteBaseOrigin(): string {
-  const custom = getSavedBackendOrigin() || getSharedCustomDomain();
-  if (custom && /^https?:\/\//i.test(custom)) {
-    return custom;
+  const customDomain = getSharedCustomDomain();
+  if (customDomain && /^https?:\/\//i.test(customDomain)) {
+    return customDomain;
   }
   if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
     const host = window.location.hostname.toLowerCase();
     if (!isNativeCapacitorApp() && host !== 'localhost' && host !== '127.0.0.1') {
       return window.location.origin;
     }
+  }
+  const saved = getSavedBackendOrigin();
+  if (saved && /^https?:\/\//i.test(saved)) {
+    return saved;
   }
   return getBackendOrigin() || DEFAULT_CLOUD_API_ORIGIN;
 }

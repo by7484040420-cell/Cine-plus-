@@ -97,10 +97,10 @@ function buildBackupCricketServers(slug?: string): EmbedServer[] {
   if (slug) {
     servers.push({
       id: `srv-alr-clean-${slug}`,
-      label: 'AllrounderLive · Exact Match (Mini Browser)',
+      label: 'Live Match · HD Stream',
       embedUrl: `/api/sports/embed?sport=cricket&slug=${encodeURIComponent(slug)}`,
       sourceUrl: `/api/sports/embed?sport=cricket&slug=${encodeURIComponent(slug)}`,
-      sourceHost: 'cinepulse-proxy',
+      sourceHost: 'live-stream',
       kind: 'iframe',
       quality: 'LIVE',
       isExactMatch: true,
@@ -109,10 +109,10 @@ function buildBackupCricketServers(slug?: string): EmbedServer[] {
   } else {
     servers.push({
       id: 'srv-alr-clean-main',
-      label: 'AllrounderLive · Live Match Center (Mini Browser)',
+      label: 'Live Match · Center Stream',
       embedUrl: '/api/sports/embed?sport=cricket',
       sourceUrl: '/api/sports/embed?sport=cricket',
-      sourceHost: 'cinepulse-proxy',
+      sourceHost: 'live-stream',
       kind: 'iframe',
       quality: 'LIVE',
       isExactMatch: false,
@@ -188,10 +188,10 @@ export const FALLBACK_LIVE_CRICKET_MATCHES: VideoItem[] = [
     servers: [
       {
         id: 'srv-alr-aus-nz',
-        label: 'AllrounderLive · Ad-Free LIVE',
+        label: 'Live Match · Ad-Free HD',
         embedUrl: '/api/sports/embed?sport=cricket&slug=Australia-vs-New-Zealand',
         sourceUrl: '/api/sports/embed?sport=cricket&slug=Australia-vs-New-Zealand',
-        sourceHost: 'cinepulse-proxy',
+        sourceHost: 'live-stream',
         kind: 'iframe',
         quality: 'LIVE',
       },
@@ -411,14 +411,14 @@ export async function fetchClientAllrounderLiveCricketFallback(): Promise<VideoI
         year: '2026',
         category: 'Live Cricket',
         duration: isLive ? 'LIVE' : startLabel || 'UPCOMING',
-        channel: 'Cricket · AllrounderLive (Ad-Free)',
+        channel: 'Live Cricket · Ad-Free HD',
         servers,
         downloads: [],
         posterUrl: buildCountryMatchBannerDataUri({
           title,
           teamA,
           teamB,
-          subtitle: startLabel || 'AllrounderLive · Ad-Free Stream',
+          subtitle: startLabel || 'Fast Low-MB Live Stream',
           isLive,
         }),
         fallbackGradient: 'from-emerald-950/70 via-zinc-900 to-zinc-950',

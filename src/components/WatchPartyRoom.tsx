@@ -264,6 +264,9 @@ export function WatchPartyRoom({
   const transportModeRef = useRef<'ws' | 'http'>('ws');
   const httpPollTimerRef = useRef<number | null>(null);
   const activeRoomIdRef = useRef(activeRoomId);
+  const roomVideoIdRef = useRef(roomVideoId);
+  const roomEmbedUrlRef = useRef(roomEmbedUrl);
+  const httpInitialSyncDoneRef = useRef(false);
   const lowDataPartyRef = useRef(lowDataParty);
   const displayNameRef = useRef(displayName);
   const micEnabledRef = useRef(micEnabled);
@@ -312,6 +315,18 @@ export function WatchPartyRoom({
 
   useEffect(() => {
     activeRoomIdRef.current = activeRoomId;
+  }, [activeRoomId]);
+
+  useEffect(() => {
+    roomVideoIdRef.current = roomVideoId;
+  }, [roomVideoId]);
+
+  useEffect(() => {
+    roomEmbedUrlRef.current = roomEmbedUrl;
+  }, [roomEmbedUrl]);
+
+  useEffect(() => {
+    httpInitialSyncDoneRef.current = false;
   }, [activeRoomId]);
 
   useEffect(() => {
@@ -862,6 +877,7 @@ export function WatchPartyRoom({
           if (!unmounted) {
             setConnState('connected');
             setPartyError(null);
+            httpInitialSyncDoneRef.current = true;
             await handleIncomingPartyMessage({ type: 'party:state', ...data });
           }
           return true;
@@ -889,12 +905,37 @@ export function WatchPartyRoom({
             }
             if (!res.ok) return;
             const data = (await res.json()) as {
+              videoId?: string;
+              videoTitle?: string;
+              embedUrl?: string;
+              kind?: 'video' | 'iframe';
+              isPlaying?: boolean;
+              currentTime?: number;
               members?: PartyMember[];
               messages?: PartyChatMessage[];
               events?: Array<Record<string, unknown>>;
             };
             if (unmounted) return;
             setConnState('connected');
+            const nextVideoId = typeof data.videoId === 'string' ? data.videoId : '';
+            const nextEmbedUrl = typeof data.embedUrl === 'string' ? data.embedUrl : '';
+            if (
+              nextEmbedUrl &&
+              (!httpInitialSyncDoneRef.current ||
+                nextVideoId !== roomVideoIdRef.current ||
+                nextEmbedUrl !== roomEmbedUrlRef.current)
+            ) {
+              httpInitialSyncDoneRef.current = true;
+              await handleIncomingPartyMessage({
+                type: 'video:sync',
+                videoId: nextVideoId,
+                videoTitle: data.videoTitle,
+                embedUrl: nextEmbedUrl,
+                kind: data.kind,
+                isPlaying: data.isPlaying,
+                currentTime: data.currentTime,
+              });
+            }
             if (Array.isArray(data.members)) {
               await handleIncomingPartyMessage({ type: 'party:presence', members: data.members });
             }
@@ -1695,10 +1736,8 @@ export function WatchPartyRoom({
               type="button"
               onClick={() => setLowDataParty((v) => !v)}
               title="Toggle low mobile data usage for movie & call"
-              className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                lowDataParty
-                  ? 'border-emerald-500/50 bg-emerald-950/60 text-emerald-300'
-                  : 'border-zinc-700 bg-zinc-950 text-zinc-300 hover:bg-zinc-800'
+              className={`inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                lowDataParty ? 'cp-btn-emerald' : 'cp-btn-glass'
               }`}
             >
               <span>{lowDataParty ? 'Low Data ON' : 'HD Mode'}</span>
@@ -1708,7 +1747,7 @@ export function WatchPartyRoom({
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 whitespace-nowrap shrink-0"
+              className="cp-btn-emerald inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
             >
               <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>WhatsApp</span>
@@ -1717,7 +1756,7 @@ export function WatchPartyRoom({
             <button
               type="button"
               onClick={handleCopyInvite}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-800 whitespace-nowrap shrink-0"
+              className="cp-btn-glass inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0"
             >
               {copiedLink ? (
                 <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
@@ -1730,7 +1769,7 @@ export function WatchPartyRoom({
             <button
               type="button"
               onClick={() => setShowRoomSetup((s) => !s)}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap shrink-0"
+              className="cp-btn-subtle inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Name</span>

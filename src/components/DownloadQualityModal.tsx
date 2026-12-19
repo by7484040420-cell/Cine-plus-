@@ -61,7 +61,7 @@ export function DownloadQualityModal({
       } else {
         setReason(
           res.reason ||
-            'Direct MP4 download is unavailable for this stream. Try Archive 22k+ or OpenTube movies for 480p / 720p HD / 1080p / 4K downloads.'
+            'Direct download is unavailable for this stream. Try another movie for HD / 4K downloads.'
         );
       }
     });

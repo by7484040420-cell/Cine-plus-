@@ -225,7 +225,7 @@ export async function fetchDownloadQualityOptions(video: VideoItem): Promise<Dow
     downloadable: false,
     title: cleanTitle,
     options: [],
-    reason: 'Direct MP4 download is not published for this iframe stream. Try Archive 22k+ or OpenTube movies for 480p / 720p HD / 1080p / 4K downloads.',
+    reason: 'Direct download is unavailable for this stream. Try another movie for HD / 4K downloads.',
   };
 }
 
@@ -311,7 +311,7 @@ export async function resolveVideoDownload(params: {
       downloadable: false,
       reason:
         data.reason ||
-        'Direct MP4 file unavailable for external iframe stream. Try an OpenTube, Archive, or uploaded Reel video.',
+        'Direct download file unavailable for this stream. Try another HD movie or uploaded reel.',
     };
   } catch {
     return {

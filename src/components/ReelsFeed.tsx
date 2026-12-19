@@ -142,7 +142,7 @@ export function ReelsFeed({
         if (!resolved.downloadable || !resolved.directUrl) {
           showToast(
             resolved.reason ||
-              'Direct MP4 is unavailable for external embed reels. Uploaded or OpenTube reels save directly to phone.',
+              'Direct MP4 is unavailable for this reel. Uploaded reels save directly to your phone.',
             4800
           );
           return;

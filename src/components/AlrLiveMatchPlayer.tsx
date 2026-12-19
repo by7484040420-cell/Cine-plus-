@@ -465,7 +465,7 @@ export function AlrLiveMatchPlayer({
       const { sport, slug, lang } = parseEmbedQuery(embedUrl);
       const effectiveLang = audioLang !== 'auto' ? audioLang : lang;
       setStatus('loading');
-      setStatusText('Loading fresh live match feeds from AllrounderLive...');
+      setStatusText('Connecting live stream...');
       failedRef.current.clear();
       const resolved = await resolveExactDirectMatch({ sport, slug, title, langHint: effectiveLang, forceFresh });
       if (!resolved || resolved.streams.length === 0) {
@@ -563,8 +563,8 @@ export function AlrLiveMatchPlayer({
         tone: 'warn',
         text:
           lang === 'hi'
-            ? `Hindi feed blocked (403) by broadcaster — playing English (${currentStreamTitle})`
-            : `Only non-English feed available (${currentStreamTitle})`,
+            ? 'Hindi commentary unavailable right now — playing English'
+            : 'English commentary unavailable right now',
       });
     }
     return false;
@@ -587,7 +587,7 @@ export function AlrLiveMatchPlayer({
     } else if (audioLang === 'hi') {
       setLangNotice({
         tone: 'warn',
-        text: `Hindi feed blocked (403) by broadcaster — playing English (${current?.title || 'Live'})`,
+        text: 'Hindi commentary unavailable right now — playing English',
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

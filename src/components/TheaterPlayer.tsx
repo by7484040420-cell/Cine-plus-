@@ -23,6 +23,7 @@ import {
   RotateCcw,
   RotateCw,
   Server,
+  Share2,
   ShieldCheck,
   SlidersHorizontal,
   Star,
@@ -48,6 +49,7 @@ import {
 } from '../utils/onDeviceDub.ts';
 import {
   apiUrl,
+  buildInviteUrl,
   closeNativeYoutubePlayer,
   enterNativeSystemPip,
   fetchDirectHdPlayFallback,
@@ -181,6 +183,7 @@ export function TheaterPlayer({
   const [showAllServers, setShowAllServers] = useState(false);
   const [showServerDrawer, setShowServerDrawer] = useState(false);
   const [showDirectInput, setShowDirectInput] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
   const [customDirectUrl, setCustomDirectUrl] = useState('');
   const [customDirectError, setCustomDirectError] = useState<string | null>(null);
   const [needsSoundTap, setNeedsSoundTap] = useState(false);
@@ -297,6 +300,42 @@ export function TheaterPlayer({
     }
     lastTriggeredIdxRef.current = -1;
   }, []);
+
+  const handleCopyAppShareLink = useCallback(async () => {
+    const shareUrl = buildInviteUrl({ watch: video.id });
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: sanitizeDisplayTitle(video.title),
+          text: `Watch "${sanitizeDisplayTitle(video.title)}" on CinePulse`,
+          url: shareUrl,
+        });
+        return;
+      }
+    } catch {
+      // User dismissed native share or unsupported — fall back to clipboard copy
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedShareLink(true);
+      window.setTimeout(() => setCopiedShareLink(false), 2200);
+    } catch {
+      // Last-resort copy via temporary input
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        ta.setAttribute('readonly', 'true');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setCopiedShareLink(true);
+        window.setTimeout(() => setCopiedShareLink(false), 2200);
+      } catch {}
+    }
+  }, [video.id, video.title]);
 
   const isLiveSportsMatch =
     (video.id.startsWith('sport-') || video.category === 'Live Cricket') &&
@@ -1773,8 +1812,8 @@ export function TheaterPlayer({
       aria-label="Video player and details"
       className="rounded-none sm:rounded-2xl border-y sm:border border-zinc-800 bg-zinc-900/90 overflow-hidden w-full"
     >
-      {/* Clean Minimal Top Bar: Only Back, Watch Party & Close */}
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-950/75 px-2.5 sm:px-4 py-2">
+      {/* Clean Minimal Top Bar: Back, Share App Link, Watch Party & Close */}
+      <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] bg-zinc-950/90 px-2.5 sm:px-4 py-2">
         <button
           type="button"
           onClick={() => {
@@ -1792,15 +1831,29 @@ export function TheaterPlayer({
               onClose();
             }
           }}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-600 hover:border-rose-500 transition-colors whitespace-nowrap shrink-0"
+          className="cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
           aria-label="Back to browse with mini player"
-          title="Back (keeps video playing in top-right popup)"
+          title="Back (keeps video playing in mini popup)"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back</span>
         </button>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => void handleCopyAppShareLink()}
+            title="Share in-app CinePulse link (hides source URL)"
+            className="cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
+          >
+            {copiedShareLink ? (
+              <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+            ) : (
+              <Share2 className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+            )}
+            <span>{copiedShareLink ? 'Copied' : 'Share'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -1808,7 +1861,7 @@ export function TheaterPlayer({
               closeNativeYoutubePlayer();
               onStartWatchParty(video);
             }}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-950/45 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/60 transition-colors whitespace-nowrap shrink-0"
+            className="cp-btn-emerald inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
           >
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Watch Party</span>
@@ -1822,7 +1875,7 @@ export function TheaterPlayer({
               exitFullDisplay();
               onClose();
             }}
-            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+            className="cp-btn-subtle inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl"
             aria-label="Close video player"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -2510,137 +2563,37 @@ export function TheaterPlayer({
         </div>
       )}
 
-      {/* Smart Match Truth Verifier & Mini-Browser Bar (Live Sports Matches Only) */}
+      {/* Live Cricket Commentary Language & Quality Bar (Clean & Source-Free) */}
       {isLiveSportsMatch && activeServer && (
-        <div
-          className={`border-b px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 ${
-            isFallbackTvServer(activeServer)
-              ? 'border-amber-500/40 bg-amber-950/35'
-              : 'border-emerald-500/30 bg-emerald-950/25'
-          }`}
-        >
-          <div className="min-w-0 flex items-center gap-2 text-xs">
-            {isFallbackTvServer(activeServer) ? (
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-            )}
-            <div className="min-w-0">
-              <p
-                className={`font-semibold truncate ${
-                  isFallbackTvServer(activeServer) ? 'text-amber-200' : 'text-emerald-200'
-                }`}
-              >
-                {isFallbackTvServer(activeServer)
-                  ? '24x7 TV Channel — May Not Show This Match'
-                  : `Verified Exact Match Feed${activeServer.latencyMs ? ` · ${activeServer.latencyMs}ms` : ''}`}
-              </p>
-              <p className="text-[11px] text-zinc-400 truncate">
-                {matchVerify.checking
-                  ? 'Smart Mind verifying live exact match streams...'
-                  : matchVerify.feedLabels.length > 0
-                  ? `Live feeds: ${matchVerify.feedLabels.slice(0, 5).join(' · ')}`
-                  : 'AllrounderLive exact match stream locked — no wrong 24x7 channel redirect.'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            {(() => {
-              const miniSrv = allServers.find(
-                (s) => s.kind === 'iframe' && /\/api\/sports\/embed\?.*slug=/i.test(s.embedUrl)
-              );
-              if (!miniSrv) return null;
-              const onMini = activeServer.id === miniSrv.id;
-              return (
-                <button
-                  type="button"
-                  onClick={() => {
-                    autoHopCountRef.current = 0;
-                    handleSelectServerWithResume(miniSrv, false);
-                  }}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                    onMini
-                      ? 'border-emerald-400 bg-emerald-600 text-white'
-                      : 'border-emerald-500/45 bg-emerald-950/60 text-emerald-200 hover:bg-emerald-600 hover:text-white'
-                  }`}
-                >
-                  <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{onMini ? 'Mini Browser ON' : 'Open Mini Browser'}</span>
-                </button>
-              );
-            })()}
-            <button
-              type="button"
-              disabled={matchVerify.checking}
-              onClick={() => void runLiveMatchVerifier(true)}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800 disabled:opacity-50 whitespace-nowrap"
-            >
-              {matchVerify.checking ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" aria-hidden="true" />
-              ) : (
-                <RefreshCw className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-              )}
-              <span>Verify Stream</span>
-            </button>
-            {(() => {
-              const miniSrv = allServers.find(
-                (s) => s.kind === 'iframe' && /\/api\/sports\/embed\b/i.test(s.embedUrl)
-              );
-              if (!miniSrv) return null;
-              return (
-                <a
-                  href={resolveMediaUrl(miniSrv.embedUrl)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-sky-500/45 bg-sky-950/50 px-2.5 py-1 text-[11px] font-semibold text-sky-200 hover:bg-sky-600 hover:text-white transition-colors whitespace-nowrap"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Browser Play</span>
-                </a>
-              );
-            })()}
-          </div>
-        </div>
-      )}
-
-      {/* Live Cricket Language / Feed Choice & Quality Choice Bar (Below Video — Zero Overlay!) */}
-      {isLiveSportsMatch && activeServer && (
-        <div className="border-b border-zinc-800 bg-zinc-950/95 px-3 sm:px-4 py-2.5 space-y-2">
-          {/* Language / Commentary Feed Choice */}
+        <div className="border-b border-white/[0.06] bg-zinc-950/95 px-3 sm:px-4 py-2.5 space-y-2.5">
           {(() => {
-            const feedItems: Array<{ index: number; label: string; raw: string }> =
+            const rawFeeds =
               sportsStreams.length > 0
-                ? sportsStreams.map((s) => {
-                    const u = s.title.toUpperCase();
-                    let label = s.title;
-                    if (/\bHIN(?:DI)?\b/.test(u)) label = `Hindi · ${s.title.replace(/\s*-?\s*(?:IN|AQ)\b/gi, '').trim()}`;
-                    else if (/\bENG(?:LISH)?\b/.test(u)) label = `English · ${s.title.replace(/\s*-?\s*(?:IN|AQ)\b/gi, '').trim()}`;
-                    else if (/\bTAM(?:IL)?\b/.test(u)) label = `Tamil · ${s.title}`;
-                    else if (/\bTEL(?:UGU)?\b/.test(u)) label = `Telugu · ${s.title}`;
-                    else if (/\bBAN(?:GLA)?\b/.test(u)) label = `Bangla · ${s.title}`;
-                    return { index: s.index, label, raw: s.title };
-                  })
-                : matchVerify.feedLabels.map((lbl, idx) => {
-                    const u = lbl.toUpperCase();
-                    let label = lbl;
-                    if (/\bHIN(?:DI)?\b/.test(u)) label = `Hindi · ${lbl.replace(/\s*-?\s*(?:IN|AQ)\b/gi, '').trim()}`;
-                    else if (/\bENG(?:LISH)?\b/.test(u)) label = `English · ${lbl.replace(/\s*-?\s*(?:IN|AQ)\b/gi, '').trim()}`;
-                    return { index: idx, label, raw: lbl };
-                  });
+                ? sportsStreams.map((s) => ({ index: s.index, raw: s.title }))
+                : matchVerify.feedLabels.map((lbl, idx) => ({ index: idx, raw: lbl }));
+
+            const feedItems = rawFeeds.map((f, pos) => {
+              const u = f.raw.toUpperCase();
+              let label = `Feed ${pos + 1}`;
+              if (/\bHIN(?:DI)?\b/.test(u)) label = `Hindi ${pos + 1}`;
+              else if (/\bTAM(?:IL)?\b/.test(u)) label = `Tamil ${pos + 1}`;
+              else if (/\bTEL(?:UGU)?\b/.test(u)) label = `Telugu ${pos + 1}`;
+              else if (/\bBAN(?:GLA)?\b/.test(u)) label = `Bangla ${pos + 1}`;
+              else if (/\bENG(?:LISH)?\b|WILLOW|TNT|SKY|FOX|STAR/.test(u)) label = `English ${pos + 1}`;
+              return { index: f.index, label, key: `${f.index}-${pos}` };
+            });
 
             if (feedItems.length === 0) return null;
             return (
               <div className="space-y-2">
-                {/* Primary Cricket Audio Language Selector (Hindi / English) */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400 mr-1">
-                    <Languages className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                    <span>Commentary:</span>
+                    <Languages className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+                    <span>Audio:</span>
                   </span>
                   {(
                     [
-                      ['auto', 'Auto (Fastest)'],
+                      ['auto', 'Auto'],
                       ['hi', 'Hindi (हिंदी)'],
                       ['en', 'English'],
                     ] as const
@@ -2656,10 +2609,8 @@ export function TheaterPlayer({
                             localStorage.setItem('cp_cricket_lang', langKey);
                           } catch {}
                         }}
-                        className={`min-h-[32px] rounded-lg border px-3 py-1 text-[11px] font-bold transition-colors whitespace-nowrap ${
-                          active
-                            ? 'border-emerald-400 bg-emerald-600 text-white'
-                            : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-emerald-500/60 hover:text-white'
+                        className={`min-h-[32px] rounded-xl px-3 py-1 text-[11px] font-semibold whitespace-nowrap ${
+                          active ? 'cp-chip-active' : 'cp-chip'
                         }`}
                       >
                         {langLabel}
@@ -2668,49 +2619,49 @@ export function TheaterPlayer({
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 mr-1">
-                    Feeds:
-                  </span>
-                {feedItems.map((feed) => {
-                  const isActive = activeSportsStreamIdx === feed.index;
-                  return (
-                    <button
-                      key={`lang-feed-${feed.index}-${feed.raw}`}
-                      type="button"
-                      onClick={() => {
-                        setActiveSportsStreamIdx(feed.index);
-                        try {
-                          sportsIframeElRef.current?.contentWindow?.postMessage(
-                            { type: 'cinepulse:sports-select-stream', index: feed.index },
-                            '*'
-                          );
-                        } catch {}
-                      }}
-                      className={`min-h-[32px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                        isActive
-                          ? 'border-emerald-400 bg-emerald-600 text-white'
-                          : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-emerald-500/60 hover:text-white'
-                      }`}
-                    >
-                      {feed.label}
-                    </button>
-                  );
-                })}
-                </div>
+                {feedItems.length > 1 && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 mr-1 shrink-0">
+                      Feed:
+                    </span>
+                    {feedItems.slice(0, 6).map((feed) => {
+                      const isActive = activeSportsStreamIdx === feed.index;
+                      return (
+                        <button
+                          key={`lang-feed-${feed.key}`}
+                          type="button"
+                          onClick={() => {
+                            setActiveSportsStreamIdx(feed.index);
+                            try {
+                              sportsIframeElRef.current?.contentWindow?.postMessage(
+                                { type: 'cinepulse:sports-select-stream', index: feed.index },
+                                '*'
+                              );
+                            } catch {}
+                          }}
+                          className={`min-h-[30px] rounded-xl px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                            isActive ? 'cp-btn-emerald' : 'cp-chip'
+                          }`}
+                        >
+                          {feed.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })()}
 
-          {/* Quality Choice (Works for BOTH Mini-Browser Shaka & Direct HLS!) */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400 mr-1">
+          {/* Quality Choice */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400 mr-1 shrink-0">
               <SlidersHorizontal className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
               <span>Quality:</span>
             </span>
             {(isActiveDirectHls && hlsLevels.length > 0
               ? [
-                  { mode: '-1', label: 'Auto Fast (Low)', active: selectedHlsLevel === -1 },
+                  { mode: '-1', label: 'Auto Fast', active: selectedHlsLevel === -1 },
                   ...hlsLevels.map((lvl) => ({
                     mode: String(lvl.index),
                     label: lvl.label,
@@ -2718,7 +2669,7 @@ export function TheaterPlayer({
                   })),
                 ]
               : [
-                  { mode: 'auto', label: 'Auto Fast (Low)', active: sportsQualityMode === 'auto' },
+                  { mode: 'auto', label: 'Auto Fast', active: sportsQualityMode === 'auto' },
                   ...(sportsQualities.length > 0
                     ? sportsQualities.map((h) => ({
                         mode: String(h),
@@ -2726,10 +2677,10 @@ export function TheaterPlayer({
                         active: sportsQualityMode === String(h),
                       }))
                     : [
-                        { mode: '360', label: '360p Low', active: sportsQualityMode === '360' },
-                        { mode: '480', label: '480p SD', active: sportsQualityMode === '480' },
+                        { mode: '360', label: '360p', active: sportsQualityMode === '360' },
+                        { mode: '480', label: '480p', active: sportsQualityMode === '480' },
                         { mode: '720', label: '720p HD', active: sportsQualityMode === '720' },
-                        { mode: '1080', label: '1080p FHD', active: sportsQualityMode === '1080' },
+                        { mode: '1080', label: '1080p', active: sportsQualityMode === '1080' },
                       ]),
                 ]
             ).map((q) => (
@@ -2750,10 +2701,8 @@ export function TheaterPlayer({
                     } catch {}
                   }
                 }}
-                className={`min-h-[30px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                  q.active
-                    ? 'border-rose-500 bg-rose-600 text-white'
-                    : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-rose-500/50 hover:text-white'
+                className={`min-h-[30px] rounded-xl px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                  q.active ? 'cp-chip-active' : 'cp-chip'
                 }`}
               >
                 {q.label}
@@ -2763,32 +2712,54 @@ export function TheaterPlayer({
         </div>
       )}
 
-      {/* Below-Video Controls & Collapsible Server Switcher (Moved from top header) */}
-      <div className="border-b border-zinc-800 bg-zinc-950/85 px-3 sm:px-4 py-2.5 space-y-2.5">
+      {/* Sleek Minimal Below-Video Controls (Servers & Links Hidden by Default) */}
+      <div className="border-b border-white/[0.06] bg-zinc-950/90 px-3 sm:px-4 py-2.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setShowServerDrawer((v) => !v)}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition-colors whitespace-nowrap"
-          >
-            <Server className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-            <span>Servers &amp; Fix ({allServers.length})</span>
-            <ChevronDown
-              className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${showServerDrawer ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </button>
+          <div className="flex items-center gap-1.5">
+            {activeServer && (
+              <button
+                type="button"
+                disabled={resolvingMirror}
+                onClick={() => void runStreamResolver(activeServer, true)}
+                className="cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
+                title="Auto-switch to a faster working stream"
+              >
+                {resolvingMirror ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-400" aria-hidden="true" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+                )}
+                <span>Auto-Fix</span>
+              </button>
+            )}
+
+            {allServers.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setShowServerDrawer((v) => !v)}
+                className="cp-btn-subtle inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0"
+                title="Switch stream feed"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                <span>Feed</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${showServerDrawer ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
             {(isNativeSystemPipSupported() || activeServer?.kind === 'video') && (
               <button
                 type="button"
                 onClick={() => void handleTogglePiP()}
-                title="Float video outside app over your phone home screen"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500 hover:text-zinc-950 transition-colors whitespace-nowrap shrink-0"
+                title="Float video outside app"
+                className="cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
               >
-                <PictureInPicture2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Outside Pop</span>
+                <PictureInPicture2 className="h-3.5 w-3.5 text-zinc-300" aria-hidden="true" />
+                <span>Pop Out</span>
               </button>
             )}
 
@@ -2806,135 +2777,68 @@ export function TheaterPlayer({
                     seekSec: resumeTime > 1 ? resumeTime : undefined,
                   });
                 }}
-                title="Minimize to floating resizable popup inside app"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 px-2.5 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
+                title="Minimize to floating popup inside app"
+                className="cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
               >
-                <PictureInPicture2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Mini Pop</span>
+                <PictureInPicture2 className="h-3.5 w-3.5 text-zinc-300" aria-hidden="true" />
+                <span>Mini</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={toggleFullDisplay}
-              title="Rotate screen & open Full Display"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
+              title="Rotate screen & open Full Screen"
+              className="cp-btn-primary inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
             >
               {isFullDisplay ? (
                 <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
                 <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>{isFullDisplay ? 'Exit Full Display' : 'Rotate & Full'}</span>
+              <span>{isFullDisplay ? 'Exit Full' : 'Full Screen'}</span>
             </button>
           </div>
         </div>
 
         {showServerDrawer && (
-          <div className="space-y-2.5 border-t border-zinc-800/80 pt-2.5">
+          <div className="space-y-2 border-t border-white/[0.06] pt-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              {(() => {
-                const visibleList = showAllServers ? allServers : allServers.slice(0, 4);
-                const hiddenCount = Math.max(0, allServers.length - 4);
+              {(showAllServers ? allServers : allServers.slice(0, 4)).map((srv, idx) => {
+                const isSelected = activeServer?.id === srv.id;
                 return (
-                  <>
-                    {visibleList.map((srv, idx) => {
-                      const isSelected = activeServer?.id === srv.id;
-                      return (
-                        <button
-                          key={srv.id}
-                          type="button"
-                          onClick={() => {
-                            autoHopCountRef.current = 0;
-                            handleSelectServerWithResume(srv, false);
-                          }}
-                          className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                            isSelected
-                              ? 'border-rose-500 bg-rose-600 text-white'
-                              : srv.kind === 'video'
-                              ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200 hover:bg-emerald-950/60'
-                              : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
-                          }`}
-                        >
-                          {getCleanServerLabel(srv.label, idx, srv.kind)}
-                          {srv.quality ? ` (${srv.quality})` : ''}
-                        </button>
-                      );
-                    })}
-                    {hiddenCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllServers((v) => !v)}
-                        className="min-h-[36px] rounded-lg border border-zinc-700 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap shrink-0"
-                      >
-                        {showAllServers ? 'Less' : `+${hiddenCount} More`}
-                      </button>
-                    )}
-                  </>
+                  <button
+                    key={srv.id}
+                    type="button"
+                    onClick={() => {
+                      autoHopCountRef.current = 0;
+                      handleSelectServerWithResume(srv, false);
+                    }}
+                    className={`min-h-[34px] rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                      isSelected ? 'cp-chip-active' : 'cp-chip'
+                    }`}
+                  >
+                    {`Feed ${idx + 1}${srv.quality ? ` · ${srv.quality}` : ''}`}
+                  </button>
                 );
-              })()}
-
-              {activeServer && (
+              })}
+              {allServers.length > 4 && (
                 <button
                   type="button"
-                  disabled={resolvingMirror}
-                  onClick={() => void runStreamResolver(activeServer, true)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-950/60 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
-                  title="Automatically search and switch to a working stream for this same movie"
+                  onClick={() => setShowAllServers((v) => !v)}
+                  className="cp-btn-subtle min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0"
                 >
-                  {resolvingMirror ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>Auto-Fix Same Movie</span>
+                  {showAllServers ? 'Less' : `+${allServers.length - 4}`}
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => setShowDirectInput((v) => !v)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0"
-              >
-                <Link2 className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-                <span>Direct Link</span>
-              </button>
             </div>
-
-            {showDirectInput && (
-              <form
-                onSubmit={handleAttachCustomDirectUrl}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-3 space-y-2"
-              >
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <input
-                    type="text"
-                    value={customDirectUrl}
-                    onChange={(e) => setCustomDirectUrl(e.target.value)}
-                    placeholder="Paste direct .mp4, .m3u8, .webm link or backup <iframe> URL..."
-                    aria-label="Direct or backup stream URL"
-                    className="flex-1 min-h-[40px] rounded-lg border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="min-h-[40px] rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 whitespace-nowrap"
-                  >
-                    Play Direct Link
-                  </button>
-                </div>
-                {customDirectError && (
-                  <p className="text-xs text-amber-400" role="alert">
-                    {customDirectError}
-                  </p>
-                )}
-              </form>
-            )}
           </div>
         )}
       </div>
 
-      {/* Universal In-Player Language Switcher & Lip-Match Voice Bar */}
-      <div className="border-b border-zinc-800 bg-zinc-950/80 px-4 py-4 sm:px-6 space-y-3">
+      {/* In-Player Language Switcher & Lip-Match Voice Bar (Only shown for Direct MP4 streams!) */}
+      {!isLiveSportsMatch && activeServer?.kind === 'video' && (
+      <div className="border-b border-white/[0.06] bg-zinc-950/80 px-4 py-4 sm:px-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-2">
@@ -3051,6 +2955,7 @@ export function TheaterPlayer({
           </p>
         )}
       </div>
+      )}
 
       {/* Netflix / JioHotstar Movie Wallpaper, IMDb Rating & Actor Cast Strip */}
       <div className="p-5 sm:p-6 space-y-6">
@@ -3228,51 +3133,51 @@ export function TheaterPlayer({
         <div className="flex flex-col gap-4">
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              type="button"
-              disabled={downloadBusy}
-              onClick={() => {
-                if (onRequestQualityDownload) {
-                  onRequestQualityDownload(video);
-                } else {
-                  void handleMobileDownload('phone');
-                }
-              }}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-500 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-            >
-              {downloadBusy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span>Download (HD / 4K)</span>
-            </button>
+            {!isLiveSportsMatch && (
+              <button
+                type="button"
+                disabled={downloadBusy}
+                onClick={() => {
+                  if (onRequestQualityDownload) {
+                    onRequestQualityDownload(video);
+                  } else {
+                    void handleMobileDownload('phone');
+                  }
+                }}
+                className="cp-btn-primary inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-60"
+              >
+                {downloadBusy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>Download HD</span>
+              </button>
+            )}
 
-            <button
-              type="button"
-              disabled={downloadBusy}
-              onClick={() => void handleMobileDownload('offline')}
-              className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
-                offlineCached
-                  ? 'border-emerald-500/40 bg-emerald-950/35 text-emerald-300'
-                  : 'border-zinc-700 bg-zinc-800/80 text-zinc-200 hover:bg-zinc-800'
-              }`}
-            >
-              {offlineCached ? (
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <HardDriveDownload className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-              )}
-              <span>{offlineCached ? 'Saved Offline' : 'Save Offline'}</span>
-            </button>
+            {!isLiveSportsMatch && (
+              <button
+                type="button"
+                disabled={downloadBusy}
+                onClick={() => void handleMobileDownload('offline')}
+                className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-60 ${
+                  offlineCached ? 'cp-btn-emerald' : 'cp-btn-glass'
+                }`}
+              >
+                {offlineCached ? (
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <HardDriveDownload className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+                )}
+                <span>{offlineCached ? 'Saved Offline' : 'Save Offline'}</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => onToggleSave(video.id, video)}
-              className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                isSaved
-                  ? 'border-rose-500/40 bg-rose-950/40 text-rose-300 hover:bg-rose-950/60'
-                  : 'border-zinc-700 bg-zinc-800/80 text-zinc-200 hover:bg-zinc-800'
+              className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                isSaved ? 'cp-chip-active' : 'cp-btn-glass'
               }`}
             >
               <Bookmark
@@ -3288,7 +3193,7 @@ export function TheaterPlayer({
                 stopSpeech();
                 onStartWatchParty(video);
               }}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-3.5 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-950/50 transition-colors whitespace-nowrap shrink-0"
+              className="cp-btn-emerald inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
             >
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Watch Party</span>
@@ -3296,23 +3201,38 @@ export function TheaterPlayer({
 
             <button
               type="button"
-              onClick={() => {
-                stopSpeech();
-                onOpenAiDub(video);
-              }}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors whitespace-nowrap shrink-0"
+              onClick={() => void handleCopyAppShareLink()}
+              className="cp-btn-glass inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
             >
-              <Languages className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-              <span>Full Dub Studio</span>
+              {copiedShareLink ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              ) : (
+                <Share2 className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+              )}
+              <span>{copiedShareLink ? 'Link Copied' : 'Share'}</span>
             </button>
+
+            {!isLiveSportsMatch && (
+              <button
+                type="button"
+                onClick={() => {
+                  stopSpeech();
+                  onOpenAiDub(video);
+                }}
+                className="cp-btn-subtle inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0"
+              >
+                <Languages className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+                <span>Dub Studio</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => onToggleUnavailable(video.id)}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0"
+              className="cp-btn-subtle inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0"
             >
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{video.isUnavailable ? 'Restore Stream' : 'Report Issue'}</span>
+              <span>{video.isUnavailable ? 'Restore' : 'Report'}</span>
             </button>
           </div>
         </div>
