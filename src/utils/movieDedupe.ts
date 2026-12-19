@@ -131,11 +131,34 @@ export function deduplicateCinemaItems<T extends DedupeCandidate>(
   const seenMediaKeys = new Set<string>();
   const seenPosters = new Set<string>();
   const seenTitles = new Set<string>();
+  const seenMatchPairs = new Set<string>();
   const out: T[] = [];
 
   for (const item of items) {
     if (!item || !item.id) continue;
     if (seenIds.has(item.id)) continue;
+
+    const isLiveSportMatch =
+      item.id.startsWith('sport-') ||
+      item.category === 'Live Cricket' ||
+      /\bvs\.?\b/i.test(item.title || '');
+    if (isLiveSportMatch) {
+      const cleanMatchTitle = (item.title || '')
+        .toLowerCase()
+        .replace(/\(live\)|\[live\]|\blive\b|\bupcoming\b/gi, ' ')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const vsMatch = cleanMatchTitle.match(/^(.+?)\s+vs\s+(.+)$/);
+      const pairKey = vsMatch
+        ? `match:${[vsMatch[1].trim(), vsMatch[2].trim()].sort().join('__')}`
+        : `sport:${item.id}`;
+      if (vsMatch && seenMatchPairs.has(pairKey)) continue;
+      seenIds.add(item.id);
+      if (vsMatch) seenMatchPairs.add(pairKey);
+      out.push(item);
+      continue;
+    }
 
     const isSeriesOrEpisode = /\b(ep(?:isode)?|season|s\d+e\d+|part\s*\d+|chapter\s*\d+|highlights|day\s*\d+|live)\b/i.test(
       item.title || ''

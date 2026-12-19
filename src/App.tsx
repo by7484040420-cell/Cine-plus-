@@ -60,6 +60,7 @@ import { BUNDLED_MASS_CATALOG } from './data/bundledMassCatalog.ts';
 import {
   FALLBACK_LIVE_CRICKET_MATCHES,
   fetchClientAllrounderLiveCricketFallback,
+  sortCricketIndiaFirst,
 } from './data/fallbackLiveCricket.ts';
 import { STARTER_CATALOG } from './data/starterCatalog.ts';
 import {
@@ -712,9 +713,13 @@ export default function App() {
           seenCatalogRevisionRef.current,
           evt.catalogRevision
         );
+        const alreadyKnown = actionStateRef.current.videos.some((v) => v.id === evt.item.id);
+        const isCurrentlyOpen = actionStateRef.current.activeVideoId === evt.item.id;
         mergeSharedCatalogItems([evt.item]);
-        setLiveSyncNotice(`New stream live: ${sanitizeDisplayTitle(evt.item.title)}`);
-        window.setTimeout(() => setLiveSyncNotice(null), 5000);
+        if (!alreadyKnown && !isCurrentlyOpen) {
+          setLiveSyncNotice(`New stream live: ${sanitizeDisplayTitle(evt.item.title)}`);
+          window.setTimeout(() => setLiveSyncNotice(null), 5000);
+        }
       } else if (evt.type === 'catalog_bulk') {
         seenCatalogRevisionRef.current = Math.max(
           seenCatalogRevisionRef.current,
@@ -1437,8 +1442,9 @@ export default function App() {
             )
         );
         if (items.length > 0) {
-          setLiveSportsStreams(items);
-          writeApiCache('live:allrounder_sports:', items.slice(0, 40));
+          const ordered = sortCricketIndiaFirst(items);
+          setLiveSportsStreams(ordered);
+          writeApiCache('live:allrounder_sports:', ordered.slice(0, 60));
           return;
         }
       }
@@ -1446,10 +1452,10 @@ export default function App() {
       // Backend unavailable or cold-starting — fall through to direct AllrounderLive JSON
     }
     try {
-      const fallbackLive = await fetchClientAllrounderLiveCricketFallback();
+      const fallbackLive = sortCricketIndiaFirst(await fetchClientAllrounderLiveCricketFallback());
       if (fallbackLive.length > 0) {
         setLiveSportsStreams(fallbackLive);
-        writeApiCache('live:allrounder_sports:', fallbackLive.slice(0, 40));
+        writeApiCache('live:allrounder_sports:', fallbackLive.slice(0, 60));
       }
     } catch {
       // Built-in 6-country live cricket shelf stays visible regardless
@@ -3426,9 +3432,14 @@ export default function App() {
         v.category !== 'Live Cricket' &&
         !/cricket/i.test(`${v.title} ${v.channel}`)
     );
-    // Top Home Live Cricket shelf: ALWAYS show 4+ country matches (live API + instant built-in fallback, zero YouTube)
-    const liveCricketCombined = mergeUniqueItems(allCountryLiveCricket, allCountryLiveFootball);
-    const cricketItems = mergeUniqueItems(liveCricketCombined, FALLBACK_LIVE_CRICKET_MATCHES);
+    // Top Home Live Cricket shelf: ALL AllrounderLive + FanCode + fallback matches, India ALWAYS #1!
+    const liveCricketCombined = mergeUniqueItems(
+      sortCricketIndiaFirst(allCountryLiveCricket),
+      allCountryLiveFootball
+    );
+    const cricketItems = sortCricketIndiaFirst(
+      mergeUniqueItems(liveCricketCombined, FALLBACK_LIVE_CRICKET_MATCHES)
+    );
     const newsItems = mergeUniqueItems(
       publishedVideos.filter((v) => v.category === 'Live News' || v.category === 'Cricket News'),
       newsStreams
@@ -6091,8 +6102,8 @@ export default function App() {
                           ))}
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          {ottShelves.cricketLiveTv
-                            ?.filter((ch) => {
+                          {sortCricketIndiaFirst(ottShelves.cricketLiveTv ?? [])
+                            .filter((ch) => {
                               if (cricketCountryFilter === 'ALL') return true;
                               const hay = `${ch.title} ${ch.channel} ${ch.description}`.toLowerCase();
                               if (cricketCountryFilter === 'Global') {
@@ -6186,7 +6197,15 @@ export default function App() {
                     ) : (
                       <>
                         <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
-                          {cricketStreams.map((item) => (
+                          {(cricketSection === 'cricket_live' && !cricketSearch.trim()
+                            ? sortCricketIndiaFirst(
+                                mergeUniqueItems(
+                                  mergeUniqueItems(liveSportsStreams, FALLBACK_LIVE_CRICKET_MATCHES),
+                                  cricketStreams
+                                )
+                              )
+                            : sortCricketIndiaFirst(cricketStreams)
+                          ).map((item) => (
                             <VideoCard
                               key={`cric-${item.id}`}
                               video={item}

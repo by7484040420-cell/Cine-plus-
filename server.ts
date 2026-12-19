@@ -2521,10 +2521,18 @@ async function startServer() {
     }
 
     matches.sort((a, b) => {
-      const rank = (m: LiveCricketMatchCard) =>
-        (m.isIpl ? 100 : 0) +
-        (m.status === 'live' ? 50 : m.status === 'upcoming' ? 10 : 0) +
-        (/india|\bind\b/i.test(`${m.leagueName} ${m.shortName} ${m.name}`) ? 35 : 0);
+      const rank = (m: LiveCricketMatchCard) => {
+        const isIndia = /\b(india|indian|ind\s+vs|vs\s+ind|ind-w|ind\s+u19|team\s+india)\b/i.test(
+          `${m.shortName} ${m.name}`
+        );
+        const isIndiaLeague = /\bindia\b/i.test(m.leagueName) || m.isIpl;
+        let s = 0;
+        if (isIndia) s += 1000;
+        else if (isIndiaLeague) s += 300;
+        if (m.status === 'live') s += 400;
+        else if (m.status === 'upcoming') s += 100;
+        return s;
+      };
       return rank(b) - rank(a);
     });
 
@@ -8568,19 +8576,25 @@ async function startServer() {
     );
 
     const fetchFirstJson = async (pathSuffix: string): Promise<unknown> => {
-      for (const base of apiOrigins) {
-        try {
-          const r = await safeExternalFetch(
-            `${base}${pathSuffix}`,
-            { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(4500) },
-            2
-          );
-          if (r.ok) return await r.json();
-        } catch {
-          // Try next rotating mirror
-        }
+      try {
+        return await Promise.any(
+          apiOrigins.map(async (base) => {
+            const r = await safeExternalFetch(
+              `${base}${pathSuffix}`,
+              { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(4500) },
+              2
+            );
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const data = await r.json();
+            if (!data || (Array.isArray(data) && data.length === 0)) {
+              throw new Error('Empty payload');
+            }
+            return data;
+          })
+        );
+      } catch {
+        return null;
       }
-      return null;
     };
 
     const [cricketRaw, footballRaw, fancodeRaw, sonylivRaw, backupTv] = await Promise.all([
@@ -8667,11 +8681,24 @@ async function startServer() {
     const normalizeAlrList = async (raw: unknown, sportLabel: 'Cricket' | 'Football', limit: number) => {
       const list = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
       const sorted = [...list].sort((a, b) => {
-        const aLive = String(a.status || '').toLowerCase() === 'live' ? 1 : 0;
-        const bLive = String(b.status || '').toLowerCase() === 'live' ? 1 : 0;
-        return bLive - aLive;
+        const rank = (m: Record<string, unknown>) => {
+          const t = typeof m.title === 'string' ? m.title : '';
+          const isIndia = /\b(india|indian|ind\s+vs|vs\s+ind|ind-w|ind\s+u19|team\s+india|ipl|wpl)\b/i.test(t);
+          const isLive = String(m.status || '').toLowerCase() === 'live';
+          return (isIndia ? 1000 : 0) + (isLive ? 400 : 0);
+        };
+        return rank(b) - rank(a);
       });
-      for (const m of sorted.slice(0, limit)) {
+      const sliced = sorted.slice(0, limit);
+      const logoChecks = await Promise.all(
+        sliced.map((m) => {
+          const evt = (m.event && typeof m.event === 'object' ? m.event : {}) as Record<string, unknown>;
+          const safe = safeImg(evt.logo);
+          return safe ? verifySportsImageUrl(safe).catch(() => undefined) : Promise.resolve(undefined);
+        })
+      );
+      for (let i = 0; i < sliced.length; i++) {
+        const m = sliced[i];
         const title = typeof m.title === 'string' ? m.title.trim() : '';
         if (!title) continue;
         const slug = String(m.slug || m.id || title.replace(/\W+/g, '-').slice(0, 32));
@@ -8687,7 +8714,7 @@ async function startServer() {
         const startLabel = typeof evt.startTimeIST === 'string' ? evt.startTimeIST : '';
         const matchedFcImg = pairKey ? fcPosterByPair.get(pairKey) : undefined;
         const matchedFcHls = pairKey ? fcHlsByPair.get(pairKey) : undefined;
-        const rawLogo = await verifySportsImageUrl(safeImg(evt.logo));
+        const rawLogo = logoChecks[i];
         const posterUrl =
           matchedFcImg ||
           rawLogo ||
@@ -8772,8 +8799,8 @@ async function startServer() {
     };
 
     await Promise.all([
-      normalizeAlrList(cricketRaw, 'Cricket', 12),
-      normalizeAlrList(footballRaw, 'Football', 10),
+      normalizeAlrList(cricketRaw, 'Cricket', 40),
+      normalizeAlrList(footballRaw, 'Football', 20),
     ]);
 
     // 2. Extra FanCode Live Cricket matches not already in AllrounderLive (verified 200 OK posters + direct HLS)
@@ -8901,17 +8928,22 @@ async function startServer() {
       else footballItems.push(entry);
     }
 
-    // Sort: LIVE Cricket first, Upcoming Cricket next, then LIVE Football, Upcoming Football
-    const sortLiveFirst = (arr: LiveSportItem[]) =>
+    // Sort: India LIVE ALWAYS #1, then India Upcoming, then other LIVE Cricket, Upcoming Cricket, then LIVE Football, Upcoming Football
+    const sortIndiaAndLiveFirst = (arr: LiveSportItem[]) =>
       arr.sort((a, b) => {
-        const aLive = /\(LIVE\)/i.test(a.title) || a.duration === 'LIVE' ? 1 : 0;
-        const bLive = /\(LIVE\)/i.test(b.title) || b.duration === 'LIVE' ? 1 : 0;
-        return bLive - aLive;
+        const rank = (it: LiveSportItem) => {
+          const isIndia = /\b(india|indian|ind\s+vs|vs\s+ind|ind-w|ind\s+u19|team\s+india|ipl|wpl)\b/i.test(
+            it.title
+          );
+          const isLive = /\(LIVE\)/i.test(it.title) || it.duration === 'LIVE';
+          return (isIndia ? 1000 : 0) + (isLive ? 400 : 0);
+        };
+        return rank(b) - rank(a);
       });
-    const items = [...sortLiveFirst(cricketItems), ...sortLiveFirst(footballItems)];
+    const items = [...sortIndiaAndLiveFirst(cricketItems), ...sortIndiaAndLiveFirst(footballItems)];
     const payload = { items, updatedAt: Date.now(), origin: alOrigin };
     liveSportsCache = {
-      expiresAt: Date.now() + (items.length > 0 ? 60 * 1000 : 5 * 1000),
+      expiresAt: Date.now() + (cricketItems.length > 0 ? 60 * 1000 : 5 * 1000),
       payload,
     };
     return payload;
@@ -10974,6 +11006,7 @@ async function startServer() {
       const allServers = repairedServers.length > 0 ? repairedServers : [...resolved.directServers, ...resolved.backupServers];
 
       let updatedItem: SharedVideoRecord | null = null;
+      let catalogChanged = false;
       if (allServers.length > 0 && (id || title)) {
         const idx = sharedState.sharedCatalog.findIndex(
           (it) =>
@@ -10982,6 +11015,7 @@ async function startServer() {
         );
         if (idx >= 0) {
           const existing = sharedState.sharedCatalog[idx];
+          const oldUrls = new Set(existing.servers.map((s) => s.embedUrl));
           const mergedServers: SharedServerItem[] = [
             ...allServers.map((s) => ({
               id: s.id,
@@ -10994,8 +11028,11 @@ async function startServer() {
             })),
             ...existing.servers.filter((old) => !allServers.some((ns) => ns.embedUrl === old.embedUrl)),
           ].slice(0, 8);
+          catalogChanged = mergedServers.some((s) => !oldUrls.has(s.embedUrl));
           updatedItem = { ...existing, servers: mergedServers };
-          sharedState.sharedCatalog[idx] = updatedItem;
+          if (catalogChanged) {
+            sharedState.sharedCatalog[idx] = updatedItem;
+          }
         } else if (title) {
           const clean = await sanitizeSharedVideoItem({
             id: id || `repaired-${Date.now().toString(36)}`,
@@ -11015,9 +11052,10 @@ async function startServer() {
               sharedState.sharedCatalog.length = 7500;
             }
             updatedItem = clean;
+            catalogChanged = true;
           }
         }
-        if (updatedItem) {
+        if (updatedItem && catalogChanged) {
           sharedState.catalogRevision += 1;
           ottShelvesCache.clear();
           saveSharedState();

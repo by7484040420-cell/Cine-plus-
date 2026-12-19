@@ -308,6 +308,47 @@ export const FALLBACK_LIVE_CRICKET_MATCHES: VideoItem[] = [
   },
 ];
 
+export function isIndiaCricketItem(item: {
+  title?: string;
+  channel?: string;
+  description?: string;
+}): boolean {
+  const txt = `${item.title || ''} ${item.channel || ''}`;
+  // Strong match for India national / India Women / India A / IND vs / IPL
+  if (/\b(india|indian|bharat|ind\s+vs|vs\s+ind|ind-w|ind\s+u19|team\s+india|dd\s+sports|star\s+sports|jiocinema|ipl|wpl)\b/i.test(txt)) {
+    return true;
+  }
+  return false;
+}
+
+export function isLiveCricketItem(item: { title?: string; duration?: string }): boolean {
+  return /\(live\)|\[live\]/i.test(item.title || '') || String(item.duration || '').toUpperCase() === 'LIVE';
+}
+
+export function sortCricketIndiaFirst<
+  T extends { title?: string; channel?: string; description?: string; duration?: string; category?: string }
+>(items: T[]): T[] {
+  return [...items].sort((a, b) => {
+    const score = (it: T) => {
+      const isCricket =
+        it.category === 'Live Cricket' || /cricket|vs/i.test(`${it.title || ''} ${it.channel || ''}`);
+      const isIndia = /\b(india|indian|ind\s+vs|vs\s+ind|ind-w|team\s+india|dd\s+sports|ipl|wpl)\b/i.test(
+        `${it.title || ''}`
+      );
+      const isIndiaChannel = /\bindia\b/i.test(`${it.channel || ''}`);
+      const isLive = isLiveCricketItem(it);
+      // India LIVE vs another country ALWAYS #1, then India Upcoming, then other Cricket LIVE, then Cricket Upcoming, then Football/Other
+      let s = 0;
+      if (isCricket) s += 1000;
+      if (isIndia) s += 500;
+      else if (isIndiaChannel) s += 120;
+      if (isLive) s += 200;
+      return s;
+    };
+    return score(b) - score(a);
+  });
+}
+
 export async function fetchClientAllrounderLiveCricketFallback(): Promise<VideoItem[]> {
   try {
     const resp = await fetch('https://allrounderlive.live/api/cricket.json', {
@@ -317,13 +358,8 @@ export async function fetchClientAllrounderLiveCricketFallback(): Promise<VideoI
     if (!resp.ok) return [];
     const raw = (await resp.json()) as unknown;
     const list = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
-    const sorted = [...list].sort((a, b) => {
-      const aLive = String(a.status || '').toLowerCase() === 'live' ? 1 : 0;
-      const bLive = String(b.status || '').toLowerCase() === 'live' ? 1 : 0;
-      return bLive - aLive;
-    });
     const mapped: VideoItem[] = [];
-    for (const m of sorted.slice(0, 12)) {
+    for (const m of list) {
       const title = typeof m.title === 'string' ? m.title.trim() : '';
       if (!title) continue;
       const slug = String(m.slug || m.id || title.replace(/\W+/g, '-').slice(0, 32));
@@ -360,7 +396,7 @@ export async function fetchClientAllrounderLiveCricketFallback(): Promise<VideoI
         published: true,
       });
     }
-    return mapped;
+    return sortCricketIndiaFirst(mapped);
   } catch {
     return [];
   }

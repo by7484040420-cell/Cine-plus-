@@ -135,13 +135,12 @@ export function CleanCinemaFrame({
     } else {
       setFrameErrored(false);
       setHasStarted(true);
-      // Watchdog: if embed iframe fails to finish loading within 16s, automatically try backup mirror
+      // Never block or falsely reload working embeds whose subresources/ads delay iframe onLoad.
+      // Auto-dismiss the loading indicator promptly so the player is immediately visible and interactive.
       loadWatchdogRef.current = window.setTimeout(() => {
-        if (!blockedNotifiedRef.current) {
-          blockedNotifiedRef.current = true;
-          onAutoBlockedRef.current?.();
-        }
-      }, 16000);
+        setFrameLoaded(true);
+        loadWatchdogRef.current = null;
+      }, 1500);
     }
     return () => {
       if (loadWatchdogRef.current !== null) {
@@ -149,7 +148,7 @@ export function CleanCinemaFrame({
         loadWatchdogRef.current = null;
       }
     };
-  }, [embedUrl, autoStart, isLegacyYoutube, isSandboxBlockedFrame]);
+  }, [embedUrl, isLegacyYoutube, isSandboxBlockedFrame]);
 
   const cleanTitle = sanitizeDisplayTitle(title);
   const isLive = isLiveStreamItem(duration, category);
@@ -242,9 +241,12 @@ export function CleanCinemaFrame({
         <div className="relative h-full w-full">
           <iframe
             ref={iframeRef}
-            key={`${embedUrl}-${dataSaver ? 'low' : 'hd'}-${hasStarted ? 'play' : 'idle'}-${muted ? 'm' : 'u'}`}
+            key={`${embedUrl}-${dataSaver ? 'low' : 'hd'}-${muted ? 'm' : 'u'}`}
             src={activeSrc}
             title={cleanTitle}
+            loading="eager"
+            // @ts-expect-error fetchpriority is supported in Chromium/WebView
+            fetchpriority="high"
             onLoad={() => {
               setFrameLoaded(true);
               if (loadWatchdogRef.current !== null) {
@@ -276,10 +278,10 @@ export function CleanCinemaFrame({
             allowFullScreen
           />
           {!frameLoaded && !showBlockedRecovery && (
-            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/45">
-              <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/80 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-sm">
-                <Loader2 className="h-4 w-4 animate-spin text-rose-500" aria-hidden="true" />
-                <span>Loading Stream ({Math.round(volumePercent)}% Audio ON)...</span>
+            <div className="pointer-events-none absolute inset-x-0 top-14 z-10 flex justify-center">
+              <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/75 px-3 py-1.5 text-[11px] font-medium text-zinc-100">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-500" aria-hidden="true" />
+                <span>Starting stream ({Math.round(volumePercent)}% Audio)...</span>
               </div>
             </div>
           )}

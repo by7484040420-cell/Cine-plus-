@@ -280,6 +280,8 @@ export function TheaterPlayer({
   }, [video.servers, video.imdbId, resolvedServers]);
 
   const activeVideoIdRef = useRef(video.id);
+  const videoServersRef = useRef(video.servers);
+  videoServersRef.current = video.servers;
   useEffect(() => {
     activeVideoIdRef.current = video.id;
   }, [video.id]);
@@ -319,20 +321,21 @@ export function TheaterPlayer({
   );
 
   useEffect(() => {
+    const initialServers = videoServersRef.current;
     const slowNet = isSlowNetworkConnection(dataSaver);
     const inSandbox = isRunningInSandboxedIframe();
-    const directCandidates = video.servers.filter((s) => s.kind === 'video');
+    const directCandidates = initialServers.filter((s) => s.kind === 'video');
     const requestedServer = initialServerId
-      ? video.servers.find((s) => s.id === initialServerId)
+      ? initialServers.find((s) => s.id === initialServerId)
       : undefined;
-    let initialPick = requestedServer ?? video.servers[0];
+    let initialPick = requestedServer ?? initialServers[0];
     if (!requestedServer && directCandidates.length > 0) {
       initialPick =
         [...directCandidates].sort(
           (a, b) => scoreDirectServerForSaver(a, slowNet) - scoreDirectServerForSaver(b, slowNet)
         )[0] ?? directCandidates[0];
     } else if (!requestedServer && inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
-      const nonSandboxPick = video.servers.find(
+      const nonSandboxPick = initialServers.find(
         (s) => s.kind === 'video' || !isKnownSandboxBlockingEmbed(s.embedUrl)
       );
       if (nonSandboxPick) initialPick = nonSandboxPick;
@@ -403,10 +406,9 @@ export function TheaterPlayer({
     };
   }, [
     video.id,
-    video.servers,
     initialServerId,
     dataSaver,
-    inferServerQualityRank,
+    scoreDirectServerForSaver,
     stopSpeech,
     shouldShowPreRoll,
     adConfig?.preRollSkipSec,
@@ -645,8 +647,8 @@ export function TheaterPlayer({
           });
         }
 
-        // Persist atomic same-movie repair into shared catalog whenever user clicks Auto-Fix or stream was blocked
-        if (forceFindMirrors || data.embedAllowed === false) {
+        // Persist atomic same-movie repair into shared catalog only when user explicitly taps Auto-Fix
+        if (forceFindMirrors) {
           void fetch(apiUrl('/api/movies/repair'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -684,25 +686,14 @@ export function TheaterPlayer({
         const freshDirect = data.directServers?.find(
           (d) => !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl)
         );
-        const shouldAutoUpgradeWrapperIframe =
-          server.kind === 'iframe' &&
-          ((Boolean(freshDirect) && !autoBlockedIdsRef.current.has(freshDirect!.id)) ||
-            (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)));
 
-        const currentVideoNotPlaying =
-          server.kind === 'video' &&
-          (!videoElRef.current || videoElRef.current.readyState < 2 || videoElRef.current.paused);
-        const shouldUpgradeSlowOneFeed =
-          currentVideoNotPlaying &&
-          allServers.length <= 1 &&
-          incoming.some((s) => s.embedUrl !== server.embedUrl);
-
-        if (
+        const shouldAutoSwitch =
+          forceFindMirrors ||
           data.embedAllowed === false ||
-          shouldAutoUpgradeWrapperIframe ||
-          shouldUpgradeSlowOneFeed ||
-          forceFindMirrors
-        ) {
+          (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)) ||
+          (server.kind === 'iframe' && Boolean(freshDirect) && !autoBlockedIdsRef.current.has(freshDirect!.id));
+
+        if (shouldAutoSwitch) {
           const directPool = (data.directServers ?? []).filter(
             (d) =>
               d.embedUrl !== server.embedUrl &&
@@ -804,18 +795,17 @@ export function TheaterPlayer({
     }
   }, [activeServer, runStreamResolver, video.id, video.title]);
 
-  // Immediately resolve all working servers on open for ANY 1-feed movie or managed Vega/FilmyFly/HDHub4u proxy stream
+  // Resolve managed Vega/FilmyFly/HDHub4u proxy streams quietly in background without resetting the active iframe
   useEffect(() => {
     if (!activeServer) return;
     const isManaged =
       activeServer.embedUrl.startsWith('/api/vegamovies/stream') ||
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
-    const isSingleServer = allServers.length <= 1;
-    if (!isManaged && !isSingleServer) return;
+    if (!isManaged) return;
     if (checkedServerIdsRef.current.has(`fast:${activeServer.id}`)) return;
     checkedServerIdsRef.current.add(`fast:${activeServer.id}`);
-    void runStreamResolver(activeServer, true);
+    void runStreamResolver(activeServer, false);
     const targetVideoId = video.id;
     const targetVideoTitle = video.title;
     const cleanTitle = sanitizeDisplayTitle(targetVideoTitle).replace(/\([^)]*\)/g, ' ').trim();
@@ -2137,14 +2127,26 @@ export function TheaterPlayer({
             onAutoBlocked={() => {
               if (!activeServer || autoBlockedIdsRef.current.has(activeServer.id)) return;
               autoBlockedIdsRef.current.add(activeServer.id);
+              autoBlockedIdsRef.current.add(activeServer.embedUrl);
+              if (autoHopCountRef.current >= 2) {
+                setEmbedBlocked(true);
+                setFallbackNotice('Stream blocked — tap Auto-Fix Same Movie or pick another server.');
+                return;
+              }
+              autoHopCountRef.current += 1;
               const readyDirect = allServers.find(
-                (s) => s.id !== activeServer.id && s.kind === 'video' && !autoBlockedIdsRef.current.has(s.id)
+                (s) =>
+                  s.id !== activeServer.id &&
+                  s.kind === 'video' &&
+                  !autoBlockedIdsRef.current.has(s.id) &&
+                  !autoBlockedIdsRef.current.has(s.embedUrl)
               );
               const inSandbox = isRunningInSandboxedIframe();
               const readyNonYt = allServers.find(
                 (s) =>
                   s.id !== activeServer.id &&
                   !autoBlockedIdsRef.current.has(s.id) &&
+                  !autoBlockedIdsRef.current.has(s.embedUrl) &&
                   !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) &&
                   (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl))
               );
@@ -2159,7 +2161,8 @@ export function TheaterPlayer({
                 );
                 return;
               }
-              void runStreamResolver(activeServer, true);
+              setEmbedBlocked(true);
+              setFallbackNotice('Stream unavailable on this host — tap Auto-Fix Same Movie to search backup mirrors.');
             }}
           />
         )}
