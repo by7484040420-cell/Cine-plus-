@@ -164,7 +164,7 @@ export function CleanCinemaFrame({
 
   const showBlockedRecovery = embedBlocked || frameErrored || isLegacyYoutube || isSandboxBlockedFrame;
   const showOpenFramePrePlay = false;
-  const showTopChrome = !systemPipActive && shieldActive && (!isFullDisplay || controlsVisible);
+  const showTopChrome = false;
 
   const frameScaleClass = fillCover
     ? isFullDisplay
@@ -277,14 +277,6 @@ export function CleanCinemaFrame({
             referrerPolicy={isStrictSandboxedSportsFrame ? 'no-referrer' : 'strict-origin-when-cross-origin'}
             allowFullScreen
           />
-          {!frameLoaded && !showBlockedRecovery && (
-            <div className="pointer-events-none absolute inset-x-0 top-14 z-10 flex justify-center">
-              <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/75 px-3 py-1.5 text-[11px] font-medium text-zinc-100">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-500" aria-hidden="true" />
-                <span>Starting stream ({Math.round(volumePercent)}% Audio)...</span>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -422,10 +414,10 @@ export function CleanCinemaFrame({
         </div>
       )}
 
-      {/* Top tap strip + Corner Controls & Exit pill when HUD auto-hides in Full Display (works over iframes!) */}
-      {!systemPipActive && isFullDisplay && !controlsVisible && (
+      {/* Full Display compact Exit/Controls only when user taps in full screen */}
+      {!systemPipActive && isFullDisplay && (
         <>
-          {onRevealControls && (
+          {onRevealControls && !controlsVisible && (
             <div
               onClick={(e) => {
                 e.stopPropagation();
@@ -436,21 +428,6 @@ export function CleanCinemaFrame({
             />
           )}
           <div className="absolute right-2.5 top-2.5 z-30 flex items-center gap-1.5">
-            {onRevealControls && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onRevealControls();
-                }}
-                aria-label="Show player controls"
-                title="Tap to show Full Display controls"
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-white/20 bg-black/80 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-black/95 transition-opacity"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Controls</span>
-              </button>
-            )}
             {onToggleFullDisplay && (
               <button
                 type="button"
@@ -467,53 +444,6 @@ export function CleanCinemaFrame({
             )}
           </div>
         </>
-      )}
-
-      {/* Bottom-right subtle corner badge */}
-      {!systemPipActive && shieldActive && hasStarted && !showBlockedRecovery && (
-        <div
-          aria-hidden="true"
-          className={`pointer-events-auto absolute z-10 flex items-center justify-center gap-1.5 rounded-md bg-zinc-950/90 border border-white/10 shadow-lg ${
-            compact || isFullDisplay
-              ? 'bottom-[2px] right-[38px] h-[28px] w-[94px]'
-              : 'bottom-[2px] right-[44px] h-[32px] w-[108px]'
-          }`}
-        >
-          <OpenFrameEmblem className="h-3.5 w-3.5 shrink-0" />
-          <span className="font-display text-[9px] font-bold tracking-[0.14em] text-zinc-200">
-            CINEPULSE
-          </span>
-        </div>
-      )}
-
-      {!systemPipActive && !shieldActive && !compact && (!isFullDisplay || controlsVisible) && (
-        <div className="absolute right-3 top-3 z-20 flex items-center gap-1.5">
-          {onToggleFullDisplay && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleFullDisplay();
-              }}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-rose-500/50 bg-rose-600/90 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-500"
-            >
-              {isFullDisplay ? (
-                <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span>{isFullDisplay ? 'Exit Full' : 'Full Display'}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setShieldActive(true)}
-            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/15 bg-black/75 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:text-white"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-            <span>Overlay</span>
-          </button>
-        </div>
       )}
     </div>
   );

@@ -2047,7 +2047,10 @@ export default function App() {
         !queryText.trim();
       const mergedBatch =
         isDefaultUnfilteredPage1 || (usedDirectFallback && !append && !queryText.trim() && cat === 'all')
-          ? mergeUniqueItems(fetched, [...BUNDLED_CINEMA_MOVIES, ...BUNDLED_MASS_CATALOG])
+          ? mergeUniqueItems(fetched, [
+              ...BUNDLED_CINEMA_MOVIES,
+              ...BUNDLED_MASS_CATALOG.filter((v) => !isYoutubeLegacyItem(v)),
+            ])
           : fetched;
       setLiveMovies((prev) => {
         const next = mergeUniqueItems(append ? prev : [], mergedBatch);
@@ -2061,8 +2064,8 @@ export default function App() {
       const qClean = queryText.trim().toLowerCase();
       const backupPool = deduplicateCinemaItems([
         ...BUNDLED_CINEMA_MOVIES,
-        ...BUNDLED_MASS_CATALOG,
-        ...STARTER_CATALOG,
+        ...BUNDLED_MASS_CATALOG.filter((v) => !isYoutubeLegacyItem(v)),
+        ...STARTER_CATALOG.filter((v) => !isYoutubeLegacyItem(v)),
       ]);
       const starterBackup = backupPool.filter((v) => {
         if (
@@ -3432,13 +3435,9 @@ export default function App() {
         v.category !== 'Live Cricket' &&
         !/cricket/i.test(`${v.title} ${v.channel}`)
     );
-    // Top Home Live Cricket shelf: ALL AllrounderLive + FanCode + fallback matches, India ALWAYS #1!
-    const liveCricketCombined = mergeUniqueItems(
-      sortCricketIndiaFirst(allCountryLiveCricket),
-      allCountryLiveFootball
-    );
+    // Top Home Live Cricket shelf: STRICTLY Cricket only (NO football mixed in), India ALWAYS #1!
     const cricketItems = sortCricketIndiaFirst(
-      mergeUniqueItems(liveCricketCombined, FALLBACK_LIVE_CRICKET_MATCHES)
+      mergeUniqueItems(allCountryLiveCricket, FALLBACK_LIVE_CRICKET_MATCHES)
     );
     const newsItems = mergeUniqueItems(
       publishedVideos.filter((v) => v.category === 'Live News' || v.category === 'Cricket News'),
@@ -3554,7 +3553,7 @@ export default function App() {
       ...(cricketItems.length > 0
         ? [
             {
-              title: 'Live Cricket & All-Country Sports (LIVE)',
+              title: 'Live Cricket (LIVE)',
               hub: 'hotstar' as const,
               variant: 'default' as const,
               forceAutoSlide: true,
@@ -3574,6 +3573,17 @@ export default function App() {
                   }
                 : undefined,
               loadingKey: 'cricket' as const,
+            },
+          ]
+        : []),
+      ...(allCountryLiveFootball.length > 0
+        ? [
+            {
+              title: 'Live Football (LIVE)',
+              hub: 'hotstar' as const,
+              variant: 'default' as const,
+              maxItems: 20,
+              items: allCountryLiveFootball,
             },
           ]
         : []),
@@ -6200,11 +6210,18 @@ export default function App() {
                           {(cricketSection === 'cricket_live' && !cricketSearch.trim()
                             ? sortCricketIndiaFirst(
                                 mergeUniqueItems(
-                                  mergeUniqueItems(liveSportsStreams, FALLBACK_LIVE_CRICKET_MATCHES),
-                                  cricketStreams
+                                  mergeUniqueItems(
+                                    liveSportsStreams.filter(
+                                      (v) =>
+                                        !isYoutubeLegacyItem(v) &&
+                                        (v.category === 'Live Cricket' || /cricket/i.test(`${v.title} ${v.channel}`))
+                                    ),
+                                    FALLBACK_LIVE_CRICKET_MATCHES
+                                  ),
+                                  cricketStreams.filter((v) => !isYoutubeLegacyItem(v))
                                 )
                               )
-                            : sortCricketIndiaFirst(cricketStreams)
+                            : sortCricketIndiaFirst(cricketStreams.filter((v) => !isYoutubeLegacyItem(v)))
                           ).map((item) => (
                             <VideoCard
                               key={`cric-${item.id}`}

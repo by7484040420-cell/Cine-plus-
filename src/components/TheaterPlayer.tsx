@@ -1773,22 +1773,6 @@ export function TheaterPlayer({
         </div>
       </div>
 
-      {fallbackNotice && (
-        <div className="flex items-center justify-between gap-2 border-b border-emerald-500/30 bg-emerald-950/30 px-4 py-2 text-xs text-emerald-200">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
-            <span>{fallbackNotice}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setFallbackNotice(null)}
-            className="text-zinc-400 hover:text-white text-[11px] shrink-0"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
       {/* 16:9 Cinema Stage OR True Edge-to-Edge Full Display / Outside OS PiP */}
       <div
         ref={stageRef}
@@ -1923,6 +1907,22 @@ export function TheaterPlayer({
                     setIsBuffering(false);
                     return;
                   }
+                  if (isLiveSportsMatch) {
+                    // Never jump from an exact match stream to a different 24x7 TV channel or sport on slow net
+                    const exactAlt = allServers.find(
+                      (s) =>
+                        s.id !== activeServer.id &&
+                        !isFallbackTvServer(s) &&
+                        !autoBlockedIdsRef.current.has(s.id) &&
+                        !autoBlockedIdsRef.current.has(s.embedUrl)
+                    );
+                    if (exactAlt) {
+                      autoBlockedIdsRef.current.add(activeServer.id);
+                      autoBlockedIdsRef.current.add(activeServer.embedUrl);
+                      handleSelectServerWithResume(exactAlt, true);
+                    }
+                    return;
+                  }
                   const fasterAlternative =
                     directVideoServers.find(
                       (s) =>
@@ -1959,15 +1959,6 @@ export function TheaterPlayer({
               onSeeked={stopSpeech}
               className={`h-full w-full ${fillCover ? 'object-cover' : 'object-contain'}`}
             />
-
-            {isBuffering && (
-              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/30">
-                <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/80 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-sm">
-                  <Loader2 className="h-4 w-4 animate-spin text-rose-500" aria-hidden="true" />
-                  <span>Buffering · Adapting to network...</span>
-                </div>
-              </div>
-            )}
 
             {needsSoundTap && (
               <div className="absolute inset-0 z-25 flex items-center justify-center bg-black/60 backdrop-blur-[2px]">
@@ -2425,6 +2416,22 @@ export function TheaterPlayer({
           </div>
         )}
       </div>
+
+      {fallbackNotice && (
+        <div className="flex items-center justify-between gap-2 border-b border-emerald-500/30 bg-emerald-950/30 px-4 py-2 text-xs text-emerald-200">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <span>{fallbackNotice}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setFallbackNotice(null)}
+            className="text-zinc-400 hover:text-white text-[11px] shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Smart Match Truth Verifier & Mini-Browser Bar (Live Sports Matches Only) */}
       {isLiveSportsMatch && activeServer && (

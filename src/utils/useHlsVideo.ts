@@ -170,22 +170,22 @@ export function useHlsVideo(
         abrBandWidthFactor: dataSaver ? 0.65 : slowNet ? 0.7 : 0.78,
         abrBandWidthUpFactor: dataSaver ? 0.45 : slowNet ? 0.5 : 0.62,
         abrMaxWithRealBitrate: true,
-        maxBufferLength: dataSaver ? 4 : 5,
-        maxMaxBufferLength: dataSaver ? 10 : slowNet ? 12 : 14,
-        backBufferLength: 4,
+        maxBufferLength: dataSaver ? 3 : 3.5,
+        maxMaxBufferLength: dataSaver ? 8 : slowNet ? 9 : 11,
+        backBufferLength: 3,
         maxBufferHole: 1.0,
         nudgeMaxRetry: 3,
         nudgeOffset: 0.2,
         lowLatencyMode: false,
-        manifestLoadingTimeOut: 9000,
+        manifestLoadingTimeOut: 6000,
         manifestLoadingMaxRetry: 2,
-        manifestLoadingRetryDelay: 200,
-        levelLoadingTimeOut: 8000,
+        manifestLoadingRetryDelay: 150,
+        levelLoadingTimeOut: 6000,
         levelLoadingMaxRetry: 2,
-        levelLoadingRetryDelay: 200,
-        fragLoadingTimeOut: 12000,
+        levelLoadingRetryDelay: 150,
+        fragLoadingTimeOut: 10000,
         fragLoadingMaxRetry: 2,
-        fragLoadingRetryDelay: 200,
+        fragLoadingRetryDelay: 150,
       });
       hlsRef.current = hls;
 
@@ -244,7 +244,7 @@ export function useHlsVideo(
               } catch {
                 // Ignore if already destroyed
               }
-            }, networkRetries * 250);
+            }, networkRetries * 150);
           } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 2) {
             mediaRetries += 1;
             hls.recoverMediaError();

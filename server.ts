@@ -9213,10 +9213,103 @@ async function startServer() {
     });
   });
 
+  // In-memory fast caches for AllrounderLive embed HTML template & match JSON
+  const sportsEmbedTemplateCache = new Map<string, { expiresAt: number; html: string; origin: string }>();
+  const sportsEmbedJsonCache = new Map<string, { expiresAt: number; jsonText: string }>();
+
+  async function fetchAlrounderTemplateFast(
+    sport: 'cricket' | 'football',
+    candidateOrigins: string[],
+    rawSlug: string
+  ): Promise<{ html: string; origin: string } | null> {
+    const cached = sportsEmbedTemplateCache.get(sport);
+    if (cached && cached.expiresAt > Date.now() && cached.html) {
+      return { html: cached.html, origin: cached.origin };
+    }
+    try {
+      const winner = await Promise.any(
+        candidateOrigins.map(async (origin) => {
+          const targetUrl = rawSlug
+            ? `${origin}/${sport}/?slug=${encodeURIComponent(rawSlug)}`
+            : `${origin}/${sport}/`;
+          await assertSafeExternalUrl(targetUrl);
+          const resp = await safeExternalFetch(
+            targetUrl,
+            {
+              headers: {
+                'User-Agent': DM_UA,
+                Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                Referer: `${origin}/`,
+              },
+              signal: AbortSignal.timeout(4500),
+            },
+            2
+          );
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const text = await resp.text();
+          if (!text.includes('<html') && !text.includes('videoContainer')) {
+            throw new Error('Invalid template HTML');
+          }
+          return { html: text, origin };
+        })
+      );
+      sportsEmbedTemplateCache.set(sport, {
+        expiresAt: Date.now() + 5 * 60 * 1000,
+        html: winner.html,
+        origin: winner.origin,
+      });
+      return winner;
+    } catch {
+      return cached?.html ? { html: cached.html, origin: cached.origin } : null;
+    }
+  }
+
+  async function fetchAlrounderJsonFast(
+    sport: 'cricket' | 'football',
+    candidateOrigins: string[]
+  ): Promise<string> {
+    const cached = sportsEmbedJsonCache.get(sport);
+    if (cached && cached.expiresAt > Date.now() && cached.jsonText) {
+      return cached.jsonText;
+    }
+    try {
+      const jsonText = await Promise.any(
+        candidateOrigins.map(async (origin) => {
+          const apiUrl = `${origin}/api/${sport}.json`;
+          await assertSafeExternalUrl(apiUrl);
+          const resp = await safeExternalFetch(
+            apiUrl,
+            {
+              headers: {
+                'User-Agent': DM_UA,
+                Accept: 'application/json',
+                Referer: `${origin}/`,
+              },
+              signal: AbortSignal.timeout(3800),
+            },
+            2
+          );
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const text = await resp.text();
+          // Verify valid JSON before caching/injecting
+          JSON.parse(text);
+          return text;
+        })
+      );
+      sportsEmbedJsonCache.set(sport, {
+        expiresAt: Date.now() + 20 * 1000,
+        jsonText,
+      });
+      return jsonText;
+    } catch {
+      return cached?.jsonText || '';
+    }
+  }
+
   // Ad-Free & WhatsApp-Popup-Free Sports Embed Proxy (strict host + sport + slug allowlist)
   app.get('/api/sports/embed', async (req: Request, res: Response) => {
     const rawSport = typeof req.query.sport === 'string' ? req.query.sport.trim().toLowerCase() : 'cricket';
-    const sport = rawSport === 'football' ? 'football' : 'cricket';
+    const sport: 'cricket' | 'football' = rawSport === 'football' ? 'football' : 'cricket';
     const rawSlug = typeof req.query.slug === 'string' ? req.query.slug.trim() : '';
     if (rawSlug && !/^[a-zA-Z0-9._-]{1,80}$/.test(rawSlug)) {
       res.status(400).send('Invalid match slug.');
@@ -9225,48 +9318,23 @@ async function startServer() {
 
     const activeOrigin = getCurrentAlrounderLiveOrigin();
     const candidateOrigins = Array.from(
-      new Set([activeOrigin, 'https://alrounderlive.in', 'https://allrounderlive.live', 'https://allrounderlive.com'])
+      new Set([activeOrigin, 'https://allrounderlive.live', 'https://alrounderlive.in', 'https://allrounderlive.com'])
     ).filter((o) => /^https:\/\/(?:alrounderlive|allrounderlive)\.(?:in|live|com)$/i.test(o));
 
-    let rawHtml = '';
-    let usedOrigin = activeOrigin;
-    for (const origin of candidateOrigins) {
-      const targetUrl = rawSlug
-        ? `${origin}/${sport}/?slug=${encodeURIComponent(rawSlug)}`
-        : `${origin}/${sport}/`;
-      try {
-        await assertSafeExternalUrl(targetUrl);
-        const resp = await safeExternalFetch(
-          targetUrl,
-          {
-            headers: {
-              'User-Agent': DM_UA,
-              Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-              Referer: `${origin}/`,
-            },
-            signal: AbortSignal.timeout(6000),
-          },
-          2
-        );
-        if (resp.ok) {
-          const text = await resp.text();
-          if (text.includes('<html') || text.includes('videoContainer')) {
-            rawHtml = text;
-            usedOrigin = origin;
-            break;
-          }
-        }
-      } catch {
-        // Try next allowlisted AllrounderLive origin
-      }
-    }
+    const [templateResult, prefetchedJsonText] = await Promise.all([
+      fetchAlrounderTemplateFast(sport, candidateOrigins, rawSlug),
+      fetchAlrounderJsonFast(sport, candidateOrigins),
+    ]);
 
-    if (!rawHtml) {
+    if (!templateResult) {
       res.status(502).setHeader('Content-Type', 'text/html; charset=utf-8').send(
-        '<!doctype html><html><body style="margin:0;background:#000;color:#e4e4e7;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;"><div><p style="font-size:15px;font-weight:600;margin:0 0 6px;">Match stream is waiting to start</p><p style="font-size:12px;color:#a1a1aa;margin:0;">Switch to the Cricket Gold Live HLS server for instant match streaming.</p></div></body></html>'
+        '<!doctype html><html><head><meta http-equiv="refresh" content="3"></head><body style="margin:0;background:#000;overflow:hidden;height:100vh;"></body></html>'
       );
       return;
     }
+
+    const rawHtml = templateResult.html;
+    const usedOrigin = templateResult.origin;
 
     // 1. Strip ad / analytics scripts, WhatsApp popup HTML, chat iframe, and WhatsApp links/triggers
     let cleaned = rawHtml
@@ -9281,13 +9349,26 @@ async function startServer() {
       .replace(/window\.open\s*\(/gi, '(function(){return null;})(')
       .replace(/<base\b[^>]*>/gi, '');
 
-    // 2. Inject base URL, anti-popup/ad CSS, full-viewport player styling, and runtime popup blocker shield
+    // Safely escape pre-fetched JSON for inline <script> injection (zero XSS / closing tag breakouts)
+    const safeJsonLiteral = prefetchedJsonText
+      ? prefetchedJsonText
+          .replace(/</g, '\\u003c')
+          .replace(/>/g, '\\u003e')
+          .replace(/\u2028/g, '\\u2028')
+          .replace(/\u2029/g, '\\u2029')
+      : 'null';
+    const safeSlugLiteral = JSON.stringify(rawSlug);
+    const safeSportFile = sport === 'football' ? 'football.json' : 'cricket.json';
+
+    // 2. Inject base URL, anti-popup/overlay CSS, instant fetch intercept, and Shaka low-quality fast start hook
     const safeBaseHref = `${usedOrigin}/${sport}/`.replace(/"/g, '');
     const shieldInjection = `<base href="${safeBaseHref}">
 <style id="cinepulse-clean-style">
   html, body { margin: 0 !important; padding: 0 !important; background: #000 !important; overflow: hidden !important; width: 100% !important; height: 100% !important; }
   .wa-strip, #waStrip, #waOverlay, #waCard, .chat-container, .drawer, .dback,
   header, nav, footer, .site-header, .match-info-bar,
+  #customBuffer, .custom-buffer, .buffer-ring, #playerMessage, .player-message,
+  .shaka-spinner-container, .shaka-spinner, .shaka-spinner-svg, .channels-empty,
   [id*="whatsapp" i], [class*="whatsapp" i], [id*="waOverlay" i], [class*="wa-strip" i],
   [id*="popup" i], [class*="popup" i], [class*="adsterra" i], [class*="ad-banner" i],
   iframe[src*="chat" i], iframe[src*="whatsapp" i], a[href*="whatsapp" i], a[href*="wa.me" i],
@@ -9300,17 +9381,84 @@ async function startServer() {
     max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important;
     border: 0 !important; border-radius: 0 !important; background: #000 !important; z-index: 1 !important;
   }
-  .stream-tabs, .server-list, .tabs, .tab-bar, .channels, #streamTabs {
-    position: fixed !important; bottom: 8px !important; left: 8px !important; right: 8px !important;
+  .stream-tabs, .server-list, .tabs, .tab-bar, .channels, #streamTabs, .channels-grid, #channelsGrid {
+    position: fixed !important; bottom: 6px !important; left: 6px !important; right: 6px !important;
     z-index: 9999 !important; display: flex !important; flex-wrap: nowrap !important; gap: 6px !important;
-    overflow-x: auto !important; background: rgba(9,9,11,0.78) !important; padding: 5px 8px !important;
-    border-radius: 10px !important; backdrop-filter: blur(8px) !important;
+    overflow-x: auto !important; background: rgba(9,9,11,0.72) !important; padding: 4px 6px !important;
+    border-radius: 10px !important; backdrop-filter: blur(6px) !important;
   }
   video { width: 100% !important; height: 100% !important; object-fit: contain !important; background: #000 !important; }
 </style>
 <script id="cinepulse-popup-shield">
 (function () {
-  var BLOCK_RE = /(?:whatsapp\.com|wa\.me|t\.me|telegram\.|adsterra|popads|monetag|effectivegatecpm|highperformanceformat|profitableratecpm|doubleclick|live-chat-matchdekho)/i;
+  var PREFETCHED_DATA = ${safeJsonLiteral};
+  var TARGET_SLUG = ${safeSlugLiteral};
+  var MATCH_JSON_PATH = '/api/${safeSportFile}';
+  var BLOCK_RE = /(?:whatsapp\\.com|wa\\.me|t\\.me|telegram\\.|adsterra|popads|monetag|effectivegatecpm|highperformanceformat|profitableratecpm|doubleclick|live-chat-matchdekho)/i;
+
+  // 0ms CORS-free match JSON intercept so sandboxed iframe never stalls waiting on upstream fetch
+  if (PREFETCHED_DATA && typeof window.fetch === 'function') {
+    var origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      try {
+        var reqUrl = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+        if (reqUrl.indexOf(MATCH_JSON_PATH) !== -1) {
+          return Promise.resolve(new Response(JSON.stringify(PREFETCHED_DATA), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        }
+      } catch (e) {}
+      return origFetch(input, init);
+    };
+  }
+
+  // Ensure slug stays available if upstream inspects URLSearchParams
+  if (TARGET_SLUG && window.location && window.location.search.indexOf('slug=') === -1) {
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.set('slug', TARGET_SLUG);
+      window.history.replaceState(null, '', u.toString());
+    } catch (e) {}
+  }
+
+  // Patch Shaka Player configure() to force lowest-quality instant startup on slow networks
+  function patchShakaFastStart() {
+    if (!window.shaka || !window.shaka.Player || !window.shaka.Player.prototype) return false;
+    var proto = window.shaka.Player.prototype;
+    if (proto.__cpFastPatched) return true;
+    var origConfigure = proto.configure;
+    if (typeof origConfigure !== 'function') return false;
+    proto.__cpFastPatched = true;
+    proto.configure = function () {
+      var res = origConfigure.apply(this, arguments);
+      try {
+        origConfigure.call(this, {
+          abr: {
+            enabled: true,
+            defaultBandwidthEstimate: 95000,
+            switchInterval: 3
+          },
+          streaming: {
+            lowLatencyMode: false,
+            bufferingGoal: 3,
+            rebufferingGoal: 1,
+            bufferBehind: 8,
+            segmentPrefetchLimit: 2
+          }
+        });
+      } catch (e) {}
+      return res;
+    };
+    return true;
+  }
+  if (!patchShakaFastStart()) {
+    var shakaTimer = window.setInterval(function () {
+      if (patchShakaFastStart()) window.clearInterval(shakaTimer);
+    }, 80);
+    window.setTimeout(function () { window.clearInterval(shakaTimer); }, 10000);
+  }
+
   try {
     Object.defineProperty(window, 'open', {
       value: function () { return null; },
@@ -9333,10 +9481,16 @@ async function startServer() {
     }
   }, true);
   function purgePopups() {
-    var sel = '.wa-strip,#waStrip,#waOverlay,#waCard,.chat-container,[id*="whatsapp" i],[class*="whatsapp" i],iframe[src*="live-chat-matchdekho" i]';
+    var sel = '.wa-strip,#waStrip,#waOverlay,#waCard,.chat-container,#customBuffer,#playerMessage,[id*="whatsapp" i],[class*="whatsapp" i],iframe[src*="live-chat-matchdekho" i]';
     var nodes = document.querySelectorAll(sel);
     for (var i = 0; i < nodes.length; i++) {
-      if (nodes[i] && nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]);
+      var n = nodes[i];
+      if (!n) continue;
+      if (n.id === 'customBuffer' || n.id === 'playerMessage') {
+        n.style.display = 'none';
+      } else if (n.parentNode) {
+        n.parentNode.removeChild(n);
+      }
     }
   }
   purgePopups();
