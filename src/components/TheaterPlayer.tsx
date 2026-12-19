@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Download,
   Expand,
+  ExternalLink,
   Eye,
   FileText,
   Globe,
@@ -2565,6 +2566,23 @@ export function TheaterPlayer({
               )}
               <span>Verify Stream</span>
             </button>
+            {(() => {
+              const miniSrv = allServers.find(
+                (s) => s.kind === 'iframe' && /\/api\/sports\/embed\b/i.test(s.embedUrl)
+              );
+              if (!miniSrv) return null;
+              return (
+                <a
+                  href={resolveMediaUrl(miniSrv.embedUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-sky-500/45 bg-sky-950/50 px-2.5 py-1 text-[11px] font-semibold text-sky-200 hover:bg-sky-600 hover:text-white transition-colors whitespace-nowrap"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Browser Play</span>
+                </a>
+              );
+            })()}
           </div>
         </div>
       )}

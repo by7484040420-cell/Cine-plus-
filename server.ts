@@ -8620,20 +8620,30 @@ async function startServer() {
   }
 
   let liveSportsCache: { expiresAt: number; payload: { items: LiveSportItem[]; updatedAt: number; origin: string } } | null = null;
-  async function fetchAllrounderLiveSportsPayload(): Promise<{
+  let liveSportsRefreshPromise: Promise<{ items: LiveSportItem[]; updatedAt: number; origin: string }> | null = null;
+  async function fetchAllrounderLiveSportsPayload(forceFresh = false): Promise<{
     items: LiveSportItem[];
     updatedAt: number;
     origin: string;
   }> {
-    if (liveSportsCache && liveSportsCache.expiresAt > Date.now()) {
+    if (!forceFresh && liveSportsCache) {
+      // Stale-while-revalidate: serve instantly in <5ms so the app never freezes waiting on upstream APIs!
+      if (liveSportsCache.expiresAt <= Date.now() && !liveSportsRefreshPromise) {
+        liveSportsRefreshPromise = fetchAllrounderLiveSportsPayload(true)
+          .catch(() => liveSportsCache!.payload)
+          .finally(() => {
+            liveSportsRefreshPromise = null;
+          });
+      }
       return liveSportsCache.payload;
     }
-    const alOrigin = await resolveActiveAlrounderLiveDomain().catch(() => getCurrentAlrounderLiveOrigin());
+    const alOrigin = getCurrentAlrounderLiveOrigin();
     const alHost = new URL(alOrigin).hostname;
     const apiOrigins = Array.from(
       new Set([
-        'https://allrounderlive.live',
         'https://allrounderlive.com',
+        'https://allrounderlive.live',
+        'https://alrounderlive.in',
         alOrigin,
         'https://matchdekho.in',
       ])
@@ -9264,12 +9274,23 @@ async function startServer() {
     }
   }
 
+  // Helper: fetch and cache match JSON with stale-while-revalidate so /api/sports/embed is always instant
+  const sportsEmbedJsonRefresh = new Map<string, Promise<string>>();
   async function fetchAlrounderJsonFast(
     sport: 'cricket' | 'football',
-    candidateOrigins: string[]
+    candidateOrigins: string[],
+    forceFresh = false
   ): Promise<string> {
     const cached = sportsEmbedJsonCache.get(sport);
-    if (cached && cached.expiresAt > Date.now() && cached.jsonText) {
+    if (!forceFresh && cached && cached.jsonText) {
+      if (cached.expiresAt <= Date.now() && !sportsEmbedJsonRefresh.has(sport)) {
+        const p = fetchAlrounderJsonFast(sport, candidateOrigins, true)
+          .catch(() => cached.jsonText)
+          .finally(() => {
+            sportsEmbedJsonRefresh.delete(sport);
+          });
+        sportsEmbedJsonRefresh.set(sport, p);
+      }
       return cached.jsonText;
     }
     try {
@@ -9283,21 +9304,19 @@ async function startServer() {
               headers: {
                 'User-Agent': DM_UA,
                 Accept: 'application/json',
-                Referer: `${origin}/`,
               },
-              signal: AbortSignal.timeout(3800),
+              signal: AbortSignal.timeout(4000),
             },
             2
           );
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const text = await resp.text();
-          // Verify valid JSON before caching/injecting
           JSON.parse(text);
           return text;
         })
       );
       sportsEmbedJsonCache.set(sport, {
-        expiresAt: Date.now() + 20 * 1000,
+        expiresAt: Date.now() + 25 * 1000,
         jsonText,
       });
       return jsonText;
@@ -9306,11 +9325,13 @@ async function startServer() {
     }
   }
 
-  // Ad-Free & WhatsApp-Popup-Free Sports Embed Proxy (strict host + sport + slug allowlist)
+  // Ultra-fast, zero-bloat, ad-free built-in Shaka Web/WebView Live Match Player
+  // Serves a clean ~3.5KB player with pre-embedded exact match streams (NO 66KB third-party HTML, NO black banners, NO popups!)
   app.get('/api/sports/embed', async (req: Request, res: Response) => {
     const rawSport = typeof req.query.sport === 'string' ? req.query.sport.trim().toLowerCase() : 'cricket';
     const sport: 'cricket' | 'football' = rawSport === 'football' ? 'football' : 'cricket';
     const rawSlug = typeof req.query.slug === 'string' ? req.query.slug.trim() : '';
+    const rawLang = typeof req.query.lang === 'string' ? req.query.lang.trim().toLowerCase() : '';
     if (rawSlug && !/^[a-zA-Z0-9._-]{1,80}$/.test(rawSlug)) {
       res.status(400).send('Invalid match slug.');
       return;
@@ -9318,301 +9339,293 @@ async function startServer() {
 
     const activeOrigin = getCurrentAlrounderLiveOrigin();
     const candidateOrigins = Array.from(
-      new Set([activeOrigin, 'https://allrounderlive.live', 'https://alrounderlive.in', 'https://matchdekho.in', 'https://allrounderlive.com'])
+      new Set(['https://allrounderlive.com', 'https://allrounderlive.live', 'https://alrounderlive.in', activeOrigin, 'https://matchdekho.in'])
     ).filter((o) => /^https:\/\/(?:alrounderlive|allrounderlive|matchdekho)\.(?:in|live|com)$/i.test(o));
 
-    const [templateResult, prefetchedJsonText] = await Promise.all([
-      fetchAlrounderTemplateFast(sport, candidateOrigins, rawSlug),
-      fetchAlrounderJsonFast(sport, candidateOrigins),
-    ]);
-
-    if (!templateResult) {
-      res.status(502).setHeader('Content-Type', 'text/html; charset=utf-8').send(
-        '<!doctype html><html><head><meta http-equiv="refresh" content="3"></head><body style="margin:0;background:#000;overflow:hidden;height:100vh;"></body></html>'
-      );
-      return;
-    }
-
-    const rawHtml = templateResult.html;
-    const usedOrigin = templateResult.origin;
-
-    // 1. Strip ad / analytics scripts, WhatsApp popup HTML, chat iframe, and WhatsApp links/triggers
-    let cleaned = rawHtml
-      .replace(/<script\b[^>]*src=["'][^"']*(?:googletagmanager|google-analytics|adsterra|popads|monetag|googlesyndication|pagead|effectivegatecpm|highperformanceformat|profitableratecpm|doubleclick)[^"']*["'][^>]*>\s*<\/script>/gi, '')
-      .replace(/<aside\b[^>]*id=["']waStrip["'][\s\S]*?<\/aside>/gi, '')
-      .replace(/<div\b[^>]*class=["'][^"']*chat-container[^"']*["'][\s\S]*?<\/div>/gi, '')
-      .replace(/<iframe\b[^>]*src=["'][^"']*(?:live-chat-matchdekho|whatsapp|telegram)[^"']*["'][^>]*>[\s\S]*?<\/iframe>/gi, '')
-      .replace(/<div\b[^>]*id=["']waOverlay["'][\s\S]*?<\/div>\s*(?=<script|<\/body)/gi, '')
-      .replace(/const\s+WHATSAPP_LINK\s*=\s*['"][^'"]*['"]\s*;/gi, "const WHATSAPP_LINK = '';")
-      .replace(/https?:\/\/(?:www\.)?(?:whatsapp\.com|wa\.me|chat\.whatsapp\.com)\/[^\s'"<>)]*/gi, '#blocked')
-      .replace(/window\.setTimeout\(\s*showPopup\s*,\s*\d+\s*\)\s*;/gi, 'void 0;')
-      .replace(/window\.open\s*\(/gi, '(function(){return null;})(')
-      .replace(/<base\b[^>]*>/gi, '');
-
-    // Safely escape pre-fetched JSON for inline <script> injection (zero XSS / closing tag breakouts)
-    const safeJsonLiteral = prefetchedJsonText
-      ? prefetchedJsonText
-          .replace(/</g, '\\u003c')
-          .replace(/>/g, '\\u003e')
-          .replace(/\u2028/g, '\\u2028')
-          .replace(/\u2029/g, '\\u2029')
-      : 'null';
-    const safeSlugLiteral = JSON.stringify(rawSlug);
-    const safeSportFile = sport === 'football' ? 'football.json' : 'cricket.json';
-
-    // 2. Inject base URL, anti-popup/banner CSS (ZERO black Channels overlay!), instant fetch intercept, Shaka fast start & Language/Quality postMessage bridge
-    const safeBaseHref = `${usedOrigin}/${sport}/`.replace(/"/g, '');
-    const shieldInjection = `<base href="${safeBaseHref}">
-<style id="cinepulse-clean-style">
-  html, body { margin: 0 !important; padding: 0 !important; background: #000 !important; overflow: hidden !important; width: 100% !important; height: 100% !important; }
-  .wa-strip, #waStrip, #waOverlay, #waCard, .chat-container, .drawer, .dback, .scrim,
-  header, nav, footer, .site-header, .match-info-bar,
-  .streams-shell, .tabs, .tab-bar, .tab-content, .section-heading, .stream-tabs, .server-list,
-  .channels, #channels, #chat, #streamTabs, .channels-grid, #channelsGrid, .channels-empty,
-  #customBuffer, .custom-buffer, .buffer-ring, #playerMessage, .player-message,
-  .shaka-spinner-container, .shaka-spinner, .shaka-spinner-svg,
-  [id*="whatsapp" i], [class*="whatsapp" i], [id*="waOverlay" i], [class*="wa-strip" i],
-  [id*="popup" i], [class*="popup" i], [class*="adsterra" i], [class*="ad-banner" i],
-  iframe[src*="chat" i], iframe[src*="whatsapp" i], a[href*="whatsapp" i], a[href*="wa.me" i],
-  a[href*="t.me" i], a[href*="telegram" i] {
-    display: none !important; visibility: hidden !important; opacity: 0 !important;
-    pointer-events: none !important; width: 0 !important; height: 0 !important; max-height: 0 !important;
-  }
-  .player-shell, .player-wrapper, .video-wrap, #videoContainer, main {
-    position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
-    max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important;
-    border: 0 !important; border-radius: 0 !important; background: #000 !important; z-index: 1 !important;
-  }
-  video { width: 100% !important; height: 100% !important; object-fit: contain !important; background: #000 !important; }
-  /* Hide Shaka big centered play button when playing */
-  .shaka-play-button-container { z-index: 3 !important; }
-  .shaka-controls-container { z-index: 4 !important; }
-</style>
-<script id="cinepulse-popup-shield">
-(function () {
-  var PREFETCHED_DATA = ${safeJsonLiteral};
-  var TARGET_SLUG = ${safeSlugLiteral};
-  var MATCH_JSON_PATH = '/api/${safeSportFile}';
-  var BLOCK_RE = /(?:whatsapp\\.com|wa\\.me|t\\.me|telegram\\.|adsterra|popads|monetag|effectivegatecpm|highperformanceformat|profitableratecpm|doubleclick|live-chat-matchdekho)/i;
-  var activePlayer = null;
-  var lastStreamsSig = '';
-  var lastQualitiesSig = '';
-
-  function postToParent(payload) {
-    try {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage(payload, '*');
-      }
-    } catch (e) {}
-  }
-
-  function emitStreamsList() {
-    var cards = document.querySelectorAll('#channelsGrid .channel-card[data-index]');
-    if (!cards || cards.length === 0) return;
-    var list = [];
-    var activeIdx = -1;
-    for (var i = 0; i < cards.length; i++) {
-      var c = cards[i];
-      var idx = Number(c.getAttribute('data-index'));
-      var nameEl = c.querySelector('.channel-name');
-      var title = nameEl ? (nameEl.textContent || '').trim() : (c.getAttribute('aria-label') || ('Feed ' + (idx + 1)));
-      if (c.classList && c.classList.contains('active')) activeIdx = idx;
-      list.push({ index: idx, title: title });
-    }
-    var sig = JSON.stringify({ list: list, activeIdx: activeIdx });
-    if (sig !== lastStreamsSig) {
-      lastStreamsSig = sig;
-      postToParent({ type: 'cinepulse:sports-streams', streams: list, activeIndex: activeIdx });
-    }
-  }
-
-  function emitQualitiesList() {
-    if (!activePlayer || typeof activePlayer.getVariantTracks !== 'function') return;
-    try {
-      var tracks = activePlayer.getVariantTracks() || [];
-      var hSet = {};
-      for (var i = 0; i < tracks.length; i++) {
-        var h = Number(tracks[i].height) || 0;
-        if (h >= 144) hSet[h] = true;
-      }
-      var heights = Object.keys(hSet).map(Number).sort(function (a, b) { return a - b; });
-      var sig = heights.join(',');
-      if (heights.length > 0 && sig !== lastQualitiesSig) {
-        lastQualitiesSig = sig;
-        postToParent({ type: 'cinepulse:sports-qualities', heights: heights });
-      }
-    } catch (e) {}
-  }
-
-  // Receive Language / Feed & Quality commands from CinePulse below-video bar
-  window.addEventListener('message', function (ev) {
-    if (!ev || !ev.data || typeof ev.data.type !== 'string') return;
-    if (ev.data.type === 'cinepulse:sports-select-stream') {
-      var targetIdx = Number(ev.data.index);
-      var btn = document.querySelector('#channelsGrid .channel-card[data-index="' + targetIdx + '"]');
-      if (btn) {
-        try { btn.click(); } catch (e) {}
-        window.setTimeout(emitStreamsList, 120);
-        window.setTimeout(emitQualitiesList, 1200);
-      }
-    } else if (ev.data.type === 'cinepulse:sports-set-quality') {
-      var mode = String(ev.data.mode || 'auto');
-      if (!activePlayer) return;
-      try {
-        if (mode === 'auto') {
-          activePlayer.configure({ abr: { enabled: true, defaultBandwidthEstimate: 95000 } });
-        } else {
-          var targetH = Number(mode);
-          var tracks = (activePlayer.getVariantTracks() || []).filter(function (t) { return Number(t.height) > 0; });
-          if (tracks.length > 0 && targetH > 0) {
-            tracks.sort(function (a, b) {
-              return Math.abs(Number(a.height) - targetH) - Math.abs(Number(b.height) - targetH);
-            });
-            activePlayer.configure({ abr: { enabled: false } });
-            activePlayer.selectVariantTrack(tracks[0], true);
+    const jsonText = await fetchAlrounderJsonFast(sport, candidateOrigins);
+    type MatchStreamOut = { title: string; type: 'dash' | 'hls'; url: string; key: Record<string, string> };
+    const normalizeClearKey = (rawKey: unknown): Record<string, string> => {
+      const out: Record<string, string> = {};
+      if (!rawKey) return out;
+      if (typeof rawKey === 'object' && !Array.isArray(rawKey)) {
+        for (const [k, v] of Object.entries(rawKey as Record<string, unknown>)) {
+          if (/^[a-f\d]{32}$/i.test(k) && /^[a-f\d]{32}$/i.test(String(v))) {
+            out[k.toLowerCase()] = String(v).toLowerCase();
           }
         }
-      } catch (e) {}
+        return out;
+      }
+      for (const pair of String(rawKey).split(/[;,\n]/)) {
+        const m = pair.trim().match(/^([a-f\d]{32})\s*:\s*([a-f\d]{32})$/i);
+        if (m) out[m[1].toLowerCase()] = m[2].toLowerCase();
+      }
+      return out;
+    };
+
+    let matchTitle = sport === 'cricket' ? 'Live Cricket' : 'Live Football';
+    const streamsOut: MatchStreamOut[] = [];
+    if (jsonText) {
+      try {
+        const parsed = JSON.parse(jsonText) as Record<string, unknown> | unknown[];
+        const list = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray((parsed as { matches?: unknown[] }).matches)
+          ? (parsed as { matches: unknown[] }).matches
+          : Array.isArray((parsed as { data?: unknown[] }).data)
+          ? (parsed as { data: unknown[] }).data
+          : [];
+        const slugLower = rawSlug.toLowerCase();
+        const found = (list as Array<Record<string, unknown>>).find((m) => {
+          const ms = String(m.slug || '').trim().toLowerCase();
+          return slugLower && (ms === slugLower || ms.includes(slugLower) || slugLower.includes(ms));
+        }) || (list as Array<Record<string, unknown>>).find((m) => {
+          const t = `${String(m.title || '')} ${String((m.event as { name?: string })?.name || '')}`;
+          return sport === 'cricket' && /\bindia\b/i.test(t) && String(m.status || '').toLowerCase() === 'live';
+        }) || (list as Array<Record<string, unknown>>).find((m) => String(m.status || '').toLowerCase() === 'live') || (list[0] as Record<string, unknown> | undefined);
+
+        if (found) {
+          matchTitle = String((found.event as { name?: string })?.name || found.title || matchTitle);
+          const collections = [
+            found.dashStreams,
+            found.hlsStreams,
+            found.streams,
+            (found.event as { dashStreams?: unknown[] })?.dashStreams,
+            (found.event as { hlsStreams?: unknown[] })?.hlsStreams,
+          ];
+          const seenUrl = new Set<string>();
+          for (const col of collections) {
+            if (!Array.isArray(col)) continue;
+            for (const rawItem of col) {
+              if (!rawItem || typeof rawItem !== 'object') continue;
+              const it = rawItem as Record<string, unknown>;
+              const u = String(it.url || it.streamUrl || it.src || '').trim();
+              if (!/^https?:\/\//i.test(u) || seenUrl.has(u)) continue;
+              seenUrl.add(u);
+              const t = String(it.type || '').toLowerCase();
+              const isHls = t === 'hls' || /\.m3u8(\?|$)/i.test(u);
+              streamsOut.push({
+                title: String(it.title || it.name || `Feed ${streamsOut.length + 1}`).trim(),
+                type: isHls ? 'hls' : 'dash',
+                url: u,
+                key: isHls ? {} : normalizeClearKey(it.key || it.clearKey || it.clearKeys),
+              });
+            }
+          }
+        }
+      } catch {
+        // Ignore malformed JSON
+      }
+    }
+
+    // Prefer user's requested language feed first if specified (e.g. ?lang=hin or ?lang=eng)
+    if (rawLang && streamsOut.length > 1) {
+      streamsOut.sort((a, b) => {
+        const score = (s: MatchStreamOut) => {
+          const u = s.title.toUpperCase();
+          if (rawLang.startsWith('hin') && /\bHIN(?:DI)?\b/.test(u)) return 10;
+          if (rawLang.startsWith('eng') && /\bENG(?:LISH)?\b/.test(u)) return 10;
+          return 0;
+        };
+        return score(b) - score(a);
+      });
+    }
+
+    const safeStreamsLiteral = JSON.stringify(streamsOut)
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+    const safeTitleHtml = matchTitle
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const cleanPlayerHtml = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>${safeTitleHtml}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/shaka-player@4.16.2/dist/controls.css">
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;}
+  #vc{position:fixed;inset:0;width:100vw;height:100vh;background:#000;}
+  video{width:100%;height:100%;object-fit:contain;background:#000;}
+  .shaka-spinner-container,.shaka-spinner,.shaka-spinner-svg{display:none!important;}
+  .shaka-controls-container{z-index:4;}
+</style>
+</head>
+<body>
+<div id="vc" data-shaka-player-container>
+  <video id="v" autoplay playsinline controls preload="auto"></video>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@4.16.2/dist/shaka-player.ui.min.js"></script>
+<script>
+(function(){
+  'use strict';
+  var STREAMS = ${safeStreamsLiteral};
+  var video = document.getElementById('v');
+  var vc = document.getElementById('vc');
+  var player = null;
+  var activeIdx = 0;
+  var failedSet = {};
+  var switchSeq = 0;
+
+  function emit(msg){
+    try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*'); } catch(e){}
+  }
+  function emitStreams(){
+    emit({
+      type: 'cinepulse:sports-streams',
+      streams: STREAMS.map(function(s, i){ return { index: i, title: s.title }; }),
+      activeIndex: activeIdx
+    });
+  }
+  function emitQualities(){
+    if (!player || typeof player.getVariantTracks !== 'function') return;
+    try {
+      var tracks = player.getVariantTracks() || [];
+      var map = {};
+      for (var i = 0; i < tracks.length; i++) {
+        var h = Number(tracks[i].height) || 0;
+        if (h >= 144) map[h] = true;
+      }
+      var heights = Object.keys(map).map(Number).sort(function(a,b){ return a - b; });
+      if (heights.length) emit({ type: 'cinepulse:sports-qualities', heights: heights });
+    } catch(e){}
+  }
+  function tryNextSameMatch(){
+    for (var i = 0; i < STREAMS.length; i++) {
+      if (!failedSet[i]) { loadFeed(i, false); return; }
+    }
+  }
+  function configureFast(){
+    if (!player) return;
+    player.configure({
+      abr: { enabled: true, defaultBandwidthEstimate: 95000, switchInterval: 3 },
+      streaming: {
+        lowLatencyMode: false,
+        bufferingGoal: 3,
+        rebufferingGoal: 1,
+        bufferBehind: 10,
+        segmentPrefetchLimit: 2,
+        segmentRequestTimeout: 7000,
+        retryParameters: { timeout: 7000, maxAttempts: 2, baseDelay: 200, backoffFactor: 1.2 },
+        useNativeHlsOnSafari: true
+      },
+      manifest: { retryParameters: { timeout: 6000, maxAttempts: 2 } }
+    });
+  }
+  async function loadFeed(idx, userInitiated){
+    var s = STREAMS[idx];
+    if (!s) return;
+    var seq = ++switchSeq;
+    activeIdx = idx;
+    emitStreams();
+    if (userInitiated) failedSet = {};
+
+    // Native HLS fallback when Shaka unavailable (e.g. restricted iOS WebView)
+    if (!player) {
+      if (s.type === 'hls' && video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = s.url;
+        video.play().catch(function(){});
+      }
+      return;
+    }
+    var timer = window.setTimeout(function(){
+      if (seq === switchSeq && video.readyState < 2 && !userInitiated) {
+        failedSet[idx] = true;
+        tryNextSameMatch();
+      }
+    }, 6500);
+    try {
+      await player.unload();
+      if (seq !== switchSeq) { clearTimeout(timer); return; }
+      player.resetConfiguration();
+      configureFast();
+      player.configure({ drm: { clearKeys: s.type === 'dash' ? (s.key || {}) : {} } });
+      await player.load(s.url, null, s.type === 'hls' ? 'application/x-mpegurl' : 'application/dash+xml');
+      clearTimeout(timer);
+      if (seq !== switchSeq) return;
+      video.removeAttribute('controls');
+      emitQualities();
+      try { await video.play(); } catch(err) {
+        video.muted = true;
+        video.play().catch(function(){});
+      }
+    } catch(e) {
+      clearTimeout(timer);
+      if (seq !== switchSeq) return;
+      failedSet[idx] = true;
+      if (!userInitiated) tryNextSameMatch();
+    }
+  }
+
+  window.addEventListener('message', function(ev){
+    if (!ev || !ev.data || typeof ev.data.type !== 'string') return;
+    if (ev.data.type === 'cinepulse:sports-select-stream') {
+      var idx = Number(ev.data.index);
+      if (STREAMS[idx]) loadFeed(idx, true);
+    } else if (ev.data.type === 'cinepulse:sports-set-quality') {
+      if (!player) return;
+      var mode = String(ev.data.mode || 'auto');
+      try {
+        if (mode === 'auto') {
+          player.configure({ abr: { enabled: true, defaultBandwidthEstimate: 95000 } });
+        } else {
+          var th = Number(mode);
+          var tracks = (player.getVariantTracks() || []).filter(function(t){ return Number(t.height) > 0; });
+          if (tracks.length && th > 0) {
+            tracks.sort(function(a,b){ return Math.abs(Number(a.height)-th) - Math.abs(Number(b.height)-th); });
+            player.configure({ abr: { enabled: false } });
+            player.selectVariantTrack(tracks[0], true);
+          }
+        }
+      } catch(e){}
     } else if (ev.data.type === 'cinepulse:sports-ping') {
-      lastStreamsSig = '';
-      lastQualitiesSig = '';
-      emitStreamsList();
-      emitQualitiesList();
+      emitStreams();
+      emitQualities();
     }
   });
 
-  // 0ms CORS-free match JSON intercept so sandboxed iframe never stalls waiting on upstream fetch
-  if (PREFETCHED_DATA && typeof window.fetch === 'function') {
-    var origFetch = window.fetch.bind(window);
-    window.fetch = function (input, init) {
-      try {
-        var reqUrl = typeof input === 'string' ? input : (input && input.url ? input.url : '');
-        if (reqUrl.indexOf(MATCH_JSON_PATH) !== -1) {
-          return Promise.resolve(new Response(JSON.stringify(PREFETCHED_DATA), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' }
-          }));
-        }
-      } catch (e) {}
-      return origFetch(input, init);
-    };
-  }
-
-  // Ensure slug stays available if upstream inspects URLSearchParams
-  if (TARGET_SLUG && window.location && window.location.search.indexOf('slug=') === -1) {
-    try {
-      var u = new URL(window.location.href);
-      u.searchParams.set('slug', TARGET_SLUG);
-      window.history.replaceState(null, '', u.toString());
-    } catch (e) {}
-  }
-
-  // Patch Shaka Player configure() to force lowest-quality instant startup & bind Language/Quality controls
-  function patchShakaFastStart() {
-    if (!window.shaka || !window.shaka.Player || !window.shaka.Player.prototype) return false;
-    var proto = window.shaka.Player.prototype;
-    if (proto.__cpFastPatched) return true;
-    var origConfigure = proto.configure;
-    if (typeof origConfigure !== 'function') return false;
-    proto.__cpFastPatched = true;
-    proto.configure = function () {
-      if (activePlayer !== this) {
-        activePlayer = this;
-        try {
-          this.addEventListener('trackschanged', emitQualitiesList);
-          this.addEventListener('adaptation', emitQualitiesList);
-        } catch (e) {}
-      }
-      var res = origConfigure.apply(this, arguments);
-      var arg0 = arguments[0];
-      var isManualAbrOff = arg0 && arg0.abr && arg0.abr.enabled === false;
-      if (!isManualAbrOff) {
-        try {
-          origConfigure.call(this, {
-            abr: {
-              enabled: true,
-              defaultBandwidthEstimate: 95000,
-              switchInterval: 3
-            },
-            streaming: {
-              lowLatencyMode: false,
-              bufferingGoal: 3,
-              rebufferingGoal: 1,
-              bufferBehind: 8,
-              segmentPrefetchLimit: 2
-            }
-          });
-        } catch (e) {}
-      }
-      window.setTimeout(emitQualitiesList, 400);
-      return res;
-    };
-    return true;
-  }
-  if (!patchShakaFastStart()) {
-    var shakaTimer = window.setInterval(function () {
-      if (patchShakaFastStart()) window.clearInterval(shakaTimer);
-    }, 80);
-    window.setTimeout(function () { window.clearInterval(shakaTimer); }, 10000);
-  }
-  window.setInterval(function () {
-    emitStreamsList();
-    emitQualitiesList();
-  }, 900);
-
-  try {
-    Object.defineProperty(window, 'open', {
-      value: function () { return null; },
-      writable: false,
-      configurable: false
-    });
-  } catch (e) {
-    window.open = function () { return null; };
-  }
-  window.showPopup = function () {};
-  document.addEventListener('click', function (ev) {
-    var el = ev.target && ev.target.closest ? ev.target.closest('a,button') : null;
-    if (!el) return;
-    var href = (el.getAttribute && (el.getAttribute('href') || '')) || '';
-    var txt = (el.id || '') + ' ' + (el.className || '');
-    if (BLOCK_RE.test(href) || /whatsapp|joinNow|popup/i.test(txt)) {
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
-      return false;
-    }
-  }, true);
-  function purgePopups() {
-    var sel = '.wa-strip,#waStrip,#waOverlay,#waCard,.chat-container,#customBuffer,#playerMessage,[id*="whatsapp" i],[class*="whatsapp" i],iframe[src*="live-chat-matchdekho" i]';
-    var nodes = document.querySelectorAll(sel);
-    for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i];
-      if (!n) continue;
-      if (n.id === 'customBuffer' || n.id === 'playerMessage') {
-        n.style.display = 'none';
-      } else if (n.parentNode) {
-        n.parentNode.removeChild(n);
+  async function boot(){
+    emitStreams();
+    if (!STREAMS.length) return;
+    if (window.shaka) {
+      shaka.polyfill.installAll();
+      if (shaka.Player.isBrowserSupported()) {
+        player = new shaka.Player();
+        await player.attach(video);
+        var ui = new shaka.ui.Overlay(player, vc, video);
+        ui.configure({
+          addBigPlayButton: true,
+          controlPanelElements: ['play_pause','mute','volume','time_and_duration','spacer','quality','picture_in_picture','fullscreen']
+        });
+        player.addEventListener('trackschanged', emitQualities);
+        player.addEventListener('adaptation', emitQualities);
+        player.addEventListener('error', function(ev){
+          if (ev.detail && ev.detail.severity === shaka.util.Error.Severity.CRITICAL) {
+            failedSet[activeIdx] = true;
+            tryNextSameMatch();
+          }
+        });
       }
     }
+    loadFeed(0, false);
   }
-  purgePopups();
-  if (document.addEventListener) {
-    document.addEventListener('DOMContentLoaded', purgePopups);
-  }
-  window.setInterval(purgePopups, 400);
+  boot();
 })();
-</script>`;
-
-    if (/<head[^>]*>/i.test(cleaned)) {
-      cleaned = cleaned.replace(/<head[^>]*>/i, (m) => `${m}\n${shieldInjection}`);
-    } else {
-      cleaned = `${shieldInjection}\n${cleaned}`;
-    }
+</script>
+</body>
+</html>`;
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.send(cleaned);
+    res.send(cleanPlayerHtml);
   });
 
   app.get('/api/domains/active', (_req: Request, res: Response) => {
