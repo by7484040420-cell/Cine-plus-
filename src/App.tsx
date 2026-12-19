@@ -975,9 +975,20 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    setSavedDesktopMode(desktopMode);
-    applyViewportMode({ desktopMode, isFullDisplay: playerFullDisplay });
-  }, [desktopMode, playerFullDisplay]);
+    const enforceDesktop = () => {
+      setSavedDesktopMode(true);
+      applyViewportMode({ desktopMode: true, isFullDisplay: playerFullDisplay });
+    };
+    enforceDesktop();
+    document.addEventListener('fullscreenchange', enforceDesktop);
+    window.addEventListener('orientationchange', enforceDesktop);
+    window.addEventListener('resize', enforceDesktop);
+    return () => {
+      document.removeEventListener('fullscreenchange', enforceDesktop);
+      window.removeEventListener('orientationchange', enforceDesktop);
+      window.removeEventListener('resize', enforceDesktop);
+    };
+  }, [desktopMode, playerFullDisplay, activeVideoId]);
 
   useEffect(() => {
     const win = window as unknown as {

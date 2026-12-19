@@ -121,6 +121,7 @@ export function CleanCinemaFrame({
   const [frameLoaded, setFrameLoaded] = useState(false);
   const [hasStarted, setHasStarted] = useState(autoStart);
   const [posterFailed, setPosterFailed] = useState(false);
+  const [sportsSrcDoc, setSportsSrcDoc] = useState<string | null>(null);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const blockedNotifiedRef = useRef(false);
@@ -175,9 +176,50 @@ export function CleanCinemaFrame({
   const sanitizedEmbedUrl = rewriteDeadEmbedUrl(embedUrl);
   const resolvedEmbedUrl = resolveMediaUrl(sanitizedEmbedUrl);
   const isSelfOrInvalid = !isLegacyYoutube && isInvalidOrSelfEmbedUrl(resolvedEmbedUrl);
+  const isCleanSportsEmbed = /^\/api\/sports\/embed\b/i.test(sanitizedEmbedUrl) ||
+    /\/api\/sports\/embed\b/i.test(resolvedEmbedUrl);
   const isStrictSandboxedSportsFrame =
-    /\/api\/sports\/embed\b/i.test(resolvedEmbedUrl) ||
+    isCleanSportsEmbed ||
     /(?:alrounderlive|allrounderlive|matchdekho)\./i.test(resolvedEmbedUrl);
+
+  // Fetch clean Shaka player HTML via fetch() -> srcDoc so NO cached Service Worker navigateFallback
+  // can EVER intercept the iframe and flash CinePulse inside the video player!
+  useEffect(() => {
+    if (!isCleanSportsEmbed) {
+      setSportsSrcDoc(null);
+      return;
+    }
+    let cancelled = false;
+    setSportsSrcDoc(null);
+    fetch(resolvedEmbedUrl, { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const html = await res.text();
+        if (/<div\s+id=["']root["']/i.test(html) || /<title>[^<]*(?:CinePulse|OpenFrame)/i.test(html)) {
+          throw new Error('Rejected SPA fallback HTML');
+        }
+        return html;
+      })
+      .then((html) => {
+        if (!cancelled) {
+          setSportsSrcDoc(html);
+          setFrameErrored(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFrameErrored(true);
+          if (!blockedNotifiedRef.current) {
+            blockedNotifiedRef.current = true;
+            onAutoBlockedRef.current?.();
+          }
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isCleanSportsEmbed, resolvedEmbedUrl]);
+
   const baseSrc = isSelfOrInvalid ? '' : optimizeEmbedUrl(resolvedEmbedUrl, dataSaver);
   const activeSrc = isSelfOrInvalid ? '' : prepareEmbedUrl(baseSrc, hasStarted, muted);
 
@@ -258,6 +300,8 @@ export function CleanCinemaFrame({
             <OpenFramePlayButton title={cleanTitle} compact={compact} isLive={isLive} />
           </div>
         </button>
+      ) : isCleanSportsEmbed && !sportsSrcDoc ? (
+        <div className="h-full w-full bg-black" />
       ) : (
         <div className="relative h-full w-full">
           <iframe
@@ -265,8 +309,9 @@ export function CleanCinemaFrame({
               iframeRef.current = el;
               onFrameMount?.(el);
             }}
-            key={`${embedUrl}-${dataSaver ? 'low' : 'hd'}-${muted ? 'm' : 'u'}`}
-            src={activeSrc}
+            key={`${embedUrl}-${isCleanSportsEmbed ? 'srcdoc' : 'src'}-${dataSaver ? 'low' : 'hd'}-${muted ? 'm' : 'u'}`}
+            src={isCleanSportsEmbed ? undefined : activeSrc}
+            srcDoc={isCleanSportsEmbed ? sportsSrcDoc ?? undefined : undefined}
             title={cleanTitle}
             loading="eager"
             // @ts-expect-error fetchpriority is supported in Chromium/WebView

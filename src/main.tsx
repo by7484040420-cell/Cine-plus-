@@ -16,6 +16,7 @@ const updateSW = registerSW({
   },
   onRegisteredSW(_swUrl, registration) {
     if (!registration) return;
+    registration.update().catch(() => {});
     // Periodically check for deployed UI updates for long-lived tabs / installed PWAs
     window.setInterval(() => {
       registration.update().catch(() => {});

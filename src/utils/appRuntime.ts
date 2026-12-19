@@ -1221,25 +1221,12 @@ export function enterNativeSystemPip(): boolean {
 }
 
 export function getSavedDesktopMode(): boolean {
-  try {
-    const saved = localStorage.getItem(DESKTOP_MODE_STORAGE_KEY);
-    if (saved === '0' || saved === 'false') return false;
-    if (saved === '1' || saved === 'true') return true;
-  } catch {
-    // Ignore storage read failure
-  }
-  // Native mobile viewport by default on touch phones so scrolling & GPU rasterization stay fast
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    if (window.matchMedia('(pointer: coarse)').matches) {
-      return false;
-    }
-  }
   return true;
 }
 
-export function setSavedDesktopMode(enabled: boolean): void {
+export function setSavedDesktopMode(_enabled: boolean): void {
   try {
-    localStorage.setItem(DESKTOP_MODE_STORAGE_KEY, enabled ? '1' : '0');
+    localStorage.setItem(DESKTOP_MODE_STORAGE_KEY, '1');
   } catch {
     // Ignore storage failure
   }
@@ -1247,28 +1234,21 @@ export function setSavedDesktopMode(enabled: boolean): void {
 
 export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay?: boolean }): void {
   if (typeof document === 'undefined') return;
-  const { desktopMode } = options;
-
+  void options;
   const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-  if (meta) {
-    // Keep viewport width strictly constant even during Full Display so toggling Full Display never causes mobile reflow/hangs
-    const nextContent = desktopMode
-      ? 'width=600, viewport-fit=cover'
-      : 'width=device-width, initial-scale=1.0, viewport-fit=cover';
-    if (meta.content !== nextContent) {
-      meta.content = nextContent;
-    }
+  const lockedContent = 'width=600, viewport-fit=cover';
+  if (meta && meta.content !== lockedContent) {
+    meta.content = lockedContent;
   }
-
   try {
-    getNativeBridge()?.setDesktopMode?.(desktopMode);
+    getNativeBridge()?.setDesktopMode?.(true);
   } catch {
     // Ignore bridge unavailability on web
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.245';
-export const OPENFRAME_BUILD_NUMBER = 245;
+export const OPENFRAME_APP_VERSION = '3.3.246';
+export const OPENFRAME_BUILD_NUMBER = 246;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 
