@@ -9318,8 +9318,8 @@ async function startServer() {
 
     const activeOrigin = getCurrentAlrounderLiveOrigin();
     const candidateOrigins = Array.from(
-      new Set([activeOrigin, 'https://allrounderlive.live', 'https://alrounderlive.in', 'https://allrounderlive.com'])
-    ).filter((o) => /^https:\/\/(?:alrounderlive|allrounderlive)\.(?:in|live|com)$/i.test(o));
+      new Set([activeOrigin, 'https://allrounderlive.live', 'https://alrounderlive.in', 'https://matchdekho.in', 'https://allrounderlive.com'])
+    ).filter((o) => /^https:\/\/(?:alrounderlive|allrounderlive|matchdekho)\.(?:in|live|com)$/i.test(o));
 
     const [templateResult, prefetchedJsonText] = await Promise.all([
       fetchAlrounderTemplateFast(sport, candidateOrigins, rawSlug),
@@ -9360,34 +9360,33 @@ async function startServer() {
     const safeSlugLiteral = JSON.stringify(rawSlug);
     const safeSportFile = sport === 'football' ? 'football.json' : 'cricket.json';
 
-    // 2. Inject base URL, anti-popup/overlay CSS, instant fetch intercept, and Shaka low-quality fast start hook
+    // 2. Inject base URL, anti-popup/banner CSS (ZERO black Channels overlay!), instant fetch intercept, Shaka fast start & Language/Quality postMessage bridge
     const safeBaseHref = `${usedOrigin}/${sport}/`.replace(/"/g, '');
     const shieldInjection = `<base href="${safeBaseHref}">
 <style id="cinepulse-clean-style">
   html, body { margin: 0 !important; padding: 0 !important; background: #000 !important; overflow: hidden !important; width: 100% !important; height: 100% !important; }
-  .wa-strip, #waStrip, #waOverlay, #waCard, .chat-container, .drawer, .dback,
+  .wa-strip, #waStrip, #waOverlay, #waCard, .chat-container, .drawer, .dback, .scrim,
   header, nav, footer, .site-header, .match-info-bar,
+  .streams-shell, .tabs, .tab-bar, .tab-content, .section-heading, .stream-tabs, .server-list,
+  .channels, #channels, #chat, #streamTabs, .channels-grid, #channelsGrid, .channels-empty,
   #customBuffer, .custom-buffer, .buffer-ring, #playerMessage, .player-message,
-  .shaka-spinner-container, .shaka-spinner, .shaka-spinner-svg, .channels-empty,
+  .shaka-spinner-container, .shaka-spinner, .shaka-spinner-svg,
   [id*="whatsapp" i], [class*="whatsapp" i], [id*="waOverlay" i], [class*="wa-strip" i],
   [id*="popup" i], [class*="popup" i], [class*="adsterra" i], [class*="ad-banner" i],
   iframe[src*="chat" i], iframe[src*="whatsapp" i], a[href*="whatsapp" i], a[href*="wa.me" i],
   a[href*="t.me" i], a[href*="telegram" i] {
     display: none !important; visibility: hidden !important; opacity: 0 !important;
-    pointer-events: none !important; width: 0 !important; height: 0 !important;
+    pointer-events: none !important; width: 0 !important; height: 0 !important; max-height: 0 !important;
   }
   .player-shell, .player-wrapper, .video-wrap, #videoContainer, main {
     position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
     max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important;
     border: 0 !important; border-radius: 0 !important; background: #000 !important; z-index: 1 !important;
   }
-  .stream-tabs, .server-list, .tabs, .tab-bar, .channels, #streamTabs, .channels-grid, #channelsGrid {
-    position: fixed !important; bottom: 6px !important; left: 6px !important; right: 6px !important;
-    z-index: 9999 !important; display: flex !important; flex-wrap: nowrap !important; gap: 6px !important;
-    overflow-x: auto !important; background: rgba(9,9,11,0.72) !important; padding: 4px 6px !important;
-    border-radius: 10px !important; backdrop-filter: blur(6px) !important;
-  }
   video { width: 100% !important; height: 100% !important; object-fit: contain !important; background: #000 !important; }
+  /* Hide Shaka big centered play button when playing */
+  .shaka-play-button-container { z-index: 3 !important; }
+  .shaka-controls-container { z-index: 4 !important; }
 </style>
 <script id="cinepulse-popup-shield">
 (function () {
@@ -9395,6 +9394,92 @@ async function startServer() {
   var TARGET_SLUG = ${safeSlugLiteral};
   var MATCH_JSON_PATH = '/api/${safeSportFile}';
   var BLOCK_RE = /(?:whatsapp\\.com|wa\\.me|t\\.me|telegram\\.|adsterra|popads|monetag|effectivegatecpm|highperformanceformat|profitableratecpm|doubleclick|live-chat-matchdekho)/i;
+  var activePlayer = null;
+  var lastStreamsSig = '';
+  var lastQualitiesSig = '';
+
+  function postToParent(payload) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(payload, '*');
+      }
+    } catch (e) {}
+  }
+
+  function emitStreamsList() {
+    var cards = document.querySelectorAll('#channelsGrid .channel-card[data-index]');
+    if (!cards || cards.length === 0) return;
+    var list = [];
+    var activeIdx = -1;
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      var idx = Number(c.getAttribute('data-index'));
+      var nameEl = c.querySelector('.channel-name');
+      var title = nameEl ? (nameEl.textContent || '').trim() : (c.getAttribute('aria-label') || ('Feed ' + (idx + 1)));
+      if (c.classList && c.classList.contains('active')) activeIdx = idx;
+      list.push({ index: idx, title: title });
+    }
+    var sig = JSON.stringify({ list: list, activeIdx: activeIdx });
+    if (sig !== lastStreamsSig) {
+      lastStreamsSig = sig;
+      postToParent({ type: 'cinepulse:sports-streams', streams: list, activeIndex: activeIdx });
+    }
+  }
+
+  function emitQualitiesList() {
+    if (!activePlayer || typeof activePlayer.getVariantTracks !== 'function') return;
+    try {
+      var tracks = activePlayer.getVariantTracks() || [];
+      var hSet = {};
+      for (var i = 0; i < tracks.length; i++) {
+        var h = Number(tracks[i].height) || 0;
+        if (h >= 144) hSet[h] = true;
+      }
+      var heights = Object.keys(hSet).map(Number).sort(function (a, b) { return a - b; });
+      var sig = heights.join(',');
+      if (heights.length > 0 && sig !== lastQualitiesSig) {
+        lastQualitiesSig = sig;
+        postToParent({ type: 'cinepulse:sports-qualities', heights: heights });
+      }
+    } catch (e) {}
+  }
+
+  // Receive Language / Feed & Quality commands from CinePulse below-video bar
+  window.addEventListener('message', function (ev) {
+    if (!ev || !ev.data || typeof ev.data.type !== 'string') return;
+    if (ev.data.type === 'cinepulse:sports-select-stream') {
+      var targetIdx = Number(ev.data.index);
+      var btn = document.querySelector('#channelsGrid .channel-card[data-index="' + targetIdx + '"]');
+      if (btn) {
+        try { btn.click(); } catch (e) {}
+        window.setTimeout(emitStreamsList, 120);
+        window.setTimeout(emitQualitiesList, 1200);
+      }
+    } else if (ev.data.type === 'cinepulse:sports-set-quality') {
+      var mode = String(ev.data.mode || 'auto');
+      if (!activePlayer) return;
+      try {
+        if (mode === 'auto') {
+          activePlayer.configure({ abr: { enabled: true, defaultBandwidthEstimate: 95000 } });
+        } else {
+          var targetH = Number(mode);
+          var tracks = (activePlayer.getVariantTracks() || []).filter(function (t) { return Number(t.height) > 0; });
+          if (tracks.length > 0 && targetH > 0) {
+            tracks.sort(function (a, b) {
+              return Math.abs(Number(a.height) - targetH) - Math.abs(Number(b.height) - targetH);
+            });
+            activePlayer.configure({ abr: { enabled: false } });
+            activePlayer.selectVariantTrack(tracks[0], true);
+          }
+        }
+      } catch (e) {}
+    } else if (ev.data.type === 'cinepulse:sports-ping') {
+      lastStreamsSig = '';
+      lastQualitiesSig = '';
+      emitStreamsList();
+      emitQualitiesList();
+    }
+  });
 
   // 0ms CORS-free match JSON intercept so sandboxed iframe never stalls waiting on upstream fetch
   if (PREFETCHED_DATA && typeof window.fetch === 'function') {
@@ -9422,7 +9507,7 @@ async function startServer() {
     } catch (e) {}
   }
 
-  // Patch Shaka Player configure() to force lowest-quality instant startup on slow networks
+  // Patch Shaka Player configure() to force lowest-quality instant startup & bind Language/Quality controls
   function patchShakaFastStart() {
     if (!window.shaka || !window.shaka.Player || !window.shaka.Player.prototype) return false;
     var proto = window.shaka.Player.prototype;
@@ -9431,23 +9516,35 @@ async function startServer() {
     if (typeof origConfigure !== 'function') return false;
     proto.__cpFastPatched = true;
     proto.configure = function () {
+      if (activePlayer !== this) {
+        activePlayer = this;
+        try {
+          this.addEventListener('trackschanged', emitQualitiesList);
+          this.addEventListener('adaptation', emitQualitiesList);
+        } catch (e) {}
+      }
       var res = origConfigure.apply(this, arguments);
-      try {
-        origConfigure.call(this, {
-          abr: {
-            enabled: true,
-            defaultBandwidthEstimate: 95000,
-            switchInterval: 3
-          },
-          streaming: {
-            lowLatencyMode: false,
-            bufferingGoal: 3,
-            rebufferingGoal: 1,
-            bufferBehind: 8,
-            segmentPrefetchLimit: 2
-          }
-        });
-      } catch (e) {}
+      var arg0 = arguments[0];
+      var isManualAbrOff = arg0 && arg0.abr && arg0.abr.enabled === false;
+      if (!isManualAbrOff) {
+        try {
+          origConfigure.call(this, {
+            abr: {
+              enabled: true,
+              defaultBandwidthEstimate: 95000,
+              switchInterval: 3
+            },
+            streaming: {
+              lowLatencyMode: false,
+              bufferingGoal: 3,
+              rebufferingGoal: 1,
+              bufferBehind: 8,
+              segmentPrefetchLimit: 2
+            }
+          });
+        } catch (e) {}
+      }
+      window.setTimeout(emitQualitiesList, 400);
       return res;
     };
     return true;
@@ -9458,6 +9555,10 @@ async function startServer() {
     }, 80);
     window.setTimeout(function () { window.clearInterval(shakaTimer); }, 10000);
   }
+  window.setInterval(function () {
+    emitStreamsList();
+    emitQualitiesList();
+  }, 900);
 
   try {
     Object.defineProperty(window, 'open', {
@@ -18873,7 +18974,12 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distPath));
-    app.use((_req, res) => {
+    app.use((req, res) => {
+      // Never return SPA index.html for unmatched /api/* routes (prevents app-inside-iframe bug)
+      if (req.path.startsWith('/api/')) {
+        res.status(404).json({ error: 'API endpoint not found' });
+        return;
+      }
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

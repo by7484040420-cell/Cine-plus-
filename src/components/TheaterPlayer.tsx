@@ -262,6 +262,13 @@ export function TheaterPlayer({
   const [isBuffering, setIsBuffering] = useState<boolean>(false);
   const [qualityMenuOpen, setQualityMenuOpen] = useState<boolean>(false);
 
+  // Live Cricket Language / Feed & Quality controls bridged with /api/sports/embed
+  const [sportsStreams, setSportsStreams] = useState<Array<{ index: number; title: string }>>([]);
+  const [activeSportsStreamIdx, setActiveSportsStreamIdx] = useState<number>(0);
+  const [sportsQualities, setSportsQualities] = useState<number[]>([]);
+  const [sportsQualityMode, setSportsQualityMode] = useState<string>('auto');
+  const sportsIframeElRef = useRef<HTMLIFrameElement | null>(null);
+
   const stageRef = useRef<HTMLDivElement | null>(null);
   const controlsTimerRef = useRef<number | null>(null);
   const usedNativeFullscreenRef = useRef(false);
@@ -598,44 +605,47 @@ export function TheaterPlayer({
   }, []);
 
   const enterFullDisplay = useCallback(() => {
-    // Switch React layout immediately on tap without forcing zoom or blocking on fullscreen/orientation APIs
+    // Switch React layout immediately on tap
     setIsFullDisplay(true);
     onFullDisplayChange?.(true);
     setNativeImmersiveMode(true);
     scheduleHideControls();
 
-    // Inside Android Capacitor WebView, native immersive mode + fixed dvh overlay is instant and avoids Chromium's heavy onShowCustomView freeze
+    // Call requestFullscreen() + orientation.lock('landscape') synchronously inside the user tap gesture
+    // so mobile Chrome/Android browsers actually rotate & expand full display!
     if (!isNativeCapacitorApp()) {
-      window.requestAnimationFrame(() => {
-        const stageEl = stageRef.current as
-          | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
-          | null;
-        if (stageEl) {
-          try {
-            if (stageEl.requestFullscreen) {
-              void stageEl
-                .requestFullscreen()
-                .then(() => {
-                  usedNativeFullscreenRef.current = true;
-                })
-                .catch(() => {
-                  usedNativeFullscreenRef.current = false;
-                });
-            } else if (stageEl.webkitRequestFullscreen) {
-              stageEl.webkitRequestFullscreen();
-              usedNativeFullscreenRef.current = true;
-            }
-          } catch {
-            usedNativeFullscreenRef.current = false;
-          }
-        }
+      const stageEl = stageRef.current as
+        | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+        | null;
+      if (stageEl) {
         try {
-          const orientation = screen.orientation as { lock?: (mode: string) => Promise<void> };
-          void orientation?.lock?.('landscape')?.catch(() => {});
+          if (stageEl.requestFullscreen) {
+            void stageEl
+              .requestFullscreen()
+              .then(() => {
+                usedNativeFullscreenRef.current = true;
+                try {
+                  const orientation = screen.orientation as { lock?: (mode: string) => Promise<void> };
+                  void orientation?.lock?.('landscape')?.catch(() => {});
+                } catch {}
+              })
+              .catch(() => {
+                usedNativeFullscreenRef.current = false;
+              });
+          } else if (stageEl.webkitRequestFullscreen) {
+            stageEl.webkitRequestFullscreen();
+            usedNativeFullscreenRef.current = true;
+          }
         } catch {
-          // Orientation lock optional in desktop browsers / iOS
+          usedNativeFullscreenRef.current = false;
         }
-      });
+      }
+      try {
+        const orientation = screen.orientation as { lock?: (mode: string) => Promise<void> };
+        void orientation?.lock?.('landscape')?.catch(() => {});
+      } catch {
+        // Orientation lock optional in desktop browsers / iOS
+      }
     }
   }, [onFullDisplayChange, scheduleHideControls]);
 
@@ -1004,6 +1014,11 @@ export function TheaterPlayer({
 
   // Fetch Netflix/JioHotstar movie metadata: IMDb rating, backdrop, plot, director & actor photos
   useEffect(() => {
+    // Never run movie IMDb/OMDb lookup on live sports matches (avoids wrong posters like unrelated films!)
+    if (isLiveSportsMatch) {
+      setMovieDetails(null);
+      return;
+    }
     let cancelled = false;
     const cleanTitle = sanitizeDisplayTitle(video.title).trim();
     if (!cleanTitle || cleanTitle.length < 2) return;
@@ -1061,7 +1076,41 @@ export function TheaterPlayer({
     return () => {
       cancelled = true;
     };
-  }, [video.id, video.title, video.year, video.imdbId]);
+  }, [video.id, video.title, video.year, video.imdbId, isLiveSportsMatch]);
+
+  // Listen for live sports Language/Feed & Quality metadata from /api/sports/embed iframe
+  useEffect(() => {
+    if (!isLiveSportsMatch) {
+      setSportsStreams([]);
+      setSportsQualities([]);
+      return;
+    }
+    const handleSportsMsg = (ev: MessageEvent) => {
+      const data = ev.data;
+      if (!data || typeof data.type !== 'string') return;
+      if (data.type === 'cinepulse:sports-streams' && Array.isArray(data.streams)) {
+        setSportsStreams(
+          data.streams
+            .filter((s: unknown): s is { index: number; title: string } =>
+              Boolean(s && typeof (s as { index?: unknown }).index === 'number')
+            )
+            .map((s: { index: number; title: string }) => ({
+              index: s.index,
+              title: String(s.title || `Feed ${s.index + 1}`),
+            }))
+        );
+        if (typeof data.activeIndex === 'number' && data.activeIndex >= 0) {
+          setActiveSportsStreamIdx(data.activeIndex);
+        }
+      } else if (data.type === 'cinepulse:sports-qualities' && Array.isArray(data.heights)) {
+        setSportsQualities(
+          data.heights.map((h: unknown) => Number(h)).filter((h: number) => h >= 144)
+        );
+      }
+    };
+    window.addEventListener('message', handleSportsMsg);
+    return () => window.removeEventListener('message', handleSportsMsg);
+  }, [isLiveSportsMatch, video.id]);
 
   // Fetch YouTube-style category & keyword related items in background
   useEffect(() => {
@@ -2295,6 +2344,16 @@ export function TheaterPlayer({
             onRevealControls={scheduleHideControls}
             onToggleFullDisplay={toggleFullDisplay}
             onToggleFillCover={() => setFillCover((f) => !f)}
+            onFrameMount={(el) => {
+              sportsIframeElRef.current = el;
+              if (el && isLiveSportsMatch) {
+                window.setTimeout(() => {
+                  try {
+                    el.contentWindow?.postMessage({ type: 'cinepulse:sports-ping' }, '*');
+                  } catch {}
+                }, 900);
+              }
+            }}
             onSwitchMirror={() =>
               isLiveSportsMatch
                 ? void runLiveMatchVerifier(true)
@@ -2510,6 +2569,128 @@ export function TheaterPlayer({
         </div>
       )}
 
+      {/* Live Cricket Language / Feed Choice & Quality Choice Bar (Below Video — Zero Overlay!) */}
+      {isLiveSportsMatch && activeServer && (
+        <div className="border-b border-zinc-800 bg-zinc-950/95 px-3 sm:px-4 py-2.5 space-y-2">
+          {/* Language / Commentary Feed Choice */}
+          {(() => {
+            const feedItems: Array<{ index: number; label: string; raw: string }> =
+              sportsStreams.length > 0
+                ? sportsStreams.map((s) => {
+                    const u = s.title.toUpperCase();
+                    let label = s.title;
+                    if (/\bHIN(?:DI)?\b/.test(u)) label = `Hindi · ${s.title.replace(/\s*-?\s*(?:IN|AQ)\b/gi, '').trim()}`;
+                    else if (/\bENG(?:LISH)?\b/.test(u)) label = `English · ${s.title.replace(/\s*-?\s*(?:IN|AQ)\b/gi, '').trim()}`;
+                    else if (/\bTAM(?:IL)?\b/.test(u)) label = `Tamil · ${s.title}`;
+                    else if (/\bTEL(?:UGU)?\b/.test(u)) label = `Telugu · ${s.title}`;
+                    else if (/\bBAN(?:GLA)?\b/.test(u)) label = `Bangla · ${s.title}`;
+                    return { index: s.index, label, raw: s.title };
+                  })
+                : matchVerify.feedLabels.map((lbl, idx) => {
+                    const u = lbl.toUpperCase();
+                    let label = lbl;
+                    if (/\bHIN(?:DI)?\b/.test(u)) label = `Hindi · ${lbl.replace(/\s*-?\s*(?:IN|AQ)\b/gi, '').trim()}`;
+                    else if (/\bENG(?:LISH)?\b/.test(u)) label = `English · ${lbl.replace(/\s*-?\s*(?:IN|AQ)\b/gi, '').trim()}`;
+                    return { index: idx, label, raw: lbl };
+                  });
+
+            if (feedItems.length === 0) return null;
+            return (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400 mr-1">
+                  <Languages className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                  <span>Language:</span>
+                </span>
+                {feedItems.map((feed) => {
+                  const isActive = activeSportsStreamIdx === feed.index;
+                  return (
+                    <button
+                      key={`lang-feed-${feed.index}-${feed.raw}`}
+                      type="button"
+                      onClick={() => {
+                        setActiveSportsStreamIdx(feed.index);
+                        try {
+                          sportsIframeElRef.current?.contentWindow?.postMessage(
+                            { type: 'cinepulse:sports-select-stream', index: feed.index },
+                            '*'
+                          );
+                        } catch {}
+                      }}
+                      className={`min-h-[32px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                        isActive
+                          ? 'border-emerald-400 bg-emerald-600 text-white'
+                          : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-emerald-500/60 hover:text-white'
+                      }`}
+                    >
+                      {feed.label}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
+
+          {/* Quality Choice (Works for BOTH Mini-Browser Shaka & Direct HLS!) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400 mr-1">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+              <span>Quality:</span>
+            </span>
+            {(isActiveDirectHls && hlsLevels.length > 0
+              ? [
+                  { mode: '-1', label: 'Auto Fast (Low)', active: selectedHlsLevel === -1 },
+                  ...hlsLevels.map((lvl) => ({
+                    mode: String(lvl.index),
+                    label: lvl.label,
+                    active: selectedHlsLevel === lvl.index,
+                  })),
+                ]
+              : [
+                  { mode: 'auto', label: 'Auto Fast (Low)', active: sportsQualityMode === 'auto' },
+                  ...(sportsQualities.length > 0
+                    ? sportsQualities.map((h) => ({
+                        mode: String(h),
+                        label: `${h}p`,
+                        active: sportsQualityMode === String(h),
+                      }))
+                    : [
+                        { mode: '360', label: '360p Low', active: sportsQualityMode === '360' },
+                        { mode: '480', label: '480p SD', active: sportsQualityMode === '480' },
+                        { mode: '720', label: '720p HD', active: sportsQualityMode === '720' },
+                        { mode: '1080', label: '1080p FHD', active: sportsQualityMode === '1080' },
+                      ]),
+                ]
+            ).map((q) => (
+              <button
+                key={`sport-q-${q.mode}`}
+                type="button"
+                onClick={() => {
+                  if (isActiveDirectHls && hlsLevels.length > 0) {
+                    setSelectedHlsLevel(Number(q.mode));
+                    setQualityAutoMode(q.mode === '-1');
+                  } else {
+                    setSportsQualityMode(q.mode);
+                    try {
+                      sportsIframeElRef.current?.contentWindow?.postMessage(
+                        { type: 'cinepulse:sports-set-quality', mode: q.mode },
+                        '*'
+                      );
+                    } catch {}
+                  }
+                }}
+                className={`min-h-[30px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  q.active
+                    ? 'border-rose-500 bg-rose-600 text-white'
+                    : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-rose-500/50 hover:text-white'
+                }`}
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Below-Video Controls & Collapsible Server Switcher (Moved from top header) */}
       <div className="border-b border-zinc-800 bg-zinc-950/85 px-3 sm:px-4 py-2.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2564,14 +2745,15 @@ export function TheaterPlayer({
             <button
               type="button"
               onClick={toggleFullDisplay}
+              title="Rotate screen & open Full Display"
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
               {isFullDisplay ? (
                 <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>{isFullDisplay ? 'Exit Full Display' : 'Full Display'}</span>
+              <span>{isFullDisplay ? 'Exit Full Display' : 'Rotate & Full'}</span>
             </button>
           </div>
         </div>

@@ -45,12 +45,31 @@ interface CleanCinemaFrameProps {
   onToggleFillCover?: () => void;
   onSwitchMirror?: () => void;
   onAutoBlocked?: (errorCode?: number) => void;
+  onFrameMount?: (el: HTMLIFrameElement | null) => void;
   volumePercent?: number;
   muted?: boolean;
 }
 
 function isYoutubeUrl(rawUrl: string): boolean {
   return /(?:youtube\.com|youtube-nocookie\.com|youtu\.be)/i.test(rawUrl);
+}
+
+function isInvalidOrSelfEmbedUrl(rawUrl: string): boolean {
+  const clean = (rawUrl || '').trim();
+  if (!clean || clean === '/' || clean.startsWith('?') || clean.startsWith('#')) return true;
+  if (clean.startsWith('/api/sports/embed')) return false;
+  if (typeof window !== 'undefined') {
+    try {
+      const parsed = new URL(clean, window.location.origin);
+      const isSameOrigin = parsed.origin === window.location.origin;
+      if (isSameOrigin && !parsed.pathname.startsWith('/api/sports/embed')) {
+        return true;
+      }
+    } catch {
+      return true;
+    }
+  }
+  return false;
 }
 
 function prepareEmbedUrl(rawUrl: string, autoplay: boolean, muted: boolean): string {
@@ -92,6 +111,7 @@ export function CleanCinemaFrame({
   onToggleFillCover,
   onSwitchMirror,
   onAutoBlocked,
+  onFrameMount,
   volumePercent = 100,
   muted = false,
 }: CleanCinemaFrameProps) {
@@ -154,15 +174,16 @@ export function CleanCinemaFrame({
   const isLive = isLiveStreamItem(duration, category);
   const sanitizedEmbedUrl = rewriteDeadEmbedUrl(embedUrl);
   const resolvedEmbedUrl = resolveMediaUrl(sanitizedEmbedUrl);
+  const isSelfOrInvalid = !isLegacyYoutube && isInvalidOrSelfEmbedUrl(resolvedEmbedUrl);
   const isStrictSandboxedSportsFrame =
     /\/api\/sports\/embed\b/i.test(resolvedEmbedUrl) ||
     /(?:alrounderlive|allrounderlive|matchdekho)\./i.test(resolvedEmbedUrl);
-  const baseSrc = optimizeEmbedUrl(resolvedEmbedUrl, dataSaver);
-  const activeSrc = prepareEmbedUrl(baseSrc, hasStarted, muted);
+  const baseSrc = isSelfOrInvalid ? '' : optimizeEmbedUrl(resolvedEmbedUrl, dataSaver);
+  const activeSrc = isSelfOrInvalid ? '' : prepareEmbedUrl(baseSrc, hasStarted, muted);
 
   const resolvedPoster = optimizePosterUrl(posterUrl, dataSaver);
 
-  const showBlockedRecovery = embedBlocked || frameErrored || isLegacyYoutube || isSandboxBlockedFrame;
+  const showBlockedRecovery = embedBlocked || frameErrored || isLegacyYoutube || isSandboxBlockedFrame || isSelfOrInvalid;
   const showOpenFramePrePlay = false;
   const showTopChrome = false;
 
@@ -240,7 +261,10 @@ export function CleanCinemaFrame({
       ) : (
         <div className="relative h-full w-full">
           <iframe
-            ref={iframeRef}
+            ref={(el) => {
+              iframeRef.current = el;
+              onFrameMount?.(el);
+            }}
             key={`${embedUrl}-${dataSaver ? 'low' : 'hd'}-${muted ? 'm' : 'u'}`}
             src={activeSrc}
             title={cleanTitle}
@@ -248,6 +272,20 @@ export function CleanCinemaFrame({
             // @ts-expect-error fetchpriority is supported in Chromium/WebView
             fetchpriority="high"
             onLoad={() => {
+              // Anti-self-embed guard: NEVER let CinePulse render inside a video/match iframe!
+              try {
+                const doc = iframeRef.current?.contentDocument;
+                if (doc && (doc.getElementById('root') || /\b(cinepulse|openframe)\b/i.test(doc.title || ''))) {
+                  setFrameErrored(true);
+                  if (!blockedNotifiedRef.current) {
+                    blockedNotifiedRef.current = true;
+                    onAutoBlockedRef.current?.();
+                  }
+                  return;
+                }
+              } catch {
+                // Cross-origin frame — safe (not self-embedded)
+              }
               setFrameLoaded(true);
               if (loadWatchdogRef.current !== null) {
                 window.clearTimeout(loadWatchdogRef.current);
