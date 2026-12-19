@@ -24,7 +24,43 @@ export const ALR_ORIGINS = [
   'https://alrounderlive.in',
   'https://allrounderlive.live',
   'https://allrounderlive.com',
+  'https://matchdekho.in',
 ];
+
+let dynamicAlrOrigins: string[] | null = null;
+let dynamicAlrOriginsExpiresAt = 0;
+
+async function getActiveAlrOrigins(): Promise<string[]> {
+  if (dynamicAlrOrigins && dynamicAlrOriginsExpiresAt > Date.now()) {
+    return dynamicAlrOrigins;
+  }
+  const merged = new Set<string>(ALR_ORIGINS);
+  if (typeof window !== 'undefined') {
+    try {
+      const res = await fetch('/api/domains/active', {
+        signal: AbortSignal.timeout(2500),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { domains?: { alrounderlive?: string; alrounderliveMirrors?: string[] } };
+        const primary = data?.domains?.alrounderlive?.trim();
+        const ordered: string[] = [];
+        if (primary && /^https:\/\//i.test(primary)) ordered.push(primary.replace(/\/+$/, ''));
+        if (Array.isArray(data?.domains?.alrounderliveMirrors)) {
+          for (const m of data.domains.alrounderliveMirrors) {
+            if (typeof m === 'string' && /^https:\/\//i.test(m)) ordered.push(m.replace(/\/+$/, ''));
+          }
+        }
+        for (const o of ALR_ORIGINS) ordered.push(o);
+        dynamicAlrOrigins = Array.from(new Set(ordered));
+        dynamicAlrOriginsExpiresAt = Date.now() + 5 * 60 * 1000;
+        return dynamicAlrOrigins;
+      }
+    } catch {
+      // Fallback to static candidate list
+    }
+  }
+  return Array.from(merged);
+}
 
 export const WILLOW_API_URL = 'https://willow-api.sayanwork-studioo.workers.dev/';
 
@@ -50,7 +86,7 @@ function normalizeClearKey(rawKey: unknown): Record<string, string> {
 
 function cleanStreamUrl(raw: unknown): string {
   if (typeof raw !== 'string') return '';
-  let u = raw.trim().replace(/[?&]+$/, '');
+  const u = raw.trim().replace(/[?&]+$/, '');
   if (!/^https?:\/\//i.test(u)) return '';
   // Block known popup / ad redirect domains
   if (/(?:llvpn\.com|doubleclick\.net|googlesyndication|adsterra|propellerads|popads|monetag)/i.test(u)) {
@@ -65,6 +101,72 @@ function extractHost(url: string): string {
   } catch {
     return '';
   }
+}
+
+export function extractSquadTag(raw: string): 'u19w' | 'women' | 'u19' | 'a' | 'legends' | 'men' {
+  const s = (raw || '').toLowerCase().replace(/_/g, ' ');
+  const isWomen =
+    /\b(?:women|woman|women'?s|womens|lady|ladies|girls)\b/.test(s) ||
+    /\b(?:ind|sa|rsa|aus|eng|pak|sl|nz|ban|wi|zim|ire|sco|ned|uae|afg|nam|usa|nep|tha)-w\b/.test(s) ||
+    /\b(?:india|australia|england|pakistan|south africa|new zealand|sri lanka|bangladesh|west indies|zimbabwe|ireland|afghanistan)\s+w\b/.test(s) ||
+    /\bwpl\b/.test(s) ||
+    /\bwbbl\b/.test(s) ||
+    /(?:^|[\s-])w(?=\s+vs\b|$)/.test(s);
+  const isU19 = /\b(?:u-?19|under\s*-?\s*19|youth)\b/.test(s);
+  if (isU19 && isWomen) return 'u19w';
+  if (isWomen) return 'women';
+  if (isU19) return 'u19';
+  if (/\b(?:legends|masters)\b/.test(s)) return 'legends';
+  if (
+    /\b(?:ind|sa|rsa|aus|eng|pak|sl|nz|ban|wi|zim|ire|afg)-a\b/.test(s) ||
+    /\b(?:india|australia|england|pakistan|south africa|new zealand|sri lanka|bangladesh|west indies|zimbabwe|ireland|afghanistan)\s+a\b/.test(s) ||
+    /\b(?:lions|shaheens|emerging)\b/.test(s)
+  ) {
+    return 'a';
+  }
+  return 'men';
+}
+
+const TEAM_ALIAS_MAP: Record<string, string> = {
+  ind: 'india',
+  sa: 'southafrica',
+  rsa: 'southafrica',
+  sl: 'srilanka',
+  aus: 'australia',
+  eng: 'england',
+  pak: 'pakistan',
+  nz: 'newzealand',
+  ban: 'bangladesh',
+  wi: 'westindies',
+  afg: 'afghanistan',
+  zim: 'zimbabwe',
+  ire: 'ireland',
+  ned: 'netherlands',
+  sco: 'scotland',
+  nam: 'namibia',
+  nep: 'nepal',
+  uae: 'uae',
+};
+
+function normalizeTeamToken(raw: string): string {
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/\b(?:women'?s?|womens|woman|lady|ladies|men'?s?|mens|u-?19|under\s*19|xi|lions|shaheens|emerging)\b/g, ' ')
+    .replace(/-[wa]\b/g, ' ')
+    .replace(/\b[wa]\b$/g, ' ')
+    .replace(/[^a-z]+/g, '')
+    .trim();
+  return TEAM_ALIAS_MAP[cleaned] || cleaned;
+}
+
+export function isHindiFeedTitle(title: string): boolean {
+  const u = title.toUpperCase();
+  return /\b(?:HIN|HINDI|STAR SPORTS 1 HIN|STAR SPORTS HINDI|HOTSTAR HIN|ZEE5 HIN|DD SPORTS|SONY TEN 3)\b/.test(u);
+}
+
+export function isEnglishFeedTitle(title: string): boolean {
+  const u = title.toUpperCase();
+  return /\b(?:ENG|ENGLISH|WILLOW|TNT|SKY SPORTS|FOX CRICKET|SUPERSPORT|STAR SPORTS 1\b(?!.*HIN)|SONY TEN 1|PRIME)\b/.test(u);
 }
 
 /**
@@ -96,26 +198,28 @@ export function scoreStreamPriority(title: string, url: string, type: 'dash' | '
 
   if (langHint) {
     const lh = langHint.toLowerCase();
-    if (lh.startsWith('hin') && /\bHIN(?:DI)?\b/.test(t)) score += 200;
-    else if (lh.startsWith('eng') && /\bENG(?:LISH)?\b/.test(t)) score += 200;
+    if ((lh === 'hi' || lh.startsWith('hin')) && isHindiFeedTitle(title)) score += 300;
+    else if ((lh === 'en' || lh.startsWith('eng')) && isEnglishFeedTitle(title)) score += 300;
   }
 
   return score;
 }
 
 export function normalizePairKey(title: string): string {
+  const squad = extractSquadTag(title);
   const clean = title
     .replace(/\([^)]*\)/g, ' ')
     .replace(/\[[^\]]*\]/g, ' ')
-    .replace(/\b(live|hd|4k|1080p|720p|match|test|odi|t20|t20i|tour|series|women|w|final|semi|1st|2nd|3rd|4th|5th|day\s*\d+|big\s*bash\s*league|\d{4}(?:-\d{2,4})?)\b/gi, ' ')
+    .replace(/\b(live|hd|4k|1080p|720p|match|test|odi|t20|t20i|tour|series|final|semi|1st|2nd|3rd|4th|5th|day\s*\d+|big\s*bash\s*league|womens?|women|mens?|men|u-?19|under\s*19|\d{4}(?:-\d{2,4})?)\b/gi, ' ')
+    .replace(/-(?:w|a)\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   const m = clean.match(/([a-zA-Z][a-zA-Z\s]{1,28}?)\s+vs\.?\s+([a-zA-Z][a-zA-Z\s]{1,28})/i);
   if (!m) return '';
-  const a = m[1].trim().toLowerCase().replace(/[^a-z]+/g, '');
-  const b = m[2].trim().toLowerCase().replace(/[^a-z]+/g, '');
+  const a = normalizeTeamToken(m[1]);
+  const b = normalizeTeamToken(m[2]);
   if (!a || !b) return '';
-  return [a, b].sort().join('::');
+  return `${[a, b].sort().join('::')}::${squad}`;
 }
 
 function parseUtcMs(val: unknown): number {
@@ -137,9 +241,10 @@ export function isMatchEndedOrStale(m: Record<string, unknown>): boolean {
 }
 
 async function fetchJsonAnyOrigin(pathSuffix: string, timeoutMs = 4500): Promise<Record<string, unknown>[]> {
+  const origins = await getActiveAlrOrigins();
   try {
     return await Promise.any(
-      ALR_ORIGINS.map(async (origin) => {
+      origins.map(async (origin) => {
         const res = await fetch(`${origin}${pathSuffix}`, {
           headers: { Accept: 'application/json' },
           signal: AbortSignal.timeout(timeoutMs),
@@ -343,16 +448,29 @@ export async function resolveExactDirectMatch(opts: {
   if (matches.length === 0) return null;
 
   const slugLower = (opts.slug || '').trim().toLowerCase();
-  const pairKey = normalizePairKey(opts.title || opts.slug?.replace(/-/g, ' ') || '');
+  const queryText = `${opts.title || ''} ${opts.slug?.replace(/-/g, ' ') || ''}`.trim();
+  const pairKey = normalizePairKey(queryText);
+  const reqSquad = extractSquadTag(queryText);
 
   let found =
     (slugLower && matches.find((m) => m.slug.toLowerCase() === slugLower)) ||
     (pairKey && matches.find((m) => normalizePairKey(m.title) === pairKey)) ||
     (slugLower &&
-      matches.find((m) => m.slug.toLowerCase().includes(slugLower) || slugLower.includes(m.slug.toLowerCase()))) ||
-    (sport === 'cricket' && matches.find((m) => /\bindia\b/i.test(m.title) && m.status === 'live')) ||
-    matches.find((m) => m.status === 'live' && m.streams.length > 0) ||
-    matches[0];
+      matches.find((m) => {
+        const ms = m.slug.toLowerCase();
+        const mSquad = extractSquadTag(`${m.title} ${m.slug}`);
+        return mSquad === reqSquad && (ms.includes(slugLower) || slugLower.includes(ms));
+      })) ||
+    null;
+
+  // Only fall back to a generic live match when no specific match was requested
+  if (!found && !slugLower && !pairKey) {
+    found =
+      (sport === 'cricket' && matches.find((m) => /\bindia\b/i.test(m.title) && m.status === 'live')) ||
+      matches.find((m) => m.status === 'live' && m.streams.length > 0) ||
+      matches[0] ||
+      null;
+  }
 
   if (!found) return null;
 

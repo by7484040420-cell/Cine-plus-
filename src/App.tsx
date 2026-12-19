@@ -194,6 +194,8 @@ type PeerTubeCat = 'all' | 'hindi' | 'action' | 'scifi' | 'animation' | 'documen
 type ArchiveCollection = 'all' | 'hindi' | 'cartoons' | 'scifi' | 'world';
 type MovieSourceFilter =
   | 'all'
+  | 'framextv'
+  | 'arrowtv'
   | 'hdplay'
   | 'hdhub4u'
   | 'vegamovies'
@@ -1303,6 +1305,11 @@ export default function App() {
 
   // Multi-Source 5,000+ / A–Z Cinema State + Netflix/Hotstar Hub & 2016-2027 Year Filter
   const [ottHubFilter, setOttHubFilter] = useState<OttHubFilter>('all');
+  const [focusedExplorerView, setFocusedExplorerView] = useState<'none' | 'cricket_only' | 'trending_only'>('none');
+  const [showCricketTvDrawer, setShowCricketTvDrawer] = useState(false);
+  const [frameXArrowItems, setFrameXArrowItems] = useState<VideoItem[]>(
+    () => readApiCache<VideoItem[]>('fxaw-catalog-v1') ?? []
+  );
   const [trendingMovieGenre, setTrendingMovieGenre] = useState<'all' | '2026_2027' | 'south' | 'bollywood' | 'hollywood'>('all');
   const [movieYear, setMovieYear] = useState<string>('ALL');
   const [movieCategory, setMovieCategory] = useState<MovieCat>('all');
@@ -1922,6 +1929,39 @@ export default function App() {
     let fetched: VideoItem[] = [];
     let hasMore = page < 100;
     let totalAvailable = 0;
+
+    if (source === 'framextv' || source === 'arrowtv') {
+      try {
+        const params = new URLSearchParams();
+        params.set('source', source);
+        params.set('type', cat === 'webseries' ? 'tv' : cat === 'all' ? 'all' : 'movie');
+        params.set('page', String(page));
+        params.set('limit', '36');
+        if (cleanYear !== 'ALL') params.set('year', cleanYear);
+        if (queryText.trim()) params.set('q', queryText.trim());
+        const fxRes = await fetch(apiUrl(`/api/movies/framex-arrow?${params.toString()}`), {
+          signal: AbortSignal.timeout(8000),
+        });
+        if (fxRes.ok) {
+          const fxData = (await fxRes.json()) as {
+            items?: VideoItem[];
+            hasMore?: boolean;
+            totalAvailable?: number;
+          };
+          fetched = Array.isArray(fxData.items) ? fxData.items : [];
+          hasMore = Boolean(fxData.hasMore);
+          if (typeof fxData.totalAvailable === 'number' && fxData.totalAvailable > 0) {
+            totalAvailable = fxData.totalAvailable;
+          }
+          if (page === 1 && !queryText.trim() && fetched.length > 0) {
+            setFrameXArrowItems(fetched);
+            writeApiCache('fxaw-catalog-v1', fetched);
+          }
+        }
+      } catch {
+        // Fall through to standard catalog sources
+      }
+    }
 
     if (source === 'hdplay') {
       const directFirst = await fetchDirectHdPlayFallback({
@@ -2734,9 +2774,25 @@ export default function App() {
     // Automatically sync all live movies, 5K Trending, JioHotstar/Netflix shelves into app on boot + every 5m
     let cancelled = false;
     let retryTimer: number | undefined;
+    const loadFrameXArrowBoot = async () => {
+      try {
+        const res = await fetch(apiUrl('/api/movies/framex-arrow?type=all&page=1&limit=80'), {
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: VideoItem[] };
+        if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
+          setFrameXArrowItems(data.items);
+          writeApiCache('fxaw-catalog-v1', data.items);
+        }
+      } catch {
+        // Ignore transient network error; cached items remain visible
+      }
+    };
     void syncSharedFromServer();
     void loadLiveSports();
     void loadTrending5k(1, false);
+    void loadFrameXArrowBoot();
     const ottTimer = window.setTimeout(async () => {
       const ok = await loadOttShelves();
       if (!ok && !cancelled) {
@@ -2762,6 +2818,7 @@ export default function App() {
       void syncSharedFromServer();
       void loadOttShelves();
       void loadTrending5k(1, false);
+      void loadFrameXArrowBoot();
     }, 5 * 60 * 1000);
     return () => {
       cancelled = true;
@@ -3075,7 +3132,10 @@ export default function App() {
 
   const isWatchlistView = activeTab === 'library' && librarySubTab === 'watchlist';
   const showHotstarShelves =
-    activeTab === 'browse' && categoryFilter === 'All' && searchQuery.trim().length === 0;
+    activeTab === 'browse' &&
+    categoryFilter === 'All' &&
+    searchQuery.trim().length === 0 &&
+    focusedExplorerView === 'none';
 
   const customShelfItems = useMemo(
     () => publishedVideos.filter((v) => v.category === 'Custom' || v.isCustom),
@@ -3294,6 +3354,7 @@ export default function App() {
       mergeUniqueItems(
         [
           ...customTopMovies,
+          ...frameXArrowItems.filter((v) => v.category !== 'Series'),
           ...(ottShelves.trendingLatest ?? []),
           ...trending5kItems,
           ...(ottShelves.hdhubLatest ?? []),
@@ -3572,11 +3633,14 @@ export default function App() {
               maxItems: 30,
               items: cricketItems,
               onViewAll: () => {
-                const s = shelfFilterStateRef.current;
-                jumpToExplorer('cricket');
+                setFocusedExplorerView('cricket_only');
+                setShowCricketTvDrawer(false);
+                setExplorerMode('cricket');
+                setCricketSection('cricket_live');
+                setCricketSearch('');
                 void loadCricketMatchCenter();
                 void loadLiveSports();
-                void loadLiveHub(s.cricketSection, '', 1, false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
               },
               onLoadMore: cricketHasMore
                 ? () => {
@@ -3608,11 +3672,9 @@ export default function App() {
               maxItems: 60,
               items: trending30Items,
               onViewAll: () => {
-                const s = shelfFilterStateRef.current;
-                setMovieCategory('all');
-                setMovieYear('2026');
-                jumpToExplorer('movies');
-                void loadHindiMovies('all', '', 1, false, s.movieLetter, s.movieSource, '2026');
+                setFocusedExplorerView('trending_only');
+                void loadTrending5k(1, false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
               },
               onLoadMore: trending5kHasMore
                 ? () => {
@@ -3625,6 +3687,25 @@ export default function App() {
                   }
                 : undefined,
               loadingKey: 'trending5k' as const,
+            },
+          ]
+        : []),
+      ...(frameXArrowItems.length > 0
+        ? [
+            {
+              title: `FrameXTV & ArrowTV · Fresh Movies & Series (${frameXArrowItems.length}+)`,
+              hub: 'both' as const,
+              variant: 'poster' as const,
+              maxItems: 50,
+              items: frameXArrowItems,
+              onViewAll: () => {
+                setFocusedExplorerView('none');
+                setMovieSource('framextv');
+                setMovieCategory('all');
+                setMovieYear('ALL');
+                jumpToExplorer('movies');
+                void loadHindiMovies('all', '', 1, false, 'ALL', 'framextv', 'ALL');
+              },
             },
           ]
         : []),
@@ -4043,6 +4124,7 @@ export default function App() {
     publishedVideos,
     ottHubFilter,
     trendingMovieGenre,
+    frameXArrowItems,
     movieYear,
     worldTvStreams,
     worldTvHasMore,
@@ -4565,6 +4647,7 @@ export default function App() {
                 if (activeVideoId) minimizeActivePlayerToPop();
                 setActiveTab('browse');
                 setCategoryFilter('All');
+                setFocusedExplorerView('none');
               }}
               className={`py-1 shrink-0 transition-colors ${
                 activeTab === 'browse' && categoryFilter === 'All'
@@ -5123,7 +5206,7 @@ export default function App() {
             )}
 
             {/* Full-Width OTT Hero Banner (isolated state so 12s auto-rotate doesn't re-render App) */}
-            {!activeVideo && activeTab === 'browse' && heroSpotlights.length > 0 && (
+            {!activeVideo && activeTab === 'browse' && focusedExplorerView === 'none' && heroSpotlights.length > 0 && (
               <HeroSpotlight
                 spotlights={heroSpotlights}
                 watchlistIds={watchlistIds}
@@ -5214,7 +5297,7 @@ export default function App() {
 
             {/* Glowing Category Tile Strip (Movies, Web Series, Songs, Shows, Cricket, News, More) */}
             <section aria-label="Categories" className="space-y-3">
-              {activeTab === 'browse' && (
+              {activeTab === 'browse' && focusedExplorerView === 'none' && (
                 <>
                   <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 sm:gap-3">
                     {GLOWING_CATEGORIES.map((tile) => {
@@ -5422,10 +5505,13 @@ export default function App() {
               {!showHotstarShelves && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.08] cp-card-surface px-4 py-3 text-xs text-zinc-400">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    {categoryFilter !== 'All' && !isWatchlistView && (
+                    {((categoryFilter !== 'All' && !isWatchlistView) || focusedExplorerView !== 'none') && (
                       <button
                         type="button"
-                        onClick={() => setCategoryFilter('All')}
+                        onClick={() => {
+                          setCategoryFilter('All');
+                          setFocusedExplorerView('none');
+                        }}
                         className="cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-100"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -5433,15 +5519,65 @@ export default function App() {
                       </button>
                     )}
                     <h2 className="font-display text-sm sm:text-base font-bold text-white">
-                      {isWatchlistView ? 'Saved Watchlist' : `${categoryFilter}`}
+                      {focusedExplorerView === 'cricket_only'
+                        ? 'Live Cricket · All Matches Only'
+                        : focusedExplorerView === 'trending_only'
+                        ? 'Trending New Releases · Movies Only'
+                        : isWatchlistView
+                        ? 'Saved Watchlist'
+                        : `${categoryFilter}`}
                     </h2>
                   </div>
                   <span className="font-mono-tabular">
-                    {filteredVideos.length} {filteredVideos.length === 1 ? 'stream' : 'streams'}
+                    {focusedExplorerView === 'cricket_only'
+                      ? `${liveSportsStreams.filter((v) => v.category === 'Live Cricket').length} cricket matches`
+                      : focusedExplorerView === 'trending_only'
+                      ? `${mergeUniqueItems(frameXArrowItems.filter((v) => v.category !== 'Series'), [...(ottShelves.trendingLatest ?? []), ...trending5kItems]).length} trending movies`
+                      : `${filteredVideos.length} ${filteredVideos.length === 1 ? 'stream' : 'streams'}`}
                   </span>
                 </div>
               )}
             </section>
+
+            {/* STRICT FOCUSED VIEW: Trending New Releases ONLY */}
+            {activeTab === 'browse' && focusedExplorerView === 'trending_only' && (
+              <section aria-label="Trending New Movies Only" className="space-y-4">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-5">
+                  {mergeUniqueItems(
+                    frameXArrowItems.filter((v) => v.category !== 'Series'),
+                    [...(ottShelves.trendingLatest ?? []), ...trending5kItems]
+                  ).map((video) => (
+                    <VideoCard
+                      key={`trend-only-${video.id}`}
+                      video={video}
+                      isActive={activeVideoId === video.id}
+                      isSaved={watchlistIds.includes(video.id)}
+                      dataSaver={effectiveDataSaver}
+                      onPlay={handleSelectVideo}
+                      onToggleSave={(id) => {
+                        if (!videos.some((x) => x.id === id)) {
+                          setVideos((prev) => [...prev, video]);
+                        }
+                        handleToggleSave(id);
+                      }}
+                      onWatchParty={handleStartWatchParty}
+                    />
+                  ))}
+                </div>
+                {trending5kHasMore && (
+                  <div className="flex justify-center pt-2">
+                    <button
+                      type="button"
+                      disabled={trending5kLoading}
+                      onClick={() => void loadTrending5k(trending5kPage + 1, true)}
+                      className="min-h-[42px] rounded-xl bg-rose-600 px-5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+                    >
+                      {trending5kLoading ? 'Loading More Trending...' : 'Load More Trending Movies'}
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
 
             {/* Ordered OTT Shelves (Netflix + JioHotstar Hubs & 2016–2027 Year Filter) */}
             {showHotstarShelves ? (
@@ -5634,7 +5770,7 @@ export default function App() {
                   />
                 )}
               </div>
-            ) : filteredVideos.length > 0 ? (
+            ) : focusedExplorerView !== 'none' ? null : filteredVideos.length > 0 ? (
               <div className="space-y-4">
                 <section
                   aria-label="Stream catalog grid"
@@ -5705,12 +5841,13 @@ export default function App() {
             )}
 
             {/* Unified Live Broadcast & On-Demand Explorer */}
-            {activeTab === 'browse' && (
+            {activeTab === 'browse' && focusedExplorerView !== 'trending_only' && (
               <section
                 ref={explorerSectionRef}
                 aria-label="Live Cricket, News, Movies and Music Explorer"
                 className="rounded-3xl border border-white/[0.08] cp-card-surface p-4 sm:p-6 space-y-5"
               >
+                {focusedExplorerView === 'none' && (
                 <div className="flex flex-col gap-3 border-b border-white/[0.07] pb-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
@@ -5861,6 +5998,7 @@ export default function App() {
                     </button>
                   </div>
                 </div>
+                )}
 
                 {/* EXPLORER 1: LIVE CRICKET & CRICKET NEWS */}
                 {explorerMode === 'cricket' && (
@@ -6082,17 +6220,39 @@ export default function App() {
                       )}
                     </div>
 
-                    {/* 24x7 Verified Free Live Cricket & All-Country Sports TV Channels */}
+                    {/* 24x7 Verified Free Live Cricket & All-Country Sports TV Channels (collapsed in strict Cricket-only view) */}
                     {(ottShelves.cricketLiveTv?.length ?? 0) > 0 && (
+                      focusedExplorerView === 'cricket_only' && !showCricketTvDrawer ? (
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setShowCricketTvDrawer(true)}
+                            className="min-h-[32px] rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-[11px] font-semibold text-zinc-300 hover:text-white"
+                          >
+                            Show 24x7 Sports TV Channels ({ottShelves.cricketLiveTv?.length})
+                          </button>
+                        </div>
+                      ) : (
                       <div className="rounded-2xl border border-rose-500/25 bg-zinc-950/80 p-3.5 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-xs font-bold text-white flex items-center gap-2">
                             <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" aria-hidden="true" />
                             <span>All-Country Free Live Cricket &amp; Sports TV (Direct HLS)</span>
                           </p>
-                          <span className="font-mono-tabular text-[11px] text-emerald-400">
-                            {ottShelves.cricketLiveTv?.length} Live Channels
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono-tabular text-[11px] text-emerald-400">
+                              {ottShelves.cricketLiveTv?.length} Live Channels
+                            </span>
+                            {focusedExplorerView === 'cricket_only' && (
+                              <button
+                                type="button"
+                                onClick={() => setShowCricketTvDrawer(false)}
+                                className="rounded-lg border border-zinc-700 px-2 py-0.5 text-[10px] font-semibold text-zinc-300 hover:text-white"
+                              >
+                                Hide
+                              </button>
+                            )}
+                          </div>
                         </div>
                         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                           {(
@@ -6150,6 +6310,7 @@ export default function App() {
                           ))}
                         </div>
                       </div>
+                      )
                     )}
 
                     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -6723,6 +6884,8 @@ export default function App() {
                           {(
                             [
                               ['all', `All Sources (${Math.max(500000, movieTotalCount).toLocaleString()}+)`],
+                              ['framextv', `FrameXTV (${frameXArrowItems.length || 'New'})`],
+                              ['arrowtv', 'ArrowTV'],
                               ['hdplay', 'HDPlay4u'],
                               ['hdhub4u', 'HDHub4u'],
                               ['vegamovies', 'VegaMovies'],

@@ -51,6 +51,7 @@ interface CleanCinemaFrameProps {
   muted?: boolean;
   sportsSelectedStreamIndex?: number | null;
   sportsQualityMode?: string;
+  sportsAudioLang?: 'auto' | 'hi' | 'en';
   onSportsStreamsUpdate?: (streams: Array<{ index: number; title: string }>, activeIndex: number) => void;
   onSportsQualitiesUpdate?: (heights: number[]) => void;
 }
@@ -121,6 +122,7 @@ export function CleanCinemaFrame({
   muted = false,
   sportsSelectedStreamIndex = null,
   sportsQualityMode = 'auto',
+  sportsAudioLang = 'auto',
   onSportsStreamsUpdate,
   onSportsQualitiesUpdate,
 }: CleanCinemaFrameProps) {
@@ -226,6 +228,7 @@ export function CleanCinemaFrame({
         onToggleFullDisplay={onToggleFullDisplay}
         selectedStreamIndex={sportsSelectedStreamIndex}
         qualityMode={sportsQualityMode}
+        audioLang={sportsAudioLang}
         onStreamsUpdate={onSportsStreamsUpdate}
         onQualitiesUpdate={onSportsQualitiesUpdate}
       />

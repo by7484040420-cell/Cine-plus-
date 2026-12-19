@@ -269,14 +269,23 @@ export function buildVerifiedMovieMirrors(
 
 export function rewriteDeadEmbedUrl(rawUrl: string, fallbackImdbId?: string): string {
   if (!rawUrl) return rawUrl;
-  // Rewrite raw popup-laden AllrounderLive match URLs through our clean ad-free proxy
-  const alrMatch = rawUrl.match(/https?:\/\/(?:www\.)?(?:alrounderlive|allrounderlive)\.(?:in|live|com)\/(cricket|football)(?:\/?\?slug=([a-zA-Z0-9._-]+))?/i);
+  // Rewrite raw popup-laden AllrounderLive match URLs (including rotated TLDs) through our clean ad-free proxy
+  const alrMatch = rawUrl.match(
+    /https?:\/\/(?:www\.)?(?:alrounderlive|allrounderlive|matchdekho)\.[a-z0-9-]+\/(cricket|football)(?:\/?\?slug=([a-zA-Z0-9._-]+))?/i
+  );
   if (alrMatch) {
     const sport = alrMatch[1].toLowerCase();
     const slug = alrMatch[2];
     return slug
       ? `/api/sports/embed?sport=${sport}&slug=${encodeURIComponent(slug)}`
       : `/api/sports/embed?sport=${sport}`;
+  }
+  // Fix broken ArrowTV /embed/movie/{id} (404) -> working /watch/movie/{id} (200 OK)
+  const arrowEmbedMatch = rawUrl.match(
+    /^(https?:\/\/(?:www\.)?arrowtv\.[a-z0-9-]+)\/embed\/(movie|tv)\/([a-zA-Z0-9_-]+(?:\/\d+\/\d+)?)/i
+  );
+  if (arrowEmbedMatch) {
+    return `${arrowEmbedMatch[1]}/watch/${arrowEmbedMatch[2]}/${arrowEmbedMatch[3]}`;
   }
   if (!DEAD_EMBED_HOST_RE.test(rawUrl)) return rawUrl;
   const info = extractImdbAndSeriesInfo(rawUrl, fallbackImdbId);

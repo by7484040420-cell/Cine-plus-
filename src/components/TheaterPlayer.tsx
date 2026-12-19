@@ -268,6 +268,13 @@ export function TheaterPlayer({
   const [activeSportsStreamIdx, setActiveSportsStreamIdx] = useState<number>(0);
   const [sportsQualities, setSportsQualities] = useState<number[]>([]);
   const [sportsQualityMode, setSportsQualityMode] = useState<string>('auto');
+  const [cricketLang, setCricketLang] = useState<'auto' | 'hi' | 'en'>(() => {
+    try {
+      const saved = localStorage.getItem('cp_cricket_lang');
+      if (saved === 'hi' || saved === 'en' || saved === 'auto') return saved;
+    } catch {}
+    return 'auto';
+  });
   const sportsIframeElRef = useRef<HTMLIFrameElement | null>(null);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -2347,6 +2354,7 @@ export function TheaterPlayer({
             onToggleFillCover={() => setFillCover((f) => !f)}
             sportsSelectedStreamIndex={isLiveSportsMatch ? activeSportsStreamIdx : null}
             sportsQualityMode={sportsQualityMode}
+            sportsAudioLang={cricketLang}
             onSportsStreamsUpdate={(streams, activeIndex) => {
               setSportsStreams(streams);
               setActiveSportsStreamIdx(activeIndex);
@@ -2623,11 +2631,47 @@ export function TheaterPlayer({
 
             if (feedItems.length === 0) return null;
             return (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400 mr-1">
-                  <Languages className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                  <span>Language:</span>
-                </span>
+              <div className="space-y-2">
+                {/* Primary Cricket Audio Language Selector (Hindi / English) */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400 mr-1">
+                    <Languages className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                    <span>Commentary:</span>
+                  </span>
+                  {(
+                    [
+                      ['auto', 'Auto (Fastest)'],
+                      ['hi', 'Hindi (हिंदी)'],
+                      ['en', 'English'],
+                    ] as const
+                  ).map(([langKey, langLabel]) => {
+                    const active = cricketLang === langKey;
+                    return (
+                      <button
+                        key={`cricket-lang-${langKey}`}
+                        type="button"
+                        onClick={() => {
+                          setCricketLang(langKey);
+                          try {
+                            localStorage.setItem('cp_cricket_lang', langKey);
+                          } catch {}
+                        }}
+                        className={`min-h-[32px] rounded-lg border px-3 py-1 text-[11px] font-bold transition-colors whitespace-nowrap ${
+                          active
+                            ? 'border-emerald-400 bg-emerald-600 text-white'
+                            : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-emerald-500/60 hover:text-white'
+                        }`}
+                      >
+                        {langLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 mr-1">
+                    Feeds:
+                  </span>
                 {feedItems.map((feed) => {
                   const isActive = activeSportsStreamIdx === feed.index;
                   return (
@@ -2653,6 +2697,7 @@ export function TheaterPlayer({
                     </button>
                   );
                 })}
+                </div>
               </div>
             );
           })()}

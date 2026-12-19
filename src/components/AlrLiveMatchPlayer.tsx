@@ -11,6 +11,8 @@ import {
   VolumeX,
 } from 'lucide-react';
 import {
+  isEnglishFeedTitle,
+  isHindiFeedTitle,
   resolveExactDirectMatch,
   type DirectMatchPayload,
   type DirectMatchStream,
@@ -31,6 +33,8 @@ interface ShakaPlayerInstance {
   resetConfiguration(): void;
   getVariantTracks(): ShakaVariantTrack[];
   selectVariantTrack(track: ShakaVariantTrack, clearBuffer?: boolean): void;
+  getAudioLanguages?(): string[];
+  selectAudioLanguage?(language: string, role?: string): void;
   addEventListener(name: string, fn: (ev: { detail?: { severity?: number; code?: number } }) => void): void;
 }
 
@@ -117,6 +121,7 @@ interface AlrLiveMatchPlayerProps {
   onQualitiesUpdate?: (heights: number[]) => void;
   selectedStreamIndex?: number | null;
   qualityMode?: string;
+  audioLang?: 'auto' | 'hi' | 'en';
 }
 
 function parseEmbedQuery(embedUrl: string): { sport: 'cricket' | 'football'; slug: string; lang: string } {
@@ -141,6 +146,7 @@ export function AlrLiveMatchPlayer({
   onQualitiesUpdate,
   selectedStreamIndex = null,
   qualityMode = 'auto',
+  audioLang = 'auto',
 }: AlrLiveMatchPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const shakaRef = useRef<ShakaPlayerInstance | null>(null);
@@ -446,10 +452,11 @@ export function AlrLiveMatchPlayer({
   const bootMatch = useCallback(
     async (forceFresh = false) => {
       const { sport, slug, lang } = parseEmbedQuery(embedUrl);
+      const effectiveLang = audioLang !== 'auto' ? audioLang : lang;
       setStatus('loading');
       setStatusText('Loading fresh live match feeds from AllrounderLive...');
       failedRef.current.clear();
-      const resolved = await resolveExactDirectMatch({ sport, slug, title, langHint: lang, forceFresh });
+      const resolved = await resolveExactDirectMatch({ sport, slug, title, langHint: effectiveLang, forceFresh });
       if (!resolved || resolved.streams.length === 0) {
         setMatch(null);
         setStatus('error');
@@ -481,6 +488,45 @@ export function AlrLiveMatchPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedUrl]);
 
+  const applyAudioLanguageTrack = useCallback((lang: 'auto' | 'hi' | 'en') => {
+    if (lang === 'auto') return;
+    const matchLang = (code: string) => {
+      const c = code.toLowerCase();
+      return lang === 'hi' ? c.startsWith('hi') || c.includes('hin') : c.startsWith('en') || c.includes('eng');
+    };
+    const shaka = shakaRef.current;
+    if (shaka?.getAudioLanguages && shaka?.selectAudioLanguage) {
+      try {
+        const langs = shaka.getAudioLanguages() || [];
+        const target = langs.find((l) => matchLang(l));
+        if (target) shaka.selectAudioLanguage(target);
+      } catch {}
+    }
+    const hls = hlsRef.current;
+    if (hls && Array.isArray(hls.audioTracks) && hls.audioTracks.length > 0) {
+      try {
+        const idx = hls.audioTracks.findIndex(
+          (t) => matchLang(t.lang || '') || matchLang(t.name || '')
+        );
+        if (idx >= 0) hls.audioTrack = idx;
+      } catch {}
+    }
+  }, []);
+
+  // React to parent Hindi / English language toggle (switches audio track AND commentary feed!)
+  useEffect(() => {
+    if (!match || audioLang === 'auto') return;
+    applyAudioLanguageTrack(audioLang);
+    const matcher = audioLang === 'hi' ? isHindiFeedTitle : isEnglishFeedTitle;
+    const current = match.streams[activeIdx];
+    if (current && matcher(current.title)) return;
+    const bestIdx = match.streams.findIndex((s) => matcher(s.title));
+    if (bestIdx >= 0 && bestIdx !== activeIdx) {
+      void loadStreamIndex(match, bestIdx, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioLang, match?.slug]);
+
   // React to parent Language/Feed selection
   useEffect(() => {
     if (
@@ -499,8 +545,9 @@ export function AlrLiveMatchPlayer({
   useEffect(() => {
     if (status === 'playing' || status === 'loading') {
       applyQualityConfig(qualityMode, dataSaver);
+      applyAudioLanguageTrack(audioLang);
     }
-  }, [qualityMode, dataSaver, applyQualityConfig, status]);
+  }, [qualityMode, dataSaver, applyQualityConfig, applyAudioLanguageTrack, audioLang, status]);
 
   const currentStream = match?.streams[activeIdx];
 
