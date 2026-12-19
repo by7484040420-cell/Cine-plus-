@@ -87,7 +87,7 @@ define(['./workbox-5ccb27be'], (function (workbox) { 'use strict';
     "revision": "365337cede6fc0e7cacd085c59d67e95"
   }, {
     "url": "index.html",
-    "revision": "7b604cfb8e023110b4245ee6ae36ed25"
+    "revision": "1256bd31f7ac592b66c4d34a17ee3633"
   }, {
     "url": "icon.svg",
     "revision": "559cda68b5138776cc87071c38117aa5"
@@ -98,16 +98,22 @@ define(['./workbox-5ccb27be'], (function (workbox) { 'use strict';
     "url": "assets/workbox-window.prod.es5-Bd17z0YL.js",
     "revision": null
   }, {
+    "url": "assets/vendor-ui-t-DMFu_w.js",
+    "revision": null
+  }, {
+    "url": "assets/vendor-react-Dif1dZ0Z.js",
+    "revision": null
+  }, {
     "url": "assets/index-p9Nz2L3F.css",
     "revision": null
   }, {
-    "url": "assets/index-BwYq0osk.js",
+    "url": "assets/index-S5V_aoou.js",
     "revision": null
   }, {
     "url": "assets/hls-DcTlgDcS.js",
     "revision": null
   }, {
-    "url": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
+    "url": "assets/catalog-data-DKnYnUwT.js",
     "revision": null
   }, {
     "url": "apple-touch-icon.png",
@@ -116,25 +122,31 @@ define(['./workbox-5ccb27be'], (function (workbox) { 'use strict';
     "url": "icon.svg",
     "revision": "559cda68b5138776cc87071c38117aa5"
   }, {
+    "url": "manifest.webmanifest",
+    "revision": "5a72004c7581aff86b4599328c94886e"
+  }, {
     "url": "pwa-192x192.png",
     "revision": "365337cede6fc0e7cacd085c59d67e95"
   }, {
     "url": "pwa-512x512.png",
     "revision": "9e2fb36f62bc4ae2e7f05d74376a99fd"
-  }, {
-    "url": "pwa-maskable-512x512.png",
-    "revision": "868ecc6befdad475367f0141b19bea98"
-  }, {
-    "url": "manifest.webmanifest",
-    "revision": "aff665732d5bbefb4f262b84723fc537"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html")));
-  workbox.registerRoute(/\/api\/(youtube|archive|free-movies|peertube|live-hub|ott-shelves|tv-shows).*/i, new workbox.StaleWhileRevalidate({
+  workbox.registerRoute(/\/api\/(youtube|archive|free-movies|peertube|live-hub|ott-shelves|tv-shows|movies|hdplay|hdhub4u|vegamovies|filmyfly).*/i, new workbox.StaleWhileRevalidate({
     "cacheName": "openframe-catalog-api-cache",
     plugins: [new workbox.ExpirationPlugin({
-      maxEntries: 80,
+      maxEntries: 120,
       maxAgeSeconds: 86400
+    }), new workbox.CacheableResponsePlugin({
+      statuses: [0, 200]
+    })]
+  }), 'GET');
+  workbox.registerRoute(/^https:\/\/image\.tmdb\.org\/.*/i, new workbox.CacheFirst({
+    "cacheName": "openframe-tmdb-posters-cache",
+    plugins: [new workbox.ExpirationPlugin({
+      maxEntries: 350,
+      maxAgeSeconds: 2592000
     }), new workbox.CacheableResponsePlugin({
       statuses: [0, 200]
     })]

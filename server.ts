@@ -5263,7 +5263,12 @@ async function startServer() {
           cachedVegaOrigin = null;
           continue;
         }
-        const ctype = upstream.headers.get('content-type') || 'image/webp';
+        const ctype = (upstream.headers.get('content-type') || '').toLowerCase();
+        if (!ctype.startsWith('image/')) {
+          try { await upstream.body.cancel(); } catch {}
+          cachedVegaOrigin = null;
+          continue;
+        }
         res.setHeader('Content-Type', ctype);
         res.setHeader('Cache-Control', 'public, max-age=86400');
         const { Readable } = await import('node:stream');

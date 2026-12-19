@@ -192,7 +192,9 @@
       "ff-1503627027201758057",
       "ff-4290780742327152531"
     ],
-    "hdhubLatest": [],
+    "hdhubLatest": [
+      "hdhub-YXZlbmdlcnMtZG"
+    ],
     "hotstarMix": [
       "hp4u-tt1281973",
       "hp4u-tt5433140",
@@ -615,6 +617,7 @@
       "livecric-cric-iptv-realitatea-sportiva-720p"
     ],
     "hdCinema": [
+      "hp4u-tt21357150",
       "hp4u-tt12004706",
       "hp4u-tt5753856",
       "hp4u-tt37433759",
@@ -1199,6 +1202,97 @@
     ]
   },
   "items": [
+    {
+      "id": "hp4u-tt21357150",
+      "title": "Avengers: Doomsday *V2Cam",
+      "year": "2026",
+      "imdbId": "tt21357150",
+      "category": "Hindi Dub",
+      "duration": "Full Movie",
+      "channel": "HD Cinema · hdcam",
+      "servers": [
+        {
+          "id": "srv-tp-nonton-tt21357150",
+          "label": "NonTonGo · Sandbox-Free HD",
+          "embedUrl": "https://www.nontongo.win/embed/movie/tt21357150",
+          "sourceUrl": "https://www.nontongo.win/embed/movie/tt21357150",
+          "sourceHost": "nontongo.win",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-tp-vidsrcpm-tt21357150",
+          "label": "VidSrc PM · Sandbox-Free HD",
+          "embedUrl": "https://vidsrc.pm/embed/movie/tt21357150",
+          "sourceUrl": "https://vidsrc.pm/embed/movie/tt21357150",
+          "sourceHost": "vidsrc.pm",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-tp-vidlink-tt21357150",
+          "label": "VidLink Pro · Fast HD Stream",
+          "embedUrl": "https://vidlink.pro/movie/tt21357150",
+          "sourceUrl": "https://vidlink.pro/movie/tt21357150",
+          "sourceHost": "vidlink.pro",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-tp-vidfast-tt21357150",
+          "label": "VidFast Pro · HD Stream",
+          "embedUrl": "https://vidfast.pro/movie/tt21357150",
+          "sourceUrl": "https://vidfast.pro/movie/tt21357150",
+          "sourceHost": "vidfast.pro",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-tp-hn-tt21357150",
+          "label": "HNEmbed · Multi-Audio Cloud",
+          "embedUrl": "https://hnembed.cc/embed/movie/tt21357150",
+          "sourceUrl": "https://hnembed.cc/embed/movie/tt21357150",
+          "sourceHost": "hnembed.cc",
+          "kind": "iframe",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w1280/tXNt66khUBZcusc22INKCeGRr4l.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Avengers: Doomsday *V2Cam — Watch full movie in hdcam (EN, HI audio).",
+      "addedAt": "2026-12-18",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
+    {
+      "id": "hdhub-YXZlbmdlcnMtZG",
+      "title": "Avengers: Doomsday (2026) V2 [Hindi-English (CLEAN)]",
+      "year": "2026",
+      "category": "Sci-Fi",
+      "duration": "Full Movie",
+      "channel": "HDHub4u · 1080p",
+      "servers": [
+        {
+          "id": "srv-hdhub-hdhub-YXZlbmdlcnMtZG",
+          "label": "Server 1 · HDHub4u Direct (1080p)",
+          "embedUrl": "/api/hdhub4u/stream?path=%2Favengers-doomsday-2026-hindi-clean-hdtc-full-movie%2F&title=Avengers%3A+Doomsday+%282026%29+V2+%5BHindi-English+%28CLEAN%29%5D",
+          "sourceUrl": "https://new18.hdhub4u.cl/avengers-doomsday-2026-hindi-clean-hdtc-full-movie/",
+          "sourceHost": "local-stream",
+          "kind": "video",
+          "quality": "1080p"
+        }
+      ],
+      "downloads": [],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/92W3OuevFIbIG9222uQQ3M8SgSF.jpg",
+      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
+      "description": "Avengers: Doomsday (2026) V2 HQ-HDTC [Hindi-English (CLEAN)] 1080p 720p & 480p [x264/HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
+      "addedAt": "2026-12-18",
+      "published": true,
+      "featured": false,
+      "isCustom": true
+    },
     {
       "id": "dm-x9mmn2c",
       "title": "5 Signs that Shows You’re GENIUS🔥| Intelligence Test| Prashant Kirad",
@@ -2059,7 +2153,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FThe-Murder-of-JonBene-t-Ramsey-2026-1.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/3kfAjdFEwozdlU341uDnyTpqmVh.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "The Murder of JonBenét Ramsey 2026 Season 1 Netflix Series Hindi - English Audio WEB-DL 720p - 480p - 1080p [ALL EPISODES] — Watch full series directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -2209,7 +2303,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fklara-and-the-sun-2026-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/xqovj2p6HRsgHxN81qYAYF4StgM.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "Klara and the Sun 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -2559,7 +2653,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-om-operation-mole-2026.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/mDZvQNZbDe61PVkx6jTRWh1I4OQ.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "O.M: Operation Mole 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -2584,7 +2678,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fwwe-wrestlepalooza-2026-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/n18NpTq0IUIZO2ANz94I8QrIBAj.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "WWE Wrestlepalooza 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -8297,7 +8391,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FPrahaar01.026.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/kiLxv4HlFDGxV8j95vbjJAgbXKl.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "Prahaar: The Untold Story of Ujjwal Nikam 2026 Hindi Audio WEB-DL 720p - 480p - 1080p - 2160p — Watch full movie directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -8422,7 +8516,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fitllu-arjuna-2026-hindi--telugu-dual-audio-webdl-720p--480p--1080p.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/i8WRWBdLhbAI6z3aaQAKuYf5g4T.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "Itllu Arjuna 2026 Hindi - Telugu Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -8622,7 +8716,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FMookuthi1.Amman.2.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/48gNsyQg8CCTdcGEcqIdXiZWqIu.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "Mookuthi Amman 2 2026 Hindi - Tamil Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -9094,7 +9188,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FO.M.Operation.Mole.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/mDZvQNZbDe61PVkx6jTRWh1I4OQ.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "O.M: Operation Mole 2026 Hindi - Telugu (LiNE) & Tamil Dual Audio HDRip 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -9878,7 +9972,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-fall-2-deadpoint-2026.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/yByMrDxtAvNcWlDsv5w2KJE5hCz.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "Fall 2: Deadpoint 2026 Hindi Dual Audio BluRay 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -9903,7 +9997,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-i-really-love-my-husband-2025.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/9UMDSQzBTFJ4pXZ3MMDFmYPLvov.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "I Really Love My Husband 2025 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -9928,7 +10022,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FHow.to.Rob.a.Bank.1.2026.2.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/ifYDZkr2qkHFz87TNVvlxajOxl5.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "How to Rob a Bank 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -12028,7 +12122,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FThe.Great.Indian.Kapil.Show.2026.Season.5.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/4LnYKxKHLXGHCEWCDcbuusB0DVf.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "The Great Indian Kapil Show 2026 Season 5 Hindi WEB-DL 720p - 480p - 1080p [EP- 12 Added] — Watch full series directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -12055,7 +12149,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FFamily-Full-House-with-Rohit-Sharma-2026-1.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/r2QZyiHYfhylzT5OWatXCu3kigI.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "Family Full House with Rohit Sharma 2026 Season 1 Hindi TV-Show Audio WEB-DL 720p - 480p - 1080p [EP – 25 Added] — Watch full series directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -13620,7 +13714,7 @@
         }
       ],
       "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FMaxton.Hall.webp",
+      "posterUrl": "https://image.tmdb.org/t/p/w500/slKAbvY2CjAIyJFqoLSh1WICzg6.jpg",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "Maxton Hall: The World Between Us 2026 Season 3 Hindi - German Audio WEB-DL 720p - 480p - 1080p [EP- 02 Added] — Watch full series directly in CinePulse.",
       "addedAt": "2026-12-15",
@@ -15692,33 +15786,6 @@
       "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2F500-miles-2026-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
       "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
       "description": "500 Miles 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
-      "addedAt": "2026-12-16",
-      "published": true,
-      "featured": false,
-      "isCustom": true
-    },
-    {
-      "id": "vega-20770",
-      "title": "Avengers Doomsday World Premiere 2026 English Dual Audio",
-      "year": "2026",
-      "category": "Sci-Fi",
-      "duration": "Full Movie",
-      "channel": "Cinema HD · WEB-DL",
-      "servers": [
-        {
-          "id": "srv-vega-vega-20770",
-          "label": "Server 1 · Direct HD (WEB-DL)",
-          "embedUrl": "/api/vegamovies/stream?path=%2F62310-avengers-doomsday-world-premiere-2026-english-dual-audio-webdl-720p-480p-1080p.html&title=Avengers+Doomsday+World+Premiere+2026+English+Dual+Audio",
-          "sourceUrl": "https://vegamovies31.co.in/62310-avengers-doomsday-world-premiere-2026-english-dual-audio-webdl-720p-480p-1080p.html",
-          "sourceHost": "local-stream",
-          "kind": "video",
-          "quality": "WEB-DL"
-        }
-      ],
-      "downloads": [],
-      "posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Favengers-doomsday-world-premiere-2026-english-dual-audio-webdl-720p--480p--1080p.webp",
-      "fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-      "description": "Avengers Doomsday World Premiere 2026 English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
       "addedAt": "2026-12-16",
       "published": true,
       "featured": false,

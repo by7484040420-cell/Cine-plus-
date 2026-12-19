@@ -228,9 +228,6 @@ export function resolveMediaUrl(url: string): string {
       if (url.startsWith('/api/stream/proxy?')) {
         return `${localBase}/proxy?${url.slice('/api/stream/proxy?'.length)}`;
       }
-      if (url.startsWith('/api/vega/poster?')) {
-        return `${localBase}/vega-poster?${url.slice('/api/vega/poster?'.length)}`;
-      }
     }
     if (url.startsWith('/api/')) {
       return `${getBackendOrigin()}${url}`;

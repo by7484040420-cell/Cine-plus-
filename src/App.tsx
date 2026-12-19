@@ -2883,14 +2883,25 @@ export default function App() {
 
   // Hero Spotlights: Strictly newest blockbuster trending movies (2025–2027), never songs or TV shows
   const heroSpotlights = useMemo(() => {
+    const hasDirectHttpsPoster = (v: VideoItem) =>
+      Boolean(v.posterUrl && /^https:\/\//i.test(v.posterUrl));
+    const hasDirectExternalServer = (v: VideoItem) =>
+      (v.servers ?? []).some((s) => /^https?:\/\//i.test(s.embedUrl || ''));
+    const prioritizedShared = [...publishedVideos].sort((a, b) => {
+      const aScore = (hasDirectHttpsPoster(a) ? 2 : 0) + (hasDirectExternalServer(a) ? 2 : 0);
+      const bScore = (hasDirectHttpsPoster(b) ? 2 : 0) + (hasDirectExternalServer(b) ? 2 : 0);
+      return bScore - aScore;
+    });
     const newMovies = deduplicateCinemaItems([
+      ...prioritizedShared.filter((v) => /avengers[:\s]+doomsday/i.test(v.title) && hasDirectExternalServer(v)),
       ...(ottShelves.trendingLatest ?? []),
       ...trending5kItems,
       ...(ottShelves.hdhubLatest ?? []),
-      ...(ottShelves.vegaLatest ?? []),
-      ...(ottShelves.filmyFlyLatest ?? []),
       ...(ottShelves.hdCinema ?? []),
       ...(ottShelves.thirdPartyWorld ?? []),
+      ...prioritizedShared,
+      ...(ottShelves.vegaLatest ?? []),
+      ...(ottShelves.filmyFlyLatest ?? []),
       ...BUNDLED_CINEMA_MOVIES,
     ])
       .filter((v) => !v.id.startsWith('yt-') && isStrictNewTrendingMovie(v))
@@ -2898,15 +2909,15 @@ export default function App() {
         const aIsDm = a.id.startsWith('dm-') ? 1 : 0;
         const bIsDm = b.id.startsWith('dm-') ? 1 : 0;
         if (aIsDm !== bIsDm) return aIsDm - bIsDm;
-        const aNoPoster = !a.posterUrl ? 1 : 0;
-        const bNoPoster = !b.posterUrl ? 1 : 0;
-        if (aNoPoster !== bNoPoster) return aNoPoster - bNoPoster;
+        const aPosterRank = hasDirectHttpsPoster(a) ? 2 : a.posterUrl ? 1 : 0;
+        const bPosterRank = hasDirectHttpsPoster(b) ? 2 : b.posterUrl ? 1 : 0;
+        if (aPosterRank !== bPosterRank) return bPosterRank - aPosterRank;
         const yDiff = inferYearNum(b.year, b.title) - inferYearNum(a.year, a.title);
         if (yDiff !== 0) return yDiff;
         return String(b.addedAt || '').localeCompare(String(a.addedAt || ''));
       });
 
-    const avengers = newMovies.find((v) => /avengers:\s*doomsday/i.test(v.title));
+    const avengers = newMovies.find((v) => /avengers[:\s]+doomsday/i.test(v.title));
     const picks: VideoItem[] = [];
     if (avengers) picks.push(avengers);
     for (const candidate of newMovies) {
