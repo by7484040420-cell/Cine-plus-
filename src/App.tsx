@@ -57,6 +57,10 @@ import { WatchPartyRoom } from './components/WatchPartyRoom.tsx';
 import { WhatsAppCallOverlay } from './components/WhatsAppCallOverlay.tsx';
 import { BUNDLED_CINEMA_MOVIES, BUNDLED_OTT_SHELVES } from './data/bundledCinemaCatalog.ts';
 import { BUNDLED_MASS_CATALOG } from './data/bundledMassCatalog.ts';
+import {
+  FALLBACK_LIVE_CRICKET_MATCHES,
+  fetchClientAllrounderLiveCricketFallback,
+} from './data/fallbackLiveCricket.ts';
 import { STARTER_CATALOG } from './data/starterCatalog.ts';
 import {
   useSocialNetwork,
@@ -1421,23 +1425,34 @@ export default function App() {
   const loadLiveSports = async () => {
     try {
       const res = await fetch(apiUrl('/api/sports/live?cat=all'), {
-        signal: AbortSignal.timeout(9000),
+        signal: AbortSignal.timeout(5500),
       });
-      if (!res.ok) return;
-      const data = (await res.json()) as { items?: VideoItem[] };
-      const items = (Array.isArray(data.items) ? data.items : []).filter(
-        (v) =>
-          !v.id.startsWith('yt-') &&
-          !(v.servers ?? []).some((s) =>
-            /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
-          )
-      );
-      if (items.length > 0) {
-        setLiveSportsStreams(items);
-        writeApiCache('live:allrounder_sports:', items.slice(0, 40));
+      if (res.ok) {
+        const data = (await res.json()) as { items?: VideoItem[] };
+        const items = (Array.isArray(data.items) ? data.items : []).filter(
+          (v) =>
+            !v.id.startsWith('yt-') &&
+            !(v.servers ?? []).some((s) =>
+              /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
+            )
+        );
+        if (items.length > 0) {
+          setLiveSportsStreams(items);
+          writeApiCache('live:allrounder_sports:', items.slice(0, 40));
+          return;
+        }
       }
     } catch {
-      // Ignore offline/network error
+      // Backend unavailable or cold-starting — fall through to direct AllrounderLive JSON
+    }
+    try {
+      const fallbackLive = await fetchClientAllrounderLiveCricketFallback();
+      if (fallbackLive.length > 0) {
+        setLiveSportsStreams(fallbackLive);
+        writeApiCache('live:allrounder_sports:', fallbackLive.slice(0, 40));
+      }
+    } catch {
+      // Built-in 6-country live cricket shelf stays visible regardless
     }
   };
 
@@ -3411,8 +3426,9 @@ export default function App() {
         v.category !== 'Live Cricket' &&
         !/cricket/i.test(`${v.title} ${v.channel}`)
     );
-    // Top Home Live Cricket shelf: STRICTLY AllrounderLive / FanCode / SonyLIV matches ONLY (zero YouTube)
-    const cricketItems = mergeUniqueItems(allCountryLiveCricket, allCountryLiveFootball);
+    // Top Home Live Cricket shelf: ALWAYS show 4+ country matches (live API + instant built-in fallback, zero YouTube)
+    const liveCricketCombined = mergeUniqueItems(allCountryLiveCricket, allCountryLiveFootball);
+    const cricketItems = mergeUniqueItems(liveCricketCombined, FALLBACK_LIVE_CRICKET_MATCHES);
     const newsItems = mergeUniqueItems(
       publishedVideos.filter((v) => v.category === 'Live News' || v.category === 'Cricket News'),
       newsStreams

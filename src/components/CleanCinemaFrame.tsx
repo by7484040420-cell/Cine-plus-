@@ -18,6 +18,7 @@ import {
   optimizeEmbedUrl,
   optimizePosterUrl,
   resolveMediaUrl,
+  rewriteDeadEmbedUrl,
 } from '../utils/appRuntime.ts';
 import { isLiveStreamItem, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
 import { OpenFrameEmblem, OpenFramePlayButton } from './OpenFrameLogo.tsx';
@@ -152,7 +153,8 @@ export function CleanCinemaFrame({
 
   const cleanTitle = sanitizeDisplayTitle(title);
   const isLive = isLiveStreamItem(duration, category);
-  const resolvedEmbedUrl = resolveMediaUrl(embedUrl);
+  const sanitizedEmbedUrl = rewriteDeadEmbedUrl(embedUrl);
+  const resolvedEmbedUrl = resolveMediaUrl(sanitizedEmbedUrl);
   const isStrictSandboxedSportsFrame =
     /\/api\/sports\/embed\b/i.test(resolvedEmbedUrl) ||
     /(?:alrounderlive|allrounderlive|matchdekho)\./i.test(resolvedEmbedUrl);

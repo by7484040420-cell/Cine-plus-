@@ -173,9 +173,176 @@ export function isRunningInSandboxedIframe(): boolean {
 }
 
 export function isKnownSandboxBlockingEmbed(rawUrl: string): boolean {
-  return /(?:^|\/\/|\.)(?:vidlink\.pro|vidfast\.(?:pro|in|me)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in)|vidprime\.top|2embed\.|hdplay4u\.)/i.test(
+  return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in)|vidprime\.top|framextv\.app|autoembed\.me|arrowtv\.net|2embed\.|hdplay4u\.)/i.test(
     rawUrl || ''
   );
+}
+
+const DEAD_EMBED_HOST_RE =
+  /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.pro|vidfast\.vc)/i;
+
+function extractImdbAndSeriesInfo(rawUrl: string, fallbackImdbId?: string): {
+  imdbId: string;
+  isSeries: boolean;
+  season: string;
+  episode: string;
+} {
+  const urlMatch = rawUrl.match(/(tt\d{6,10})/i);
+  const imdbId = (urlMatch?.[1] || fallbackImdbId || '').toLowerCase();
+  const isSeries = /\/(?:tv|series|show)\//i.test(rawUrl);
+  const seMatch = rawUrl.match(/\/(?:tv|series)\/tt\d{6,10}\/(\d+)[/-](\d+)/i);
+  return {
+    imdbId: /^tt\d{6,10}$/.test(imdbId) ? imdbId : '',
+    isSeries,
+    season: seMatch?.[1] || '1',
+    episode: seMatch?.[2] || '1',
+  };
+}
+
+export function buildVerifiedMovieMirrors(
+  imdbId: string,
+  isSeries = false,
+  season = '1',
+  episode = '1'
+): import('../types/video.ts').EmbedServer[] {
+  const cleanImdb = imdbId.trim().toLowerCase();
+  if (!/^tt\d{6,10}$/.test(cleanImdb)) return [];
+  const srcUrl = `https://www.imdb.com/title/${cleanImdb}/`;
+  return [
+    {
+      id: `srv-hne-${cleanImdb}`,
+      label: 'Server 1 · HNEmbed HD (Fast)',
+      embedUrl: isSeries
+        ? `https://hnembed.cc/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://hnembed.cc/embed/movie/${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'hnembed.cc',
+      kind: 'iframe',
+      quality: '1080p',
+    },
+    {
+      id: `srv-vpr-${cleanImdb}`,
+      label: 'Server 2 · VidPrime HD (Direct)',
+      embedUrl: isSeries
+        ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vidprime.top/embed/movie/${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'vidprime.top',
+      kind: 'iframe',
+      quality: '1080p',
+    },
+    {
+      id: `srv-ftv-${cleanImdb}`,
+      label: 'Server 3 · FrameXTV HD',
+      embedUrl: isSeries
+        ? `https://framextv.app/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://framextv.app/embed/movie/${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'framextv.app',
+      kind: 'iframe',
+      quality: '1080p',
+    },
+    {
+      id: `srv-vsto-${cleanImdb}`,
+      label: 'Server 4 · VidSrc HD Mirror',
+      embedUrl: isSeries
+        ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vidsrc.to/embed/movie/${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'vidsrc.to',
+      kind: 'iframe',
+      quality: '1080p',
+    },
+    {
+      id: `srv-ae-${cleanImdb}`,
+      label: 'Server 5 · AutoEmbed Backup HD',
+      embedUrl: isSeries
+        ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}`
+        : `https://autoembed.me/movie/imdb/${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'autoembed.me',
+      kind: 'iframe',
+      quality: '1080p',
+    },
+  ];
+}
+
+export function rewriteDeadEmbedUrl(rawUrl: string, fallbackImdbId?: string): string {
+  if (!rawUrl) return rawUrl;
+  // Rewrite raw popup-laden AllrounderLive match URLs through our clean ad-free proxy
+  const alrMatch = rawUrl.match(/https?:\/\/(?:www\.)?(?:alrounderlive|allrounderlive)\.(?:in|live|com)\/(cricket|football)(?:\/?\?slug=([a-zA-Z0-9._-]+))?/i);
+  if (alrMatch) {
+    const sport = alrMatch[1].toLowerCase();
+    const slug = alrMatch[2];
+    return slug
+      ? `/api/sports/embed?sport=${sport}&slug=${encodeURIComponent(slug)}`
+      : `/api/sports/embed?sport=${sport}`;
+  }
+  if (!DEAD_EMBED_HOST_RE.test(rawUrl)) return rawUrl;
+  const info = extractImdbAndSeriesInfo(rawUrl, fallbackImdbId);
+  if (!info.imdbId) return rawUrl;
+  return info.isSeries
+    ? `https://hnembed.cc/embed/tv/${info.imdbId}/${info.season}/${info.episode}`
+    : `https://hnembed.cc/embed/movie/${info.imdbId}`;
+}
+
+export function sanitizeEmbedServers(
+  servers: import('../types/video.ts').EmbedServer[],
+  fallbackImdbId?: string
+): import('../types/video.ts').EmbedServer[] {
+  const out: import('../types/video.ts').EmbedServer[] = [];
+  const seen = new Set<string>();
+  let detectedImdb = fallbackImdbId && /^tt\d{6,10}$/i.test(fallbackImdbId) ? fallbackImdbId.toLowerCase() : '';
+  let detectedSeries = false;
+  let hadDeadMirror = false;
+
+  for (const s of servers) {
+    const raw = (s?.embedUrl || '').trim();
+    if (!raw || /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${raw} ${s.sourceUrl || ''}`)) {
+      continue;
+    }
+    const info = extractImdbAndSeriesInfo(raw, detectedImdb);
+    if (info.imdbId && !detectedImdb) detectedImdb = info.imdbId;
+    if (info.isSeries) detectedSeries = true;
+
+    // Route any raw AllrounderLive URLs to our ad-free/popup-free proxy
+    if (/https?:\/\/(?:www\.)?(?:alrounderlive|allrounderlive)\.(?:in|live|com)\b/i.test(raw)) {
+      const cleanUrl = rewriteDeadEmbedUrl(raw);
+      if (!seen.has(cleanUrl)) {
+        seen.add(cleanUrl);
+        out.push({
+          ...s,
+          embedUrl: cleanUrl,
+          sourceUrl: cleanUrl,
+          sourceHost: 'cinepulse-proxy',
+        });
+      }
+      continue;
+    }
+
+    // Drop dead/blocked hosts (nontongo.win, vidlink.pro, etc.) so they never trigger ERR_BLOCKED_BY_RESPONSE
+    if (DEAD_EMBED_HOST_RE.test(raw)) {
+      hadDeadMirror = true;
+      continue;
+    }
+
+    if (!seen.has(raw)) {
+      seen.add(raw);
+      out.push(s);
+    }
+  }
+
+  // If dead mirrors were dropped (or server list became empty) and we know the IMDb ID, inject verified 200 OK mirrors
+  if ((hadDeadMirror || out.length === 0) && detectedImdb) {
+    for (const m of buildVerifiedMovieMirrors(detectedImdb, detectedSeries)) {
+      if (!seen.has(m.embedUrl)) {
+        seen.add(m.embedUrl);
+        out.push(m);
+      }
+    }
+  }
+
+  return out;
 }
 
 export function getBackendOrigin(): string {
@@ -332,48 +499,7 @@ export async function fetchDirectHdPlayFallback(options: {
           }
         : null;
       const directEmbedMirrors: import('../types/video.ts').EmbedServer[] = cleanImdb
-        ? [
-            {
-              id: `srv-ntg-${idSlug}`,
-              label: 'Server 2 · Fast Cinema HD (Direct)',
-              embedUrl: isSeries
-                ? `https://www.nontongo.win/embed/tv/${cleanImdb}/1/1`
-                : `https://www.nontongo.win/embed/movie/${cleanImdb}`,
-              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
-              sourceHost: 'nontongo.win',
-              kind: 'iframe',
-              quality: '1080p',
-            },
-            {
-              id: `srv-vspm-${idSlug}`,
-              label: 'Server 3 · Multi-Audio Mirror HD',
-              embedUrl: isSeries
-                ? `https://vidsrc.pm/embed/tv/${cleanImdb}/1-1`
-                : `https://vidsrc.pm/embed/movie/${cleanImdb}`,
-              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
-              sourceHost: 'vidsrc.pm',
-              kind: 'iframe',
-              quality: '1080p',
-            },
-            {
-              id: `srv-vl-${idSlug}`,
-              label: 'Server 4 · HD Stream (Multi-Audio)',
-              embedUrl: isSeries ? `https://vidlink.pro/tv/${cleanImdb}/1/1` : `https://vidlink.pro/movie/${cleanImdb}`,
-              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
-              sourceHost: 'vidlink.pro',
-              kind: 'iframe',
-              quality: '1080p',
-            },
-            {
-              id: `srv-vf-${idSlug}`,
-              label: 'Server 5 · Fast Mirror HD',
-              embedUrl: isSeries ? `https://vidfast.pro/tv/${cleanImdb}/1/1?autoPlay=true` : `https://vidfast.pro/movie/${cleanImdb}?autoPlay=true`,
-              sourceUrl: `https://www.imdb.com/title/${cleanImdb}/`,
-              sourceHost: 'vidfast.pro',
-              kind: 'iframe',
-              quality: '1080p',
-            },
-          ]
+        ? buildVerifiedMovieMirrors(cleanImdb, isSeries, '1', '1')
         : [];
       const servers: import('../types/video.ts').EmbedServer[] = cleanImdb
         ? options.preferDirectEmbeds

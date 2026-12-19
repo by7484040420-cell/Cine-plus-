@@ -54,6 +54,7 @@ import {
   isRunningInSandboxedIframe,
   prewarmStreamForVideo,
   resolveMediaUrl,
+  sanitizeEmbedServers,
   searchArchiveHindiDirectFallback,
   setNativeImmersiveMode,
 } from '../utils/appRuntime.ts';
@@ -266,18 +267,9 @@ export function TheaterPlayer({
   }, []);
 
   const allServers = useMemo(() => {
-    const map = new Map<string, EmbedServer>();
-    for (const s of [...video.servers, ...resolvedServers]) {
-      if (!s.embedUrl || /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl} ${s.sourceUrl || ''}`)) {
-        continue;
-      }
-      if (!map.has(s.embedUrl)) {
-        map.set(s.embedUrl, s);
-      }
-    }
-    const list = Array.from(map.values());
+    const cleaned = sanitizeEmbedServers([...video.servers, ...resolvedServers], video.imdbId);
     // Prioritize direct HLS/MP4 servers first so instant playback starts without slow iframe redirects
-    return list.sort((a, b) => {
+    return cleaned.sort((a, b) => {
       const aDirect = a.kind === 'video' ? 0 : 1;
       const bDirect = b.kind === 'video' ? 0 : 1;
       if (aDirect !== bDirect) return aDirect - bDirect;
@@ -285,7 +277,7 @@ export function TheaterPlayer({
       const bHls = isHlsStreamUrl(b.embedUrl) ? 0 : 1;
       return aHls - bHls;
     });
-  }, [video.servers, resolvedServers]);
+  }, [video.servers, video.imdbId, resolvedServers]);
 
   const activeVideoIdRef = useRef(video.id);
   useEffect(() => {
