@@ -17,6 +17,7 @@ import {
   isRunningInSandboxedIframe,
   optimizeEmbedUrl,
   optimizePosterUrl,
+  resolveMediaUrl,
 } from '../utils/appRuntime.ts';
 import { isLiveStreamItem, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
 import { OpenFrameEmblem, OpenFramePlayButton } from './OpenFrameLogo.tsx';
@@ -151,7 +152,11 @@ export function CleanCinemaFrame({
 
   const cleanTitle = sanitizeDisplayTitle(title);
   const isLive = isLiveStreamItem(duration, category);
-  const baseSrc = optimizeEmbedUrl(embedUrl, dataSaver);
+  const resolvedEmbedUrl = resolveMediaUrl(embedUrl);
+  const isStrictSandboxedSportsFrame =
+    /\/api\/sports\/embed\b/i.test(resolvedEmbedUrl) ||
+    /(?:alrounderlive|allrounderlive|matchdekho)\./i.test(resolvedEmbedUrl);
+  const baseSrc = optimizeEmbedUrl(resolvedEmbedUrl, dataSaver);
   const activeSrc = prepareEmbedUrl(baseSrc, hasStarted, muted);
 
   const resolvedPoster = optimizePosterUrl(posterUrl, dataSaver);
@@ -260,7 +265,12 @@ export function CleanCinemaFrame({
               fillCover || tvCornerCrop ? 'transition-transform duration-200 ' : ''
             }${frameScaleClass}`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share"
-            referrerPolicy="strict-origin-when-cross-origin"
+            sandbox={
+              isStrictSandboxedSportsFrame
+                ? 'allow-scripts allow-same-origin allow-forms allow-presentation'
+                : undefined
+            }
+            referrerPolicy={isStrictSandboxedSportsFrame ? 'no-referrer' : 'strict-origin-when-cross-origin'}
             allowFullScreen
           />
           {!frameLoaded && !showBlockedRecovery && (

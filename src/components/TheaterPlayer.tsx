@@ -1529,9 +1529,13 @@ export function TheaterPlayer({
 
   const currentQualityButtonLabel = useMemo(() => {
     if (isActiveDirectHls && hlsLevels.length > 0) {
-      if (selectedHlsLevel < 0) {
+      if (selectedHlsLevel === -1) {
+        const lowestLvl = hlsLevels[hlsLevels.length - 1];
+        return lowestLvl ? `Fast (${lowestLvl.height ? `${lowestLvl.height}p` : 'Low'})` : 'Fast (Low)';
+      }
+      if (selectedHlsLevel === -3) {
         const activeLvl = hlsLevels.find((l) => l.index === activeHlsLevel);
-        return activeLvl ? `Auto (${activeLvl.height ? `${activeLvl.height}p` : activeLvl.label})` : 'Auto (Net)';
+        return activeLvl ? `Auto (${activeLvl.height ? `${activeLvl.height}p` : activeLvl.label})` : 'Auto (HD)';
       }
       const picked = hlsLevels.find((l) => l.index === selectedHlsLevel);
       return picked?.label ?? 'Manual';
@@ -1871,13 +1875,29 @@ export function TheaterPlayer({
                                   setQualityMenuOpen(false);
                                 }}
                                 className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
-                                  selectedHlsLevel < 0
+                                  selectedHlsLevel === -1
                                     ? 'bg-rose-600 text-white'
                                     : 'text-zinc-200 hover:bg-zinc-800'
                                 }`}
                               >
-                                <span>{effectivePlayerSaver ? 'Auto (Low MB · 360p/480p)' : 'Auto (Net Speed)'}</span>
-                                {selectedHlsLevel < 0 && <Check className="h-3.5 w-3.5" />}
+                                <span>Fast Start (Lowest · Instant)</span>
+                                {selectedHlsLevel === -1 && <Check className="h-3.5 w-3.5" />}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedHlsLevel(-3);
+                                  setQualityAutoMode(true);
+                                  setQualityMenuOpen(false);
+                                }}
+                                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                  selectedHlsLevel === -3
+                                    ? 'bg-rose-600 text-white'
+                                    : 'text-zinc-200 hover:bg-zinc-800'
+                                }`}
+                              >
+                                <span>Auto (HD Adaptive)</span>
+                                {selectedHlsLevel === -3 && <Check className="h-3.5 w-3.5" />}
                               </button>
                               {hlsLevels.map((lvl) => (
                                 <button

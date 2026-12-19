@@ -161,31 +161,31 @@ export function useHlsVideo(
       const hls = new Hls({
         enableWorker: !isNativeCapacitorApp(),
         capLevelToPlayerSize: true,
-        // Start from lowest bitrate + prefetch first fragment for instant YouTube-style startup without wasting MBs
+        // Start from lowest bitrate + prefetch first fragment with tight buffer for millisecond startup
         startLevel: 0,
         startFragPrefetch: true,
         abrEwmaDefaultEstimate: getInitialAbrEstimateBps(dataSaver),
         abrEwmaFastLive: 1.8,
         abrEwmaSlowLive: 5.5,
-        abrBandWidthFactor: dataSaver ? 0.65 : slowNet ? 0.72 : 0.8,
-        abrBandWidthUpFactor: dataSaver ? 0.5 : slowNet ? 0.55 : 0.68,
+        abrBandWidthFactor: dataSaver ? 0.65 : slowNet ? 0.7 : 0.78,
+        abrBandWidthUpFactor: dataSaver ? 0.45 : slowNet ? 0.5 : 0.62,
         abrMaxWithRealBitrate: true,
-        maxBufferLength: dataSaver ? 4 : slowNet ? 5 : 8,
-        maxMaxBufferLength: dataSaver ? 10 : slowNet ? 12 : 18,
+        maxBufferLength: dataSaver ? 4 : 5,
+        maxMaxBufferLength: dataSaver ? 10 : slowNet ? 12 : 14,
         backBufferLength: 4,
         maxBufferHole: 1.0,
         nudgeMaxRetry: 3,
         nudgeOffset: 0.2,
         lowLatencyMode: false,
-        manifestLoadingTimeOut: 12000,
+        manifestLoadingTimeOut: 9000,
         manifestLoadingMaxRetry: 2,
-        manifestLoadingRetryDelay: 300,
-        levelLoadingTimeOut: 10000,
+        manifestLoadingRetryDelay: 200,
+        levelLoadingTimeOut: 8000,
         levelLoadingMaxRetry: 2,
-        levelLoadingRetryDelay: 300,
-        fragLoadingTimeOut: 15000,
-        fragLoadingMaxRetry: 3,
-        fragLoadingRetryDelay: 300,
+        levelLoadingRetryDelay: 200,
+        fragLoadingTimeOut: 12000,
+        fragLoadingMaxRetry: 2,
+        fragLoadingRetryDelay: 200,
       });
       hlsRef.current = hls;
 
@@ -210,11 +210,21 @@ export function useHlsVideo(
           })
           .sort((a, b) => (b.height - a.height) || (b.bitrate - a.bitrate));
         onLevelsRef.current?.(parsedLevels);
+        const lowestIdx = parsedLevels.length > 0 ? parsedLevels[parsedLevels.length - 1].index : 0;
         if (selectedLevel >= 0) {
           hls.autoLevelCapping = -1;
           hls.currentLevel = selectedLevel;
+          hls.nextLevel = selectedLevel;
+        } else if (selectedLevel === -3) {
+          // User explicitly picked Auto (HD Adaptive)
+          hls.autoLevelCapping = dataSaver ? pickDataSaverCapLevel(rawLevels, caps) : -1;
+          hls.currentLevel = -1;
+          hls.nextLevel = -1;
         } else {
-          hls.autoLevelCapping = dataSaver || slowNet ? pickDataSaverCapLevel(rawLevels, caps) : -1;
+          // Default (-1): Instant Fast Start locked at lowest quality until user manually raises quality
+          hls.currentLevel = lowestIdx;
+          hls.nextLevel = lowestIdx;
+          hls.autoLevelCapping = lowestIdx;
         }
       });
 
@@ -267,11 +277,27 @@ export function useHlsVideo(
   useEffect(() => {
     const hls = hlsRef.current;
     if (!hls) return;
-    if (selectedLevel < 0) {
+    const rawLevels = hls.levels ?? [];
+    let lowestIdx = 0;
+    let lowestScore = Number.POSITIVE_INFINITY;
+    rawLevels.forEach((lvl, idx) => {
+      const h = Number(lvl.height) || 0;
+      const br = Number(lvl.bitrate) || 0;
+      const score = h > 0 ? h * 10_000 + br : br || idx + 1;
+      if (score < lowestScore) {
+        lowestScore = score;
+        lowestIdx = idx;
+      }
+    });
+    if (selectedLevel === -3) {
       const caps = getBrowserCodecCapabilities();
-      hls.autoLevelCapping = dataSaver ? pickDataSaverCapLevel(hls.levels ?? [], caps) : -1;
+      hls.autoLevelCapping = dataSaver ? pickDataSaverCapLevel(rawLevels, caps) : -1;
       hls.currentLevel = -1;
       hls.nextLevel = -1;
+    } else if (selectedLevel < 0) {
+      hls.autoLevelCapping = lowestIdx;
+      hls.currentLevel = lowestIdx;
+      hls.nextLevel = lowestIdx;
     } else {
       hls.autoLevelCapping = -1;
       hls.currentLevel = selectedLevel;

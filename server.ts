@@ -234,9 +234,9 @@ function rewriteM3u8Manifest(
   const lines = manifestText.split(/\r?\n/);
   const isMaster = lines.some((l) => l.trim().startsWith('#EXT-X-STREAM-INF'));
 
-  if (isMaster && options?.saver) {
-    const maxBw = options.maxBandwidthBps ?? 950_000;
-    const maxH = options.maxHeight ?? 480;
+  if (isMaster) {
+    const maxBw = options?.maxBandwidthBps ?? 950_000;
+    const maxH = options?.maxHeight ?? 480;
     const headerLines: string[] = [];
     const variants: Array<{ inf: string; uri: string; bandwidth: number; height: number; codecRank: number }> = [];
 
@@ -268,14 +268,21 @@ function rewriteM3u8Manifest(
     }
 
     if (variants.length > 0) {
-      const compact = variants.filter(
-        (v) => (v.height > 0 ? v.height <= maxH : v.bandwidth <= maxBw) && v.bandwidth <= maxBw * 1.35
-      );
-      const picked = compact.length > 0
-        ? compact
-        : [...variants].sort((a, b) => (a.height - b.height) || (a.bandwidth - b.bandwidth)).slice(0, 2);
-      // Prefer AV1 / VP9 / lowest-MB-efficient variants first in master playlist
-      picked.sort((a, b) => (b.codecRank - a.codecRank) || (a.height - b.height) || (a.bandwidth - b.bandwidth));
+      let picked = variants;
+      if (options?.saver) {
+        const compact = variants.filter(
+          (v) => (v.height > 0 ? v.height <= maxH : v.bandwidth <= maxBw) && v.bandwidth <= maxBw * 1.35
+        );
+        picked =
+          compact.length > 0
+            ? compact
+            : [...variants].sort((a, b) => (a.height - b.height) || (a.bandwidth - b.bandwidth)).slice(0, 2);
+        // Prefer AV1 / VP9 / lowest-MB-efficient variants first in saver mode
+        picked.sort((a, b) => (b.codecRank - a.codecRank) || (a.height - b.height) || (a.bandwidth - b.bandwidth));
+      } else {
+        // Always order lowest height / bandwidth FIRST for instant millisecond startup while keeping HD/1080p selectable
+        picked = [...variants].sort((a, b) => (a.height - b.height) || (a.bandwidth - b.bandwidth));
+      }
       const out = [...headerLines];
       for (const v of picked) {
         out.push(v.inf);
@@ -8597,12 +8604,28 @@ async function startServer() {
     ]);
 
     const isYouTubeLike = (u: string) => /youtube(?:-nocookie)?\.com|youtu\.be/i.test(u);
-    const backupServers: LiveSportItem['servers'] = backupTv
-      .filter((tv) => !tv.id.startsWith('yt-'))
+    const verifiedCricketGoldHls =
+      'https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/b2048bb8-1686-4432-aa50-647245383e0c/manifest.m3u8';
+    const cricketGoldBackupServer: LiveSportItem['servers'][number] = {
+      id: 'srv-sport-bk-cricket-gold',
+      label: 'Cricket Gold · Fast Live HLS (Ad-Free)',
+      embedUrl: verifiedCricketGoldHls,
+      sourceUrl: verifiedCricketGoldHls,
+      sourceHost: 'streams2.sofast.tv',
+      kind: 'video',
+      quality: 'LIVE',
+    };
+    const tvBackupServers: LiveSportItem['servers'] = backupTv
+      .filter((tv) => !tv.id.startsWith('yt-') && !/cricket-gold/i.test(tv.id))
       .slice(0, 2)
       .flatMap((tv) =>
         tv.servers
-          .filter((srv) => !isYouTubeLike(srv.embedUrl) && !isYouTubeLike(srv.sourceUrl))
+          .filter(
+            (srv) =>
+              !isYouTubeLike(srv.embedUrl) &&
+              !isYouTubeLike(srv.sourceUrl) &&
+              srv.embedUrl !== verifiedCricketGoldHls
+          )
           .slice(0, 1)
           .map((srv, idx) => ({
             ...srv,
@@ -8610,6 +8633,7 @@ async function startServer() {
             label: `Live Sports TV · ${tv.title}`,
           }))
       );
+    const backupServers: LiveSportItem['servers'] = [cricketGoldBackupServer, ...tvBackupServers];
 
     const safeImg = (u: unknown): string | undefined => {
       if (typeof u !== 'string') return undefined;
@@ -8675,30 +8699,55 @@ async function startServer() {
             isLive,
             subtitle: startLabel || `AllrounderLive · ${sportLabel}`,
           });
-        const directMatchUrl = `${alOrigin}/${sportLabel === 'Cricket' ? 'cricket' : 'football'}/?slug=${encodeURIComponent(slug)}`;
-        const servers: LiveSportItem['servers'] = [
-          {
-            id: `srv-alr-match-${slug}`,
-            label: `AllrounderLive · ${title}`,
-            embedUrl: directMatchUrl,
-            sourceUrl: directMatchUrl,
-            sourceHost: alHost,
-            kind: 'iframe',
-            quality: 'LIVE',
-          },
-        ];
-        if (matchedFcHls) {
-          servers.push({
-            id: `srv-alr-fchls-${slug}`,
-            label: 'FanCode · Direct Live HLS',
-            embedUrl: matchedFcHls,
-            sourceUrl: matchedFcHls,
-            sourceHost: 'fancode.com',
-            kind: 'video',
-            quality: 'HD',
-          });
+        const sportPath = sportLabel === 'Cricket' ? 'cricket' : 'football';
+        const safeSlug = encodeURIComponent(slug);
+        const adFreeProxyUrl = `/api/sports/embed?sport=${sportPath}&slug=${safeSlug}`;
+        const dashCount = Array.isArray(m.dashStreams) ? m.dashStreams.length : 0;
+        const hlsCount = Array.isArray(m.hlsStreams) ? m.hlsStreams.length : 0;
+        const hasActiveFeed = isLive && (dashCount > 0 || hlsCount > 0 || Boolean(matchedFcHls));
+        const alrServer: LiveSportItem['servers'][number] = {
+          id: `srv-alr-match-${slug}`,
+          label: `AllrounderLive · Ad-Free ${isLive ? 'LIVE' : 'Match'}`,
+          embedUrl: adFreeProxyUrl,
+          sourceUrl: adFreeProxyUrl,
+          sourceHost: alHost,
+          kind: 'iframe',
+          quality: isLive ? 'LIVE' : 'HD',
+        };
+        const servers: LiveSportItem['servers'] = [];
+        if (hasActiveFeed) {
+          servers.push(alrServer);
+          if (matchedFcHls) {
+            servers.push({
+              id: `srv-alr-fchls-${slug}`,
+              label: 'FanCode · Direct Live HLS',
+              embedUrl: matchedFcHls,
+              sourceUrl: matchedFcHls,
+              sourceHost: 'fancode.com',
+              kind: 'video',
+              quality: 'HD',
+            });
+          }
+          servers.push(...backupServers);
+        } else {
+          // Upcoming or 0-stream match: start immediately on verified ad-free live Cricket HLS so user never hits a dead player
+          if (matchedFcHls) {
+            servers.push({
+              id: `srv-alr-fchls-${slug}`,
+              label: 'FanCode · Direct Live HLS',
+              embedUrl: matchedFcHls,
+              sourceUrl: matchedFcHls,
+              sourceHost: 'fancode.com',
+              kind: 'video',
+              quality: 'HD',
+            });
+          }
+          if (sportLabel === 'Cricket') {
+            servers.push(cricketGoldBackupServer);
+          }
+          servers.push(alrServer);
+          servers.push(...tvBackupServers);
         }
-        servers.push(...backupServers);
         const entry: LiveSportItem = {
           id,
           title: `${title}${isLive ? ' (LIVE)' : ''}`,
@@ -8753,17 +8802,7 @@ async function startServer() {
           isLive,
           subtitle: String(m.tournament || `${cat} · AllrounderLive`),
         });
-      const servers: LiveSportItem['servers'] = [
-        {
-          id: `srv-fc-alr-${matchId}`,
-          label: 'AllrounderLive · Match Center',
-          embedUrl: `${alOrigin}/`,
-          sourceUrl: `${alOrigin}/`,
-          sourceHost: alHost,
-          kind: 'iframe',
-          quality: 'LIVE',
-        },
-      ];
+      const servers: LiveSportItem['servers'] = [];
       if (primaryHls && /^https:\/\/.+\.m3u8/i.test(primaryHls)) {
         servers.push({
           id: `srv-fc-hls-${matchId}`,
@@ -8775,7 +8814,19 @@ async function startServer() {
           quality: 'HD',
         });
       }
-      servers.push(...backupServers);
+      if (isCricket) {
+        servers.push(cricketGoldBackupServer);
+      }
+      servers.push({
+        id: `srv-fc-alr-${matchId}`,
+        label: 'AllrounderLive · Ad-Free Match Center',
+        embedUrl: `/api/sports/embed?sport=${isCricket ? 'cricket' : 'football'}`,
+        sourceUrl: `/api/sports/embed?sport=${isCricket ? 'cricket' : 'football'}`,
+        sourceHost: alHost,
+        kind: 'iframe',
+        quality: 'LIVE',
+      });
+      servers.push(...tvBackupServers);
       const entry: LiveSportItem = {
         id,
         title: `${title}${isLive ? ' (LIVE)' : ''}`,
@@ -8827,16 +8878,17 @@ async function startServer() {
         duration: isLive ? 'LIVE' : 'UPCOMING',
         channel: `${String(m.broadcast_channel || 'Sony Sports')} · AllrounderLive`,
         servers: [
+          ...(isCricket ? [cricketGoldBackupServer] : []),
           {
             id: `srv-sl-alr-${cid}`,
-            label: 'AllrounderLive · Sports Hub',
-            embedUrl: `${alOrigin}/`,
-            sourceUrl: `${alOrigin}/`,
+            label: 'AllrounderLive · Ad-Free Sports Hub',
+            embedUrl: `/api/sports/embed?sport=${isCricket ? 'cricket' : 'football'}`,
+            sourceUrl: `/api/sports/embed?sport=${isCricket ? 'cricket' : 'football'}`,
             sourceHost: alHost,
             kind: 'iframe',
             quality: 'HD',
           },
-          ...backupServers,
+          ...tvBackupServers,
         ],
         downloads: [],
         posterUrl,
@@ -8858,7 +8910,10 @@ async function startServer() {
       });
     const items = [...sortLiveFirst(cricketItems), ...sortLiveFirst(footballItems)];
     const payload = { items, updatedAt: Date.now(), origin: alOrigin };
-    liveSportsCache = { expiresAt: Date.now() + 60 * 1000, payload };
+    liveSportsCache = {
+      expiresAt: Date.now() + (items.length > 0 ? 60 * 1000 : 5 * 1000),
+      payload,
+    };
     return payload;
   }
 
@@ -8882,6 +8937,147 @@ async function startServer() {
     } catch (err) {
       res.status(502).json({ error: getErrorMessage(err) });
     }
+  });
+
+  // Ad-Free & WhatsApp-Popup-Free Sports Embed Proxy (strict host + sport + slug allowlist)
+  app.get('/api/sports/embed', async (req: Request, res: Response) => {
+    const rawSport = typeof req.query.sport === 'string' ? req.query.sport.trim().toLowerCase() : 'cricket';
+    const sport = rawSport === 'football' ? 'football' : 'cricket';
+    const rawSlug = typeof req.query.slug === 'string' ? req.query.slug.trim() : '';
+    if (rawSlug && !/^[a-zA-Z0-9._-]{1,80}$/.test(rawSlug)) {
+      res.status(400).send('Invalid match slug.');
+      return;
+    }
+
+    const activeOrigin = getCurrentAlrounderLiveOrigin();
+    const candidateOrigins = Array.from(
+      new Set([activeOrigin, 'https://alrounderlive.in', 'https://allrounderlive.live', 'https://allrounderlive.com'])
+    ).filter((o) => /^https:\/\/(?:alrounderlive|allrounderlive)\.(?:in|live|com)$/i.test(o));
+
+    let rawHtml = '';
+    let usedOrigin = activeOrigin;
+    for (const origin of candidateOrigins) {
+      const targetUrl = rawSlug
+        ? `${origin}/${sport}/?slug=${encodeURIComponent(rawSlug)}`
+        : `${origin}/${sport}/`;
+      try {
+        await assertSafeExternalUrl(targetUrl);
+        const resp = await safeExternalFetch(
+          targetUrl,
+          {
+            headers: {
+              'User-Agent': DM_UA,
+              Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+              Referer: `${origin}/`,
+            },
+            signal: AbortSignal.timeout(6000),
+          },
+          2
+        );
+        if (resp.ok) {
+          const text = await resp.text();
+          if (text.includes('<html') || text.includes('videoContainer')) {
+            rawHtml = text;
+            usedOrigin = origin;
+            break;
+          }
+        }
+      } catch {
+        // Try next allowlisted AllrounderLive origin
+      }
+    }
+
+    if (!rawHtml) {
+      res.status(502).setHeader('Content-Type', 'text/html; charset=utf-8').send(
+        '<!doctype html><html><body style="margin:0;background:#000;color:#e4e4e7;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;"><div><p style="font-size:15px;font-weight:600;margin:0 0 6px;">Match stream is waiting to start</p><p style="font-size:12px;color:#a1a1aa;margin:0;">Switch to the Cricket Gold Live HLS server for instant match streaming.</p></div></body></html>'
+      );
+      return;
+    }
+
+    // 1. Strip ad / analytics scripts, WhatsApp popup HTML, chat iframe, and WhatsApp links/triggers
+    let cleaned = rawHtml
+      .replace(/<script\b[^>]*src=["'][^"']*(?:googletagmanager|google-analytics|adsterra|popads|monetag|googlesyndication|pagead|effectivegatecpm|highperformanceformat|profitableratecpm|doubleclick)[^"']*["'][^>]*>\s*<\/script>/gi, '')
+      .replace(/<aside\b[^>]*id=["']waStrip["'][\s\S]*?<\/aside>/gi, '')
+      .replace(/<div\b[^>]*class=["'][^"']*chat-container[^"']*["'][\s\S]*?<\/div>/gi, '')
+      .replace(/<iframe\b[^>]*src=["'][^"']*(?:live-chat-matchdekho|whatsapp|telegram)[^"']*["'][^>]*>[\s\S]*?<\/iframe>/gi, '')
+      .replace(/<div\b[^>]*id=["']waOverlay["'][\s\S]*?<\/div>\s*(?=<script|<\/body)/gi, '')
+      .replace(/const\s+WHATSAPP_LINK\s*=\s*['"][^'"]*['"]\s*;/gi, "const WHATSAPP_LINK = '';")
+      .replace(/https?:\/\/(?:www\.)?(?:whatsapp\.com|wa\.me|chat\.whatsapp\.com)\/[^\s'"<>)]*/gi, '#blocked')
+      .replace(/window\.setTimeout\(\s*showPopup\s*,\s*\d+\s*\)\s*;/gi, 'void 0;')
+      .replace(/window\.open\s*\(/gi, '(function(){return null;})(')
+      .replace(/<base\b[^>]*>/gi, '');
+
+    // 2. Inject base URL, anti-popup/ad CSS, full-viewport player styling, and runtime popup blocker shield
+    const safeBaseHref = `${usedOrigin}/${sport}/`.replace(/"/g, '');
+    const shieldInjection = `<base href="${safeBaseHref}">
+<style id="cinepulse-clean-style">
+  html, body { margin: 0 !important; padding: 0 !important; background: #000 !important; overflow: hidden !important; width: 100% !important; height: 100% !important; }
+  .wa-strip, #waStrip, #waOverlay, #waCard, .chat-container, .drawer, .dback,
+  header, nav, footer, .site-header, .tabs, .tab-bar, .match-info-bar,
+  [id*="whatsapp" i], [class*="whatsapp" i], [id*="waOverlay" i], [class*="wa-strip" i],
+  [id*="popup" i], [class*="popup" i], [class*="adsterra" i], [class*="ad-banner" i],
+  iframe[src*="chat" i], iframe[src*="whatsapp" i], a[href*="whatsapp" i], a[href*="wa.me" i],
+  a[href*="t.me" i], a[href*="telegram" i] {
+    display: none !important; visibility: hidden !important; opacity: 0 !important;
+    pointer-events: none !important; width: 0 !important; height: 0 !important;
+  }
+  .player-shell, .player-wrapper, .video-wrap, #videoContainer, main {
+    position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
+    max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: #000 !important; z-index: 1 !important;
+  }
+  video { width: 100% !important; height: 100% !important; object-fit: contain !important; background: #000 !important; }
+</style>
+<script id="cinepulse-popup-shield">
+(function () {
+  var BLOCK_RE = /(?:whatsapp\.com|wa\.me|t\.me|telegram\.|adsterra|popads|monetag|effectivegatecpm|highperformanceformat|profitableratecpm|doubleclick|live-chat-matchdekho)/i;
+  try {
+    Object.defineProperty(window, 'open', {
+      value: function () { return null; },
+      writable: false,
+      configurable: false
+    });
+  } catch (e) {
+    window.open = function () { return null; };
+  }
+  window.showPopup = function () {};
+  document.addEventListener('click', function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target.closest('a,button') : null;
+    if (!el) return;
+    var href = (el.getAttribute && (el.getAttribute('href') || '')) || '';
+    var txt = (el.id || '') + ' ' + (el.className || '');
+    if (BLOCK_RE.test(href) || /whatsapp|joinNow|popup/i.test(txt)) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      return false;
+    }
+  }, true);
+  function purgePopups() {
+    var sel = '.wa-strip,#waStrip,#waOverlay,#waCard,.chat-container,[id*="whatsapp" i],[class*="whatsapp" i],iframe[src*="live-chat-matchdekho" i]';
+    var nodes = document.querySelectorAll(sel);
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i] && nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]);
+    }
+  }
+  purgePopups();
+  if (document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', purgePopups);
+  }
+  window.setInterval(purgePopups, 400);
+})();
+</script>`;
+
+    if (/<head[^>]*>/i.test(cleaned)) {
+      cleaned = cleaned.replace(/<head[^>]*>/i, (m) => `${m}\n${shieldInjection}`);
+    } else {
+      cleaned = `${shieldInjection}\n${cleaned}`;
+    }
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.send(cleaned);
   });
 
   app.get('/api/domains/active', (_req: Request, res: Response) => {
