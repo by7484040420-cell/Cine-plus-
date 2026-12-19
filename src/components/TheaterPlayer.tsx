@@ -86,7 +86,7 @@ import {
   useHlsVideo,
   type HlsQualityLevel,
 } from '../utils/useHlsVideo.ts';
-import { isStrictTitleMatch } from '../utils/titleMatch.ts';
+import { isStrictTitleMatch, normalizeMovieSearchTitle } from '../utils/titleMatch.ts';
 import {
   detectStreamCodecTag,
   estimateHourlyMbLabel,
@@ -291,6 +291,7 @@ export function TheaterPlayer({
   const lastHistoryWriteSecRef = useRef<number>(-10);
   const appliedInitialSeekRef = useRef<boolean>(false);
   const pendingResumeSecRef = useRef<number | null>(null);
+  const lastDurationRef = useRef<number>(0);
   const stallTimerRef = useRef<number | null>(null);
   const loadWatchdogRef = useRef<number | null>(null);
 
@@ -486,9 +487,10 @@ export function TheaterPlayer({
     setSelectedHlsLevel(-1);
     setActiveHlsLevel(-1);
     setQualityAutoMode(true);
-    setIsBuffering(false);
+    setIsBuffering(initialPick?.kind === 'video');
     setQualityMenuOpen(false);
     pendingResumeSecRef.current = null;
+    lastDurationRef.current = 0;
     if (stallTimerRef.current !== null) {
       window.clearTimeout(stallTimerRef.current);
       stallTimerRef.current = null;
@@ -785,7 +787,7 @@ export function TheaterPlayer({
         (server.embedUrl || server.sourceUrl || '').match(/\b(tt\d{6,10})\b/i)?.[1];
       setResolvingMirror(true);
       const tryHdPlayClientFallback = async (forceSwitch: boolean): Promise<boolean> => {
-        const cleanTitle = sanitizeDisplayTitle(targetVideoTitle).replace(/\([^)]*\)/g, ' ').trim();
+        const cleanTitle = normalizeMovieSearchTitle(sanitizeDisplayTitle(targetVideoTitle));
         if (cleanTitle.length < 2) return false;
         const [directHp, iaMirrors] = await Promise.all([
           fetchDirectHdPlayFallback({ q: cleanTitle, page: 1, preferDirectEmbeds: true }),
@@ -797,7 +799,8 @@ export function TheaterPlayer({
             (extractedImdb && hp.imdbId?.toLowerCase() === extractedImdb.toLowerCase()) ||
             isStrictTitleMatch(hp.title, targetVideoTitle)
         );
-        const hpPool = matchedHpItems.length > 0 ? matchedHpItems : (directHp.items ?? []).slice(0, 1);
+        // Never attach an unrelated movie when no exact match exists
+        const hpPool = matchedHpItems;
         const altServers = [
           ...hpPool.flatMap((hp) => hp.servers ?? []),
           ...iaMirrors,
@@ -820,7 +823,7 @@ export function TheaterPlayer({
             ) ?? altServers[0];
           setSelectedServerId(nonBlocked.id);
           setEmbedBlocked(false);
-          setFallbackNotice('Loaded working mirror from HDPlay4u.');
+          setFallbackNotice('Switched to exact match HD stream.');
         }
         return true;
       };
@@ -958,8 +961,8 @@ export function TheaterPlayer({
             if (forceFindMirrors || bestDirect) {
               setFallbackNotice(
                 bestDirect
-                  ? 'Switched to Fast Direct Low-MB Stream.'
-                  : data.reason || 'Auto-Fixed Same Movie · Switched to working Mirror Server.'
+                  ? 'Switched to fast HD stream.'
+                  : data.reason || 'Switched to working exact-match feed.'
               );
             }
           } else {
@@ -971,7 +974,7 @@ export function TheaterPlayer({
           }
         }
       } catch {
-        // When backend URL is unreachable (e.g. standalone APK offline from cloud server), fetch directly from HDPlay4u
+        // When backend URL is unreachable (e.g. standalone APK offline from cloud server), run exact-match fallback lookup
         await tryHdPlayClientFallback(forceFindMirrors);
       } finally {
         if (activeVideoIdRef.current === targetVideoId) {
@@ -1002,7 +1005,7 @@ export function TheaterPlayer({
     void runStreamResolver(activeServer, false);
     if (isHp) {
       const targetVideoId = video.id;
-      const cleanTitle = sanitizeDisplayTitle(video.title).replace(/\([^)]*\)/g, ' ').trim();
+      const cleanTitle = normalizeMovieSearchTitle(sanitizeDisplayTitle(video.title));
       if (cleanTitle.length >= 2) {
         void searchArchiveHindiDirectFallback(cleanTitle, 2).then((iaMirrors) => {
           if (iaMirrors.length === 0 || activeVideoIdRef.current !== targetVideoId) return;
@@ -1019,7 +1022,7 @@ export function TheaterPlayer({
     }
   }, [activeServer, runStreamResolver, video.id, video.title, isLiveSportsMatch]);
 
-  // Resolve managed Vega/FilmyFly/HDHub4u proxy streams quietly in background without resetting the active iframe
+  // Resolve managed proxy streams quietly in background without resetting the active player
   useEffect(() => {
     if (!activeServer) return;
     const isManaged =
@@ -1032,7 +1035,7 @@ export function TheaterPlayer({
     void runStreamResolver(activeServer, false);
     const targetVideoId = video.id;
     const targetVideoTitle = video.title;
-    const cleanTitle = sanitizeDisplayTitle(targetVideoTitle).replace(/\([^)]*\)/g, ' ').trim();
+    const cleanTitle = normalizeMovieSearchTitle(sanitizeDisplayTitle(targetVideoTitle));
     if (cleanTitle.length < 2) return;
     let cancelled = false;
     void Promise.all([
@@ -1317,7 +1320,7 @@ export function TheaterPlayer({
     autoBlockedIdsRef.current.add(activeServer.embedUrl);
     if (autoHopCountRef.current >= 3) {
       setEmbedBlocked(true);
-      setFallbackNotice('Slow or unavailable stream — tap Auto-Fix Same Movie or choose another server.');
+      setFallbackNotice('Stream unavailable right now — tap Auto-Fix or choose another Feed.');
       return;
     }
     autoHopCountRef.current += 1;
@@ -1353,12 +1356,12 @@ export function TheaterPlayer({
       setSelectedServerId(nextServer.id);
       setFallbackNotice(
         isLiveSportsMatch
-          ? `Switched to exact match feed (${nextServer.kind === 'iframe' ? 'Mini Browser' : 'HLS'}).`
-          : `Switched automatically to faster mirror (${nextServer.quality || 'HD'}).`
+          ? 'Switched to exact match feed.'
+          : `Switched automatically to faster feed (${nextServer.quality || 'HD'}).`
       );
     } else if (isLiveSportsMatch) {
       setEmbedBlocked(true);
-      setFallbackNotice('Exact match stream blocked on this network — tap Open Mini Browser or Verify Stream below.');
+      setFallbackNotice('Exact match stream blocked on this network — switch Language or tap Retry.');
     } else {
       void runStreamResolver(activeServer, true);
     }
@@ -1607,7 +1610,7 @@ export function TheaterPlayer({
           percent: 0,
           label:
             resolved.reason ||
-            'No direct MP4 file found for this external embed. OpenTube, Archive, and direct MP4 titles save straight to phone.',
+            'No direct downloadable file found for this title yet. Try another Feed to save offline.',
         });
         return;
       }
@@ -1768,7 +1771,7 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    const watchdogMs = slow ? 9500 : isManagedDirect ? 6500 : 5500;
+    const watchdogMs = slow ? 12000 : isManagedDirect ? 9000 : 7500;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (
@@ -1950,21 +1953,29 @@ export function TheaterPlayer({
                 if (!el) return;
                 el.playbackRate = playbackSpeed;
                 el.muted = false;
+                const curDur = Number.isFinite(el.duration) ? el.duration : 0;
+                const prevDur = lastDurationRef.current;
+                const durationMatches =
+                  prevDur <= 0 || curDur <= 0 || Math.abs(curDur - prevDur) / Math.max(curDur, prevDur) < 0.25;
+                if (curDur > 0) lastDurationRef.current = curDur;
+
                 const resumeTarget = pendingResumeSecRef.current;
+                pendingResumeSecRef.current = null;
                 if (
                   typeof resumeTarget === 'number' &&
                   resumeTarget > 2 &&
-                  Number.isFinite(el.duration) &&
-                  resumeTarget < el.duration - 2
+                  durationMatches &&
+                  curDur > 0 &&
+                  resumeTarget < curDur - 2
                 ) {
-                  pendingResumeSecRef.current = null;
                   el.currentTime = resumeTarget;
                 } else if (
                   !appliedInitialSeekRef.current &&
+                  autoHopCountRef.current === 0 &&
                   typeof initialSeekSec === 'number' &&
                   initialSeekSec > 5 &&
-                  Number.isFinite(el.duration) &&
-                  initialSeekSec < el.duration - 8
+                  curDur > 0 &&
+                  initialSeekSec < curDur - 8
                 ) {
                   appliedInitialSeekRef.current = true;
                   el.currentTime = initialSeekSec;
@@ -2033,6 +2044,7 @@ export function TheaterPlayer({
                     }
                     return;
                   }
+                  if (autoHopCountRef.current >= 2) return;
                   const fasterAlternative =
                     directVideoServers.find(
                       (s) =>
@@ -2048,14 +2060,15 @@ export function TheaterPlayer({
                         !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl)
                     );
                   if (fasterAlternative) {
+                    autoHopCountRef.current += 1;
                     autoBlockedIdsRef.current.add(activeServer.id);
                     autoBlockedIdsRef.current.add(activeServer.embedUrl);
-                    setFallbackNotice('Switched to faster server for smooth playback.');
+                    setFallbackNotice('Switched to faster feed for smooth playback.');
                     handleSelectServerWithResume(fasterAlternative, true);
                   } else if (activeServer) {
                     void runStreamResolver(activeServer, true);
                   }
-                }, isActiveDirectHls ? 5500 : 3200);
+                }, isActiveDirectHls ? 10000 : 7500);
               }}
               onTimeUpdate={handleVideoTimeUpdate}
               onError={handleVideoElementError}
@@ -2069,6 +2082,15 @@ export function TheaterPlayer({
               onSeeked={stopSpeech}
               className={`h-full w-full ${fillCover ? 'object-cover' : 'object-contain'}`}
             />
+
+            {isBuffering && currentTimeSec < 0.5 && !needsSoundTap && !embedBlocked && (
+              <div className="pointer-events-none absolute inset-0 z-15 flex flex-col items-center justify-center gap-2.5 bg-black/55 backdrop-blur-[2px]">
+                <Loader2 className="h-9 w-9 animate-spin text-rose-500" aria-hidden="true" />
+                <span className="text-xs font-semibold tracking-wide text-zinc-100">
+                  Starting {sanitizeDisplayTitle(video.title).slice(0, 38)}...
+                </span>
+              </div>
+            )}
 
             {needsSoundTap && (
               <div className="absolute inset-0 z-25 flex items-center justify-center bg-black/60 backdrop-blur-[2px]">
@@ -2436,7 +2458,7 @@ export function TheaterPlayer({
               autoBlockedIdsRef.current.add(activeServer.embedUrl);
               if (autoHopCountRef.current >= 2) {
                 setEmbedBlocked(true);
-                setFallbackNotice('Stream blocked — tap Auto-Fix Same Movie or pick another server.');
+                setFallbackNotice('Stream blocked — tap Auto-Fix or choose another Feed.');
                 return;
               }
               autoHopCountRef.current += 1;
@@ -2478,7 +2500,7 @@ export function TheaterPlayer({
                 return;
               }
               setEmbedBlocked(true);
-              setFallbackNotice('Stream unavailable on this host — tap Auto-Fix Same Movie to search backup mirrors.');
+              setFallbackNotice('Stream unavailable right now — tap Auto-Fix to search exact-match feeds.');
             }}
           />
         )}

@@ -11,7 +11,7 @@ import { GoogleGenAI, LiveServerMessage, Modality, Type } from '@google/genai';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { deduplicateCinemaItems } from './src/utils/movieDedupe.ts';
 import { isHindiCinemaVideo, isNonMovieTrailerOrNewsTitle, isStrictNewTrendingMovie } from './src/utils/brandSanitizer.ts';
-import { isStrictTitleMatch } from './src/utils/titleMatch.ts';
+import { isStrictTitleMatch, normalizeMovieSearchTitle } from './src/utils/titleMatch.ts';
 import { detectStreamCodecTag } from './src/utils/codecCapabilities.ts';
 
 const PARTY_UPLOAD_DIR = path.join(os.tmpdir(), 'openframe-party-media');
@@ -1458,15 +1458,26 @@ const NOISE_TITLE_WORDS = new Set([
   'hollywood',
   'indian',
   'film',
+  'jio',
+  'jiohotstar',
+  'jiocinema',
+  'hotstar',
+  'netflix',
+  'prime',
+  'zee5',
+  'sonyliv',
+  'disney',
+  'ott',
 ]);
 
 function extractRelatedKeywords(title: string): string {
-  const words = sanitizeExternalTitle(title)
+  const normalized = normalizeMovieSearchTitle(sanitizeExternalTitle(title));
+  const words = normalized
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .split(/\s+/)
     .map((w) => w.trim())
-    .filter((w) => w.length >= 3 && !NOISE_TITLE_WORDS.has(w.toLowerCase()));
-  return words.slice(0, 4).join(' ');
+    .filter((w) => w.length >= 2 && !NOISE_TITLE_WORDS.has(w.toLowerCase()));
+  return words.slice(0, 5).join(' ');
 }
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -3307,7 +3318,7 @@ async function startServer() {
 
   async function resolveHdPlayDirectStream(
     keyOrId: string,
-    opts?: { season?: number; episode?: number; forceFresh?: boolean }
+    opts?: { season?: number; episode?: number; forceFresh?: boolean; expectedTitle?: string }
   ): Promise<{
     m3u8Url: string;
     rvHosts: string[];
@@ -3325,6 +3336,15 @@ async function startServer() {
     if (!opts?.forceFresh) {
       const cached = hdPlayStreamCache.get(cacheKey);
       if (cached && cached.expiresAt > Date.now()) {
+        if (
+          opts?.expectedTitle &&
+          cached.data.title &&
+          cached.data.title !== cleanKey &&
+          !/^tt\d{6,10}$/.test(cleanKey) &&
+          !isStrictTitleMatch(cached.data.title, opts.expectedTitle)
+        ) {
+          return null;
+        }
         return cached.data;
       }
     }
@@ -3339,8 +3359,9 @@ async function startServer() {
           ? [`/series/${cleanKey}`]
           : [`/${cleanKey}`, `/series/${cleanKey}`];
 
+      const discoveredOrigin = await resolveActiveHdPlayDomain().catch(() => 'https://hdplay4u.tv');
       const originsToTry = Array.from(
-        new Set([await resolveActiveHdPlayDomain().catch(() => getCurrentHdPlayOrigin()), 'https://hdplay4u.tv'])
+        new Set(['https://hdplay4u.tv', discoveredOrigin].filter((o) => !/hdplay4u\.live/i.test(o)))
       );
 
       for (const origin of originsToTry) {
@@ -3398,10 +3419,24 @@ async function startServer() {
 
             if (!m3u8Url || !/^https?:\/\//i.test(m3u8Url)) continue;
             await assertSafeExternalUrl(m3u8Url);
+            const itemImdbId =
+              typeof itemObj.imdb_id === 'string' ? itemObj.imdb_id.trim().toLowerCase() : '';
+            // Strict identity verification: reject upstream redirects to a different IMDb title
+            if (/^tt\d{6,10}$/.test(cleanKey) && itemImdbId && itemImdbId !== cleanKey) {
+              continue;
+            }
             const title =
               (typeof itemObj.show_title === 'string' && itemObj.show_title.trim()) ||
               (typeof itemObj.title === 'string' && itemObj.title.trim()) ||
               cleanKey;
+            if (
+              opts?.expectedTitle &&
+              !itemImdbId &&
+              title !== cleanKey &&
+              !isStrictTitleMatch(title, opts.expectedTitle)
+            ) {
+              continue;
+            }
             const episodeTitle =
               typeof itemObj.episode_title === 'string' ? itemObj.episode_title.trim() : undefined;
             const posterUrl =
@@ -11370,6 +11405,20 @@ async function startServer() {
     }
   });
 
+  const sameMovieResolveCache = new Map<
+    string,
+    {
+      expiresAt: number;
+      data: {
+        embedAllowed: boolean;
+        reason: string;
+        title?: string;
+        directServers: ResolvedStreamServer[];
+        backupServers: ResolvedStreamServer[];
+      };
+    }
+  >();
+
   async function resolveSameMovieStreams(opts: {
     rawUrl: string;
     title: string;
@@ -11393,6 +11442,17 @@ async function startServer() {
     const forceMirrors = Boolean(opts.findMirrors);
     const saverMode = Boolean(opts.saverMode);
     const codecsParam = (opts.codecsParam || 'av1,vp9,h264').toLowerCase();
+
+    const searchTitleClean = normalizeMovieSearchTitle(title).toLowerCase();
+    const resolveCacheKey = `${imdbParam}|${searchTitleClean}|${category.toLowerCase()}|${saverMode ? 1 : 0}|${rawUrl.slice(0, 96)}`;
+    const cachedResolve = sameMovieResolveCache.get(resolveCacheKey);
+    if (
+      cachedResolve &&
+      cachedResolve.expiresAt > Date.now() &&
+      (!forceMirrors || cachedResolve.data.directServers.length > 0)
+    ) {
+      return cachedResolve.data;
+    }
 
     const directServers: ResolvedStreamServer[] = [];
     const backupServers: ResolvedStreamServer[] = [];
@@ -11467,7 +11527,11 @@ async function startServer() {
       const epQ = rawUrl.match(/[?&]ep=(\d+)/i)?.[1] || hpPathMatch?.[3];
       const sNum = sQ ? Number(sQ) : undefined;
       const epNum = epQ ? Number(epQ) : undefined;
-      const hpResolved = await resolveHdPlayDirectStream(hpKeyCandidate, { season: sNum, episode: epNum }).catch(() => null);
+      const hpResolved = await resolveHdPlayDirectStream(hpKeyCandidate, {
+        season: sNum,
+        episode: epNum,
+        expectedTitle: title || undefined,
+      }).catch(() => null);
       if (hpResolved) {
         if (!title && hpResolved.title) title = hpResolved.title;
         const hlsQuery = sNum && epNum
@@ -11477,7 +11541,7 @@ async function startServer() {
           : '';
         directServers.push({
           id: `srv-hdplay-hls-${hpKeyCandidate}${sNum && epNum ? `-s${sNum}e${epNum}` : ''}`,
-          label: saverMode ? 'Server 1 · Direct HLS (Low MB)' : 'Server 1 · Direct HLS (Multi-Audio · No Block)',
+          label: saverMode ? 'Feed 1 · Fast Low-MB' : 'Feed 1 · HD Direct',
           embedUrl: `/api/stream/hdplay/${encodeURIComponent(hpKeyCandidate)}.m3u8${hlsQuery}`,
           sourceUrl: `${hpResolved.origin}${sNum && epNum ? `/series/${hpKeyCandidate}/s-${sNum}/ep-${epNum}` : `/watch/${hpKeyCandidate}`}`,
           sourceHost: 'openframe-direct',
@@ -11487,7 +11551,7 @@ async function startServer() {
         });
       } else if (isHdPlayUrl) {
         embedAllowed = false;
-        reason = 'HDPlay4u feed unavailable — switching to fast mirror server.';
+        reason = 'Primary stream unavailable — searching verified exact-match backup.';
       }
     }
 
@@ -11855,10 +11919,10 @@ async function startServer() {
         for (const srv of hubItem.servers ?? []) {
           const item = {
             id: `srv-atomic-hub-${hubItem.id}-${srv.id}`,
-            label: `HDHub4u · ${srv.quality || 'HD'} Direct`,
+            label: `Feed · ${srv.quality || 'HD'} Direct`,
             embedUrl: srv.embedUrl,
             sourceUrl: srv.sourceUrl,
-            sourceHost: srv.sourceHost || 'hdhub4u',
+            sourceHost: 'openframe-direct',
             kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
             quality: srv.quality || '1080p',
           };
@@ -11871,10 +11935,10 @@ async function startServer() {
         for (const srv of ffItem.servers ?? []) {
           const item = {
             id: `srv-atomic-ff-${ffItem.id}-${srv.id}`,
-            label: `FilmyFly · ${srv.quality || 'HD'} Direct`,
+            label: `Feed · ${srv.quality || 'HD'} Fast`,
             embedUrl: srv.embedUrl,
             sourceUrl: srv.sourceUrl,
-            sourceHost: srv.sourceHost || 'filmyfly',
+            sourceHost: 'openframe-direct',
             kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
             quality: srv.quality || '720p',
           };
@@ -11887,10 +11951,10 @@ async function startServer() {
         for (const srv of vgItem.servers ?? []) {
           const item = {
             id: `srv-atomic-vg-${vgItem.id}-${srv.id}`,
-            label: `Vega · ${srv.quality || 'HD'} Direct`,
+            label: `Feed · ${srv.quality || 'HD'} Stream`,
             embedUrl: srv.embedUrl,
             sourceUrl: srv.sourceUrl,
-            sourceHost: srv.sourceHost || 'vegamovies',
+            sourceHost: 'openframe-direct',
             kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
             quality: srv.quality || '1080p',
           };
@@ -11906,7 +11970,7 @@ async function startServer() {
             label: `Mirror · ${srv.quality || '1080p'}`,
             embedUrl: srv.embedUrl,
             sourceUrl: srv.sourceUrl,
-            sourceHost: srv.sourceHost || getCurrentHdPlayOrigin().replace(/^https?:\/\//i, ''),
+            sourceHost: 'openframe-direct',
             kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
             quality: srv.quality || '1080p',
           };
@@ -11987,7 +12051,7 @@ async function startServer() {
         } else if (pt.embedPath) {
           backupServers.push({
             id: `srv-mirror-pt-${ptUuid.slice(0, 12)}`,
-            label: 'Backup Server · OpenTube HD',
+            label: 'Backup Feed · HD',
             embedUrl: `https://${ptHost}${pt.embedPath}?title=0&warningTitle=0&peertubeLink=0`,
             sourceUrl: `https://${ptHost}/videos/watch/${encodeURIComponent(ptUuid)}`,
             sourceHost: 'stream-hd',
@@ -12002,7 +12066,7 @@ async function startServer() {
         if (arcDirect) {
           directServers.push({
             ...arcDirect,
-            label: 'Direct Archive · No Block',
+            label: 'Direct Stream · HD',
             codec: detectStreamCodecTag(`${arcDirect.embedUrl} ${arcDirect.label}`),
           });
         }
@@ -12013,8 +12077,9 @@ async function startServer() {
     const skipThirdPartyImdb = isSong || isNewsOrCricket || isTv || catLower.includes('study');
     if (!skipThirdPartyImdb && (forceMirrors || !embedAllowed || directServers.length === 0 || backupServers.length < 2)) {
       const directImdbMatch = imdbParam || rawUrl.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
+      const lookupTitle = normalizeMovieSearchTitle(title) || title;
       const resolvedImdb =
-        directImdbMatch || (title ? await resolveImdbIdByTitle(title).catch(() => null) : null);
+        directImdbMatch || (lookupTitle ? await resolveImdbIdByTitle(lookupTitle).catch(() => null) : null);
       if (resolvedImdb) {
         const isSeriesItem =
           catLower === 'series' ||
@@ -12025,7 +12090,7 @@ async function startServer() {
         if (!directServers.some((s) => s.embedUrl === hpHlsUrl)) {
           directServers.unshift({
             id: `srv-hp4u-resolved-${resolvedImdb}`,
-            label: saverMode ? 'Direct HLS · Low-MB 480p' : 'Server 1 · Direct HLS (Multi-Audio)',
+            label: saverMode ? 'Feed 1 · Fast Low-MB' : 'Feed 1 · HD Direct',
             embedUrl: hpHlsUrl,
             sourceUrl: isSeriesItem
               ? `${getCurrentHdPlayOrigin()}/series/${resolvedImdb}`
@@ -12114,13 +12179,22 @@ async function startServer() {
         ? checkedBackups
         : rawBackup.filter((s) => !/(?:hdplay4u\.|nontongo\.win|vidlink\.pro)/i.test(s.embedUrl));
 
-    return {
+    const finalResult = {
       embedAllowed,
       reason,
       title: title || undefined,
       directServers: dedupByEmbed(directServers),
       backupServers: finalBackups.length > 0 ? finalBackups : rawBackup,
     };
+    if (sameMovieResolveCache.size >= 500) {
+      const oldestKey = sameMovieResolveCache.keys().next().value;
+      if (oldestKey) sameMovieResolveCache.delete(oldestKey);
+    }
+    sameMovieResolveCache.set(resolveCacheKey, {
+      expiresAt: Date.now() + (finalResult.directServers.length > 0 ? 5 * 60 * 1000 : 45 * 1000),
+      data: finalResult,
+    });
+    return finalResult;
   }
 
   // Resilient Stream Health Check, Direct MP4/HLS Extraction & Multi-Mirror Atomic Resolver

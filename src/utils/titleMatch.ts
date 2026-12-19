@@ -1,5 +1,5 @@
 const TITLE_NOISE_RE =
-  /\b(full\s+movie|hindi\s+dub(?:bed)?|dubbed\s+in\s+hindi|in\s+hindi|dual\s+audio|multi\s+audio|hindi\s+audio|hindi|english|telugu|tamil|malayalam|kannada|punjabi|bhojpuri|urdu|south\s+indian|south\s+movie|bollywood|hollywood|official|trailer|teaser|hdrip|hdtc|hdts|hdcam|camrip|cam|tsrip|ts|ds4k|uncut|org|web-?dl|webrip|bluray|brrip|dvdrip|pre-?dvd|esub|esubs|hc-?esub|hevc|x264|x265|av1|vp9|10bit|8bit|aac|ddp|2160p|4k|uhd|1080p|720p|480p|360p|240p|hd|watch\s+online|free|download|new\s+movie|latest|all\s+episodes?|complete\s+season|19\d\d|20[0-2]\d)\b/gi;
+  /\b(full\s+movie|full\s+series|web\s+series|tv\s+show|hindi\s+dub(?:bed)?|dubbed\s+in\s+hindi|in\s+hindi|dual\s+audio|multi\s+audio|hindi\s+audio|hindi|english|telugu|tamil|malayalam|kannada|punjabi|bhojpuri|urdu|south\s+indian|south\s+movie|bollywood|hollywood|jio\s*hotstar|jio\s*cinema|jiocinema|jiohotstar|jio|hotstar|disney\+?|netflix|amazon\s*prime|prime\s*video|prime|zee5|sony\s*liv|sonyliv|mx\s*player|altbalaji|ullu|hoichoi|voot|aha|ott|series|season\s*\d+|seasons?\s*\d+|all\s+episodes?|complete\s+season|episode\s*\d+|ep\s*\d+|s\d{1,2}\s*e\d{1,2}|s\d{1,2}|official|trailer|teaser|hdrip|hdtc|hdts|hdcam|camrip|cam|tsrip|ts|ds4k|uncut|org|web-?dl|webrip|bluray|brrip|dvdrip|pre-?dvd|esub|esubs|hc-?esub|hevc|x264|x265|av1|vp9|10bit|8bit|aac|ddp|2160p|4k|uhd|1080p|720p|480p|360p|240p|hd|watch\s+online|free|download|new\s+movie|latest|19\d\d|20[0-2]\d)\b/gi;
 
 const SMALL_STOP_WORDS = new Set([
   'the',
@@ -37,6 +37,24 @@ const ROMAN_NUMERALS: Record<string, string> = {
   vii: '7',
   viii: '8',
 };
+
+/**
+ * Produces a clean search query string stripped of OTT tags, season/episode labels,
+ * release years, quality tags, and audio tags so cross-source lookups hit exact matches.
+ */
+export function normalizeMovieSearchTitle(raw: string): string {
+  if (!raw) return '';
+  let s = raw;
+  s = s.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ');
+  const pipeParts = s.split(/\s*[|•·]\s*/);
+  if (pipeParts[0] && pipeParts[0].trim().length >= 3) {
+    s = pipeParts[0];
+  }
+  s = s.replace(/\s+[—–-]\s+(?:ep(?:isode)?\s*\d+|s\d+|season\s*\d+|full\s+movie|hindi).*$/i, '');
+  s = s.replace(TITLE_NOISE_RE, ' ');
+  s = s.replace(/[^a-zA-Z0-9\s':&]/g, ' ').replace(/\s+/g, ' ').trim();
+  return s || raw.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+}
 
 function cleanNormalizedTitle(raw: string): string {
   if (!raw) return '';
