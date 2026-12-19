@@ -1,13 +1,18 @@
 {
-  "version": "3.3.275",
-  "buildNumber": 275,
-  "commitSha": "7d7b273",
-  "generatedAt": 1797652266880,
+  "version": "3.3.276",
+  "buildNumber": 276,
+  "commitSha": "706d1e4",
+  "generatedAt": 1797670949004,
   "files": [
     {
       "path": "apple-touch-icon.png",
       "url": "apple-touch-icon.png",
       "size": 34916
+    },
+    {
+      "path": "assets/aistudio/Record_2026-12-19-14-11-44_e32da878483a88eede2a096f2706203c_2923cd1a.mp4",
+      "url": "assets/aistudio/Record_2026-12-19-14-11-44_e32da878483a88eede2a096f2706203c_2923cd1a.mp4",
+      "size": 8563219
     },
     {
       "path": "assets/aistudio/Screenshot_2026-12-07-00-00-55-56_40deb401b9ffe8e1df2f1cc5ba480b12_f4bbc715.jpg",
@@ -120,6 +125,11 @@
       "size": 331611
     },
     {
+      "path": "assets/aistudio/Screenshot_2026-12-19-14-14-09-88_e32da878483a88eede2a096f2706203c_66109f6f.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-19-14-14-09-88_e32da878483a88eede2a096f2706203c_66109f6f.jpg",
+      "size": 452764
+    },
+    {
       "path": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "url": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "size": 2204605
@@ -140,9 +150,9 @@
       "size": 578195
     },
     {
-      "path": "assets/index-DsqctO_9.js",
-      "url": "assets/index-DsqctO_9.js",
-      "size": 643043
+      "path": "assets/index-DxD49prN.js",
+      "url": "assets/index-DxD49prN.js",
+      "size": 644057
     },
     {
       "path": "assets/index-zYdaDvx8.css",
