@@ -2791,6 +2791,9 @@ async function startServer() {
     vega?: string;
     filmyfly?: string;
     hdhub4u?: string;
+    arrowtv?: string;
+    framextv?: string;
+    alrounderlive?: string;
     updatedAt: number;
   }
 
@@ -2798,7 +2801,7 @@ async function startServer() {
   let onDiscoveredDomainUpdate: ((domains: DiscoveredDomainsMap) => void) | null = null;
 
   function recordDiscoveredDomain(
-    key: 'hdplay' | 'vega' | 'filmyfly' | 'hdhub4u',
+    key: 'hdplay' | 'vega' | 'filmyfly' | 'hdhub4u' | 'arrowtv' | 'framextv' | 'alrounderlive',
     origin: string
   ): void {
     const clean = origin.replace(/\/+$/, '');
@@ -2888,6 +2891,233 @@ async function startServer() {
       return await hdPlayOriginInflight;
     } finally {
       hdPlayOriginInflight = null;
+    }
+  }
+
+  // --- Auto-Rotating Domain Resolvers: ArrowTV, FrameXTV & AllrounderLive ---
+  const ARROWTV_CANDIDATES = [
+    'https://arrowtv.net',
+    'https://arrowtv.app',
+    'https://arrowtv.live',
+    'https://arrowtv.pro',
+    'https://arrowtv.cc',
+    'https://arrowtv.to',
+    'https://arrowtv.tv',
+  ];
+  const FRAMEXTV_CANDIDATES = [
+    'https://framextv.app',
+    'https://framextv.fun',
+    'https://framextv.pro',
+    'https://framextv.tech',
+    'https://framextv.tv',
+    'https://framextv.live',
+    'https://framextv.cc',
+  ];
+  const ALROUNDERLIVE_CANDIDATES = [
+    'https://alrounderlive.in',
+    'https://allrounderlive.live',
+    'https://allrounderlive.com',
+    'https://matchdekho.in',
+    'https://allrounderlive.in',
+  ];
+
+  let cachedArrowTvOrigin: { origin: string; expiresAt: number } | null = null;
+  let arrowTvOriginInflight: Promise<string> | null = null;
+  let arrowTvUnavailableUntil = 0;
+
+  let cachedFrameXTvOrigin: { origin: string; expiresAt: number } | null = null;
+  let frameXTvOriginInflight: Promise<string> | null = null;
+  let frameXTvUnavailableUntil = 0;
+
+  let cachedAlrounderLiveOrigin: { origin: string; expiresAt: number } | null = null;
+  let alrounderLiveOriginInflight: Promise<string> | null = null;
+  let alrounderLiveUnavailableUntil = 0;
+
+  function getCurrentArrowTvOrigin(): string {
+    return cachedArrowTvOrigin?.origin || persistedDiscoveredDomains.arrowtv || 'https://arrowtv.net';
+  }
+  function getCurrentFrameXTvOrigin(): string {
+    return cachedFrameXTvOrigin?.origin || persistedDiscoveredDomains.framextv || 'https://framextv.app';
+  }
+  function getCurrentAlrounderLiveOrigin(): string {
+    return (
+      cachedAlrounderLiveOrigin?.origin ||
+      persistedDiscoveredDomains.alrounderlive ||
+      'https://alrounderlive.in'
+    );
+  }
+
+  async function resolveActiveArrowTvDomain(forceRefresh = false): Promise<string> {
+    if (!forceRefresh && cachedArrowTvOrigin && cachedArrowTvOrigin.expiresAt > Date.now()) {
+      return cachedArrowTvOrigin.origin;
+    }
+    if (!forceRefresh && arrowTvUnavailableUntil > Date.now()) {
+      return getCurrentArrowTvOrigin();
+    }
+    if (arrowTvOriginInflight && !forceRefresh) return arrowTvOriginInflight;
+    arrowTvOriginInflight = (async () => {
+      const candidates = Array.from(
+        new Set(
+          [
+            cachedArrowTvOrigin?.origin,
+            persistedDiscoveredDomains.arrowtv,
+            ...ARROWTV_CANDIDATES,
+          ].filter((x): x is string => Boolean(x))
+        )
+      );
+      const found = await raceFirstTruthy(
+        candidates.slice(0, 6).map((cand) => async () => {
+          try {
+            const r = await safeExternalFetch(
+              `${cand}/`,
+              {
+                headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+                signal: AbortSignal.timeout(4500),
+              },
+              3
+            );
+            if (!r.ok) return null;
+            const html = await r.text();
+            if (/arrowtv|\/movie\/\d+/i.test(html)) {
+              return new URL(r.url || cand).origin;
+            }
+          } catch {
+            // Ignore failed ArrowTV probe
+          }
+          return null;
+        })
+      );
+      if (found) {
+        arrowTvUnavailableUntil = 0;
+        cachedArrowTvOrigin = { origin: found, expiresAt: Date.now() + 2 * 60 * 60 * 1000 };
+        recordDiscoveredDomain('arrowtv', found);
+        return found;
+      }
+      arrowTvUnavailableUntil = Date.now() + 10 * 60 * 1000;
+      const fallback = getCurrentArrowTvOrigin();
+      cachedArrowTvOrigin = { origin: fallback, expiresAt: Date.now() + 10 * 60 * 1000 };
+      return fallback;
+    })();
+    try {
+      return await arrowTvOriginInflight;
+    } finally {
+      arrowTvOriginInflight = null;
+    }
+  }
+
+  async function resolveActiveFrameXTvDomain(forceRefresh = false): Promise<string> {
+    if (!forceRefresh && cachedFrameXTvOrigin && cachedFrameXTvOrigin.expiresAt > Date.now()) {
+      return cachedFrameXTvOrigin.origin;
+    }
+    if (!forceRefresh && frameXTvUnavailableUntil > Date.now()) {
+      return getCurrentFrameXTvOrigin();
+    }
+    if (frameXTvOriginInflight && !forceRefresh) return frameXTvOriginInflight;
+    frameXTvOriginInflight = (async () => {
+      const candidates = Array.from(
+        new Set(
+          [
+            cachedFrameXTvOrigin?.origin,
+            persistedDiscoveredDomains.framextv,
+            ...FRAMEXTV_CANDIDATES,
+          ].filter((x): x is string => Boolean(x))
+        )
+      );
+      const found = await raceFirstTruthy(
+        candidates.slice(0, 6).map((cand) => async () => {
+          try {
+            const r = await safeExternalFetch(
+              `${cand}/`,
+              {
+                headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+                signal: AbortSignal.timeout(4500),
+              },
+              3
+            );
+            if (!r.ok) return null;
+            const html = await r.text();
+            if (/framextv|\/embed\//i.test(html)) {
+              return new URL(r.url || cand).origin;
+            }
+          } catch {
+            // Ignore failed FrameXTV probe
+          }
+          return null;
+        })
+      );
+      if (found) {
+        frameXTvUnavailableUntil = 0;
+        cachedFrameXTvOrigin = { origin: found, expiresAt: Date.now() + 2 * 60 * 60 * 1000 };
+        recordDiscoveredDomain('framextv', found);
+        return found;
+      }
+      frameXTvUnavailableUntil = Date.now() + 10 * 60 * 1000;
+      const fallback = getCurrentFrameXTvOrigin();
+      cachedFrameXTvOrigin = { origin: fallback, expiresAt: Date.now() + 10 * 60 * 1000 };
+      return fallback;
+    })();
+    try {
+      return await frameXTvOriginInflight;
+    } finally {
+      frameXTvOriginInflight = null;
+    }
+  }
+
+  async function resolveActiveAlrounderLiveDomain(forceRefresh = false): Promise<string> {
+    if (!forceRefresh && cachedAlrounderLiveOrigin && cachedAlrounderLiveOrigin.expiresAt > Date.now()) {
+      return cachedAlrounderLiveOrigin.origin;
+    }
+    if (!forceRefresh && alrounderLiveUnavailableUntil > Date.now()) {
+      return getCurrentAlrounderLiveOrigin();
+    }
+    if (alrounderLiveOriginInflight && !forceRefresh) return alrounderLiveOriginInflight;
+    alrounderLiveOriginInflight = (async () => {
+      const candidates = Array.from(
+        new Set(
+          [
+            cachedAlrounderLiveOrigin?.origin,
+            persistedDiscoveredDomains.alrounderlive,
+            ...ALROUNDERLIVE_CANDIDATES,
+          ].filter((x): x is string => Boolean(x))
+        )
+      );
+      const found = await raceFirstTruthy(
+        candidates.slice(0, 6).map((cand) => async () => {
+          try {
+            const r = await safeExternalFetch(
+              `${cand}/`,
+              {
+                headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
+                signal: AbortSignal.timeout(4500),
+              },
+              3
+            );
+            if (!r.ok) return null;
+            const html = await r.text();
+            if (/allrounderlive|alrounderlive|matchdekho|cricket\.json/i.test(html)) {
+              return new URL(r.url || cand).origin;
+            }
+          } catch {
+            // Ignore failed AllrounderLive probe
+          }
+          return null;
+        })
+      );
+      if (found) {
+        alrounderLiveUnavailableUntil = 0;
+        cachedAlrounderLiveOrigin = { origin: found, expiresAt: Date.now() + 2 * 60 * 60 * 1000 };
+        recordDiscoveredDomain('alrounderlive', found);
+        return found;
+      }
+      alrounderLiveUnavailableUntil = Date.now() + 10 * 60 * 1000;
+      const fallback = getCurrentAlrounderLiveOrigin();
+      cachedAlrounderLiveOrigin = { origin: fallback, expiresAt: Date.now() + 10 * 60 * 1000 };
+      return fallback;
+    })();
+    try {
+      return await alrounderLiveOriginInflight;
+    } finally {
+      alrounderLiveOriginInflight = null;
     }
   }
 
@@ -7245,8 +7475,19 @@ async function startServer() {
   function buildThirdPartyStreamingMirrors(imdbId: string, isSeries = false): ResolvedStreamServer[] {
     const cleanId = imdbId.trim().toLowerCase();
     if (!/^tt\d{6,10}$/.test(cleanId)) return [];
+    const fxOrigin = getCurrentFrameXTvOrigin();
+    const arrowOrigin = getCurrentArrowTvOrigin();
     if (isSeries) {
       return [
+        {
+          id: `srv-tp-framextv-${cleanId}`,
+          label: 'FrameXTV · Sandbox-Free Series HD',
+          embedUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
+          sourceUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
+          sourceHost: new URL(fxOrigin).hostname,
+          kind: 'iframe',
+          quality: '1080p',
+        },
         {
           id: `srv-tp-nonton-${cleanId}`,
           label: 'NonTonGo · Sandbox-Free Series HD',
@@ -7262,6 +7503,15 @@ async function startServer() {
           embedUrl: `https://vidsrc.pm/embed/tv/${cleanId}/1-1`,
           sourceUrl: `https://vidsrc.pm/embed/tv/${cleanId}/1-1`,
           sourceHost: 'vidsrc.pm',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tp-arrowtv-${cleanId}`,
+          label: 'ArrowTV · Live Mirror Series',
+          embedUrl: `${arrowOrigin}/tv/${cleanId}`,
+          sourceUrl: `${arrowOrigin}/tv/${cleanId}`,
+          sourceHost: new URL(arrowOrigin).hostname,
           kind: 'iframe',
           quality: '1080p',
         },
@@ -7305,6 +7555,15 @@ async function startServer() {
     }
     return [
       {
+        id: `srv-tp-framextv-${cleanId}`,
+        label: 'FrameXTV · Sandbox-Free HD',
+        embedUrl: `${fxOrigin}/embed/movie/${cleanId}`,
+        sourceUrl: `${fxOrigin}/embed/movie/${cleanId}`,
+        sourceHost: new URL(fxOrigin).hostname,
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
         id: `srv-tp-nonton-${cleanId}`,
         label: 'NonTonGo · Sandbox-Free HD',
         embedUrl: `https://www.nontongo.win/embed/movie/${cleanId}`,
@@ -7319,6 +7578,15 @@ async function startServer() {
         embedUrl: `https://vidsrc.pm/embed/movie/${cleanId}`,
         sourceUrl: `https://vidsrc.pm/embed/movie/${cleanId}`,
         sourceHost: 'vidsrc.pm',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tp-arrowtv-${cleanId}`,
+        label: 'ArrowTV · Live Mirror HD',
+        embedUrl: `${arrowOrigin}/movie/${cleanId}`,
+        sourceUrl: `${arrowOrigin}/movie/${cleanId}`,
+        sourceHost: new URL(arrowOrigin).hostname,
         kind: 'iframe',
         quality: '1080p',
       },
@@ -8100,6 +8368,280 @@ async function startServer() {
     } catch (err) {
       res.status(502).json({ error: getErrorMessage(err) });
     }
+  });
+
+  // Live Sports Hub powered by auto-rotating AllrounderLive mirrors + FanCode + SonyLIV (no DRM decryption)
+  type LiveSportItem = Omit<LiveCricketTvItem, 'category' | 'servers'> & {
+    category: 'Live Cricket' | 'World Live TV';
+    servers: Array<
+      Omit<LiveCricketTvItem['servers'][number], 'kind'> & {
+        kind: 'video' | 'iframe';
+      }
+    >;
+  };
+  let liveSportsCache: { expiresAt: number; payload: { items: LiveSportItem[]; updatedAt: number; origin: string } } | null = null;
+  async function fetchAllrounderLiveSportsPayload(): Promise<{
+    items: LiveSportItem[];
+    updatedAt: number;
+    origin: string;
+  }> {
+    if (liveSportsCache && liveSportsCache.expiresAt > Date.now()) {
+      return liveSportsCache.payload;
+    }
+    const alOrigin = await resolveActiveAlrounderLiveDomain().catch(() => getCurrentAlrounderLiveOrigin());
+    const apiOrigins = Array.from(
+      new Set([
+        'https://allrounderlive.live',
+        'https://allrounderlive.com',
+        alOrigin,
+        'https://matchdekho.in',
+      ])
+    );
+
+    const fetchFirstJson = async (pathSuffix: string): Promise<unknown> => {
+      for (const base of apiOrigins) {
+        try {
+          const r = await safeExternalFetch(
+            `${base}${pathSuffix}`,
+            { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(4500) },
+            2
+          );
+          if (r.ok) return await r.json();
+        } catch {
+          // Try next rotating mirror
+        }
+      }
+      return null;
+    };
+
+    const [cricketRaw, footballRaw, fancodeRaw, sonylivRaw, backupTv] = await Promise.all([
+      fetchFirstJson('/api/cricket.json'),
+      fetchFirstJson('/api/football.json'),
+      safeExternalFetch(
+        'https://sportlink-fancode10.pages.dev/fan.json',
+        { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(4500) },
+        2
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+      safeExternalFetch(
+        'https://raw.githubusercontent.com/drmlive/sliv-live-events/refs/heads/main/sonyliv.json',
+        { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(4500) },
+        2
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+      fetchVerifiedLiveCricketTvItems().catch(() => [] as LiveCricketTvItem[]),
+    ]);
+
+    const backupServers: LiveSportItem['servers'] = backupTv.slice(0, 2).flatMap((tv) =>
+      tv.servers.slice(0, 1).map((srv, idx) => ({
+        ...srv,
+        id: `srv-sport-bk-${idx}-${tv.id}`,
+        label: `Live Sports TV · ${tv.title}`,
+      }))
+    );
+
+    const items: LiveSportItem[] = [];
+    const seenIds = new Set<string>();
+    const safeImg = (u: unknown): string | undefined => {
+      if (typeof u !== 'string') return undefined;
+      const trimmed = u.trim();
+      return /^https:\/\//i.test(trimmed) ? trimmed : undefined;
+    };
+
+    // 1. FanCode Live/Upcoming Matches (unencrypted HLS .m3u8 when present)
+    const fcMatches = Array.isArray((fancodeRaw as { matches?: unknown[] } | null)?.matches)
+      ? ((fancodeRaw as { matches: Record<string, unknown>[] }).matches)
+      : [];
+    for (const m of fcMatches.slice(0, 12)) {
+      const title = typeof m.title === 'string' ? m.title.trim() : '';
+      if (!title) continue;
+      const matchId = String(m.match_id || title.replace(/\W+/g, '-').slice(0, 24));
+      const id = `sport-fc-${matchId}`;
+      if (seenIds.has(id)) continue;
+      seenIds.add(id);
+      const isLive = String(m.status || '').toUpperCase() === 'LIVE';
+      const cat = String(m.category || 'Cricket');
+      const primaryHls =
+        typeof (m.streams as { primary?: unknown } | undefined)?.primary === 'string'
+          ? String((m.streams as { primary: string }).primary).trim()
+          : '';
+      const servers: LiveSportItem['servers'] = [];
+      if (primaryHls && /^https:\/\/.+\.m3u8/i.test(primaryHls)) {
+        servers.push({
+          id: `srv-fc-hls-${matchId}`,
+          label: 'FanCode · Direct Live HLS',
+          embedUrl: primaryHls,
+          sourceUrl: primaryHls,
+          sourceHost: 'fancode.com',
+          kind: 'video',
+          quality: 'HD',
+        });
+      }
+      servers.push({
+        id: `srv-fc-alr-${matchId}`,
+        label: 'AllrounderLive · Match Center',
+        embedUrl: `${alOrigin}/`,
+        sourceUrl: `${alOrigin}/`,
+        sourceHost: new URL(alOrigin).hostname,
+        kind: 'iframe',
+        quality: 'LIVE',
+      });
+      servers.push(...backupServers);
+      items.push({
+        id,
+        title: `${title}${isLive ? ' (LIVE)' : ''}`,
+        year: '2026',
+        category: /football|soccer/i.test(cat) ? 'World Live TV' : 'Live Cricket',
+        duration: isLive ? 'LIVE' : String(m.startTime || 'UPCOMING'),
+        channel: `${cat} · Live Sports`,
+        servers,
+        downloads: [],
+        posterUrl: safeImg(m.image),
+        fallbackGradient: 'from-emerald-950/70 via-zinc-900 to-zinc-950',
+        description: `${String(m.tournament || cat)} — Live stream synced via AllrounderLive & FanCode.`,
+        addedAt: new Date().toISOString().slice(0, 10),
+        published: true,
+      });
+    }
+
+    // 2. AllrounderLive Cricket & Football live fixtures (skip encrypted DASH ClearKey streams)
+    const normalizeAlrList = (raw: unknown, sportLabel: 'Cricket' | 'Football', limit: number) => {
+      const list = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
+      const sorted = [...list].sort((a, b) => {
+        const aLive = String(a.status || '').toLowerCase() === 'live' ? 1 : 0;
+        const bLive = String(b.status || '').toLowerCase() === 'live' ? 1 : 0;
+        return bLive - aLive;
+      });
+      for (const m of sorted.slice(0, limit)) {
+        const title = typeof m.title === 'string' ? m.title.trim() : '';
+        if (!title) continue;
+        const slug = String(m.slug || m.id || title.replace(/\W+/g, '-').slice(0, 28));
+        const id = `sport-alr-${sportLabel.toLowerCase()}-${slug}`;
+        if (seenIds.has(id)) continue;
+        seenIds.add(id);
+        const isLive = String(m.status || '').toLowerCase() === 'live';
+        const evt = (m.event && typeof m.event === 'object' ? m.event : {}) as Record<string, unknown>;
+        const posterUrl = safeImg(evt.logo) || safeImg(evt.teamAFlag) || safeImg(evt.teamBFlag);
+        const startLabel = typeof evt.startTimeIST === 'string' ? evt.startTimeIST : '';
+        const servers: LiveSportItem['servers'] = [
+          {
+            id: `srv-alr-web-${slug}`,
+            label: `AllrounderLive · ${sportLabel} Live`,
+            embedUrl: `${alOrigin}/`,
+            sourceUrl: `${alOrigin}/`,
+            sourceHost: new URL(alOrigin).hostname,
+            kind: 'iframe',
+            quality: 'LIVE',
+          },
+          ...backupServers,
+        ];
+        items.push({
+          id,
+          title: `${title}${isLive ? ' (LIVE)' : ''}`,
+          year: '2026',
+          category: sportLabel === 'Cricket' ? 'Live Cricket' : 'World Live TV',
+          duration: isLive ? 'LIVE' : startLabel || 'UPCOMING',
+          channel: `${sportLabel} · AllrounderLive`,
+          servers,
+          downloads: [],
+          posterUrl,
+          fallbackGradient:
+            sportLabel === 'Cricket'
+              ? 'from-emerald-950/70 via-zinc-900 to-zinc-950'
+              : 'from-sky-950/70 via-zinc-900 to-zinc-950',
+          description: `${sportLabel} match${startLabel ? ` · ${startLabel}` : ''} — Auto-synced via ${new URL(alOrigin).hostname}.`,
+          addedAt: new Date().toISOString().slice(0, 10),
+          published: true,
+        });
+      }
+    };
+    normalizeAlrList(cricketRaw, 'Cricket', 10);
+    normalizeAlrList(footballRaw, 'Football', 12);
+
+    // 3. SonyLIV Live Sports cards
+    const slMatches = Array.isArray((sonylivRaw as { matches?: unknown[] } | null)?.matches)
+      ? ((sonylivRaw as { matches: Record<string, unknown>[] }).matches)
+      : [];
+    for (const m of slMatches.slice(0, 8)) {
+      const title = typeof m.event_name === 'string' ? m.event_name.trim() : '';
+      if (!title) continue;
+      const cid = String(m.contentId || title.replace(/\W+/g, '-').slice(0, 24));
+      const id = `sport-sl-${cid}`;
+      if (seenIds.has(id)) continue;
+      seenIds.add(id);
+      const isLive = Boolean(m.isLive);
+      const cat = String(m.event_category || 'Sports');
+      items.push({
+        id,
+        title: `${title}${isLive ? ' (LIVE)' : ''}`,
+        year: '2026',
+        category: /cricket/i.test(cat) ? 'Live Cricket' : 'World Live TV',
+        duration: isLive ? 'LIVE' : 'UPCOMING',
+        channel: `${String(m.broadcast_channel || 'Sony Sports')} · Live`,
+        servers: [
+          {
+            id: `srv-sl-alr-${cid}`,
+            label: 'AllrounderLive · Sports Hub',
+            embedUrl: `${alOrigin}/`,
+            sourceUrl: `${alOrigin}/`,
+            sourceHost: new URL(alOrigin).hostname,
+            kind: 'iframe',
+            quality: 'HD',
+          },
+          ...backupServers,
+        ],
+        downloads: [],
+        posterUrl: safeImg(m.src),
+        fallbackGradient: 'from-amber-950/70 via-zinc-900 to-zinc-950',
+        description: `${cat} on ${String(m.broadcast_channel || 'Sony Sports')} (${String(m.audioLanguageName || 'HIN')}).`,
+        addedAt: new Date().toISOString().slice(0, 10),
+        published: true,
+      });
+    }
+
+    const payload = { items, updatedAt: Date.now(), origin: alOrigin };
+    liveSportsCache = { expiresAt: Date.now() + 60 * 1000, payload };
+    return payload;
+  }
+
+  app.get('/api/sports/live', async (req: Request, res: Response) => {
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
+    try {
+      const payload = await fetchAllrounderLiveSportsPayload();
+      const filtered =
+        cat === 'cricket'
+          ? payload.items.filter((i) => i.category === 'Live Cricket')
+          : cat === 'football' || cat === 'world'
+          ? payload.items.filter((i) => i.category !== 'Live Cricket')
+          : payload.items;
+      res.setHeader('Cache-Control', 'public, max-age=45');
+      res.json({
+        items: filtered,
+        total: filtered.length,
+        origin: payload.origin,
+        updatedAt: payload.updatedAt,
+      });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err) });
+    }
+  });
+
+  app.get('/api/domains/active', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.json({
+      domains: {
+        hdplay: getCurrentHdPlayOrigin(),
+        hdhub4u: cachedHdHubOrigin?.origin || persistedDiscoveredDomains.hdhub4u || '',
+        vega: cachedVegaOrigin?.origin || persistedDiscoveredDomains.vega || '',
+        filmyfly: cachedFilmyFlyOrigin?.origin || persistedDiscoveredDomains.filmyfly || '',
+        arrowtv: getCurrentArrowTvOrigin(),
+        framextv: getCurrentFrameXTvOrigin(),
+        alrounderlive: getCurrentAlrounderLiveOrigin(),
+        updatedAt: persistedDiscoveredDomains.updatedAt || Date.now(),
+      },
+    });
   });
 
   // Bulk 2016-2027 Movies Aggregator for Netflix/Hotstar Browse & Instant Multi-Source Sync
@@ -13932,6 +14474,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                   filmyfly: normalizeCustomOriginInput(raw.discoveredDomains.filmyfly),
                   hdhub4u: normalizeCustomOriginInput(raw.discoveredDomains.hdhub4u),
                   hdplay: normalizeCustomOriginInput(raw.discoveredDomains.hdplay),
+                  arrowtv: normalizeCustomOriginInput(raw.discoveredDomains.arrowtv),
+                  framextv: normalizeCustomOriginInput(raw.discoveredDomains.framextv),
+                  alrounderlive: normalizeCustomOriginInput(raw.discoveredDomains.alrounderlive),
                   updatedAt: Number(raw.discoveredDomains.updatedAt) || 0,
                 }
               : { updatedAt: 0 },
@@ -14075,6 +14620,15 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     }
     if (sharedState.discoveredDomains.hdhub4u && !cachedHdHubOrigin) {
       cachedHdHubOrigin = { origin: sharedState.discoveredDomains.hdhub4u, expiresAt: warmUntil };
+    }
+    if (sharedState.discoveredDomains.arrowtv && !cachedArrowTvOrigin) {
+      cachedArrowTvOrigin = { origin: sharedState.discoveredDomains.arrowtv, expiresAt: warmUntil };
+    }
+    if (sharedState.discoveredDomains.framextv && !cachedFrameXTvOrigin) {
+      cachedFrameXTvOrigin = { origin: sharedState.discoveredDomains.framextv, expiresAt: warmUntil };
+    }
+    if (sharedState.discoveredDomains.alrounderlive && !cachedAlrounderLiveOrigin) {
+      cachedAlrounderLiveOrigin = { origin: sharedState.discoveredDomains.alrounderlive, expiresAt: warmUntil };
     }
   }
 
@@ -14379,6 +14933,18 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       if (hubOrigin && /^https?:\/\/(?:[a-z0-9-]+\.)*hdhub4u\.[a-z.]{2,}/i.test(u)) {
         return u.replace(/^https?:\/\/(?:[a-z0-9-]+\.)*hdhub4u\.[a-z.]{2,}/i, hubOrigin);
       }
+      const arrowOrigin = getCurrentArrowTvOrigin();
+      if (/^https?:\/\/(?:[a-z0-9-]+\.)*arrowtv\.[a-z.]{2,}/i.test(u)) {
+        return u.replace(/^https?:\/\/(?:[a-z0-9-]+\.)*arrowtv\.[a-z.]{2,}/i, arrowOrigin);
+      }
+      const fxOrigin = getCurrentFrameXTvOrigin();
+      if (/^https?:\/\/(?:[a-z0-9-]+\.)*framextv\.[a-z.]{2,}/i.test(u)) {
+        return u.replace(/^https?:\/\/(?:[a-z0-9-]+\.)*framextv\.[a-z.]{2,}/i, fxOrigin);
+      }
+      const alOrigin = getCurrentAlrounderLiveOrigin();
+      if (/^https?:\/\/(?:[a-z0-9-]+\.)*(?:all?rounderlive|matchdekho)\.[a-z.]{2,}/i.test(u)) {
+        return u.replace(/^https?:\/\/(?:[a-z0-9-]+\.)*(?:all?rounderlive|matchdekho)\.[a-z.]{2,}/i, alOrigin);
+      }
       return u;
     };
     const rewrittenServers = item.servers.map((s) => ({
@@ -14639,17 +15205,27 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       cachedVegaOrigin = null;
       cachedFilmyFlyOrigin = null;
       cachedHdHubOrigin = null;
+      cachedArrowTvOrigin = null;
+      cachedFrameXTvOrigin = null;
+      cachedAlrounderLiveOrigin = null;
+      liveSportsCache = null;
     }
-    const [hp, hub, vg, ff] = await Promise.allSettled([
+    const [hp, hub, vg, ff, arrow, fx, alr] = await Promise.allSettled([
       resolveActiveHdPlayDomain(forceRefresh),
       resolveActiveHdHubDomain(forceRefresh),
       resolveActiveVegaDomain(forceRefresh),
       resolveActiveFilmyFlyDomain(forceRefresh),
+      resolveActiveArrowTvDomain(forceRefresh),
+      resolveActiveFrameXTvDomain(forceRefresh),
+      resolveActiveAlrounderLiveDomain(forceRefresh),
     ]);
     if (hp.status === 'fulfilled' && hp.value) recordDiscoveredDomain('hdplay', hp.value);
     if (hub.status === 'fulfilled' && hub.value) recordDiscoveredDomain('hdhub4u', hub.value);
     if (vg.status === 'fulfilled' && vg.value) recordDiscoveredDomain('vega', vg.value);
     if (ff.status === 'fulfilled' && ff.value) recordDiscoveredDomain('filmyfly', ff.value);
+    if (arrow.status === 'fulfilled' && arrow.value) recordDiscoveredDomain('arrowtv', arrow.value);
+    if (fx.status === 'fulfilled' && fx.value) recordDiscoveredDomain('framextv', fx.value);
+    if (alr.status === 'fulfilled' && alr.value) recordDiscoveredDomain('alrounderlive', alr.value);
     return { ...persistedDiscoveredDomains };
   }
 

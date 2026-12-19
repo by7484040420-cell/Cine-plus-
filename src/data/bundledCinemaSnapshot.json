@@ -1212,6 +1212,24 @@
       "channel": "HD Cinema · hdcam",
       "servers": [
         {
+          "id": "srv-tp-framextv-tt21357150",
+          "label": "FrameXTV · Sandbox-Free HD",
+          "embedUrl": "https://framextv.app/embed/movie/tt21357150",
+          "sourceUrl": "https://framextv.app/embed/movie/tt21357150",
+          "sourceHost": "framextv.app",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
+          "id": "srv-tp-arrowtv-tt21357150",
+          "label": "ArrowTV · Live Mirror HD",
+          "embedUrl": "https://arrowtv.net/movie/tt21357150",
+          "sourceUrl": "https://arrowtv.net/movie/tt21357150",
+          "sourceHost": "arrowtv.net",
+          "kind": "iframe",
+          "quality": "1080p"
+        },
+        {
           "id": "srv-tp-nonton-tt21357150",
           "label": "NonTonGo · Sandbox-Free HD",
           "embedUrl": "https://www.nontongo.win/embed/movie/tt21357150",

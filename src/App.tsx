@@ -1525,13 +1525,27 @@ export default function App() {
       params.set('section', section);
       params.set('page', String(page));
       if (queryText.trim()) params.set('q', queryText.trim());
-      const res = await fetch(apiUrl(`/api/live-hub?${params.toString()}`), {
-        signal: AbortSignal.timeout(9500),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { items?: VideoItem[]; hasMore?: boolean };
+      const [hubRes, sportsRes] = await Promise.all([
+        fetch(apiUrl(`/api/live-hub?${params.toString()}`), {
+          signal: AbortSignal.timeout(9500),
+        }),
+        !isNews && page === 1 && !queryText.trim()
+          ? fetch(apiUrl('/api/sports/live?cat=all'), {
+              signal: AbortSignal.timeout(7000),
+            }).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      if (hubRes.ok) {
+        const data = (await hubRes.json()) as { items?: VideoItem[]; hasMore?: boolean };
         fetched = Array.isArray(data.items) ? data.items : [];
         if (typeof data.hasMore === 'boolean') hasMore = data.hasMore;
+      }
+      if (sportsRes && sportsRes.ok) {
+        const sData = (await sportsRes.json()) as { items?: VideoItem[] };
+        const liveSports = Array.isArray(sData.items) ? sData.items : [];
+        if (liveSports.length > 0) {
+          fetched = mergeUniqueItems(liveSports, fetched);
+        }
       }
     } catch {
       // Fall through cleanly to CORS client fallback
