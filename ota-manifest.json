@@ -1,8 +1,8 @@
 {
-  "version": "3.3.281",
-  "buildNumber": 281,
-  "commitSha": "dd13a43",
-  "generatedAt": 1797673977014,
+  "version": "3.3.282",
+  "buildNumber": 282,
+  "commitSha": "5b6276e",
+  "generatedAt": 1797676081759,
   "files": [
     {
       "path": "apple-touch-icon.png",
@@ -135,6 +135,11 @@
       "size": 452764
     },
     {
+      "path": "assets/aistudio/Screenshot_2026-12-19-15-47-23-95_e32da878483a88eede2a096f2706203c_4c6e0fdb.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-19-15-47-23-95_e32da878483a88eede2a096f2706203c_4c6e0fdb.jpg",
+      "size": 279442
+    },
+    {
       "path": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "url": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "size": 2204605
@@ -155,14 +160,14 @@
       "size": 578195
     },
     {
-      "path": "assets/index-CqAx1Yxx.js",
-      "url": "assets/index-CqAx1Yxx.js",
-      "size": 649144
+      "path": "assets/index-B77-2o8d.js",
+      "url": "assets/index-B77-2o8d.js",
+      "size": 667541
     },
     {
-      "path": "assets/index-CwHB_OrD.css",
-      "url": "assets/index-CwHB_OrD.css",
-      "size": 135370
+      "path": "assets/index-D1Q6DoC2.css",
+      "url": "assets/index-D1Q6DoC2.css",
+      "size": 136004
     },
     {
       "path": "assets/live_news_desk_1796662538667-zdM8GpeQ.jpg",
@@ -170,13 +175,18 @@
       "size": 793007
     },
     {
-      "path": "assets/vendor-react-C3c38EsY.js",
-      "url": "assets/vendor-react-C3c38EsY.js",
-      "size": 217860
+      "path": "assets/rolldown-runtime-DRW34idl.js",
+      "url": "assets/rolldown-runtime-DRW34idl.js",
+      "size": 299
     },
     {
-      "path": "assets/vendor-ui-sFMFRYel.js",
-      "url": "assets/vendor-ui-sFMFRYel.js",
+      "path": "assets/vendor-react-DsYxURy-.js",
+      "url": "assets/vendor-react-DsYxURy-.js",
+      "size": 217834
+    },
+    {
+      "path": "assets/vendor-ui-BFwiYaid.js",
+      "url": "assets/vendor-ui-BFwiYaid.js",
       "size": 19889
     },
     {
@@ -192,7 +202,7 @@
     {
       "path": "index.html",
       "url": "index.html",
-      "size": 2685
+      "size": 2772
     },
     {
       "path": "manifest.webmanifest",
@@ -257,7 +267,7 @@
     {
       "path": "sw.js",
       "url": "sw.js",
-      "size": 3262
+      "size": 3320
     },
     {
       "path": "workbox-5a76e2bc.js",
