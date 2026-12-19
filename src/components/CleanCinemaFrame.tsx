@@ -83,6 +83,8 @@ function prepareEmbedUrl(rawUrl: string, autoplay: boolean, muted: boolean): str
     const parsed = new URL(rawUrl);
     if (autoplay) {
       parsed.searchParams.set('autoplay', '1');
+      parsed.searchParams.set('autoPlay', 'true');
+      parsed.searchParams.set('play', '1');
       parsed.searchParams.set('playsinline', '1');
     }
     parsed.searchParams.set('mute', muted ? '1' : '0');
@@ -91,7 +93,7 @@ function prepareEmbedUrl(rawUrl: string, autoplay: boolean, muted: boolean): str
   } catch {
     const sep = rawUrl.includes('?') ? '&' : '?';
     const soundQs = `mute=${muted ? '1' : '0'}&muted=${muted ? '1' : '0'}`;
-    return `${rawUrl}${sep}${autoplay ? `autoplay=1&playsinline=1&${soundQs}` : soundQs}`;
+    return `${rawUrl}${sep}${autoplay ? `autoplay=1&autoPlay=true&play=1&playsinline=1&${soundQs}` : soundQs}`;
   }
 }
 
@@ -172,7 +174,7 @@ export function CleanCinemaFrame({
       loadWatchdogRef.current = window.setTimeout(() => {
         setFrameLoaded(true);
         loadWatchdogRef.current = null;
-      }, 1500);
+      }, 450);
     }
     return () => {
       if (loadWatchdogRef.current !== null) {

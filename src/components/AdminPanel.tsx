@@ -401,7 +401,7 @@ export function AdminPanel({
   const [githubRepoInput, setGithubRepoInput] = useState(
     currentRelease?.githubRepo && !/^by7484040420-cell\/Ai$/i.test(currentRelease.githubRepo.trim())
       ? currentRelease.githubRepo
-      : 'by7484040420-cell/Cine-plus-'
+      : ''
   );
   const [githubBranchInput, setGithubBranchInput] = useState(
     currentRelease?.githubBranch || 'main'

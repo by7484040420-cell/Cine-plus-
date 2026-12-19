@@ -34,6 +34,7 @@ interface ShakaPlayerInstance {
   getVariantTracks(): ShakaVariantTrack[];
   selectVariantTrack(track: ShakaVariantTrack, clearBuffer?: boolean): void;
   getAudioLanguages?(): string[];
+  getAudioLanguagesAndRoles?(): Array<{ language: string; role?: string }>;
   selectAudioLanguage?(language: string, role?: string): void;
   addEventListener(name: string, fn: (ev: { detail?: { severity?: number; code?: number } }) => void): void;
 }
@@ -169,6 +170,7 @@ export function AlrLiveMatchPlayer({
   const [muted, setMuted] = useState(false);
   const [needsTapAudio, setNeedsTapAudio] = useState(false);
   const [activeHeight, setActiveHeight] = useState<number>(0);
+  const [langNotice, setLangNotice] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
 
   const destroyPlayback = useCallback(async () => {
     if (timeoutRef.current !== null) {
@@ -351,6 +353,10 @@ export function AlrLiveMatchPlayer({
             setStatus('playing');
             void attemptPlay();
           });
+          hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
+            if (seq !== seqRef.current) return;
+            if (audioLang !== 'auto') applyAudioLanguageTrack(audioLang);
+          });
           hls.on(Hls.Events.LEVEL_SWITCHED, (_e, data) => {
             const h = hls.levels[data.level]?.height || 0;
             if (h > 0) setActiveHeight(h);
@@ -390,7 +396,12 @@ export function AlrLiveMatchPlayer({
         if (!shakaRef.current) {
           const player = new shakaLib.Player();
           await player.attach(video);
-          player.addEventListener('trackschanged', () => emitShakaQualities());
+          player.addEventListener('trackschanged', () => {
+            emitShakaQualities();
+            if (audioLangRef.current !== 'auto') {
+              applyAudioLanguageTrack(audioLangRef.current, matchRef.current?.streams[activeIdxRef.current]?.title);
+            }
+          });
           player.addEventListener('adaptation', () => emitShakaQualities());
           player.addEventListener('error', (ev) => {
             if (ev?.detail?.severity === shakaLib.util.Error.Severity.CRITICAL) {
@@ -488,18 +499,43 @@ export function AlrLiveMatchPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedUrl]);
 
-  const applyAudioLanguageTrack = useCallback((lang: 'auto' | 'hi' | 'en') => {
-    if (lang === 'auto') return;
+  const audioLangRef = useRef(audioLang);
+  const matchRef = useRef(match);
+  const activeIdxRef = useRef(activeIdx);
+  useEffect(() => {
+    audioLangRef.current = audioLang;
+    matchRef.current = match;
+    activeIdxRef.current = activeIdx;
+  }, [audioLang, match, activeIdx]);
+
+  const applyAudioLanguageTrack = useCallback((lang: 'auto' | 'hi' | 'en', currentStreamTitle = ''): boolean => {
+    if (lang === 'auto') {
+      setLangNotice(null);
+      return true;
+    }
     const matchLang = (code: string) => {
       const c = code.toLowerCase();
       return lang === 'hi' ? c.startsWith('hi') || c.includes('hin') : c.startsWith('en') || c.includes('eng');
     };
+    let switchedTrack = false;
     const shaka = shakaRef.current;
-    if (shaka?.getAudioLanguages && shaka?.selectAudioLanguage) {
+    if (shaka?.getAudioLanguagesAndRoles && shaka?.selectAudioLanguage) {
+      try {
+        const list = shaka.getAudioLanguagesAndRoles() || [];
+        const hit = list.find((item) => matchLang(item.language || ''));
+        if (hit) {
+          shaka.selectAudioLanguage(hit.language, hit.role);
+          switchedTrack = true;
+        }
+      } catch {}
+    } else if (shaka?.getAudioLanguages && shaka?.selectAudioLanguage) {
       try {
         const langs = shaka.getAudioLanguages() || [];
         const target = langs.find((l) => matchLang(l));
-        if (target) shaka.selectAudioLanguage(target);
+        if (target) {
+          shaka.selectAudioLanguage(target);
+          switchedTrack = true;
+        }
       } catch {}
     }
     const hls = hlsRef.current;
@@ -508,24 +544,54 @@ export function AlrLiveMatchPlayer({
         const idx = hls.audioTracks.findIndex(
           (t) => matchLang(t.lang || '') || matchLang(t.name || '')
         );
-        if (idx >= 0) hls.audioTrack = idx;
+        if (idx >= 0) {
+          hls.audioTrack = idx;
+          switchedTrack = true;
+        }
       } catch {}
     }
+    const titleMatched = lang === 'hi' ? isHindiFeedTitle(currentStreamTitle) : isEnglishFeedTitle(currentStreamTitle);
+    if (switchedTrack || titleMatched) {
+      setLangNotice({
+        tone: 'ok',
+        text: lang === 'hi' ? 'Hindi commentary active' : 'English commentary active',
+      });
+      return true;
+    }
+    if (currentStreamTitle) {
+      setLangNotice({
+        tone: 'warn',
+        text:
+          lang === 'hi'
+            ? `Hindi feed blocked (403) by broadcaster — playing English (${currentStreamTitle})`
+            : `Only non-English feed available (${currentStreamTitle})`,
+      });
+    }
+    return false;
   }, []);
 
   // React to parent Hindi / English language toggle (switches audio track AND commentary feed!)
   useEffect(() => {
-    if (!match || audioLang === 'auto') return;
-    applyAudioLanguageTrack(audioLang);
+    if (!match) return;
+    if (audioLang === 'auto') {
+      setLangNotice(null);
+      return;
+    }
     const matcher = audioLang === 'hi' ? isHindiFeedTitle : isEnglishFeedTitle;
     const current = match.streams[activeIdx];
-    if (current && matcher(current.title)) return;
-    const bestIdx = match.streams.findIndex((s) => matcher(s.title));
+    const hasTrack = applyAudioLanguageTrack(audioLang, current?.title || '');
+    if (hasTrack) return;
+    const bestIdx = match.streams.findIndex((s, i) => matcher(s.title) && !failedRef.current.has(i));
     if (bestIdx >= 0 && bestIdx !== activeIdx) {
-      void loadStreamIndex(match, bestIdx, true);
+      void loadStreamIndex(match, bestIdx, false);
+    } else if (audioLang === 'hi') {
+      setLangNotice({
+        tone: 'warn',
+        text: `Hindi feed blocked (403) by broadcaster — playing English (${current?.title || 'Live'})`,
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audioLang, match?.slug]);
+  }, [audioLang, match?.slug, activeIdx]);
 
   // React to parent Language/Feed selection
   useEffect(() => {
@@ -573,13 +639,24 @@ export function AlrLiveMatchPlayer({
         }}
       />
 
-      {/* Top minimal live badge (no clutter, zero ads) */}
-      <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 flex items-center gap-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-300 border border-emerald-500/35">
+      {/* Top minimal live badge + honest audio language status */}
+      <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 flex flex-wrap items-center gap-1.5 max-w-[82%]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-300 border border-emerald-500/35">
           <ShieldCheck className="h-3 w-3" aria-hidden="true" />
           <span>Ad-Free Live</span>
           {activeHeight > 0 && <span className="text-zinc-300">· {activeHeight}p</span>}
         </span>
+        {langNotice && status === 'playing' && (
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold border ${
+              langNotice.tone === 'ok'
+                ? 'bg-emerald-950/90 text-emerald-200 border-emerald-500/40'
+                : 'bg-amber-950/95 text-amber-200 border-amber-500/50'
+            }`}
+          >
+            {langNotice.text}
+          </span>
+        )}
       </div>
 
       {/* Tap-to-unmute pill when browser auto-muted playback */}

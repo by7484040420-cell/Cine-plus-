@@ -1954,7 +1954,14 @@ async function lookupInternetArchive(query: string) {
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '24mb' }));
+  app.use((_req: Request, res: Response, next) => {
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.removeHeader('X-Powered-By');
+    next();
+  });
 
   // Allow Capacitor Android APK (https://localhost / capacitor://localhost) and browser access to /api/*
   app.use('/api', (req: Request, res: Response, next) => {
@@ -1963,6 +1970,7 @@ async function startServer() {
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range, Authorization, Accept, If-Range');
     res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges');
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Referrer-Policy', 'no-referrer');
     if (req.method === 'OPTIONS') {
       res.status(204).end();
       return;
@@ -8767,6 +8775,80 @@ async function startServer() {
           arrowtv: data.arrowOrigin,
           framextv: data.fxOrigin,
         },
+      });
+    } catch (err) {
+      res.status(502).json({ error: getErrorMessage(err), items: [] });
+    }
+  });
+
+  // Ultra-fast Hindi Dubbed ONLY Movie Aggregator (combines fastest live verified Hindi sources!)
+  let hindiDubFastCache: { expiresAt: number; items: Array<{ id: string; title: string; year?: string; category?: string; posterUrl?: string; servers?: Array<{ embedUrl: string; sourceUrl: string; kind?: string }> }> } | null = null;
+  app.get('/api/movies/hindi-dub', async (req: Request, res: Response) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.max(12, Math.min(80, Number(req.query.limit) || 48));
+    try {
+      let pool = hindiDubFastCache && hindiDubFastCache.expiresAt > Date.now() ? hindiDubFastCache.items : null;
+      if (!pool) {
+        const [hpMaster, ffAll, ffSouth, hubAll, hubSouth, fxaw] = await Promise.allSettled([
+          getHdPlay4uMasterIndex().catch(() => []),
+          fetchFilmyFlyCatalog({ page: 1, cat: 'all' }).catch(() => ({ items: [] })),
+          fetchFilmyFlyCatalog({ page: 1, cat: 'south' }).catch(() => ({ items: [] })),
+          fetchHdHub4uCatalog({ page: 1, cat: 'all' }).catch(() => ({ items: [] })),
+          fetchHdHub4uCatalog({ page: 1, cat: 'south' }).catch(() => ({ items: [] })),
+          fetchArrowFrameXCatalog(false).catch(() => ({ items: [] })),
+        ]);
+        const hpItems = hpMaster.status === 'fulfilled' ? hpMaster.value.map((e) => e.item) : [];
+        const ffItems = [
+          ...(ffAll.status === 'fulfilled' ? ffAll.value.items : []),
+          ...(ffSouth.status === 'fulfilled' ? ffSouth.value.items : []),
+        ];
+        const hubItems = [
+          ...(hubAll.status === 'fulfilled' ? hubAll.value.items : []),
+          ...(hubSouth.status === 'fulfilled' ? hubSouth.value.items : []),
+        ];
+        const fxHindi = (fxaw.status === 'fulfilled' ? fxaw.value.items : []).filter(
+          (it) => it.language === 'hi' || /\bhindi\b/i.test(`${it.title} ${it.description}`)
+        );
+        const combined = [...ffItems, ...hubItems, ...hpItems, ...fxHindi];
+        const isStrictHindiDub = (it: { title?: string; description?: string; channel?: string; language?: string; id?: string }) => {
+          const hay = `${it.title || ''} ${it.description || ''} ${it.channel || ''}`;
+          if (isNonMovieTrailerOrNewsTitle(it.title || '')) return false;
+          if (/\b(?:hindi|dual\s*audio|south\s*hindi|bollywood|hin)\b/i.test(hay)) return true;
+          if (it.language === 'hi') return true;
+          if (it.id && (it.id.startsWith('ff-') || it.id.startsWith('hdhub-') || it.id.startsWith('hp4u-'))) return true;
+          return false;
+        };
+        const deduped = deduplicateCinemaItems(combined.filter(isStrictHindiDub));
+        // Interleave fast direct players first (FilmyFly + HDHub4u + HDPlay4u) with posters guaranteed on top
+        deduped.sort((a, b) => {
+          const aP = a.posterUrl ? 1 : 0;
+          const bP = b.posterUrl ? 1 : 0;
+          if (aP !== bP) return bP - aP;
+          const aDirect = a.servers?.[0]?.kind === 'video' ? 1 : 0;
+          const bDirect = b.servers?.[0]?.kind === 'video' ? 1 : 0;
+          if (aDirect !== bDirect) return bDirect - aDirect;
+          const aY = Number((String(a.year || a.title || '').match(/\b(20\d{2})\b/) || [])[1] || 0);
+          const bY = Number((String(b.year || b.title || '').match(/\b(20\d{2})\b/) || [])[1] || 0);
+          return bY - aY;
+        });
+        pool = deduped;
+        if (pool.length > 0) {
+          hindiDubFastCache = { expiresAt: Date.now() + 8 * 60 * 1000, items: pool };
+        }
+      }
+      const filtered = q
+        ? pool.filter((it) => `${it.title} ${it.year || ''}`.toLowerCase().includes(q))
+        : pool;
+      const start = (page - 1) * limit;
+      const sliced = filtered.slice(start, start + limit);
+      res.setHeader('Cache-Control', 'public, max-age=120');
+      res.json({
+        items: sliced,
+        total: filtered.length,
+        totalAvailable: filtered.length,
+        page,
+        hasMore: start + limit < filtered.length,
       });
     } catch (err) {
       res.status(502).json({ error: getErrorMessage(err), items: [] });

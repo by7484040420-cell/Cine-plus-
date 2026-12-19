@@ -194,6 +194,7 @@ type PeerTubeCat = 'all' | 'hindi' | 'action' | 'scifi' | 'animation' | 'documen
 type ArchiveCollection = 'all' | 'hindi' | 'cartoons' | 'scifi' | 'world';
 type MovieSourceFilter =
   | 'all'
+  | 'hindidub'
   | 'framextv'
   | 'arrowtv'
   | 'hdplay'
@@ -1310,6 +1311,9 @@ export default function App() {
   const [frameXArrowItems, setFrameXArrowItems] = useState<VideoItem[]>(
     () => readApiCache<VideoItem[]>('fxaw-catalog-v1') ?? []
   );
+  const [hindiDubMovies, setHindiDubMovies] = useState<VideoItem[]>(
+    () => readApiCache<VideoItem[]>('hindidub-fast-v1') ?? []
+  );
   const [trendingMovieGenre, setTrendingMovieGenre] = useState<'all' | '2026_2027' | 'south' | 'bollywood' | 'hollywood'>('all');
   const [movieYear, setMovieYear] = useState<string>('ALL');
   const [movieCategory, setMovieCategory] = useState<MovieCat>('all');
@@ -1929,6 +1933,36 @@ export default function App() {
     let fetched: VideoItem[] = [];
     let hasMore = page < 100;
     let totalAvailable = 0;
+
+    if (source === 'hindidub') {
+      try {
+        const params = new URLSearchParams();
+        params.set('page', String(page));
+        params.set('limit', '48');
+        if (queryText.trim()) params.set('q', queryText.trim());
+        const hdRes = await fetch(apiUrl(`/api/movies/hindi-dub?${params.toString()}`), {
+          signal: AbortSignal.timeout(7000),
+        });
+        if (hdRes.ok) {
+          const hdData = (await hdRes.json()) as {
+            items?: VideoItem[];
+            hasMore?: boolean;
+            totalAvailable?: number;
+          };
+          fetched = Array.isArray(hdData.items) ? hdData.items : [];
+          hasMore = Boolean(hdData.hasMore);
+          if (typeof hdData.totalAvailable === 'number' && hdData.totalAvailable > 0) {
+            totalAvailable = hdData.totalAvailable;
+          }
+          if (page === 1 && !queryText.trim() && fetched.length > 0) {
+            setHindiDubMovies(fetched);
+            writeApiCache('hindidub-fast-v1', fetched);
+          }
+        }
+      } catch {
+        // Fall through to standard sources
+      }
+    }
 
     if (source === 'framextv' || source === 'arrowtv') {
       try {
@@ -2789,9 +2823,25 @@ export default function App() {
         // Ignore transient network error; cached items remain visible
       }
     };
+    const loadHindiDubBoot = async () => {
+      try {
+        const res = await fetch(apiUrl('/api/movies/hindi-dub?page=1&limit=48'), {
+          signal: AbortSignal.timeout(7000),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: VideoItem[] };
+        if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
+          setHindiDubMovies(data.items);
+          writeApiCache('hindidub-fast-v1', data.items);
+        }
+      } catch {
+        // Keep cached Hindi Dub items visible
+      }
+    };
     void syncSharedFromServer();
     void loadLiveSports();
     void loadTrending5k(1, false);
+    void loadHindiDubBoot();
     void loadFrameXArrowBoot();
     const ottTimer = window.setTimeout(async () => {
       const ok = await loadOttShelves();
@@ -2818,6 +2868,7 @@ export default function App() {
       void syncSharedFromServer();
       void loadOttShelves();
       void loadTrending5k(1, false);
+      void loadHindiDubBoot();
       void loadFrameXArrowBoot();
     }, 5 * 60 * 1000);
     return () => {
@@ -3690,6 +3741,25 @@ export default function App() {
             },
           ]
         : []),
+      ...(hindiDubMovies.length > 0
+        ? [
+            {
+              title: `Hindi Dubbed Only · Fast Auto-Play (${hindiDubMovies.length}+)`,
+              hub: 'both' as const,
+              variant: 'poster' as const,
+              maxItems: 48,
+              items: hindiDubMovies,
+              onViewAll: () => {
+                setFocusedExplorerView('none');
+                setMovieSource('hindidub');
+                setMovieCategory('all');
+                setMovieYear('ALL');
+                jumpToExplorer('movies');
+                void loadHindiMovies('all', '', 1, false, 'ALL', 'hindidub', 'ALL');
+              },
+            },
+          ]
+        : []),
       ...(frameXArrowItems.length > 0
         ? [
             {
@@ -4124,6 +4194,7 @@ export default function App() {
     publishedVideos,
     ottHubFilter,
     trendingMovieGenre,
+    hindiDubMovies,
     frameXArrowItems,
     movieYear,
     worldTvStreams,
@@ -6884,6 +6955,7 @@ export default function App() {
                           {(
                             [
                               ['all', `All Sources (${Math.max(500000, movieTotalCount).toLocaleString()}+)`],
+                              ['hindidub', `Hindi Dub Only (${hindiDubMovies.length || 'Fast'})`],
                               ['framextv', `FrameXTV (${frameXArrowItems.length || 'New'})`],
                               ['arrowtv', 'ArrowTV'],
                               ['hdplay', 'HDPlay4u'],
