@@ -370,29 +370,41 @@ export function sortCricketIndiaFirst<
 
 export async function fetchClientAllrounderLiveCricketFallback(): Promise<VideoItem[]> {
   try {
-    const resp = await fetch('https://allrounderlive.live/api/cricket.json', {
+    const { fetchAllDirectMatches, buildVideoItemFromDirectMatch } = await import(
+      '../utils/alrCricketDirect.ts'
+    );
+    const matches = await fetchAllDirectMatches('cricket', true);
+    if (matches.length > 0) {
+      return sortCricketIndiaFirst(
+        matches.map((m) => buildVideoItemFromDirectMatch(m, buildCountryMatchBannerDataUri))
+      );
+    }
+  } catch {
+    // Fall through to legacy single-endpoint fetch
+  }
+  try {
+    const resp = await fetch('https://alrounderlive.in/api/cricket.json', {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(5000),
+      cache: 'no-store',
     });
     if (!resp.ok) return [];
     const raw = (await resp.json()) as unknown;
     const list = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
     const mapped: VideoItem[] = [];
     for (const m of list) {
+      const status = String(m.status || '').toLowerCase();
+      if (status === 'ended' || status === 'completed') continue;
       const title = typeof m.title === 'string' ? m.title.trim() : '';
       if (!title) continue;
       const slug = String(m.slug || m.id || title.replace(/\W+/g, '-').slice(0, 32));
-      const isLive = String(m.status || '').toLowerCase() === 'live';
+      const isLive = status === 'live';
       const evt = (m.event && typeof m.event === 'object' ? m.event : {}) as Record<string, unknown>;
       const teamA = typeof evt.teamA === 'string' ? evt.teamA.trim() : '';
       const teamB = typeof evt.teamB === 'string' ? evt.teamB.trim() : '';
       const startLabel = typeof evt.startTimeIST === 'string' ? evt.startTimeIST : '';
-      const dashCount = Array.isArray(m.dashStreams) ? m.dashStreams.length : 0;
-      const hasFeed = isLive && dashCount > 0;
-      const baseServers = buildBackupCricketServers(slug);
-      const servers = hasFeed
-        ? [baseServers[1], baseServers[0], baseServers[2], baseServers[3]]
-        : baseServers;
+      // ALWAYS put the exact live match stream FIRST (never old Cricket Gold 24x7 TV!)
+      const servers = buildBackupCricketServers(slug);
       mapped.push({
         id: `sport-alr-cricket-${slug}`,
         title: `${title}${isLive ? ' (LIVE)' : ''}`,
@@ -411,7 +423,7 @@ export async function fetchClientAllrounderLiveCricketFallback(): Promise<VideoI
         }),
         fallbackGradient: 'from-emerald-950/70 via-zinc-900 to-zinc-950',
         description: `${title}${startLabel ? ` · ${startLabel}` : ''} — Ad-free live cricket.`,
-        addedAt: '2026-12-19',
+        addedAt: new Date().toISOString().slice(0, 10),
         published: true,
       });
     }

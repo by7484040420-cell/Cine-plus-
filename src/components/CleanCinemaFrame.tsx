@@ -22,6 +22,7 @@ import {
 } from '../utils/appRuntime.ts';
 import { isLiveStreamItem, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
 import { OpenFrameEmblem, OpenFramePlayButton } from './OpenFrameLogo.tsx';
+import { AlrLiveMatchPlayer } from './AlrLiveMatchPlayer.tsx';
 
 interface CleanCinemaFrameProps {
   embedUrl: string;
@@ -48,6 +49,10 @@ interface CleanCinemaFrameProps {
   onFrameMount?: (el: HTMLIFrameElement | null) => void;
   volumePercent?: number;
   muted?: boolean;
+  sportsSelectedStreamIndex?: number | null;
+  sportsQualityMode?: string;
+  onSportsStreamsUpdate?: (streams: Array<{ index: number; title: string }>, activeIndex: number) => void;
+  onSportsQualitiesUpdate?: (heights: number[]) => void;
 }
 
 function isYoutubeUrl(rawUrl: string): boolean {
@@ -114,6 +119,10 @@ export function CleanCinemaFrame({
   onFrameMount,
   volumePercent = 100,
   muted = false,
+  sportsSelectedStreamIndex = null,
+  sportsQualityMode = 'auto',
+  onSportsStreamsUpdate,
+  onSportsQualitiesUpdate,
 }: CleanCinemaFrameProps) {
   const [shieldActive, setShieldActive] = useState(true);
   const [tvCornerCrop, setTvCornerCrop] = useState(false);
@@ -182,43 +191,12 @@ export function CleanCinemaFrame({
     isCleanSportsEmbed ||
     /(?:alrounderlive|allrounderlive|matchdekho)\./i.test(resolvedEmbedUrl);
 
-  // Fetch clean Shaka player HTML via fetch() -> srcDoc so NO cached Service Worker navigateFallback
-  // can EVER intercept the iframe and flash CinePulse inside the video player!
+  // Live sports embeds now render directly via <AlrLiveMatchPlayer /> (no srcDoc ClearKey/fetch errors!).
   useEffect(() => {
     if (!isCleanSportsEmbed) {
       setSportsSrcDoc(null);
-      return;
     }
-    let cancelled = false;
-    setSportsSrcDoc(null);
-    fetch(resolvedEmbedUrl, { cache: 'no-store' })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const html = await res.text();
-        if (/<div\s+id=["']root["']/i.test(html) || /<title>[^<]*(?:CinePulse|OpenFrame)/i.test(html)) {
-          throw new Error('Rejected SPA fallback HTML');
-        }
-        return html;
-      })
-      .then((html) => {
-        if (!cancelled) {
-          setSportsSrcDoc(html);
-          setFrameErrored(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setFrameErrored(true);
-          if (!blockedNotifiedRef.current) {
-            blockedNotifiedRef.current = true;
-            onAutoBlockedRef.current?.();
-          }
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isCleanSportsEmbed, resolvedEmbedUrl]);
+  }, [isCleanSportsEmbed]);
 
   const baseSrc = isSelfOrInvalid ? '' : optimizeEmbedUrl(resolvedEmbedUrl, dataSaver);
   const activeSrc = isSelfOrInvalid ? '' : prepareEmbedUrl(baseSrc, hasStarted, muted);
@@ -236,6 +214,23 @@ export function CleanCinemaFrame({
     : tvCornerCrop
     ? 'scale-[1.10]'
     : 'scale-100';
+
+  // Render live cricket/football directly with Shaka + hls.js in the main window (zero srcDoc DRM issues, zero popups, low MB!)
+  if (isCleanSportsEmbed) {
+    return (
+      <AlrLiveMatchPlayer
+        embedUrl={sanitizedEmbedUrl}
+        title={cleanTitle}
+        dataSaver={dataSaver}
+        isFullDisplay={isFullDisplay}
+        onToggleFullDisplay={onToggleFullDisplay}
+        selectedStreamIndex={sportsSelectedStreamIndex}
+        qualityMode={sportsQualityMode}
+        onStreamsUpdate={onSportsStreamsUpdate}
+        onQualitiesUpdate={onSportsQualitiesUpdate}
+      />
+    );
+  }
 
   return (
     <div

@@ -8641,10 +8641,10 @@ async function startServer() {
     const alHost = new URL(alOrigin).hostname;
     const apiOrigins = Array.from(
       new Set([
-        'https://allrounderlive.com',
-        'https://allrounderlive.live',
         'https://alrounderlive.in',
         alOrigin,
+        'https://allrounderlive.live',
+        'https://allrounderlive.com',
         'https://matchdekho.in',
       ])
     );
@@ -8671,9 +8671,16 @@ async function startServer() {
       }
     };
 
-    const [cricketRaw, footballRaw, fancodeRaw, sonylivRaw, backupTv] = await Promise.all([
+    const [cricketRaw, footballRaw, willowRaw, fancodeRaw, sonylivRaw] = await Promise.all([
       fetchFirstJson('/api/cricket.json'),
       fetchFirstJson('/api/football.json'),
+      safeExternalFetch(
+        'https://willow-api.sayanwork-studioo.workers.dev/',
+        { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(4500) },
+        2
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
       safeExternalFetch(
         'https://sportlink-fancode10.pages.dev/fan.json',
         { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(4500) },
@@ -8688,8 +8695,21 @@ async function startServer() {
       )
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
-      fetchVerifiedLiveCricketTvItems().catch(() => [] as LiveCricketTvItem[]),
     ]);
+    const backupTv: LiveCricketTvItem[] = [];
+    const willowMatches = Array.isArray((willowRaw as { Matches?: unknown[] } | null)?.Matches)
+      ? ((willowRaw as { Matches: Record<string, unknown>[] }).Matches)
+      : [];
+    const willowCountByPair = new Map<string, number>();
+    for (const wm of willowMatches) {
+      const wt = typeof wm.title === 'string' ? wm.title : '';
+      const pk = normalizeTeamPairKey(wt);
+      if (pk && String(wm.status || '').toUpperCase() === 'LIVE') {
+        const aCount = wm.stream_url_alpha && typeof wm.stream_url_alpha === 'object' ? Object.keys(wm.stream_url_alpha).length : 0;
+        const bCount = wm.stream_url_bravo && typeof wm.stream_url_bravo === 'object' ? Object.keys(wm.stream_url_bravo).length : 0;
+        willowCountByPair.set(pk, aCount + bCount);
+      }
+    }
 
     const isYouTubeLike = (u: string) => /youtube(?:-nocookie)?\.com|youtu\.be/i.test(u);
     const verifiedCricketGoldHls =
@@ -8775,6 +8795,15 @@ async function startServer() {
       );
       for (let i = 0; i < sliced.length; i++) {
         const m = sliced[i];
+        const rawStatus = String(m.status || '').toLowerCase();
+        if (rawStatus === 'ended' || rawStatus === 'completed' || rawStatus === 'finished') continue;
+        const evt = (m.event && typeof m.event === 'object' ? m.event : {}) as Record<string, unknown>;
+        if (typeof evt.endTimeUTC === 'string' && evt.endTimeUTC.trim()) {
+          const parsedEnd = Date.parse(
+            evt.endTimeUTC.trim().replace(/\//g, '-').replace(/\s+\+0000$/, 'Z').replace(' ', 'T')
+          );
+          if (Number.isFinite(parsedEnd) && parsedEnd + 45 * 60 * 1000 < Date.now()) continue;
+        }
         const title = typeof m.title === 'string' ? m.title.trim() : '';
         if (!title) continue;
         const slug = String(m.slug || m.id || title.replace(/\W+/g, '-').slice(0, 32));
@@ -8783,8 +8812,7 @@ async function startServer() {
         seenIds.add(id);
         const pairKey = normalizeTeamPairKey(title);
         if (pairKey) seenPairs.add(pairKey);
-        const isLive = String(m.status || '').toLowerCase() === 'live';
-        const evt = (m.event && typeof m.event === 'object' ? m.event : {}) as Record<string, unknown>;
+        const isLive = rawStatus === 'live';
         const teamA = typeof evt.teamA === 'string' ? evt.teamA.trim() : '';
         const teamB = typeof evt.teamB === 'string' ? evt.teamB.trim() : '';
         const startLabel = typeof evt.startTimeIST === 'string' ? evt.startTimeIST : '';
@@ -8807,23 +8835,25 @@ async function startServer() {
         const adFreeProxyUrl = `/api/sports/embed?sport=${sportPath}&slug=${safeSlug}`;
         const exactHlsList = extractAllrounderExactHlsStreams(m, slug);
         const dashCount = Array.isArray(m.dashStreams) ? m.dashStreams.length : 0;
-        const hlsCount = exactHlsList.length;
-        const hasActiveFeed = isLive && (dashCount > 0 || hlsCount > 0 || Boolean(matchedFcHls));
+        const extraWillowCount = sportLabel === 'Cricket' && pairKey ? (willowCountByPair.get(pairKey) || 0) : 0;
+        const totalFeedCount = dashCount + extraWillowCount || exactHlsList.length || 1;
         const alrServer: LiveSportItem['servers'][number] = {
           id: `srv-alr-match-${slug}`,
-          label: `AllrounderLive · Exact Match (${dashCount || hlsCount || 1} Feeds · Mini Browser)`,
+          label: `AllrounderLive · Exact Match (${totalFeedCount} Feeds · Low MB)`,
           embedUrl: adFreeProxyUrl,
           sourceUrl: adFreeProxyUrl,
-          sourceHost: alHost,
+          sourceHost: 'alrounderlive.in',
           kind: 'iframe',
           quality: isLive ? 'LIVE' : 'HD',
           isExactMatch: true,
           verified: true,
         };
         const servers: LiveSportItem['servers'] = [];
-        // ALWAYS put the exact match's own AllrounderLive Mini-Browser & real match HLS feeds FIRST!
+        // ALWAYS put the exact match's own ad-free low-MB player FIRST (NO old 24x7 TV redirects!)
         servers.push(alrServer);
         for (const h of exactHlsList) {
+          // Skip 403-prone tapmad/hotstar from top HLS server slots
+          if (/(?:tapmad|hotstar)\.com/i.test(h.url)) continue;
           servers.push({
             id: h.id,
             label: `${h.title} · Exact Match HLS`,
@@ -8846,12 +8876,6 @@ async function startServer() {
             quality: 'HD',
             isExactMatch: true,
           });
-        }
-        // Only attach 24x7 TV channels at the very end, clearly marked as fallback/other feeds
-        if (sportLabel === 'Cricket' && (hasActiveFeed || dashCount === 0)) {
-          servers.push(...backupServers);
-        } else {
-          servers.push(...tvBackupServers);
         }
         const entry: LiveSportItem = {
           id,
@@ -9061,7 +9085,7 @@ async function startServer() {
     const items = [...sortIndiaAndLiveFirst(cricketItems), ...sortIndiaAndLiveFirst(footballItems)];
     const payload = { items, updatedAt: Date.now(), origin: alOrigin };
     liveSportsCache = {
-      expiresAt: Date.now() + (cricketItems.length > 0 ? 60 * 1000 : 5 * 1000),
+      expiresAt: Date.now() + (cricketItems.length > 0 ? 30 * 1000 : 5 * 1000),
       payload,
     };
     return payload;
@@ -9097,7 +9121,7 @@ async function startServer() {
     const rawTitle = typeof req.query.title === 'string' ? req.query.title.trim() : '';
     const alOrigin = getCurrentAlrounderLiveOrigin();
     const apiOrigins = Array.from(
-      new Set(['https://allrounderlive.live', 'https://allrounderlive.com', alOrigin, 'https://matchdekho.in'])
+      new Set(['https://alrounderlive.in', alOrigin, 'https://allrounderlive.live', 'https://allrounderlive.com', 'https://matchdekho.in'])
     );
     const jsonPath = sport === 'football' ? '/api/football.json' : '/api/cricket.json';
 
@@ -9316,7 +9340,7 @@ async function startServer() {
         })
       );
       sportsEmbedJsonCache.set(sport, {
-        expiresAt: Date.now() + 25 * 1000,
+        expiresAt: Date.now() + 20 * 1000,
         jsonText,
       });
       return jsonText;
@@ -9339,18 +9363,31 @@ async function startServer() {
 
     const activeOrigin = getCurrentAlrounderLiveOrigin();
     const candidateOrigins = Array.from(
-      new Set(['https://allrounderlive.com', 'https://allrounderlive.live', 'https://alrounderlive.in', activeOrigin, 'https://matchdekho.in'])
+      new Set(['https://alrounderlive.in', activeOrigin, 'https://allrounderlive.live', 'https://allrounderlive.com', 'https://matchdekho.in'])
     ).filter((o) => /^https:\/\/(?:alrounderlive|allrounderlive|matchdekho)\.(?:in|live|com)$/i.test(o));
 
-    const jsonText = await fetchAlrounderJsonFast(sport, candidateOrigins);
+    const [jsonText, willowData] = await Promise.all([
+      fetchAlrounderJsonFast(sport, candidateOrigins),
+      sport === 'cricket'
+        ? safeExternalFetch(
+            'https://willow-api.sayanwork-studioo.workers.dev/',
+            { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(3500) },
+            1
+          )
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null)
+        : Promise.resolve(null),
+    ]);
     type MatchStreamOut = { title: string; type: 'dash' | 'hls'; url: string; key: Record<string, string> };
     const normalizeClearKey = (rawKey: unknown): Record<string, string> => {
       const out: Record<string, string> = {};
       if (!rawKey) return out;
       if (typeof rawKey === 'object' && !Array.isArray(rawKey)) {
         for (const [k, v] of Object.entries(rawKey as Record<string, unknown>)) {
-          if (/^[a-f\d]{32}$/i.test(k) && /^[a-f\d]{32}$/i.test(String(v))) {
-            out[k.toLowerCase()] = String(v).toLowerCase();
+          const ck = k.trim().toLowerCase();
+          const cv = String(v).trim().toLowerCase();
+          if (/^[a-f\d]{32}$/.test(ck) && /^[a-f\d]{32}$/.test(cv)) {
+            out[ck] = cv;
           }
         }
         return out;
@@ -9361,9 +9398,46 @@ async function startServer() {
       }
       return out;
     };
+    const scoreFeed = (s: MatchStreamOut): number => {
+      const u = s.url.toLowerCase();
+      const t = s.title.toUpperCase();
+      let sc = 0;
+      if (u.includes('aiv-cdn.net') && u.includes('cache')) sc += 120;
+      else if (u.includes('aiv-cdn.net')) sc += 110;
+      else if (u.includes('akamaihd.net')) sc += 105;
+      else if (u.includes('pv-cdn.net')) sc += 100;
+      else if (u.includes('msnetworks.net')) sc += 92;
+      else if (u.includes('rutube.ru')) sc += 88;
+      else if (u.includes('tapmad.com')) sc += 15;
+      else if (u.includes('hotstar.com')) sc += 10;
+      else sc += 60;
+      if (s.type === 'dash') sc += 8;
+      if (/\bWILLOW\b/.test(t)) sc += 10;
+      if (rawLang) {
+        if (rawLang.startsWith('hin') && /\bHIN(?:DI)?\b/.test(t)) sc += 200;
+        if (rawLang.startsWith('eng') && /\bENG(?:LISH)?\b/.test(t)) sc += 200;
+      }
+      return sc;
+    };
 
     let matchTitle = sport === 'cricket' ? 'Live Cricket' : 'Live Football';
     const streamsOut: MatchStreamOut[] = [];
+    const seenUrl = new Set<string>();
+    const pushCleanStream = (title: string, urlRaw: string, typeRaw: string, keyRaw: unknown) => {
+      const u = urlRaw.trim().replace(/[?&]+$/, '');
+      if (!/^https?:\/\//i.test(u) || seenUrl.has(u)) return;
+      if (/(?:llvpn\.com|doubleclick|googlesyndication|adsterra|propellerads|popads|monetag)/i.test(u)) return;
+      seenUrl.add(u);
+      const t = typeRaw.toLowerCase();
+      const isHls = t === 'hls' || /\.m3u8(\?|$)/i.test(u);
+      streamsOut.push({
+        title: title.trim() || `Feed ${streamsOut.length + 1}`,
+        type: isHls ? 'hls' : 'dash',
+        url: u,
+        key: isHls ? {} : normalizeClearKey(keyRaw),
+      });
+    };
+
     if (jsonText) {
       try {
         const parsed = JSON.parse(jsonText) as Record<string, unknown> | unknown[];
@@ -9384,7 +9458,7 @@ async function startServer() {
         }) || (list as Array<Record<string, unknown>>).find((m) => String(m.status || '').toLowerCase() === 'live') || (list[0] as Record<string, unknown> | undefined);
 
         if (found) {
-          matchTitle = String((found.event as { name?: string })?.name || found.title || matchTitle);
+          matchTitle = String(found.title || (found.event as { name?: string })?.name || matchTitle);
           const collections = [
             found.dashStreams,
             found.hlsStreams,
@@ -9392,23 +9466,17 @@ async function startServer() {
             (found.event as { dashStreams?: unknown[] })?.dashStreams,
             (found.event as { hlsStreams?: unknown[] })?.hlsStreams,
           ];
-          const seenUrl = new Set<string>();
           for (const col of collections) {
             if (!Array.isArray(col)) continue;
             for (const rawItem of col) {
               if (!rawItem || typeof rawItem !== 'object') continue;
               const it = rawItem as Record<string, unknown>;
-              const u = String(it.url || it.streamUrl || it.src || '').trim();
-              if (!/^https?:\/\//i.test(u) || seenUrl.has(u)) continue;
-              seenUrl.add(u);
-              const t = String(it.type || '').toLowerCase();
-              const isHls = t === 'hls' || /\.m3u8(\?|$)/i.test(u);
-              streamsOut.push({
-                title: String(it.title || it.name || `Feed ${streamsOut.length + 1}`).trim(),
-                type: isHls ? 'hls' : 'dash',
-                url: u,
-                key: isHls ? {} : normalizeClearKey(it.key || it.clearKey || it.clearKeys),
-              });
+              pushCleanStream(
+                String(it.title || it.name || ''),
+                String(it.url || it.streamUrl || it.src || ''),
+                String(it.type || ''),
+                it.key || it.clearKey || it.clearKeys
+              );
             }
           }
         }
@@ -9417,18 +9485,30 @@ async function startServer() {
       }
     }
 
-    // Prefer user's requested language feed first if specified (e.g. ?lang=hin or ?lang=eng)
-    if (rawLang && streamsOut.length > 1) {
-      streamsOut.sort((a, b) => {
-        const score = (s: MatchStreamOut) => {
-          const u = s.title.toUpperCase();
-          if (rawLang.startsWith('hin') && /\bHIN(?:DI)?\b/.test(u)) return 10;
-          if (rawLang.startsWith('eng') && /\bENG(?:LISH)?\b/.test(u)) return 10;
-          return 0;
-        };
-        return score(b) - score(a);
+    // Merge matching Willow 5-CDN live feeds for fast multi-server failover!
+    if (sport === 'cricket' && willowData && Array.isArray((willowData as { Matches?: unknown[] }).Matches)) {
+      const targetPair = normalizeTeamPairKey(matchTitle || rawSlug.replace(/-/g, ' '));
+      const wMatches = (willowData as { Matches: Array<Record<string, unknown>> }).Matches;
+      const wFound = wMatches.find((w) => {
+        const wt = typeof w.title === 'string' ? w.title : '';
+        return targetPair && normalizeTeamPairKey(wt) === targetPair;
       });
+      if (wFound) {
+        for (const grp of [
+          { prefix: 'WILLOW Fast', obj: wFound.stream_url_alpha },
+          { prefix: 'WILLOW Backup', obj: wFound.stream_url_bravo },
+        ]) {
+          if (!grp.obj || typeof grp.obj !== 'object' || Array.isArray(grp.obj)) continue;
+          for (const [lbl, u] of Object.entries(grp.obj as Record<string, unknown>)) {
+            if (typeof u === 'string') {
+              pushCleanStream(`${grp.prefix} · ${lbl.replace(/Fistly/i, 'Fastly')}`, u, 'dash', wFound.drm_key);
+            }
+          }
+        }
+      }
     }
+
+    streamsOut.sort((a, b) => scoreFeed(b) - scoreFeed(a));
 
     const safeStreamsLiteral = JSON.stringify(streamsOut)
       .replace(/</g, '\\u003c')
@@ -9501,21 +9581,29 @@ async function startServer() {
       if (!failedSet[i]) { loadFeed(i, false); return; }
     }
   }
+  // Block any popup windows inside embedded browser player
+  try { window.open = function(){ return null; }; } catch(e){}
+
   function configureFast(){
     if (!player) return;
     player.configure({
-      abr: { enabled: true, defaultBandwidthEstimate: 95000, switchInterval: 3 },
+      abr: {
+        enabled: true,
+        defaultBandwidthEstimate: 95000,
+        switchInterval: 3,
+        restrictions: { maxHeight: 480, maxBandwidth: 800000 }
+      },
       streaming: {
         lowLatencyMode: false,
-        bufferingGoal: 3,
-        rebufferingGoal: 1,
-        bufferBehind: 10,
+        bufferingGoal: 2.5,
+        rebufferingGoal: 0.8,
+        bufferBehind: 8,
         segmentPrefetchLimit: 2,
-        segmentRequestTimeout: 7000,
-        retryParameters: { timeout: 7000, maxAttempts: 2, baseDelay: 200, backoffFactor: 1.2 },
+        segmentRequestTimeout: 5500,
+        retryParameters: { timeout: 5500, maxAttempts: 2, baseDelay: 150, backoffFactor: 1.2 },
         useNativeHlsOnSafari: true
       },
-      manifest: { retryParameters: { timeout: 6000, maxAttempts: 2 } }
+      manifest: { retryParameters: { timeout: 4500, maxAttempts: 2 } }
     });
   }
   async function loadFeed(idx, userInitiated){
@@ -9539,7 +9627,7 @@ async function startServer() {
         failedSet[idx] = true;
         tryNextSameMatch();
       }
-    }, 6500);
+    }, 4200);
     try {
       await player.unload();
       if (seq !== switchSeq) { clearTimeout(timer); return; }
@@ -9573,13 +9661,19 @@ async function startServer() {
       var mode = String(ev.data.mode || 'auto');
       try {
         if (mode === 'auto') {
-          player.configure({ abr: { enabled: true, defaultBandwidthEstimate: 95000 } });
+          player.configure({
+            abr: {
+              enabled: true,
+              defaultBandwidthEstimate: 95000,
+              restrictions: { maxHeight: 480, maxBandwidth: 800000 }
+            }
+          });
         } else {
           var th = Number(mode);
           var tracks = (player.getVariantTracks() || []).filter(function(t){ return Number(t.height) > 0; });
           if (tracks.length && th > 0) {
             tracks.sort(function(a,b){ return Math.abs(Number(a.height)-th) - Math.abs(Number(b.height)-th); });
-            player.configure({ abr: { enabled: false } });
+            player.configure({ abr: { enabled: false, restrictions: {} } });
             player.selectVariantTrack(tracks[0], true);
           }
         }

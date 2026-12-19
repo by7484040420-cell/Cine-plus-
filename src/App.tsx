@@ -1220,6 +1220,7 @@ export default function App() {
     (readApiCache<VideoItem[]>('live:allrounder_sports:') ?? []).filter(
       (v) =>
         !v.id.startsWith('yt-') &&
+        !v.id.startsWith('sport-fb-') &&
         !(v.servers ?? []).some((s) =>
           /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
         )
@@ -3446,9 +3447,9 @@ export default function App() {
         v.category !== 'Live Cricket' &&
         !/cricket/i.test(`${v.title} ${v.channel}`)
     );
-    // Top Home Live Cricket shelf: STRICTLY Cricket only (NO football mixed in), India ALWAYS #1!
+    // Top Home Live Cricket shelf: STRICTLY real live Cricket from alrounderlive.in (NO fake/old cards when live feed is loaded!)
     const cricketItems = sortCricketIndiaFirst(
-      mergeUniqueItems(allCountryLiveCricket, FALLBACK_LIVE_CRICKET_MATCHES)
+      allCountryLiveCricket.length > 0 ? allCountryLiveCricket : FALLBACK_LIVE_CRICKET_MATCHES
     );
     const newsItems = mergeUniqueItems(
       publishedVideos.filter((v) => v.category === 'Live News' || v.category === 'Cricket News'),
@@ -6219,19 +6220,17 @@ export default function App() {
                       <>
                         <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
                           {(cricketSection === 'cricket_live' && !cricketSearch.trim()
-                            ? sortCricketIndiaFirst(
-                                mergeUniqueItems(
-                                  mergeUniqueItems(
-                                    liveSportsStreams.filter(
-                                      (v) =>
-                                        !isYoutubeLegacyItem(v) &&
-                                        (v.category === 'Live Cricket' || /cricket/i.test(`${v.title} ${v.channel}`))
-                                    ),
-                                    FALLBACK_LIVE_CRICKET_MATCHES
-                                  ),
-                                  cricketStreams.filter((v) => !isYoutubeLegacyItem(v))
-                                )
-                              )
+                            ? (() => {
+                                const realLive = liveSportsStreams.filter(
+                                  (v) =>
+                                    !isYoutubeLegacyItem(v) &&
+                                    !v.id.startsWith('sport-fb-') &&
+                                    (v.category === 'Live Cricket' || /cricket/i.test(`${v.title} ${v.channel}`))
+                                );
+                                return sortCricketIndiaFirst(
+                                  realLive.length > 0 ? realLive : FALLBACK_LIVE_CRICKET_MATCHES
+                                );
+                              })()
                             : sortCricketIndiaFirst(cricketStreams.filter((v) => !isYoutubeLegacyItem(v)))
                           ).map((item) => (
                             <VideoCard

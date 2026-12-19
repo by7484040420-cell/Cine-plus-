@@ -2345,6 +2345,15 @@ export function TheaterPlayer({
             onRevealControls={scheduleHideControls}
             onToggleFullDisplay={toggleFullDisplay}
             onToggleFillCover={() => setFillCover((f) => !f)}
+            sportsSelectedStreamIndex={isLiveSportsMatch ? activeSportsStreamIdx : null}
+            sportsQualityMode={sportsQualityMode}
+            onSportsStreamsUpdate={(streams, activeIndex) => {
+              setSportsStreams(streams);
+              setActiveSportsStreamIdx(activeIndex);
+            }}
+            onSportsQualitiesUpdate={(heights) => {
+              setSportsQualities(heights);
+            }}
             onFrameMount={(el) => {
               sportsIframeElRef.current = el;
               if (el && isLiveSportsMatch) {
