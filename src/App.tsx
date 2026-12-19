@@ -1187,13 +1187,23 @@ export default function App() {
   const [cricketCountryFilter, setCricketCountryFilter] = useState<string>('ALL');
   const [cricketSection, setCricketSection] = useState<CricketSection>('cricket_live');
   const [cricketSearch, setCricketSearch] = useState('');
-  const [cricketStreams, setCricketStreams] = useState<VideoItem[]>(
-    () =>
-      readApiCache<VideoItem[]>('live3:cricket_live:') ??
-      STARTER_CATALOG.filter((v) => v.category === 'Live Cricket' || v.category === 'Cricket News')
+  const [cricketStreams, setCricketStreams] = useState<VideoItem[]>(() =>
+    (readApiCache<VideoItem[]>('live3:cricket_live:') ?? []).filter(
+      (v) =>
+        !v.id.startsWith('yt-') &&
+        !(v.servers ?? []).some((s) =>
+          /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
+        )
+    )
   );
-  const [liveSportsStreams, setLiveSportsStreams] = useState<VideoItem[]>(
-    () => readApiCache<VideoItem[]>('live:allrounder_sports:') ?? []
+  const [liveSportsStreams, setLiveSportsStreams] = useState<VideoItem[]>(() =>
+    (readApiCache<VideoItem[]>('live:allrounder_sports:') ?? []).filter(
+      (v) =>
+        !v.id.startsWith('yt-') &&
+        !(v.servers ?? []).some((s) =>
+          /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
+        )
+    )
   );
   const [cricketPage, setCricketPage] = useState(1);
   const [cricketHasMore, setCricketHasMore] = useState(true);
@@ -1415,7 +1425,13 @@ export default function App() {
       });
       if (!res.ok) return;
       const data = (await res.json()) as { items?: VideoItem[] };
-      const items = Array.isArray(data.items) ? data.items : [];
+      const items = (Array.isArray(data.items) ? data.items : []).filter(
+        (v) =>
+          !v.id.startsWith('yt-') &&
+          !(v.servers ?? []).some((s) =>
+            /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
+          )
+      );
       if (items.length > 0) {
         setLiveSportsStreams(items);
         writeApiCache('live:allrounder_sports:', items.slice(0, 40));
@@ -1545,26 +1561,38 @@ export default function App() {
       params.set('section', section);
       params.set('page', String(page));
       if (queryText.trim()) params.set('q', queryText.trim());
+      const isStrictLiveCricket = !isNews && section !== 'cricket_news';
       const [hubRes, sportsRes] = await Promise.all([
-        fetch(apiUrl(`/api/live-hub?${params.toString()}`), {
-          signal: AbortSignal.timeout(9500),
-        }),
-        !isNews && page === 1 && !queryText.trim()
-          ? fetch(apiUrl('/api/sports/live?cat=all'), {
+        isStrictLiveCricket
+          ? Promise.resolve(null)
+          : fetch(apiUrl(`/api/live-hub?${params.toString()}`), {
+              signal: AbortSignal.timeout(9500),
+            }),
+        !isNews && page === 1
+          ? fetch(apiUrl(`/api/sports/live?cat=${isStrictLiveCricket ? 'cricket' : 'all'}`), {
               signal: AbortSignal.timeout(7000),
             }).catch(() => null)
           : Promise.resolve(null),
       ]);
-      if (hubRes.ok) {
+      if (hubRes && hubRes.ok) {
         const data = (await hubRes.json()) as { items?: VideoItem[]; hasMore?: boolean };
         fetched = Array.isArray(data.items) ? data.items : [];
         if (typeof data.hasMore === 'boolean') hasMore = data.hasMore;
       }
       if (sportsRes && sportsRes.ok) {
         const sData = (await sportsRes.json()) as { items?: VideoItem[] };
-        const liveSports = Array.isArray(sData.items) ? sData.items : [];
+        const qNorm = queryText.trim().toLowerCase();
+        const liveSports = (Array.isArray(sData.items) ? sData.items : []).filter(
+          (v) =>
+            !v.id.startsWith('yt-') &&
+            !(v.servers ?? []).some((s) =>
+              /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
+            ) &&
+            (!qNorm || `${v.title} ${v.channel} ${v.description}`.toLowerCase().includes(qNorm))
+        );
         if (liveSports.length > 0) {
-          fetched = mergeUniqueItems(liveSports, fetched);
+          fetched = isStrictLiveCricket ? liveSports : mergeUniqueItems(liveSports, fetched);
+          if (isStrictLiveCricket) hasMore = false;
         }
       }
     } catch {
@@ -3367,21 +3395,24 @@ export default function App() {
       ),
       ottShelves.tvShows ?? []
     );
+    const isNonYouTubeSport = (v: VideoItem) =>
+      !v.id.startsWith('yt-') &&
+      !(v.servers ?? []).some((s) =>
+        /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
+      );
     const allCountryLiveCricket = liveSportsStreams.filter(
-      (v) => v.category === 'Live Cricket' || /cricket/i.test(`${v.title} ${v.channel}`)
+      (v) =>
+        isNonYouTubeSport(v) &&
+        (v.category === 'Live Cricket' || /cricket/i.test(`${v.title} ${v.channel}`))
     );
     const allCountryLiveFootball = liveSportsStreams.filter(
-      (v) => v.category !== 'Live Cricket' && !/cricket/i.test(`${v.title} ${v.channel}`)
+      (v) =>
+        isNonYouTubeSport(v) &&
+        v.category !== 'Live Cricket' &&
+        !/cricket/i.test(`${v.title} ${v.channel}`)
     );
-    const cricketItems = mergeUniqueItems(
-      [
-        ...allCountryLiveCricket,
-        ...(ottShelves.cricketLiveTv ?? []),
-        ...publishedVideos.filter((v) => v.category === 'Live Cricket'),
-        ...allCountryLiveFootball,
-      ],
-      cricketStreams
-    );
+    // Top Home Live Cricket shelf: STRICTLY AllrounderLive / FanCode / SonyLIV matches ONLY (zero YouTube)
+    const cricketItems = mergeUniqueItems(allCountryLiveCricket, allCountryLiveFootball);
     const newsItems = mergeUniqueItems(
       publishedVideos.filter((v) => v.category === 'Live News' || v.category === 'Cricket News'),
       newsStreams

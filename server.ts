@@ -3429,12 +3429,13 @@ async function startServer() {
       },
     ];
     if (isImdb) {
+      const fxOrigin = getCurrentFrameXTvOrigin();
       servers.push({
-        id: `srv-ntg-${cleanKey}-s${s}e${ep}`,
-        label: 'Backup Server · Mirror HD',
-        embedUrl: `https://www.nontongo.win/embed/tv/${cleanKey}/${s}/${ep}`,
+        id: `srv-fx-${cleanKey}-s${s}e${ep}`,
+        label: 'Backup Server · FrameXTV HD',
+        embedUrl: `${fxOrigin}/embed/tv/${cleanKey}/${s}/${ep}`,
         sourceUrl,
-        sourceHost: 'nontongo.win',
+        sourceHost: new URL(fxOrigin).hostname,
         kind: 'iframe',
         quality: '1080p',
       });
@@ -7388,13 +7389,24 @@ async function startServer() {
   }
 
   const imdbTitleLookupCache = new Map<string, { expiresAt: number; imdbId: string | null }>();
-  async function resolveImdbIdByTitle(rawTitle: string): Promise<string | null> {
-    const clean = extractRelatedKeywords(rawTitle)
+  async function resolveImdbIdByTitle(rawTitle: string, yearHint?: string): Promise<string | null> {
+    const inferredYear = (yearHint && /^\d{4}$/.test(yearHint.trim()) ? yearHint.trim() : '') ||
+      (rawTitle.match(/\b(19\d{2}|20\d{2})\b/)?.[1] ?? '');
+    const stripped = rawTitle
+      .replace(/\[[^\]]*\]/g, ' ')
+      .replace(/\([^)]*(?:hindi|english|tamil|telugu|dual|audio|dub|line|cam|rip|dl|480p|720p|1080p|2160p|4k|season|ep)[^)]*\)/gi, ' ')
+      .replace(/\*[^*]*\*/g, ' ')
+      .replace(/\b(19\d{2}|20\d{2})\b/g, ' ')
+      .replace(/\b(full\s*movie|hindi|english|tamil|telugu|malayalam|kannada|punjabi|bengali|bhojpuri|arabic|dual\s*audio|dubbed|multi\s*audio|line|hdcam|camrip|cam|web-?dl|web-?rip|hd-?rip|blu-?ray|br-?rip|x264|x265|hevc|hq|hd|4k|1080p|720p|480p|uncut|unrated|extended|esub|msub|v2cam)\b/gi, ' ')
+      .replace(/[^a-zA-Z0-9\s:.'-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const clean = stripped.length >= 2 ? stripped : extractRelatedKeywords(rawTitle)
       .replace(/\b(full\s*movie|hindi|dubbed|hd|4k|1080p|720p|480p)\b/gi, ' ')
       .replace(/\s+/g, ' ')
       .trim();
     if (clean.length < 2) return null;
-    const cacheKey = clean.toLowerCase();
+    const cacheKey = `${clean.toLowerCase()}|${inferredYear}`;
     const cached = imdbTitleLookupCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.imdbId;
@@ -7405,7 +7417,7 @@ async function startServer() {
         `https://v3.sg.media-imdb.com/suggestion/${firstChar}/${encodeURIComponent(clean)}.json`,
         {
           headers: { 'User-Agent': DM_UA, Accept: 'application/json' },
-          signal: AbortSignal.timeout(3500),
+          signal: AbortSignal.timeout(4000),
         }
       );
       if (!resp.ok) {
@@ -7413,16 +7425,26 @@ async function startServer() {
         return null;
       }
       const data = (await resp.json()) as {
-        d?: Array<{ id?: string; l?: string; qid?: string }>;
+        d?: Array<{ id?: string; l?: string; qid?: string; y?: number }>;
       };
-      const hit = (data.d ?? []).find(
+      const candidates = (data.d ?? []).filter(
         (item) =>
           item.id &&
           /^tt\d{6,10}$/i.test(item.id) &&
           item.l &&
-          (item.qid === 'movie' || item.qid === 'tvSeries' || item.qid === 'tvMiniSeries' || !item.qid) &&
-          isStrictTitleMatch(item.l, clean)
+          (item.qid === 'movie' || item.qid === 'tvSeries' || item.qid === 'tvMiniSeries' || item.qid === 'tvMovie' || !item.qid)
       );
+      const yearNum = inferredYear ? Number(inferredYear) : 0;
+      const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const targetNorm = norm(clean);
+      const hit =
+        (yearNum > 0
+          ? candidates.find((c) => c.y === yearNum && norm(c.l!) === targetNorm) ||
+            candidates.find((c) => c.y && Math.abs(c.y - yearNum) <= 1 && norm(c.l!) === targetNorm) ||
+            candidates.find((c) => c.y === yearNum && isStrictTitleMatch(c.l!, clean))
+          : undefined) ||
+        candidates.find((c) => norm(c.l!) === targetNorm) ||
+        candidates.find((c) => isStrictTitleMatch(c.l!, clean));
       const imdbId = hit?.id?.toLowerCase() ?? null;
       imdbTitleLookupCache.set(cacheKey, {
         expiresAt: Date.now() + (imdbId ? 24 * 60 * 60 * 1000 : 15 * 60 * 1000),
@@ -7481,7 +7503,7 @@ async function startServer() {
       return [
         {
           id: `srv-tp-framextv-${cleanId}`,
-          label: 'FrameXTV · Sandbox-Free Series HD',
+          label: 'FrameXTV · Verified Series HD',
           embedUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
           sourceUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
           sourceHost: new URL(fxOrigin).hostname,
@@ -7489,47 +7511,11 @@ async function startServer() {
           quality: '1080p',
         },
         {
-          id: `srv-tp-nonton-${cleanId}`,
-          label: 'NonTonGo · Sandbox-Free Series HD',
-          embedUrl: `https://www.nontongo.win/embed/tv/${cleanId}/1/1`,
-          sourceUrl: `https://www.nontongo.win/embed/tv/${cleanId}/1/1`,
-          sourceHost: 'nontongo.win',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-vidsrcpm-${cleanId}`,
-          label: 'VidSrc PM · Sandbox-Free Series',
-          embedUrl: `https://vidsrc.pm/embed/tv/${cleanId}/1-1`,
-          sourceUrl: `https://vidsrc.pm/embed/tv/${cleanId}/1-1`,
-          sourceHost: 'vidsrc.pm',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-arrowtv-${cleanId}`,
-          label: 'ArrowTV · Live Mirror Series',
-          embedUrl: `${arrowOrigin}/tv/${cleanId}`,
-          sourceUrl: `${arrowOrigin}/tv/${cleanId}`,
-          sourceHost: new URL(arrowOrigin).hostname,
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-vidlink-${cleanId}`,
-          label: 'VidLink Pro · Fast Series HD',
-          embedUrl: `https://vidlink.pro/tv/${cleanId}/1/1`,
-          sourceUrl: `https://vidlink.pro/tv/${cleanId}/1/1`,
-          sourceHost: 'vidlink.pro',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-vidfast-${cleanId}`,
-          label: 'VidFast Pro · HD Series',
-          embedUrl: `https://vidfast.pro/tv/${cleanId}/1/1`,
-          sourceUrl: `https://vidfast.pro/tv/${cleanId}/1/1`,
-          sourceHost: 'vidfast.pro',
+          id: `srv-tp-vidsrc-${cleanId}`,
+          label: 'VidSrc · Fast Series HD',
+          embedUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
+          sourceUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
+          sourceHost: 'vidsrc.to',
           kind: 'iframe',
           quality: '1080p',
         },
@@ -7543,11 +7529,38 @@ async function startServer() {
           quality: '1080p',
         },
         {
-          id: `srv-tp-vidsrc-${cleanId}`,
-          label: 'VidSrc · Backup Server',
-          embedUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
-          sourceUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
-          sourceHost: 'vidsrc.to',
+          id: `srv-tp-arrowtv-${cleanId}`,
+          label: 'ArrowTV · Live Mirror Series',
+          embedUrl: `${arrowOrigin}/tv/${cleanId}`,
+          sourceUrl: `${arrowOrigin}/tv/${cleanId}`,
+          sourceHost: new URL(arrowOrigin).hostname,
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tp-vidprime-${cleanId}`,
+          label: 'VidPrime · Direct Series HD',
+          embedUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
+          sourceUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
+          sourceHost: 'vidprime.top',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tp-vidfast-${cleanId}`,
+          label: 'VidFast · HD Series',
+          embedUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
+          sourceUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
+          sourceHost: 'vidfast.vc',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tp-autoembed-${cleanId}`,
+          label: 'AutoEmbed · Backup Series HD',
+          embedUrl: `https://autoembed.me/tv/imdb/${cleanId}/1/1`,
+          sourceUrl: `https://autoembed.me/tv/imdb/${cleanId}/1/1`,
+          sourceHost: 'autoembed.me',
           kind: 'iframe',
           quality: '1080p',
         },
@@ -7556,7 +7569,7 @@ async function startServer() {
     return [
       {
         id: `srv-tp-framextv-${cleanId}`,
-        label: 'FrameXTV · Sandbox-Free HD',
+        label: 'FrameXTV · Verified HD Player',
         embedUrl: `${fxOrigin}/embed/movie/${cleanId}`,
         sourceUrl: `${fxOrigin}/embed/movie/${cleanId}`,
         sourceHost: new URL(fxOrigin).hostname,
@@ -7564,47 +7577,11 @@ async function startServer() {
         quality: '1080p',
       },
       {
-        id: `srv-tp-nonton-${cleanId}`,
-        label: 'NonTonGo · Sandbox-Free HD',
-        embedUrl: `https://www.nontongo.win/embed/movie/${cleanId}`,
-        sourceUrl: `https://www.nontongo.win/embed/movie/${cleanId}`,
-        sourceHost: 'nontongo.win',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-vidsrcpm-${cleanId}`,
-        label: 'VidSrc PM · Sandbox-Free HD',
-        embedUrl: `https://vidsrc.pm/embed/movie/${cleanId}`,
-        sourceUrl: `https://vidsrc.pm/embed/movie/${cleanId}`,
-        sourceHost: 'vidsrc.pm',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-arrowtv-${cleanId}`,
-        label: 'ArrowTV · Live Mirror HD',
-        embedUrl: `${arrowOrigin}/movie/${cleanId}`,
-        sourceUrl: `${arrowOrigin}/movie/${cleanId}`,
-        sourceHost: new URL(arrowOrigin).hostname,
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-vidlink-${cleanId}`,
-        label: 'VidLink Pro · Fast HD Stream',
-        embedUrl: `https://vidlink.pro/movie/${cleanId}`,
-        sourceUrl: `https://vidlink.pro/movie/${cleanId}`,
-        sourceHost: 'vidlink.pro',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-vidfast-${cleanId}`,
-        label: 'VidFast Pro · HD Stream',
-        embedUrl: `https://vidfast.pro/movie/${cleanId}`,
-        sourceUrl: `https://vidfast.pro/movie/${cleanId}`,
-        sourceHost: 'vidfast.pro',
+        id: `srv-tp-vidsrc-${cleanId}`,
+        label: 'VidSrc · Fast Mirror HD',
+        embedUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
+        sourceUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
+        sourceHost: 'vidsrc.to',
         kind: 'iframe',
         quality: '1080p',
       },
@@ -7618,11 +7595,38 @@ async function startServer() {
         quality: '1080p',
       },
       {
-        id: `srv-tp-vidsrc-${cleanId}`,
-        label: 'VidSrc · Mirror Player',
-        embedUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
-        sourceUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
-        sourceHost: 'vidsrc.to',
+        id: `srv-tp-arrowtv-${cleanId}`,
+        label: 'ArrowTV · Live Mirror HD',
+        embedUrl: `${arrowOrigin}/movie/${cleanId}`,
+        sourceUrl: `${arrowOrigin}/movie/${cleanId}`,
+        sourceHost: new URL(arrowOrigin).hostname,
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tp-vidprime-${cleanId}`,
+        label: 'VidPrime · Direct HD',
+        embedUrl: `https://vidprime.top/movie/${cleanId}`,
+        sourceUrl: `https://vidprime.top/movie/${cleanId}`,
+        sourceHost: 'vidprime.top',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tp-vidfast-${cleanId}`,
+        label: 'VidFast · HD Stream',
+        embedUrl: `https://vidfast.vc/movie/${cleanId}`,
+        sourceUrl: `https://vidfast.vc/movie/${cleanId}`,
+        sourceHost: 'vidfast.vc',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tp-autoembed-${cleanId}`,
+        label: 'AutoEmbed · Backup HD',
+        embedUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
+        sourceUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
+        sourceHost: 'autoembed.me',
         kind: 'iframe',
         quality: '1080p',
       },
@@ -8370,7 +8374,7 @@ async function startServer() {
     }
   });
 
-  // Live Sports Hub powered by auto-rotating AllrounderLive mirrors + FanCode + SonyLIV (no DRM decryption)
+  // Live Sports Hub powered by auto-rotating AllrounderLive mirrors + FanCode + SonyLIV (zero YouTube, no DRM decryption)
   type LiveSportItem = Omit<LiveCricketTvItem, 'category' | 'servers'> & {
     category: 'Live Cricket' | 'World Live TV';
     servers: Array<
@@ -8379,6 +8383,163 @@ async function startServer() {
       }
     >;
   };
+
+  function escapeSvgText(input: string): string {
+    return input
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getSportsTeamTheme(name: string): { code: string; c1: string; c2: string; c3: string } {
+    const n = name.toLowerCase();
+    if (/\bindia\b|\bind\b/.test(n)) return { code: 'IND', c1: '#FF9933', c2: '#0056B3', c3: '#138808' };
+    if (/pakistan|\bpak\b/.test(n)) return { code: 'PAK', c1: '#01411C', c2: '#16A34A', c3: '#FFFFFF' };
+    if (/australia|\baus\b/.test(n)) return { code: 'AUS', c1: '#FFCD00', c2: '#00843D', c3: '#1F2937' };
+    if (/new\s*zealand|\bnz\b/.test(n)) return { code: 'NZ', c1: '#111827', c2: '#4B5563', c3: '#F9FAFB' };
+    if (/england|\beng\b/.test(n)) return { code: 'ENG', c1: '#CF142B', c2: '#00247D', c3: '#FFFFFF' };
+    if (/south\s*africa|\bsa\b|\brsa\b/.test(n)) return { code: 'SA', c1: '#007A4D', c2: '#FFB612', c3: '#DE3831' };
+    if (/sri\s*lanka|\bsl\b/.test(n)) return { code: 'SL', c1: '#0A3161', c2: '#FFBE29', c3: '#8D153A' };
+    if (/bangladesh|\bban\b/.test(n)) return { code: 'BAN', c1: '#006A4E', c2: '#F42A41', c3: '#FFFFFF' };
+    if (/west\s*indies|\bwi\b/.test(n)) return { code: 'WI', c1: '#7B0041', c2: '#F59E0B', c3: '#FFFFFF' };
+    if (/afghanistan|\bafg\b/.test(n)) return { code: 'AFG', c1: '#0066B3', c2: '#BF0000', c3: '#009900' };
+    if (/zimbabwe|\bzim\b/.test(n)) return { code: 'ZIM', c1: '#EF3340', c2: '#FFD200', c3: '#006400' };
+    if (/ireland|\bire\b/.test(n)) return { code: 'IRE', c1: '#169B62', c2: '#FF883E', c3: '#FFFFFF' };
+    if (/scotland|\bsco\b/.test(n)) return { code: 'SCO', c1: '#005EB8', c2: '#1E3A8A', c3: '#FFFFFF' };
+    if (/netherlands|\bned\b/.test(n)) return { code: 'NED', c1: '#F97316', c2: '#1D4ED8', c3: '#FFFFFF' };
+    if (/singapore|\bsgp\b/.test(n)) return { code: 'SGP', c1: '#EF4444', c2: '#FFFFFF', c3: '#991B1B' };
+    if (/philippines|\bphi\b/.test(n)) return { code: 'PHI', c1: '#0038A8', c2: '#CE1126', c3: '#FCD116' };
+    const words = name.replace(/\b(women|men|u19|fc|sc|city|united|club|afc)\b/gi, '').trim().split(/\s+/).filter(Boolean);
+    const code =
+      words.length >= 2
+        ? `${words[0][0]}${words[1][0]}${words[2]?.[0] ?? ''}`.toUpperCase().slice(0, 3)
+        : (words[0] || name || 'PRO').slice(0, 3).toUpperCase();
+    let hash = 0;
+    for (let i = 0; i < n.length; i++) hash = (hash * 31 + n.charCodeAt(i)) >>> 0;
+    const palettes = [
+      ['#E11D48', '#1E1B4B', '#F43F5E'],
+      ['#0EA5E9', '#0F172A', '#38BDF8'],
+      ['#10B981', '#064E3B', '#34D399'],
+      ['#F59E0B', '#451A03', '#FBBF24'],
+      ['#8B5CF6', '#2E1065', '#A78BFA'],
+    ];
+    const p = palettes[hash % palettes.length];
+    return { code, c1: p[0], c2: p[1], c3: p[2] };
+  }
+
+  function buildSportsMatchPosterDataUri(opts: {
+    title: string;
+    teamA?: string;
+    teamB?: string;
+    sport: 'Cricket' | 'Football';
+    isLive: boolean;
+    subtitle?: string;
+  }): string {
+    const cleanTitle = opts.title.replace(/\s*\(LIVE\)\s*$/i, '').trim();
+    const vsSplit = cleanTitle.split(/\s+vs\.?\s+/i);
+    const tA = (opts.teamA || (vsSplit.length >= 2 ? vsSplit[0] : '')).trim();
+    const tB = (opts.teamB || (vsSplit.length >= 2 ? vsSplit[1] : '')).trim();
+    const hasMatchup = Boolean(tA && tB && tA.toLowerCase() !== tB.toLowerCase());
+    const bgA = opts.sport === 'Cricket' ? '#042f2e' : '#0c192c';
+    const bgB = opts.sport === 'Cricket' ? '#064e3b' : '#172554';
+    const accent = opts.sport === 'Cricket' ? '#10b981' : '#38bdf8';
+    const thA = getSportsTeamTheme(hasMatchup ? tA : cleanTitle);
+    const thB = getSportsTeamTheme(hasMatchup ? tB : opts.sport);
+    const badge = opts.isLive
+      ? `<rect x="275" y="18" width="90" height="28" rx="14" fill="#e11d48"/><circle cx="297" cy="32" r="5" fill="#fff"/><text x="328" y="37" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="800" fill="#fff" letter-spacing="1.2">LIVE</text>`
+      : `<rect x="242" y="18" width="156" height="26" rx="13" fill="#000000" fill-opacity="0.55" stroke="${accent}" stroke-opacity="0.5"/><text x="320" y="35" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#e4e4e7" letter-spacing="1.2">${escapeSvgText(opts.sport.toUpperCase())} · MATCH</text>`;
+    const shortLabel = (s: string) => (s.length > 18 ? `${s.slice(0, 17).trim()}…` : s);
+    const centerBody = hasMatchup
+      ? `<g>
+          <circle cx="170" cy="148" r="52" fill="${thA.c2}" stroke="${thA.c1}" stroke-width="5"/>
+          <path d="M126 122 Q170 100 214 122" fill="none" stroke="${thA.c3}" stroke-width="4" opacity="0.9"/>
+          <text x="170" y="158" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" font-weight="900" fill="#fff">${escapeSvgText(thA.code)}</text>
+          <text x="170" y="226" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#f4f4f5">${escapeSvgText(shortLabel(tA))}</text>
+        </g>
+        <g>
+          <circle cx="320" cy="148" r="24" fill="#09090b" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+          <text x="320" y="155" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="900" fill="#fde047">VS</text>
+        </g>
+        <g>
+          <circle cx="470" cy="148" r="52" fill="${thB.c2}" stroke="${thB.c1}" stroke-width="5"/>
+          <path d="M426 122 Q470 100 514 122" fill="none" stroke="${thB.c3}" stroke-width="4" opacity="0.9"/>
+          <text x="470" y="158" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" font-weight="900" fill="#fff">${escapeSvgText(thB.code)}</text>
+          <text x="470" y="226" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#f4f4f5">${escapeSvgText(shortLabel(tB))}</text>
+        </g>`
+      : `<g>
+          <circle cx="320" cy="126" r="44" fill="${thA.c2}" stroke="${thA.c1}" stroke-width="5"/>
+          <text x="320" y="135" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="900" fill="#fff">${escapeSvgText(thA.code)}</text>
+          <text x="320" y="208" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="900" fill="#fff">${escapeSvgText(cleanTitle.slice(0, 32))}</text>
+        </g>`;
+    const sub = opts.subtitle ? escapeSvgText(opts.subtitle.slice(0, 42)) : 'AllrounderLive · HD Match Center';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${bgA}"/>
+          <stop offset="52%" stop-color="#09090b"/>
+          <stop offset="100%" stop-color="${bgB}"/>
+        </linearGradient>
+        <radialGradient id="gL" cx="0.22" cy="0.38" r="0.55">
+          <stop offset="0%" stop-color="${thA.c1}" stop-opacity="0.36"/>
+          <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="gR" cx="0.78" cy="0.38" r="0.55">
+          <stop offset="0%" stop-color="${thB.c1}" stop-opacity="0.34"/>
+          <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="640" height="360" fill="url(#bg)"/>
+      <rect width="640" height="360" fill="url(#gL)"/>
+      <rect width="640" height="360" fill="url(#gR)"/>
+      <ellipse cx="320" cy="335" rx="340" ry="70" fill="${accent}" fill-opacity="0.14"/>
+      <line x1="0" y1="274" x2="640" y2="274" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+      ${badge}
+      ${centerBody}
+      <text x="320" y="294" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="800" fill="#ffffff">${escapeSvgText(cleanTitle.slice(0, 44))}</text>
+      <text x="320" y="320" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="600" fill="#a1a1aa">${sub}</text>
+    </svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  }
+
+  function normalizeTeamPairKey(title: string): string {
+    const clean = title.toLowerCase().replace(/\b(live|match|women|t20|odi|test|series|cup|2026|2027)\b/g, '').trim();
+    const parts = clean.split(/\s+vs\.?\s+/).map((p) => p.replace(/[^a-z0-9]+/g, '').trim()).filter(Boolean).sort();
+    return parts.length >= 2 ? parts.join('|') : '';
+  }
+
+  const sportsImgHealthCache = new Map<string, { expiresAt: number; ok: boolean }>();
+  async function verifySportsImageUrl(url: string | undefined): Promise<string | undefined> {
+    if (!url || !/^https:\/\//i.test(url)) return undefined;
+    // Known broken/blocked CDN returning 404 or timeouts
+    if (/img\.sofascore\.com/i.test(url)) return undefined;
+    // Verified fast HTTPS CDNs
+    if (/fancode\.com\/skillup-uploads|encrypted-tbn\d*\.gstatic\.com/i.test(url)) return url;
+    const cached = sportsImgHealthCache.get(url);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.ok ? url : undefined;
+    }
+    try {
+      const resp = await safeExternalFetch(
+        url,
+        {
+          method: 'HEAD',
+          headers: { 'User-Agent': DM_UA, Accept: 'image/*' },
+          signal: AbortSignal.timeout(2500),
+        },
+        1
+      );
+      const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+      const ok = resp.ok && ctype.startsWith('image/');
+      sportsImgHealthCache.set(url, { expiresAt: Date.now() + 20 * 60 * 1000, ok });
+      return ok ? url : undefined;
+    } catch {
+      sportsImgHealthCache.set(url, { expiresAt: Date.now() + 5 * 60 * 1000, ok: false });
+      return undefined;
+    }
+  }
+
   let liveSportsCache: { expiresAt: number; payload: { items: LiveSportItem[]; updatedAt: number; origin: string } } | null = null;
   async function fetchAllrounderLiveSportsPayload(): Promise<{
     items: LiveSportItem[];
@@ -8389,6 +8550,7 @@ async function startServer() {
       return liveSportsCache.payload;
     }
     const alOrigin = await resolveActiveAlrounderLiveDomain().catch(() => getCurrentAlrounderLiveOrigin());
+    const alHost = new URL(alOrigin).hostname;
     const apiOrigins = Array.from(
       new Set([
         'https://allrounderlive.live',
@@ -8434,80 +8596,51 @@ async function startServer() {
       fetchVerifiedLiveCricketTvItems().catch(() => [] as LiveCricketTvItem[]),
     ]);
 
-    const backupServers: LiveSportItem['servers'] = backupTv.slice(0, 2).flatMap((tv) =>
-      tv.servers.slice(0, 1).map((srv, idx) => ({
-        ...srv,
-        id: `srv-sport-bk-${idx}-${tv.id}`,
-        label: `Live Sports TV · ${tv.title}`,
-      }))
-    );
+    const isYouTubeLike = (u: string) => /youtube(?:-nocookie)?\.com|youtu\.be/i.test(u);
+    const backupServers: LiveSportItem['servers'] = backupTv
+      .filter((tv) => !tv.id.startsWith('yt-'))
+      .slice(0, 2)
+      .flatMap((tv) =>
+        tv.servers
+          .filter((srv) => !isYouTubeLike(srv.embedUrl) && !isYouTubeLike(srv.sourceUrl))
+          .slice(0, 1)
+          .map((srv, idx) => ({
+            ...srv,
+            id: `srv-sport-bk-${idx}-${tv.id}`,
+            label: `Live Sports TV · ${tv.title}`,
+          }))
+      );
 
-    const items: LiveSportItem[] = [];
-    const seenIds = new Set<string>();
     const safeImg = (u: unknown): string | undefined => {
       if (typeof u !== 'string') return undefined;
       const trimmed = u.trim();
       return /^https:\/\//i.test(trimmed) ? trimmed : undefined;
     };
 
-    // 1. FanCode Live/Upcoming Matches (unencrypted HLS .m3u8 when present)
+    // Index FanCode matches by normalized team pair so AllrounderLive cards borrow real 200 OK posters + HLS
     const fcMatches = Array.isArray((fancodeRaw as { matches?: unknown[] } | null)?.matches)
       ? ((fancodeRaw as { matches: Record<string, unknown>[] }).matches)
       : [];
-    for (const m of fcMatches.slice(0, 12)) {
-      const title = typeof m.title === 'string' ? m.title.trim() : '';
-      if (!title) continue;
-      const matchId = String(m.match_id || title.replace(/\W+/g, '-').slice(0, 24));
-      const id = `sport-fc-${matchId}`;
-      if (seenIds.has(id)) continue;
-      seenIds.add(id);
-      const isLive = String(m.status || '').toUpperCase() === 'LIVE';
-      const cat = String(m.category || 'Cricket');
-      const primaryHls =
-        typeof (m.streams as { primary?: unknown } | undefined)?.primary === 'string'
-          ? String((m.streams as { primary: string }).primary).trim()
-          : '';
-      const servers: LiveSportItem['servers'] = [];
-      if (primaryHls && /^https:\/\/.+\.m3u8/i.test(primaryHls)) {
-        servers.push({
-          id: `srv-fc-hls-${matchId}`,
-          label: 'FanCode · Direct Live HLS',
-          embedUrl: primaryHls,
-          sourceUrl: primaryHls,
-          sourceHost: 'fancode.com',
-          kind: 'video',
-          quality: 'HD',
-        });
-      }
-      servers.push({
-        id: `srv-fc-alr-${matchId}`,
-        label: 'AllrounderLive · Match Center',
-        embedUrl: `${alOrigin}/`,
-        sourceUrl: `${alOrigin}/`,
-        sourceHost: new URL(alOrigin).hostname,
-        kind: 'iframe',
-        quality: 'LIVE',
-      });
-      servers.push(...backupServers);
-      items.push({
-        id,
-        title: `${title}${isLive ? ' (LIVE)' : ''}`,
-        year: '2026',
-        category: /football|soccer/i.test(cat) ? 'World Live TV' : 'Live Cricket',
-        duration: isLive ? 'LIVE' : String(m.startTime || 'UPCOMING'),
-        channel: `${cat} · Live Sports`,
-        servers,
-        downloads: [],
-        posterUrl: safeImg(m.image),
-        fallbackGradient: 'from-emerald-950/70 via-zinc-900 to-zinc-950',
-        description: `${String(m.tournament || cat)} — Live stream synced via AllrounderLive & FanCode.`,
-        addedAt: new Date().toISOString().slice(0, 10),
-        published: true,
-      });
+    const fcPosterByPair = new Map<string, string>();
+    const fcHlsByPair = new Map<string, string>();
+    for (const m of fcMatches) {
+      const t = typeof m.title === 'string' ? m.title.trim() : '';
+      const pairKey = normalizeTeamPairKey(t);
+      const img = safeImg(m.image);
+      const hls = typeof (m.streams as { primary?: unknown } | undefined)?.primary === 'string'
+        ? String((m.streams as { primary: string }).primary).trim()
+        : '';
+      if (pairKey && img) fcPosterByPair.set(pairKey, img);
+      if (pairKey && hls && /^https:\/\/.+\.m3u8/i.test(hls)) fcHlsByPair.set(pairKey, hls);
     }
 
-    // 2. AllrounderLive Cricket & Football live fixtures (skip encrypted DASH ClearKey streams)
-    const normalizeAlrList = (raw: unknown, sportLabel: 'Cricket' | 'Football', limit: number) => {
+    const cricketItems: LiveSportItem[] = [];
+    const footballItems: LiveSportItem[] = [];
+    const seenIds = new Set<string>();
+    const seenPairs = new Set<string>();
+
+    // 1. AllrounderLive Cricket & Football live fixtures (direct match slug player, skip encrypted DASH ClearKey streams)
+    const normalizeAlrList = async (raw: unknown, sportLabel: 'Cricket' | 'Football', limit: number) => {
       const list = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
       const sorted = [...list].sort((a, b) => {
         const aLive = String(a.status || '').toLowerCase() === 'live' ? 1 : 0;
@@ -8517,27 +8650,56 @@ async function startServer() {
       for (const m of sorted.slice(0, limit)) {
         const title = typeof m.title === 'string' ? m.title.trim() : '';
         if (!title) continue;
-        const slug = String(m.slug || m.id || title.replace(/\W+/g, '-').slice(0, 28));
+        const slug = String(m.slug || m.id || title.replace(/\W+/g, '-').slice(0, 32));
         const id = `sport-alr-${sportLabel.toLowerCase()}-${slug}`;
         if (seenIds.has(id)) continue;
         seenIds.add(id);
+        const pairKey = normalizeTeamPairKey(title);
+        if (pairKey) seenPairs.add(pairKey);
         const isLive = String(m.status || '').toLowerCase() === 'live';
         const evt = (m.event && typeof m.event === 'object' ? m.event : {}) as Record<string, unknown>;
-        const posterUrl = safeImg(evt.logo) || safeImg(evt.teamAFlag) || safeImg(evt.teamBFlag);
+        const teamA = typeof evt.teamA === 'string' ? evt.teamA.trim() : '';
+        const teamB = typeof evt.teamB === 'string' ? evt.teamB.trim() : '';
         const startLabel = typeof evt.startTimeIST === 'string' ? evt.startTimeIST : '';
+        const matchedFcImg = pairKey ? fcPosterByPair.get(pairKey) : undefined;
+        const matchedFcHls = pairKey ? fcHlsByPair.get(pairKey) : undefined;
+        const rawLogo = await verifySportsImageUrl(safeImg(evt.logo));
+        const posterUrl =
+          matchedFcImg ||
+          rawLogo ||
+          buildSportsMatchPosterDataUri({
+            title,
+            teamA,
+            teamB,
+            sport: sportLabel,
+            isLive,
+            subtitle: startLabel || `AllrounderLive · ${sportLabel}`,
+          });
+        const directMatchUrl = `${alOrigin}/${sportLabel === 'Cricket' ? 'cricket' : 'football'}/?slug=${encodeURIComponent(slug)}`;
         const servers: LiveSportItem['servers'] = [
           {
-            id: `srv-alr-web-${slug}`,
-            label: `AllrounderLive · ${sportLabel} Live`,
-            embedUrl: `${alOrigin}/`,
-            sourceUrl: `${alOrigin}/`,
-            sourceHost: new URL(alOrigin).hostname,
+            id: `srv-alr-match-${slug}`,
+            label: `AllrounderLive · ${title}`,
+            embedUrl: directMatchUrl,
+            sourceUrl: directMatchUrl,
+            sourceHost: alHost,
             kind: 'iframe',
             quality: 'LIVE',
           },
-          ...backupServers,
         ];
-        items.push({
+        if (matchedFcHls) {
+          servers.push({
+            id: `srv-alr-fchls-${slug}`,
+            label: 'FanCode · Direct Live HLS',
+            embedUrl: matchedFcHls,
+            sourceUrl: matchedFcHls,
+            sourceHost: 'fancode.com',
+            kind: 'video',
+            quality: 'HD',
+          });
+        }
+        servers.push(...backupServers);
+        const entry: LiveSportItem = {
           id,
           title: `${title}${isLive ? ' (LIVE)' : ''}`,
           year: '2026',
@@ -8551,56 +8713,150 @@ async function startServer() {
             sportLabel === 'Cricket'
               ? 'from-emerald-950/70 via-zinc-900 to-zinc-950'
               : 'from-sky-950/70 via-zinc-900 to-zinc-950',
-          description: `${sportLabel} match${startLabel ? ` · ${startLabel}` : ''} — Auto-synced via ${new URL(alOrigin).hostname}.`,
+          description: `${sportLabel} match${startLabel ? ` · ${startLabel}` : ''} — Live via ${alHost}.`,
           addedAt: new Date().toISOString().slice(0, 10),
           published: true,
-        });
+        };
+        if (sportLabel === 'Cricket') cricketItems.push(entry);
+        else footballItems.push(entry);
       }
     };
-    normalizeAlrList(cricketRaw, 'Cricket', 10);
-    normalizeAlrList(footballRaw, 'Football', 12);
 
-    // 3. SonyLIV Live Sports cards
+    await Promise.all([
+      normalizeAlrList(cricketRaw, 'Cricket', 12),
+      normalizeAlrList(footballRaw, 'Football', 10),
+    ]);
+
+    // 2. Extra FanCode Live Cricket matches not already in AllrounderLive (verified 200 OK posters + direct HLS)
+    for (const m of fcMatches.slice(0, 10)) {
+      const title = typeof m.title === 'string' ? m.title.trim() : '';
+      if (!title) continue;
+      const pairKey = normalizeTeamPairKey(title);
+      if (pairKey && seenPairs.has(pairKey)) continue;
+      const matchId = String(m.match_id || title.replace(/\W+/g, '-').slice(0, 24));
+      const id = `sport-fc-${matchId}`;
+      if (seenIds.has(id)) continue;
+      seenIds.add(id);
+      const isLive = String(m.status || '').toUpperCase() === 'LIVE';
+      const cat = String(m.category || 'Cricket');
+      const isCricket = !/football|soccer/i.test(cat);
+      const primaryHls =
+        typeof (m.streams as { primary?: unknown } | undefined)?.primary === 'string'
+          ? String((m.streams as { primary: string }).primary).trim()
+          : '';
+      const verifiedImg = await verifySportsImageUrl(safeImg(m.image));
+      const posterUrl =
+        verifiedImg ||
+        buildSportsMatchPosterDataUri({
+          title,
+          sport: isCricket ? 'Cricket' : 'Football',
+          isLive,
+          subtitle: String(m.tournament || `${cat} · AllrounderLive`),
+        });
+      const servers: LiveSportItem['servers'] = [
+        {
+          id: `srv-fc-alr-${matchId}`,
+          label: 'AllrounderLive · Match Center',
+          embedUrl: `${alOrigin}/`,
+          sourceUrl: `${alOrigin}/`,
+          sourceHost: alHost,
+          kind: 'iframe',
+          quality: 'LIVE',
+        },
+      ];
+      if (primaryHls && /^https:\/\/.+\.m3u8/i.test(primaryHls)) {
+        servers.push({
+          id: `srv-fc-hls-${matchId}`,
+          label: 'FanCode · Direct Live HLS',
+          embedUrl: primaryHls,
+          sourceUrl: primaryHls,
+          sourceHost: 'fancode.com',
+          kind: 'video',
+          quality: 'HD',
+        });
+      }
+      servers.push(...backupServers);
+      const entry: LiveSportItem = {
+        id,
+        title: `${title}${isLive ? ' (LIVE)' : ''}`,
+        year: '2026',
+        category: isCricket ? 'Live Cricket' : 'World Live TV',
+        duration: isLive ? 'LIVE' : String(m.startTime || 'UPCOMING'),
+        channel: `${cat} · Live Sports`,
+        servers,
+        downloads: [],
+        posterUrl,
+        fallbackGradient: 'from-emerald-950/70 via-zinc-900 to-zinc-950',
+        description: `${String(m.tournament || cat)} — Live stream synced via AllrounderLive & FanCode.`,
+        addedAt: new Date().toISOString().slice(0, 10),
+        published: true,
+      };
+      if (isCricket) cricketItems.push(entry);
+      else footballItems.push(entry);
+    }
+
+    // 3. SonyLIV verified cricket/sports cards (probe image, fall back to clean match banner)
     const slMatches = Array.isArray((sonylivRaw as { matches?: unknown[] } | null)?.matches)
       ? ((sonylivRaw as { matches: Record<string, unknown>[] }).matches)
       : [];
-    for (const m of slMatches.slice(0, 8)) {
-      const title = typeof m.event_name === 'string' ? m.event_name.trim() : '';
-      if (!title) continue;
+    for (const m of slMatches.slice(0, 6)) {
+      const rawTitle = typeof m.event_name === 'string' ? m.event_name.trim() : '';
+      if (!rawTitle) continue;
+      const title = rawTitle.replace(/^Upcoming\s*-\s*/i, '').trim();
       const cid = String(m.contentId || title.replace(/\W+/g, '-').slice(0, 24));
       const id = `sport-sl-${cid}`;
       if (seenIds.has(id)) continue;
       seenIds.add(id);
       const isLive = Boolean(m.isLive);
       const cat = String(m.event_category || 'Sports');
-      items.push({
+      const isCricket = /cricket/i.test(cat);
+      const verifiedImg = await verifySportsImageUrl(safeImg(m.src));
+      const posterUrl =
+        verifiedImg ||
+        buildSportsMatchPosterDataUri({
+          title,
+          sport: isCricket ? 'Cricket' : 'Football',
+          isLive,
+          subtitle: String(m.broadcast_channel || 'Sony Sports'),
+        });
+      const entry: LiveSportItem = {
         id,
         title: `${title}${isLive ? ' (LIVE)' : ''}`,
         year: '2026',
-        category: /cricket/i.test(cat) ? 'Live Cricket' : 'World Live TV',
+        category: isCricket ? 'Live Cricket' : 'World Live TV',
         duration: isLive ? 'LIVE' : 'UPCOMING',
-        channel: `${String(m.broadcast_channel || 'Sony Sports')} · Live`,
+        channel: `${String(m.broadcast_channel || 'Sony Sports')} · AllrounderLive`,
         servers: [
           {
             id: `srv-sl-alr-${cid}`,
             label: 'AllrounderLive · Sports Hub',
             embedUrl: `${alOrigin}/`,
             sourceUrl: `${alOrigin}/`,
-            sourceHost: new URL(alOrigin).hostname,
+            sourceHost: alHost,
             kind: 'iframe',
             quality: 'HD',
           },
           ...backupServers,
         ],
         downloads: [],
-        posterUrl: safeImg(m.src),
+        posterUrl,
         fallbackGradient: 'from-amber-950/70 via-zinc-900 to-zinc-950',
         description: `${cat} on ${String(m.broadcast_channel || 'Sony Sports')} (${String(m.audioLanguageName || 'HIN')}).`,
         addedAt: new Date().toISOString().slice(0, 10),
         published: true,
-      });
+      };
+      if (isCricket) cricketItems.push(entry);
+      else footballItems.push(entry);
     }
 
+    // Sort: LIVE Cricket first, Upcoming Cricket next, then LIVE Football, Upcoming Football
+    const sortLiveFirst = (arr: LiveSportItem[]) =>
+      arr.sort((a, b) => {
+        const aLive = /\(LIVE\)/i.test(a.title) || a.duration === 'LIVE' ? 1 : 0;
+        const bLive = /\(LIVE\)/i.test(b.title) || b.duration === 'LIVE' ? 1 : 0;
+        return bLive - aLive;
+      });
+    const items = [...sortLiveFirst(cricketItems), ...sortLiveFirst(footballItems)];
     const payload = { items, updatedAt: Date.now(), origin: alOrigin };
     liveSportsCache = { expiresAt: Date.now() + 60 * 1000, payload };
     return payload;
@@ -10347,7 +10603,7 @@ async function startServer() {
       }
     }
 
-    // Attach verified third-party multi-website streaming mirrors (NonTonGo + VidSrc PM first, then VidLink/VidFast/HNEmbed)
+    // Attach verified 200 OK multi-website streaming mirrors + Direct HLS for EVERY IMDb & non-IMDb movie
     const skipThirdPartyImdb = isSong || isNewsOrCricket || isTv || catLower.includes('study');
     if (!skipThirdPartyImdb && (forceMirrors || !embedAllowed || directServers.length === 0 || backupServers.length < 2)) {
       const directImdbMatch = imdbParam || rawUrl.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
@@ -10357,6 +10613,23 @@ async function startServer() {
         const isSeriesItem =
           catLower === 'series' ||
           /\/series\/|season\s*\d+|all\s*episodes/i.test(`${rawUrl} ${title}`);
+        const hpHlsUrl = `/api/stream/hdplay/${encodeURIComponent(resolvedImdb)}.m3u8${
+          isSeriesItem ? `?s=1&ep=1${saverMode ? '&saver=1' : ''}` : saverMode ? '?saver=1' : ''
+        }`;
+        if (!directServers.some((s) => s.embedUrl === hpHlsUrl)) {
+          directServers.unshift({
+            id: `srv-hp4u-resolved-${resolvedImdb}`,
+            label: saverMode ? 'Direct HLS · Low-MB 480p' : 'Server 1 · Direct HLS (Multi-Audio)',
+            embedUrl: hpHlsUrl,
+            sourceUrl: isSeriesItem
+              ? `${getCurrentHdPlayOrigin()}/series/${resolvedImdb}`
+              : `${getCurrentHdPlayOrigin()}/watch/${resolvedImdb}`,
+            sourceHost: 'openframe-direct',
+            kind: 'video',
+            quality: saverMode ? '480p' : '1080p',
+            codec: 'HLS',
+          });
+        }
         const tpMirrors = buildThirdPartyStreamingMirrors(resolvedImdb, isSeriesItem).filter(
           (m) => !(isHdPlayUrl && !embedAllowed && /hdplay4u\./i.test(m.embedUrl))
         );
@@ -10368,6 +10641,18 @@ async function startServer() {
           if (!existingEmbeds.has(mirror.embedUrl)) {
             existingEmbeds.add(mirror.embedUrl);
             backupServers.push(mirror);
+          }
+        }
+        // Cache discovered IMDb ID back onto sharedCatalog item so future plays are instant
+        if (!directImdbMatch && title) {
+          const hitIdx = sharedState.sharedCatalog.findIndex(
+            (it) => !it.imdbId && isStrictTitleMatch(it.title, title)
+          );
+          if (hitIdx >= 0) {
+            sharedState.sharedCatalog[hitIdx] = {
+              ...sharedState.sharedCatalog[hitIdx],
+              imdbId: resolvedImdb,
+            };
           }
         }
       }
@@ -10407,8 +10692,9 @@ async function startServer() {
     const probeResults = await Promise.all(
       rawBackup.slice(0, 8).map(async (srv) => {
         const lower = srv.embedUrl.toLowerCase();
-        const ok = await isEmbedUrlReachableAndEmbeddable(srv.embedUrl);
-        const isSandboxRisky = /(?:vidlink\.pro|vidfast\.|hnembed\.cc|vidsrc\.to|vidsrc\.sh|2embed\.|hdplay4u\.)/i.test(lower);
+        const isKnownDead = /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc)/i.test(lower);
+        const ok = isKnownDead ? false : await isEmbedUrlReachableAndEmbeddable(srv.embedUrl);
+        const isSandboxRisky = /(?:2embed\.|hdplay4u\.|vidsrc\.pm|vidfast\.pro)/i.test(lower);
         return { srv, ok, isSandboxRisky };
       })
     );
@@ -10420,7 +10706,7 @@ async function startServer() {
     const finalBackups =
       checkedBackups.length > 0
         ? checkedBackups
-        : rawBackup.filter((s) => !/hdplay4u\.tv/i.test(s.embedUrl));
+        : rawBackup.filter((s) => !/(?:hdplay4u\.|nontongo\.win|vidlink\.pro)/i.test(s.embedUrl));
 
     return {
       embedAllowed,
@@ -14432,7 +14718,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                       existingSrvs.some((s) => /\/tv\/|\/series\//i.test(s.embedUrl || ''));
                     const sandboxSafeSrvs = cleanImdb
                       ? buildThirdPartyStreamingMirrors(cleanImdb, isSeries)
-                          .filter((m) => /nontongo\.win|vidsrc\.pm/i.test(m.embedUrl))
+                          .filter((m) => /framextv\.|vidsrc\.to|hnembed\.cc|arrowtv\.|vidprime\.top|vidfast\.vc/i.test(m.embedUrl))
                           .map((m) => ({
                             id: m.id,
                             label: m.label,
@@ -14445,15 +14731,16 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                       : [];
                     const mergedMap = new Map<string, SharedVideoRecord['servers'][number]>();
                     for (const s of [...existingSrvs, ...sandboxSafeSrvs]) {
-                      if (!s?.embedUrl || /youtube(?:-nocookie)?\.com|youtu\.be|2embed\./i.test(s.embedUrl)) continue;
+                      if (!s?.embedUrl || /youtube(?:-nocookie)?\.com|youtu\.be|2embed\.|nontongo\.win|vidlink\.pro/i.test(s.embedUrl)) continue;
                       if (!mergedMap.has(s.embedUrl)) mergedMap.set(s.embedUrl, s);
                     }
                     const rankServer = (s: SharedVideoRecord['servers'][number]) => {
                       if (s.kind === 'video') return 0;
                       const u = (s.embedUrl || '').toLowerCase();
-                      if (/nontongo\.win|vidsrc\.pm/.test(u)) return 1;
-                      if (/vidlink\.pro|vidfast\.|hnembed\.|vidsrc\.to|vidsrc\.sh|vidprime\.|hdplay4u\./.test(u)) return 4;
-                      return 2;
+                      if (/framextv\.|vidsrc\.to|hnembed\.cc/.test(u)) return 1;
+                      if (/arrowtv\.|vidprime\.top|vidfast\.vc|autoembed\.me/.test(u)) return 2;
+                      if (/hdplay4u\.|vidsrc\.pm|vidfast\.pro/.test(u)) return 5;
+                      return 3;
                     };
                     const orderedServers = Array.from(mergedMap.values()).sort((a, b) => rankServer(a) - rankServer(b));
                     return orderedServers.length > 0 ? { ...it, servers: orderedServers } : it;
@@ -14961,13 +15248,18 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     const alreadyHasDirectHp = rewrittenServers.some((s) => s.embedUrl.startsWith('/api/stream/hdplay/'));
     const alreadyHasFrameX = rewrittenServers.some((s) => /framextv\./i.test(s.embedUrl));
     const alreadyHasArrow = rewrittenServers.some((s) => /arrowtv\./i.test(s.embedUrl));
+    const hasDeadMirror = rewrittenServers.some((s) =>
+      /(?:nontongo\.win|vidlink\.pro|vidsrc\.pm|vidfast\.pro)/i.test(s.embedUrl)
+    );
+    const alreadyHasVidSrcTo = rewrittenServers.some((s) => /vidsrc\.to/i.test(s.embedUrl));
     if (
       extractedImdb &&
       (hasDeadHdPlayPrimary ||
+        hasDeadMirror ||
         !alreadyHasDirectHp ||
         !alreadyHasFrameX ||
         !alreadyHasArrow ||
-        !rewrittenServers.some((s) => /vidlink\.pro|vidfast\.pro|hnembed\.cc/i.test(s.embedUrl)))
+        !alreadyHasVidSrcTo)
     ) {
       const isSeriesItem = item.category === 'Series' || /\/series\//i.test(rewrittenServers[0]?.embedUrl || '');
       const directHpServer = {
@@ -14990,11 +15282,17 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         quality: m.quality || '1080p',
       }));
       const existingEmbeds = new Set([directHpServer.embedUrl, ...mirrors.map((m) => m.embedUrl)]);
+      const isDeadHost = (u: string) =>
+        /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.pro)/i.test(u);
       const directVideoTail = rewrittenServers.filter(
         (s) => s.kind === 'video' && !existingEmbeds.has(s.embedUrl)
       );
       const nonHdPlayTail = rewrittenServers.filter(
-        (s) => s.kind !== 'video' && !existingEmbeds.has(s.embedUrl) && !/hdplay4u\./i.test(s.embedUrl)
+        (s) =>
+          s.kind !== 'video' &&
+          !existingEmbeds.has(s.embedUrl) &&
+          !/hdplay4u\./i.test(s.embedUrl) &&
+          !isDeadHost(s.embedUrl)
       );
       const hdPlayTail = rewrittenServers.filter(
         (s) => s.kind !== 'video' && !existingEmbeds.has(s.embedUrl) && /hdplay4u\./i.test(s.embedUrl)
@@ -17896,6 +18194,49 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         buildOttShelvesPayload(),
       ]);
     }, 1200);
+    // Background IMDb auto-repair for non-IMDb catalog movies (VegaMovies/HDHub4u/FilmyFly)
+    setTimeout(() => {
+      void (async () => {
+        const missingIndices: number[] = [];
+        for (let i = 0; i < sharedState.sharedCatalog.length; i++) {
+          const it = sharedState.sharedCatalog[i];
+          if (!it || it.imdbId) continue;
+          if (/live\s*cricket|live\s*news|songs?|study/i.test(it.category || '')) continue;
+          if (/\btt\d{6,10}\b/i.test(`${it.id} ${it.servers?.[0]?.embedUrl || ''}`)) continue;
+          missingIndices.push(i);
+        }
+        let repaired = 0;
+        let sinceSave = 0;
+        for (let k = 0; k < Math.min(missingIndices.length, 900); k += 4) {
+          const batch = missingIndices.slice(k, k + 4);
+          await Promise.allSettled(
+            batch.map(async (idx) => {
+              const item = sharedState.sharedCatalog[idx];
+              if (!item || item.imdbId) return;
+              const imdbId = await resolveImdbIdByTitle(item.title, item.year).catch(() => null);
+              if (imdbId) {
+                sharedState.sharedCatalog[idx] = { ...item, imdbId };
+                repaired += 1;
+                sinceSave += 1;
+              }
+            })
+          );
+          if (sinceSave >= 30) {
+            sinceSave = 0;
+            sharedState.catalogRevision += 1;
+            ottShelvesCache.clear();
+            saveSharedState();
+          }
+          await new Promise((r) => setTimeout(r, 250));
+        }
+        if (repaired > 0) {
+          sharedState.catalogRevision += 1;
+          ottShelvesCache.clear();
+          saveSharedState();
+          console.log(`[CinePulse] Auto-repaired IMDb playback IDs for ${repaired} movies.`);
+        }
+      })().catch(() => {});
+    }, 6500);
     setTimeout(() => {
       if (!sharedState.autoIngest.enabled) return;
       void runAutoMovieIngestCycle(false)
