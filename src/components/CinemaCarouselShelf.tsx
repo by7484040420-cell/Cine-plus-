@@ -12,6 +12,7 @@ interface CinemaCarouselShelfProps {
   watchlistSet?: Set<string>;
   dataSaver?: boolean;
   autoSlideDefault?: boolean;
+  forceAutoSlide?: boolean;
   variant?: 'default' | 'poster' | 'continue';
   progressMap?: Record<string, number>;
   onPlay: (video: VideoItem) => void;
@@ -35,6 +36,7 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
   watchlistSet,
   dataSaver = false,
   autoSlideDefault = false,
+  forceAutoSlide = false,
   variant = 'default',
   progressMap,
   onPlay,
@@ -51,9 +53,15 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
 }: CinemaCarouselShelfProps) {
   const railRef = useRef<HTMLDivElement | null>(null);
   const resumeTimerRef = useRef<number | null>(null);
-  const [expandedCount, setExpandedCount] = useState(12);
+  const [expandedCount, setExpandedCount] = useState(() => (forceAutoSlide ? Math.max(24, maxItems) : 12));
 
   const [autoSlide] = useState<boolean>(() => {
+    if (forceAutoSlide) {
+      if (typeof window !== 'undefined' && window.matchMedia) {
+        return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+      return true;
+    }
     if (!autoSlideDefault) return false;
     if (typeof window !== 'undefined' && window.matchMedia) {
       return (
@@ -94,7 +102,7 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
   }, [clearResumeTimer]);
 
   useEffect(() => {
-    if (!autoSlide || isPaused || items.length <= 2) return;
+    if (!autoSlide || isPaused || items.length <= 1) return;
 
     const timer = window.setInterval(() => {
       const rail = railRef.current;
@@ -105,12 +113,12 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
       if (rail.scrollLeft >= maxScroll - 24) {
         rail.scrollTo({ left: 0, behavior: 'smooth' });
       } else {
-        rail.scrollBy({ left: 180, behavior: 'smooth' });
+        rail.scrollBy({ left: forceAutoSlide ? 290 : 210, behavior: 'smooth' });
       }
-    }, 8500);
+    }, forceAutoSlide ? 3600 : 8500);
 
     return () => window.clearInterval(timer);
-  }, [autoSlide, isPaused, items.length]);
+  }, [autoSlide, forceAutoSlide, isPaused, items.length]);
 
   const uniqueItems = useMemo(
     () =>
@@ -151,10 +159,10 @@ export const CinemaCarouselShelf = memo(function CinemaCarouselShelf({
 
   const cardWidthClass =
     variant === 'poster'
-      ? 'w-[205px] sm:w-[228px] md:w-[calc(32%-11px)] lg:w-[calc(24%-12px)]'
+      ? 'w-[228px] sm:w-[254px] md:w-[calc(33%-10px)] lg:w-[calc(25%-12px)]'
       : variant === 'continue'
-      ? 'w-[272px] sm:w-[calc(48%-11px)] md:w-[calc(44%-11px)] lg:w-[calc(36%-12px)]'
-      : 'w-[258px] sm:w-[calc(48%-11px)] md:w-[calc(44%-11px)] lg:w-[calc(31%-12px)]';
+      ? 'w-[292px] sm:w-[calc(52%-10px)] md:w-[calc(46%-10px)] lg:w-[calc(38%-12px)]'
+      : 'w-[286px] sm:w-[calc(52%-10px)] md:w-[calc(46%-10px)] lg:w-[calc(34%-12px)]';
 
   return (
     <section

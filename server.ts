@@ -14959,7 +14959,16 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     const hasDeadHdPlayPrimary =
       rewrittenServers.length > 0 && /hdplay4u\./i.test(rewrittenServers[0].embedUrl);
     const alreadyHasDirectHp = rewrittenServers.some((s) => s.embedUrl.startsWith('/api/stream/hdplay/'));
-    if (extractedImdb && (hasDeadHdPlayPrimary || !alreadyHasDirectHp || !rewrittenServers.some((s) => /vidlink\.pro|vidfast\.pro|hnembed\.cc/i.test(s.embedUrl)))) {
+    const alreadyHasFrameX = rewrittenServers.some((s) => /framextv\./i.test(s.embedUrl));
+    const alreadyHasArrow = rewrittenServers.some((s) => /arrowtv\./i.test(s.embedUrl));
+    if (
+      extractedImdb &&
+      (hasDeadHdPlayPrimary ||
+        !alreadyHasDirectHp ||
+        !alreadyHasFrameX ||
+        !alreadyHasArrow ||
+        !rewrittenServers.some((s) => /vidlink\.pro|vidfast\.pro|hnembed\.cc/i.test(s.embedUrl)))
+    ) {
       const isSeriesItem = item.category === 'Series' || /\/series\//i.test(rewrittenServers[0]?.embedUrl || '');
       const directHpServer = {
         id: `srv-hp4u-hls-${extractedImdb}`,
@@ -14993,7 +15002,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       return {
         ...item,
         imdbId: extractedImdb,
-        servers: [directHpServer, ...directVideoTail, ...mirrors, ...nonHdPlayTail, ...hdPlayTail].slice(0, 8),
+        servers: [directHpServer, ...directVideoTail, ...mirrors, ...nonHdPlayTail, ...hdPlayTail].slice(0, 10),
       };
     }
     return {

@@ -1127,7 +1127,7 @@ export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay
   if (meta) {
     // Keep viewport width strictly constant even during Full Display so toggling Full Display never causes mobile reflow/hangs
     const nextContent = desktopMode
-      ? 'width=768, viewport-fit=cover'
+      ? 'width=600, viewport-fit=cover'
       : 'width=device-width, initial-scale=1.0, viewport-fit=cover';
     if (meta.content !== nextContent) {
       meta.content = nextContent;

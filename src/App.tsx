@@ -1192,6 +1192,9 @@ export default function App() {
       readApiCache<VideoItem[]>('live3:cricket_live:') ??
       STARTER_CATALOG.filter((v) => v.category === 'Live Cricket' || v.category === 'Cricket News')
   );
+  const [liveSportsStreams, setLiveSportsStreams] = useState<VideoItem[]>(
+    () => readApiCache<VideoItem[]>('live:allrounder_sports:') ?? []
+  );
   const [cricketPage, setCricketPage] = useState(1);
   const [cricketHasMore, setCricketHasMore] = useState(true);
   const [cricketLoading, setCricketLoading] = useState(false);
@@ -1403,6 +1406,23 @@ export default function App() {
 
   const mergeUniqueItems = (prev: VideoItem[], incoming: VideoItem[]) => {
     return deduplicateCinemaItems([...prev, ...incoming]);
+  };
+
+  const loadLiveSports = async () => {
+    try {
+      const res = await fetch(apiUrl('/api/sports/live?cat=all'), {
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { items?: VideoItem[] };
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (items.length > 0) {
+        setLiveSportsStreams(items);
+        writeApiCache('live:allrounder_sports:', items.slice(0, 40));
+      }
+    } catch {
+      // Ignore offline/network error
+    }
   };
 
   const loadCricketMatchCenter = async () => {
@@ -2651,6 +2671,7 @@ export default function App() {
     let cancelled = false;
     let retryTimer: number | undefined;
     void syncSharedFromServer();
+    void loadLiveSports();
     void loadTrending5k(1, false);
     const ottTimer = window.setTimeout(async () => {
       const ok = await loadOttShelves();
@@ -2660,6 +2681,9 @@ export default function App() {
         }, 2000);
       }
     }, 0);
+    const sportsIntervalId = window.setInterval(() => {
+      void loadLiveSports();
+    }, 2 * 60 * 1000);
     const p1Timer = window.setTimeout(() => {
       if (!cancelled) {
         void loadHindiMovies('all', '', 1, false, 'ALL', 'all', 'ALL');
@@ -2682,6 +2706,7 @@ export default function App() {
       window.clearTimeout(p2Timer);
       if (retryTimer) window.clearTimeout(retryTimer);
       window.clearInterval(autoSyncId);
+      window.clearInterval(sportsIntervalId);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -3342,8 +3367,19 @@ export default function App() {
       ),
       ottShelves.tvShows ?? []
     );
+    const allCountryLiveCricket = liveSportsStreams.filter(
+      (v) => v.category === 'Live Cricket' || /cricket/i.test(`${v.title} ${v.channel}`)
+    );
+    const allCountryLiveFootball = liveSportsStreams.filter(
+      (v) => v.category !== 'Live Cricket' && !/cricket/i.test(`${v.title} ${v.channel}`)
+    );
     const cricketItems = mergeUniqueItems(
-      [...(ottShelves.cricketLiveTv ?? []), ...publishedVideos.filter((v) => v.category === 'Live Cricket')],
+      [
+        ...allCountryLiveCricket,
+        ...(ottShelves.cricketLiveTv ?? []),
+        ...publishedVideos.filter((v) => v.category === 'Live Cricket'),
+        ...allCountryLiveFootball,
+      ],
       cricketStreams
     );
     const newsItems = mergeUniqueItems(
@@ -3446,6 +3482,7 @@ export default function App() {
       title: string;
       hub: 'netflix' | 'hotstar' | 'both' | 'archive';
       variant: 'default' | 'poster' | 'continue';
+      forceAutoSlide?: boolean;
       rankedTop10?: boolean;
       rankedCount?: number;
       maxItems?: number;
@@ -3456,6 +3493,32 @@ export default function App() {
     };
 
     const rawShelves: ShelfSpec[] = [
+      ...(cricketItems.length > 0
+        ? [
+            {
+              title: 'Live Cricket & All-Country Sports (LIVE)',
+              hub: 'hotstar' as const,
+              variant: 'default' as const,
+              forceAutoSlide: true,
+              maxItems: 30,
+              items: cricketItems,
+              onViewAll: () => {
+                const s = shelfFilterStateRef.current;
+                jumpToExplorer('cricket');
+                void loadCricketMatchCenter();
+                void loadLiveSports();
+                void loadLiveHub(s.cricketSection, '', 1, false);
+              },
+              onLoadMore: cricketHasMore
+                ? () => {
+                    const s = shelfFilterStateRef.current;
+                    void loadLiveHub(s.cricketSection, s.cricketSearch, s.cricketPage + 1, true);
+                  }
+                : undefined,
+              loadingKey: 'cricket' as const,
+            },
+          ]
+        : []),
       ...(trending30Items.length > 0
         ? [
             {
@@ -3520,25 +3583,6 @@ export default function App() {
             },
           ]
         : []),
-      {
-        title: 'JioHotstar Live Cricket & 24x7 Sports TV',
-        hub: 'hotstar' as const,
-        variant: 'default' as const,
-        items: cricketItems,
-        onViewAll: () => {
-          const s = shelfFilterStateRef.current;
-          jumpToExplorer('cricket');
-          void loadCricketMatchCenter();
-          void loadLiveHub(s.cricketSection, '', 1, false);
-        },
-        onLoadMore: cricketHasMore
-          ? () => {
-              const s = shelfFilterStateRef.current;
-              void loadLiveHub(s.cricketSection, s.cricketSearch, s.cricketPage + 1, true);
-            }
-          : undefined,
-        loadingKey: 'cricket' as const,
-      },
       ...(cloud2016To2027Items.length > 0
         ? [
             {
@@ -3936,6 +3980,8 @@ export default function App() {
     liveSongs,
     peertubeVideos,
     iaMovies,
+    cricketStreams,
+    liveSportsStreams,
     cricketHasMore,
     newsHasMore,
     tvShowHasMore,
@@ -5416,6 +5462,7 @@ export default function App() {
                     watchlistSet={watchlistSet}
                     dataSaver={effectiveDataSaver}
                     variant={shelf.variant}
+                    forceAutoSlide={Boolean(shelf.forceAutoSlide)}
                     rankedTop10={Boolean(shelf.rankedTop10)}
                     rankedCount={shelf.rankedCount}
                     maxItems={shelf.maxItems}
@@ -5470,6 +5517,7 @@ export default function App() {
                       watchlistSet={watchlistSet}
                       dataSaver={effectiveDataSaver}
                       variant={shelf.variant}
+                      forceAutoSlide={Boolean(shelf.forceAutoSlide)}
                       rankedTop10={Boolean(shelf.rankedTop10)}
                       rankedCount={shelf.rankedCount}
                       maxItems={shelf.maxItems}
