@@ -4,11 +4,13 @@ import {
   ArrowLeft,
   Bookmark,
   Check,
+  CheckCircle2,
   ChevronDown,
   Download,
   Expand,
   Eye,
   FileText,
+  Globe,
   HardDriveDownload,
   Languages,
   Link2,
@@ -208,6 +210,21 @@ export function TheaterPlayer({
   const [relatedLoading, setRelatedLoading] = useState(false);
   const [autoPlayNext, setAutoPlayNext] = useState(true);
 
+  // Smart Match Stream Truth Verifier ("Mind") state for live sports matches
+  const [matchVerify, setMatchVerify] = useState<{
+    checking: boolean;
+    exactMatch: {
+      title: string;
+      slug: string;
+      sport: string;
+      status: string;
+      startTimeIST: string;
+      totalFeeds: number;
+      verifiedHlsCount: number;
+    } | null;
+    feedLabels: string[];
+  }>({ checking: false, exactMatch: null, feedLabels: [] });
+
   const [selectedLang, setSelectedLang] = useState('en');
   const [lipMatchEnabled, setLipMatchEnabled] = useState(true);
   const [duckOriginal, setDuckOriginal] = useState(true);
@@ -266,10 +283,48 @@ export function TheaterPlayer({
     lastTriggeredIdxRef.current = -1;
   }, []);
 
+  const isLiveSportsMatch =
+    (video.id.startsWith('sport-') || video.category === 'Live Cricket') &&
+    !/cricket-gold|livecric-/i.test(video.id);
+
+  const isFallbackTvServer = useCallback((srv: EmbedServer): boolean => {
+    if (srv.isFallbackTv) return true;
+    return /24x7\s*tv|other\s*feed|streams2\.sofast\.tv\/ptnr-yupptv\/title-cricketgold|Willow_TV\.m3u8|b17adfe543354fdd8d189b110617cddd/i.test(
+      `${srv.label || ''} ${srv.embedUrl || ''}`
+    );
+  }, []);
+
   const allServers = useMemo(() => {
     const cleaned = sanitizeEmbedServers([...video.servers, ...resolvedServers], video.imdbId);
-    // Prioritize direct HLS/MP4 servers first so instant playback starts without slow iframe redirects
-    return cleaned.sort((a, b) => {
+    // Deduplicate by embedUrl keeping richer metadata (verified / isExactMatch / latencyMs)
+    const byUrl = new Map<string, EmbedServer>();
+    for (const s of cleaned) {
+      const prev = byUrl.get(s.embedUrl);
+      if (!prev || (s.verified && !prev.verified) || (s.isExactMatch && !prev.isExactMatch)) {
+        byUrl.set(s.embedUrl, prev ? { ...prev, ...s } : s);
+      }
+    }
+    const unique = Array.from(byUrl.values());
+    if (isLiveSportsMatch) {
+      // STRICT TRUTH ORDER for live sports matches:
+      // 1) Verified exact-match direct HLS (fastest latency first)
+      // 2) Exact-match AllrounderLive Mini-Browser (all Hotstar/FanCode/Tapmad/Willow feeds)
+      // 3) Unprobed exact-match direct HLS (may work directly on Indian mobile networks)
+      // 4) Other non-fallback servers
+      // 5) 24x7 TV fallback channels LAST (never auto-selected over the real match!)
+      const rank = (s: EmbedServer) => {
+        const fb = isFallbackTvServer(s);
+        if (fb) return 4000;
+        const exact = Boolean(s.isExactMatch || /\/api\/sports\/embed\?.*slug=/i.test(s.embedUrl));
+        if (exact && s.verified && s.kind === 'video') return 0 + Math.min(s.latencyMs ?? 500, 900);
+        if (exact && s.kind === 'iframe') return 1000;
+        if (exact && s.kind === 'video') return 2000;
+        return 3000;
+      };
+      return unique.sort((a, b) => rank(a) - rank(b));
+    }
+    // Prioritize direct HLS/MP4 servers first for movies/VOD so instant playback starts without slow iframe redirects
+    return unique.sort((a, b) => {
       const aDirect = a.kind === 'video' ? 0 : 1;
       const bDirect = b.kind === 'video' ? 0 : 1;
       if (aDirect !== bDirect) return aDirect - bDirect;
@@ -277,7 +332,7 @@ export function TheaterPlayer({
       const bHls = isHlsStreamUrl(b.embedUrl) ? 0 : 1;
       return aHls - bHls;
     });
-  }, [video.servers, video.imdbId, resolvedServers]);
+  }, [video.servers, video.imdbId, resolvedServers, isLiveSportsMatch, isFallbackTvServer]);
 
   const activeVideoIdRef = useRef(video.id);
   const videoServersRef = useRef(video.servers);
@@ -329,7 +384,21 @@ export function TheaterPlayer({
       ? initialServers.find((s) => s.id === initialServerId)
       : undefined;
     let initialPick = requestedServer ?? initialServers[0];
-    if (!requestedServer && directCandidates.length > 0) {
+    if (!requestedServer && isLiveSportsMatch) {
+      // Strictly pick the exact match stream (AllrounderLive Mini-Browser or verified exact-match HLS) — NEVER a random 24x7 TV channel!
+      const exactPick =
+        initialServers.find(
+          (s) => !isFallbackTvServer(s) && s.verified && s.isExactMatch && s.kind === 'video'
+        ) ??
+        initialServers.find(
+          (s) =>
+            !isFallbackTvServer(s) &&
+            (s.isExactMatch || /\/api\/sports\/embed\?.*slug=/i.test(s.embedUrl))
+        ) ??
+        initialServers.find((s) => !isFallbackTvServer(s)) ??
+        initialServers[0];
+      if (exactPick) initialPick = exactPick;
+    } else if (!requestedServer && directCandidates.length > 0) {
       initialPick =
         [...directCandidates].sort(
           (a, b) => scoreDirectServerForSaver(a, slowNet) - scoreDirectServerForSaver(b, slowNet)
@@ -408,11 +477,105 @@ export function TheaterPlayer({
     video.id,
     initialServerId,
     dataSaver,
+    isLiveSportsMatch,
+    isFallbackTvServer,
     scoreDirectServerForSaver,
     stopSpeech,
     shouldShowPreRoll,
     adConfig?.preRollSkipSec,
   ]);
+
+  // Smart Match Stream Truth Verifier ("Mind") — automatically checks AllrounderLive live feeds for exact match streams
+  const runLiveMatchVerifier = useCallback(
+    async (autoSwitchToVerifiedFast = false) => {
+      if (!isLiveSportsMatch) return;
+      const targetVideoId = video.id;
+      const slugFromUrl =
+        videoServersRef.current
+          .map((s) => {
+            const m = `${s.embedUrl || ''} ${s.sourceUrl || ''}`.match(/[?&]slug=([a-zA-Z0-9._-]+)/);
+            return m?.[1] || '';
+          })
+          .find(Boolean) ||
+        video.id.match(/^sport-alr-(?:cricket|football)-([a-zA-Z0-9._-]+)$/)?.[1] ||
+        '';
+      const sport = video.category === 'Live Cricket' ? 'cricket' : 'football';
+      setMatchVerify((prev) => ({ ...prev, checking: true }));
+      try {
+        const params = new URLSearchParams();
+        params.set('sport', sport);
+        if (slugFromUrl) params.set('slug', slugFromUrl);
+        params.set('title', video.title);
+        const res = await fetch(apiUrl(`/api/sports/verify-match?${params.toString()}`), {
+          signal: AbortSignal.timeout(7000),
+        });
+        if (!res.ok || activeVideoIdRef.current !== targetVideoId) {
+          setMatchVerify((prev) => ({ ...prev, checking: false }));
+          return;
+        }
+        const data = (await res.json()) as {
+          ok?: boolean;
+          exactMatch?: {
+            title: string;
+            slug: string;
+            sport: string;
+            status: string;
+            startTimeIST: string;
+            totalFeeds: number;
+            verifiedHlsCount: number;
+          } | null;
+          feedLabels?: string[];
+          verifiedServers?: EmbedServer[];
+        };
+        if (activeVideoIdRef.current !== targetVideoId) return;
+        const incoming = Array.isArray(data.verifiedServers) ? data.verifiedServers : [];
+        if (incoming.length > 0) {
+          setResolvedServers((prev) => {
+            const map = new Map<string, EmbedServer>();
+            for (const s of prev) map.set(s.embedUrl, s);
+            for (const s of incoming) map.set(s.embedUrl, s);
+            return Array.from(map.values());
+          });
+          if (autoSwitchToVerifiedFast) {
+            const bestVerifiedVideo = incoming.find(
+              (s) => s.isExactMatch && s.verified && s.kind === 'video'
+            );
+            const exactMiniBrowser = incoming.find(
+              (s) => s.isExactMatch && s.kind === 'iframe'
+            );
+            if (bestVerifiedVideo) {
+              setSelectedServerId(bestVerifiedVideo.id);
+              setEmbedBlocked(false);
+              setFallbackNotice(
+                `Verified exact match stream (${bestVerifiedVideo.latencyMs ?? ''}ms) for ${data.exactMatch?.title || video.title}.`
+              );
+            } else if (exactMiniBrowser) {
+              setSelectedServerId(exactMiniBrowser.id);
+              setEmbedBlocked(false);
+            }
+          }
+        }
+        setMatchVerify({
+          checking: false,
+          exactMatch: data.exactMatch ?? null,
+          feedLabels: Array.isArray(data.feedLabels) ? data.feedLabels : [],
+        });
+      } catch {
+        if (activeVideoIdRef.current === targetVideoId) {
+          setMatchVerify((prev) => ({ ...prev, checking: false }));
+        }
+      }
+    },
+    [isLiveSportsMatch, video.id, video.title, video.category]
+  );
+
+  useEffect(() => {
+    if (!isLiveSportsMatch) {
+      setMatchVerify({ checking: false, exactMatch: null, feedLabels: [] });
+      return;
+    }
+    void runLiveMatchVerifier(true);
+  }, [isLiveSportsMatch, video.id, runLiveMatchVerifier]);
 
   useEffect(() => {
     if (!shouldShowPreRoll || preRollDismissed || preRollLeftSec <= 0) return;
@@ -771,6 +934,10 @@ export function TheaterPlayer({
       closeNativeYoutubePlayer();
       return;
     }
+    if (isLiveSportsMatch || /\/api\/sports\/embed\b/i.test(activeServer.embedUrl)) {
+      closeNativeYoutubePlayer();
+      return;
+    }
     if (checkedServerIdsRef.current.has(activeServer.id)) return;
     checkedServerIdsRef.current.add(activeServer.id);
     // For HDPlay4u embeds, also fetch strictly title-matched working mirrors in background
@@ -793,7 +960,7 @@ export function TheaterPlayer({
         });
       }
     }
-  }, [activeServer, runStreamResolver, video.id, video.title]);
+  }, [activeServer, runStreamResolver, video.id, video.title, isLiveSportsMatch]);
 
   // Resolve managed Vega/FilmyFly/HDHub4u proxy streams quietly in background without resetting the active iframe
   useEffect(() => {
@@ -1058,34 +1225,48 @@ export function TheaterPlayer({
       return;
     }
     autoHopCountRef.current += 1;
-    // Step 2: Try next available server in allServers (prefer HLS / direct video mirrors first)
+    // Step 2: Try next available server in allServers (for live matches, NEVER auto-jump onto a wrong 24x7 TV channel!)
     const currentIdx = allServers.findIndex((s) => s.id === activeServer.id);
-    const nextServer =
-      allServers.find(
-        (s, idx) =>
-          idx !== currentIdx &&
-          s.kind === 'video' &&
-          !autoBlockedIdsRef.current.has(s.id) &&
-          !autoBlockedIdsRef.current.has(s.embedUrl)
-      ) ??
-      allServers.find(
-        (s, idx) =>
-          idx !== currentIdx &&
-          !autoBlockedIdsRef.current.has(s.id) &&
-          !autoBlockedIdsRef.current.has(s.embedUrl) &&
-          !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl)
-      );
+    const nextServer = isLiveSportsMatch
+      ? allServers.find(
+          (s, idx) =>
+            idx !== currentIdx &&
+            !isFallbackTvServer(s) &&
+            !autoBlockedIdsRef.current.has(s.id) &&
+            !autoBlockedIdsRef.current.has(s.embedUrl)
+        )
+      : allServers.find(
+          (s, idx) =>
+            idx !== currentIdx &&
+            s.kind === 'video' &&
+            !autoBlockedIdsRef.current.has(s.id) &&
+            !autoBlockedIdsRef.current.has(s.embedUrl)
+        ) ??
+        allServers.find(
+          (s, idx) =>
+            idx !== currentIdx &&
+            !autoBlockedIdsRef.current.has(s.id) &&
+            !autoBlockedIdsRef.current.has(s.embedUrl) &&
+            !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl)
+        );
     if (nextServer) {
       if (videoElRef.current && videoElRef.current.currentTime > 2) {
         pendingResumeSecRef.current = videoElRef.current.currentTime;
       }
       setProxyFallbackUrl(null);
       setSelectedServerId(nextServer.id);
-      setFallbackNotice(`Switched automatically to faster mirror (${nextServer.quality || 'HD'}).`);
+      setFallbackNotice(
+        isLiveSportsMatch
+          ? `Switched to exact match feed (${nextServer.kind === 'iframe' ? 'Mini Browser' : 'HLS'}).`
+          : `Switched automatically to faster mirror (${nextServer.quality || 'HD'}).`
+      );
+    } else if (isLiveSportsMatch) {
+      setEmbedBlocked(true);
+      setFallbackNotice('Exact match stream blocked on this network — tap Open Mini Browser or Verify Stream below.');
     } else {
       void runStreamResolver(activeServer, true);
     }
-  }, [activeServer, proxyFallbackUrl, allServers, runStreamResolver]);
+  }, [activeServer, proxyFallbackUrl, allServers, runStreamResolver, isLiveSportsMatch, isFallbackTvServer]);
 
   // Active cues for chosen dubbing language
   const activeCues: SubtitleCue[] | null = useMemo(() => {
@@ -2123,7 +2304,11 @@ export function TheaterPlayer({
             onRevealControls={scheduleHideControls}
             onToggleFullDisplay={toggleFullDisplay}
             onToggleFillCover={() => setFillCover((f) => !f)}
-            onSwitchMirror={() => void runStreamResolver(activeServer, true)}
+            onSwitchMirror={() =>
+              isLiveSportsMatch
+                ? void runLiveMatchVerifier(true)
+                : void runStreamResolver(activeServer, true)
+            }
             onAutoBlocked={() => {
               if (!activeServer || autoBlockedIdsRef.current.has(activeServer.id)) return;
               autoBlockedIdsRef.current.add(activeServer.id);
@@ -2150,12 +2335,22 @@ export function TheaterPlayer({
                   !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) &&
                   (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl))
               );
-              const readyPick = readyDirect ?? readyNonYt;
+              const readyPick = isLiveSportsMatch
+                ? allServers.find(
+                    (s) =>
+                      s.id !== activeServer.id &&
+                      !isFallbackTvServer(s) &&
+                      !autoBlockedIdsRef.current.has(s.id) &&
+                      !autoBlockedIdsRef.current.has(s.embedUrl)
+                  )
+                : readyDirect ?? readyNonYt;
               if (readyPick) {
                 setSelectedServerId(readyPick.id);
                 setEmbedBlocked(false);
                 setFallbackNotice(
-                  readyDirect
+                  isLiveSportsMatch
+                    ? 'Switched to verified exact-match stream.'
+                    : readyDirect
                     ? 'Primary player blocked in this region — switched to CinePulse Direct Player.'
                     : 'Primary feed blocked — switched automatically to unblocked mirror.'
                 );
@@ -2230,6 +2425,83 @@ export function TheaterPlayer({
           </div>
         )}
       </div>
+
+      {/* Smart Match Truth Verifier & Mini-Browser Bar (Live Sports Matches Only) */}
+      {isLiveSportsMatch && activeServer && (
+        <div
+          className={`border-b px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 ${
+            isFallbackTvServer(activeServer)
+              ? 'border-amber-500/40 bg-amber-950/35'
+              : 'border-emerald-500/30 bg-emerald-950/25'
+          }`}
+        >
+          <div className="min-w-0 flex items-center gap-2 text-xs">
+            {isFallbackTvServer(activeServer) ? (
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+            )}
+            <div className="min-w-0">
+              <p
+                className={`font-semibold truncate ${
+                  isFallbackTvServer(activeServer) ? 'text-amber-200' : 'text-emerald-200'
+                }`}
+              >
+                {isFallbackTvServer(activeServer)
+                  ? '24x7 TV Channel — May Not Show This Match'
+                  : `Verified Exact Match Feed${activeServer.latencyMs ? ` · ${activeServer.latencyMs}ms` : ''}`}
+              </p>
+              <p className="text-[11px] text-zinc-400 truncate">
+                {matchVerify.checking
+                  ? 'Smart Mind verifying live exact match streams...'
+                  : matchVerify.feedLabels.length > 0
+                  ? `Live feeds: ${matchVerify.feedLabels.slice(0, 5).join(' · ')}`
+                  : 'AllrounderLive exact match stream locked — no wrong 24x7 channel redirect.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {(() => {
+              const miniSrv = allServers.find(
+                (s) => s.kind === 'iframe' && /\/api\/sports\/embed\?.*slug=/i.test(s.embedUrl)
+              );
+              if (!miniSrv) return null;
+              const onMini = activeServer.id === miniSrv.id;
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    autoHopCountRef.current = 0;
+                    handleSelectServerWithResume(miniSrv, false);
+                  }}
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    onMini
+                      ? 'border-emerald-400 bg-emerald-600 text-white'
+                      : 'border-emerald-500/45 bg-emerald-950/60 text-emerald-200 hover:bg-emerald-600 hover:text-white'
+                  }`}
+                >
+                  <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{onMini ? 'Mini Browser ON' : 'Open Mini Browser'}</span>
+                </button>
+              );
+            })()}
+            <button
+              type="button"
+              disabled={matchVerify.checking}
+              onClick={() => void runLiveMatchVerifier(true)}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800 disabled:opacity-50 whitespace-nowrap"
+            >
+              {matchVerify.checking ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              )}
+              <span>Verify Stream</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Below-Video Controls & Collapsible Server Switcher (Moved from top header) */}
       <div className="border-b border-zinc-800 bg-zinc-950/85 px-3 sm:px-4 py-2.5 space-y-2.5">

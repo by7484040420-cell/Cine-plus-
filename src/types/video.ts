@@ -39,6 +39,10 @@ export interface EmbedServer {
   kind: 'iframe' | 'video';
   quality?: string;
   codec?: string;
+  isExactMatch?: boolean;
+  isFallbackTv?: boolean;
+  verified?: boolean;
+  latencyMs?: number;
 }
 
 export interface DownloadOption {

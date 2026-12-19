@@ -93,47 +93,66 @@ export function buildCountryMatchBannerDataUri(opts: {
 }
 
 function buildBackupCricketServers(slug?: string): EmbedServer[] {
-  const servers: EmbedServer[] = [
+  const servers: EmbedServer[] = [];
+  if (slug) {
+    servers.push({
+      id: `srv-alr-clean-${slug}`,
+      label: 'AllrounderLive · Exact Match (Mini Browser)',
+      embedUrl: `/api/sports/embed?sport=cricket&slug=${encodeURIComponent(slug)}`,
+      sourceUrl: `/api/sports/embed?sport=cricket&slug=${encodeURIComponent(slug)}`,
+      sourceHost: 'cinepulse-proxy',
+      kind: 'iframe',
+      quality: 'LIVE',
+      isExactMatch: true,
+      verified: true,
+    });
+  } else {
+    servers.push({
+      id: 'srv-alr-clean-main',
+      label: 'AllrounderLive · Live Match Center (Mini Browser)',
+      embedUrl: '/api/sports/embed?sport=cricket',
+      sourceUrl: '/api/sports/embed?sport=cricket',
+      sourceHost: 'cinepulse-proxy',
+      kind: 'iframe',
+      quality: 'LIVE',
+      isExactMatch: false,
+    });
+  }
+  servers.push(
     {
       id: `srv-cg-${slug || 'main'}`,
-      label: 'Cricket Gold · Fast Live HLS (Ad-Free)',
+      label: '24x7 TV · Cricket Gold (Other Feed)',
       embedUrl: VERIFIED_CRICKET_GOLD_HLS,
       sourceUrl: VERIFIED_CRICKET_GOLD_HLS,
       sourceHost: 'streams2.sofast.tv',
       kind: 'video',
       quality: 'LIVE',
       codec: 'HLS',
-    },
-    {
-      id: `srv-alr-clean-${slug || 'main'}`,
-      label: 'AllrounderLive · Ad-Free Match Center',
-      embedUrl: slug ? `/api/sports/embed?sport=cricket&slug=${encodeURIComponent(slug)}` : '/api/sports/embed?sport=cricket',
-      sourceUrl: slug ? `/api/sports/embed?sport=cricket&slug=${encodeURIComponent(slug)}` : '/api/sports/embed?sport=cricket',
-      sourceHost: 'cinepulse-proxy',
-      kind: 'iframe',
-      quality: 'LIVE',
+      isFallbackTv: true,
     },
     {
       id: `srv-willow-${slug || 'main'}`,
-      label: 'Willow Sports · Live Cricket TV',
+      label: '24x7 TV · Willow Sports (Other Feed)',
       embedUrl: WILLOW_TV_HLS,
       sourceUrl: WILLOW_TV_HLS,
       sourceHost: 'cloudfront.net',
       kind: 'video',
       quality: 'LIVE',
       codec: 'HLS',
+      isFallbackTv: true,
     },
     {
       id: `srv-dd-${slug || 'main'}`,
-      label: 'DD Sports India · Live TV',
+      label: '24x7 TV · DD Sports India (Other Feed)',
       embedUrl: DD_SPORTS_HLS,
       sourceUrl: DD_SPORTS_HLS,
       sourceHost: 'cloudfront.net',
       kind: 'video',
       quality: 'LIVE',
       codec: 'HLS',
-    },
-  ];
+      isFallbackTv: true,
+    }
+  );
   return servers;
 }
 

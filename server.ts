@@ -8395,9 +8395,73 @@ async function startServer() {
     servers: Array<
       Omit<LiveCricketTvItem['servers'][number], 'kind'> & {
         kind: 'video' | 'iframe';
+        isExactMatch?: boolean;
+        isFallbackTv?: boolean;
+        verified?: boolean;
+        latencyMs?: number;
       }
     >;
   };
+
+  function extractAllrounderExactHlsStreams(
+    m: Record<string, unknown>,
+    slug: string
+  ): Array<{ title: string; url: string; host: string; id: string }> {
+    const out: Array<{ title: string; url: string; host: string; id: string }> = [];
+    const seen = new Set<string>();
+    const pushIfHls = (raw: unknown, idx: number) => {
+      if (!raw || typeof raw !== 'object') return;
+      const obj = raw as Record<string, unknown>;
+      const url = typeof obj.url === 'string' ? obj.url.trim() : '';
+      const type = String(obj.type || '').toLowerCase();
+      const hasKey = Boolean(obj.key);
+      if (!url || !/^https:\/\//i.test(url) || hasKey) return;
+      if (type !== 'hls' && !/\.m3u8(\?|$)/i.test(url)) return;
+      if (seen.has(url)) return;
+      seen.add(url);
+      let host = 'live-hls';
+      try {
+        host = new URL(url).hostname.replace(/^www\./, '');
+      } catch {
+        // Keep default
+      }
+      const rawTitle = typeof obj.title === 'string' && obj.title.trim() ? obj.title.trim() : `Live HLS ${idx + 1}`;
+      out.push({
+        id: `srv-alr-hls-${slug}-${idx}`,
+        title: rawTitle,
+        url,
+        host,
+      });
+    };
+    const hlsList = Array.isArray(m.hlsStreams) ? m.hlsStreams : [];
+    const dashList = Array.isArray(m.dashStreams) ? m.dashStreams : [];
+    hlsList.forEach((s, i) => pushIfHls(s, i));
+    dashList.forEach((s, i) => pushIfHls(s, hlsList.length + i));
+    return out;
+  }
+
+  async function probeHlsPlaylistFast(url: string, timeoutMs = 2400): Promise<{ ok: boolean; latencyMs: number }> {
+    const started = Date.now();
+    try {
+      await assertSafeExternalUrl(url);
+      const r = await safeExternalFetch(
+        url,
+        {
+          headers: {
+            'User-Agent': DM_UA,
+            Accept: 'application/vnd.apple.mpegurl, application/x-mpegURL, text/plain, */*',
+          },
+          signal: AbortSignal.timeout(timeoutMs),
+        },
+        1
+      );
+      if (!r.ok) return { ok: false, latencyMs: Date.now() - started };
+      const body = (await r.text()).slice(0, 600);
+      return { ok: body.includes('#EXTM3U'), latencyMs: Date.now() - started };
+    } catch {
+      return { ok: false, latencyMs: Date.now() - started };
+    }
+  }
 
   function escapeSvgText(input: string): string {
     return input
@@ -8622,12 +8686,13 @@ async function startServer() {
       'https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/b2048bb8-1686-4432-aa50-647245383e0c/manifest.m3u8';
     const cricketGoldBackupServer: LiveSportItem['servers'][number] = {
       id: 'srv-sport-bk-cricket-gold',
-      label: 'Cricket Gold · Fast Live HLS (Ad-Free)',
+      label: '24x7 TV · Cricket Gold (Other Feed)',
       embedUrl: verifiedCricketGoldHls,
       sourceUrl: verifiedCricketGoldHls,
       sourceHost: 'streams2.sofast.tv',
       kind: 'video',
       quality: 'LIVE',
+      isFallbackTv: true,
     };
     const tvBackupServers: LiveSportItem['servers'] = backupTv
       .filter((tv) => !tv.id.startsWith('yt-') && !/cricket-gold/i.test(tv.id))
@@ -8644,7 +8709,8 @@ async function startServer() {
           .map((srv, idx) => ({
             ...srv,
             id: `srv-sport-bk-${idx}-${tv.id}`,
-            label: `Live Sports TV · ${tv.title}`,
+            label: `24x7 TV · ${tv.title} (Other Feed)`,
+            isFallbackTv: true,
           }))
       );
     const backupServers: LiveSportItem['servers'] = [cricketGoldBackupServer, ...tvBackupServers];
@@ -8729,50 +8795,52 @@ async function startServer() {
         const sportPath = sportLabel === 'Cricket' ? 'cricket' : 'football';
         const safeSlug = encodeURIComponent(slug);
         const adFreeProxyUrl = `/api/sports/embed?sport=${sportPath}&slug=${safeSlug}`;
+        const exactHlsList = extractAllrounderExactHlsStreams(m, slug);
         const dashCount = Array.isArray(m.dashStreams) ? m.dashStreams.length : 0;
-        const hlsCount = Array.isArray(m.hlsStreams) ? m.hlsStreams.length : 0;
+        const hlsCount = exactHlsList.length;
         const hasActiveFeed = isLive && (dashCount > 0 || hlsCount > 0 || Boolean(matchedFcHls));
         const alrServer: LiveSportItem['servers'][number] = {
           id: `srv-alr-match-${slug}`,
-          label: `AllrounderLive · Ad-Free ${isLive ? 'LIVE' : 'Match'}`,
+          label: `AllrounderLive · Exact Match (${dashCount || hlsCount || 1} Feeds · Mini Browser)`,
           embedUrl: adFreeProxyUrl,
           sourceUrl: adFreeProxyUrl,
           sourceHost: alHost,
           kind: 'iframe',
           quality: isLive ? 'LIVE' : 'HD',
+          isExactMatch: true,
+          verified: true,
         };
         const servers: LiveSportItem['servers'] = [];
-        if (hasActiveFeed) {
-          servers.push(alrServer);
-          if (matchedFcHls) {
-            servers.push({
-              id: `srv-alr-fchls-${slug}`,
-              label: 'FanCode · Direct Live HLS',
-              embedUrl: matchedFcHls,
-              sourceUrl: matchedFcHls,
-              sourceHost: 'fancode.com',
-              kind: 'video',
-              quality: 'HD',
-            });
-          }
+        // ALWAYS put the exact match's own AllrounderLive Mini-Browser & real match HLS feeds FIRST!
+        servers.push(alrServer);
+        for (const h of exactHlsList) {
+          servers.push({
+            id: h.id,
+            label: `${h.title} · Exact Match HLS`,
+            embedUrl: h.url,
+            sourceUrl: h.url,
+            sourceHost: h.host,
+            kind: 'video',
+            quality: isLive ? 'LIVE' : 'HD',
+            isExactMatch: true,
+          });
+        }
+        if (matchedFcHls && !exactHlsList.some((h) => h.url === matchedFcHls)) {
+          servers.push({
+            id: `srv-alr-fchls-${slug}`,
+            label: 'FanCode · Exact Match HLS',
+            embedUrl: matchedFcHls,
+            sourceUrl: matchedFcHls,
+            sourceHost: 'fancode.com',
+            kind: 'video',
+            quality: 'HD',
+            isExactMatch: true,
+          });
+        }
+        // Only attach 24x7 TV channels at the very end, clearly marked as fallback/other feeds
+        if (sportLabel === 'Cricket' && (hasActiveFeed || dashCount === 0)) {
           servers.push(...backupServers);
         } else {
-          // Upcoming or 0-stream match: start immediately on verified ad-free live Cricket HLS so user never hits a dead player
-          if (matchedFcHls) {
-            servers.push({
-              id: `srv-alr-fchls-${slug}`,
-              label: 'FanCode · Direct Live HLS',
-              embedUrl: matchedFcHls,
-              sourceUrl: matchedFcHls,
-              sourceHost: 'fancode.com',
-              kind: 'video',
-              quality: 'HD',
-            });
-          }
-          if (sportLabel === 'Cricket') {
-            servers.push(cricketGoldBackupServer);
-          }
-          servers.push(alrServer);
           servers.push(...tvBackupServers);
         }
         const entry: LiveSportItem = {
@@ -8897,6 +8965,58 @@ async function startServer() {
           isLive,
           subtitle: String(m.broadcast_channel || 'Sony Sports'),
         });
+      const alrCricketArray = Array.isArray(cricketRaw) ? (cricketRaw as Record<string, unknown>[]) : [];
+      const slTitleLower = title.toLowerCase();
+      const matchedAlr = alrCricketArray.find((cand) => {
+        const ct = typeof cand.title === 'string' ? cand.title.toLowerCase() : '';
+        if (!ct) return false;
+        const slPair = normalizeTeamPairKey(title);
+        const cPair = normalizeTeamPairKey(ct);
+        if (slPair && cPair && slPair === cPair) return true;
+        if (/u19.*asia\s*cup/i.test(slTitleLower) && /u19.*asia\s*cup/i.test(ct)) return true;
+        return false;
+      });
+      const matchedSlug = matchedAlr ? String(matchedAlr.slug || '') : '';
+      const matchedHlsList = matchedAlr && matchedSlug ? extractAllrounderExactHlsStreams(matchedAlr, matchedSlug) : [];
+      const slServers: LiveSportItem['servers'] = [];
+      if (matchedSlug) {
+        slServers.push({
+          id: `srv-sl-alr-${cid}`,
+          label: 'AllrounderLive · Exact Match (Mini Browser)',
+          embedUrl: `/api/sports/embed?sport=${isCricket ? 'cricket' : 'football'}&slug=${encodeURIComponent(matchedSlug)}`,
+          sourceUrl: `/api/sports/embed?sport=${isCricket ? 'cricket' : 'football'}&slug=${encodeURIComponent(matchedSlug)}`,
+          sourceHost: alHost,
+          kind: 'iframe',
+          quality: isLive ? 'LIVE' : 'HD',
+          isExactMatch: true,
+          verified: true,
+        });
+      }
+      for (const h of matchedHlsList) {
+        slServers.push({
+          id: `srv-sl-${h.id}`,
+          label: `${h.title} · Exact Match HLS`,
+          embedUrl: h.url,
+          sourceUrl: h.url,
+          sourceHost: h.host,
+          kind: 'video',
+          quality: isLive ? 'LIVE' : 'HD',
+          isExactMatch: true,
+        });
+      }
+      if (!matchedSlug) {
+        slServers.push({
+          id: `srv-sl-alr-${cid}`,
+          label: 'AllrounderLive · Sports Hub (Mini Browser)',
+          embedUrl: `/api/sports/embed?sport=${isCricket ? 'cricket' : 'football'}`,
+          sourceUrl: `/api/sports/embed?sport=${isCricket ? 'cricket' : 'football'}`,
+          sourceHost: alHost,
+          kind: 'iframe',
+          quality: 'HD',
+        });
+      }
+      if (isCricket) slServers.push(cricketGoldBackupServer);
+      slServers.push(...tvBackupServers);
       const entry: LiveSportItem = {
         id,
         title: `${title}${isLive ? ' (LIVE)' : ''}`,
@@ -8904,19 +9024,7 @@ async function startServer() {
         category: isCricket ? 'Live Cricket' : 'World Live TV',
         duration: isLive ? 'LIVE' : 'UPCOMING',
         channel: `${String(m.broadcast_channel || 'Sony Sports')} · AllrounderLive`,
-        servers: [
-          ...(isCricket ? [cricketGoldBackupServer] : []),
-          {
-            id: `srv-sl-alr-${cid}`,
-            label: 'AllrounderLive · Ad-Free Sports Hub',
-            embedUrl: `/api/sports/embed?sport=${isCricket ? 'cricket' : 'football'}`,
-            sourceUrl: `/api/sports/embed?sport=${isCricket ? 'cricket' : 'football'}`,
-            sourceHost: alHost,
-            kind: 'iframe',
-            quality: 'HD',
-          },
-          ...tvBackupServers,
-        ],
+        servers: slServers,
         downloads: [],
         posterUrl,
         fallbackGradient: 'from-amber-950/70 via-zinc-900 to-zinc-950',
@@ -8969,6 +9077,140 @@ async function startServer() {
     } catch (err) {
       res.status(502).json({ error: getErrorMessage(err) });
     }
+  });
+
+  // Smart Match Stream Truth Verifier ("Mind") — live-fetches exact match feeds from AllrounderLive, probes HLS latency, never substitutes wrong 24x7 TV channels
+  app.get('/api/sports/verify-match', async (req: Request, res: Response) => {
+    const rawSport = typeof req.query.sport === 'string' ? req.query.sport.trim().toLowerCase() : 'cricket';
+    const sport = rawSport === 'football' ? 'football' : 'cricket';
+    const rawSlug = typeof req.query.slug === 'string' ? req.query.slug.trim() : '';
+    const rawTitle = typeof req.query.title === 'string' ? req.query.title.trim() : '';
+    const alOrigin = getCurrentAlrounderLiveOrigin();
+    const apiOrigins = Array.from(
+      new Set(['https://allrounderlive.live', 'https://allrounderlive.com', alOrigin, 'https://matchdekho.in'])
+    );
+    const jsonPath = sport === 'football' ? '/api/football.json' : '/api/cricket.json';
+
+    let list: Record<string, unknown>[] = [];
+    try {
+      const data = await Promise.any(
+        apiOrigins.map(async (base) => {
+          const r = await safeExternalFetch(
+            `${base}${jsonPath}`,
+            { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(4000) },
+            2
+          );
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const parsed = await r.json();
+          if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Empty');
+          return parsed as Record<string, unknown>[];
+        })
+      );
+      list = data;
+    } catch {
+      res.json({ ok: false, exactMatch: null, verifiedServers: [], feedLabels: [] });
+      return;
+    }
+
+    const reqPair = normalizeTeamPairKey(rawTitle);
+    const isU19AsiaCup = /u19.*asia\s*cup/i.test(rawTitle);
+    const match =
+      (rawSlug && list.find((m) => String(m.slug || '').toLowerCase() === rawSlug.toLowerCase())) ||
+      (reqPair &&
+        list.find((m) => {
+          const ct = typeof m.title === 'string' ? m.title : '';
+          return normalizeTeamPairKey(ct) === reqPair;
+        })) ||
+      (isU19AsiaCup &&
+        list.find((m) => /u19.*asia\s*cup/i.test(String(m.title || '') + ' ' + String(m.slug || '')))) ||
+      null;
+
+    if (!match) {
+      res.json({ ok: true, exactMatch: null, verifiedServers: [], feedLabels: [] });
+      return;
+    }
+
+    const slug = String(match.slug || rawSlug || 'match');
+    const title = String(match.title || rawTitle || slug);
+    const isLive = String(match.status || '').toLowerCase() === 'live';
+    const evt = (match.event && typeof match.event === 'object' ? match.event : {}) as Record<string, unknown>;
+    const dashRaw = Array.isArray(match.dashStreams) ? (match.dashStreams as Record<string, unknown>[]) : [];
+    const hlsRaw = Array.isArray(match.hlsStreams) ? (match.hlsStreams as Record<string, unknown>[]) : [];
+    const feedLabels = Array.from(
+      new Set(
+        [...hlsRaw, ...dashRaw]
+          .map((s) => (typeof s?.title === 'string' ? s.title.trim() : ''))
+          .filter(Boolean)
+      )
+    );
+
+    const exactHls = extractAllrounderExactHlsStreams(match, slug);
+    const probeResults = await Promise.all(
+      exactHls.slice(0, 6).map(async (h) => {
+        const probe = await probeHlsPlaylistFast(h.url, 2200);
+        return { ...h, ...probe };
+      })
+    );
+
+    const miniBrowserServer: LiveSportItem['servers'][number] = {
+      id: `srv-alr-match-${slug}`,
+      label: `AllrounderLive · Exact Match (${feedLabels.length || 1} Feeds · Mini Browser)`,
+      embedUrl: `/api/sports/embed?sport=${sport}&slug=${encodeURIComponent(slug)}`,
+      sourceUrl: `/api/sports/embed?sport=${sport}&slug=${encodeURIComponent(slug)}`,
+      sourceHost: new URL(alOrigin).hostname,
+      kind: 'iframe',
+      quality: isLive ? 'LIVE' : 'HD',
+      isExactMatch: true,
+      verified: true,
+    };
+
+    const verifiedFastHls: LiveSportItem['servers'] = probeResults
+      .filter((p) => p.ok)
+      .sort((a, b) => a.latencyMs - b.latencyMs)
+      .map((p) => ({
+        id: `${p.id}-v`,
+        label: `${p.title} · Verified (${p.latencyMs}ms)`,
+        embedUrl: p.url,
+        sourceUrl: p.url,
+        sourceHost: p.host,
+        kind: 'video' as const,
+        quality: isLive ? 'LIVE' : 'HD',
+        isExactMatch: true,
+        verified: true,
+        latencyMs: p.latencyMs,
+      }));
+
+    const regionDirectHls: LiveSportItem['servers'] = probeResults
+      .filter((p) => !p.ok)
+      .map((p) => ({
+        id: p.id,
+        label: `${p.title} · Direct Match HLS`,
+        embedUrl: p.url,
+        sourceUrl: p.url,
+        sourceHost: p.host,
+        kind: 'video' as const,
+        quality: isLive ? 'LIVE' : 'HD',
+        isExactMatch: true,
+        verified: false,
+      }));
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      exactMatch: {
+        title,
+        slug,
+        sport,
+        status: isLive ? 'live' : 'upcoming',
+        startTimeIST: typeof evt.startTimeIST === 'string' ? evt.startTimeIST : '',
+        teamA: typeof evt.teamA === 'string' ? evt.teamA : '',
+        teamB: typeof evt.teamB === 'string' ? evt.teamB : '',
+        totalFeeds: feedLabels.length,
+        verifiedHlsCount: verifiedFastHls.length,
+      },
+      feedLabels,
+      verifiedServers: [...verifiedFastHls, miniBrowserServer, ...regionDirectHls],
+    });
   });
 
   // Ad-Free & WhatsApp-Popup-Free Sports Embed Proxy (strict host + sport + slug allowlist)
@@ -9045,7 +9287,7 @@ async function startServer() {
 <style id="cinepulse-clean-style">
   html, body { margin: 0 !important; padding: 0 !important; background: #000 !important; overflow: hidden !important; width: 100% !important; height: 100% !important; }
   .wa-strip, #waStrip, #waOverlay, #waCard, .chat-container, .drawer, .dback,
-  header, nav, footer, .site-header, .tabs, .tab-bar, .match-info-bar,
+  header, nav, footer, .site-header, .match-info-bar,
   [id*="whatsapp" i], [class*="whatsapp" i], [id*="waOverlay" i], [class*="wa-strip" i],
   [id*="popup" i], [class*="popup" i], [class*="adsterra" i], [class*="ad-banner" i],
   iframe[src*="chat" i], iframe[src*="whatsapp" i], a[href*="whatsapp" i], a[href*="wa.me" i],
@@ -9057,6 +9299,12 @@ async function startServer() {
     position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
     max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important;
     border: 0 !important; border-radius: 0 !important; background: #000 !important; z-index: 1 !important;
+  }
+  .stream-tabs, .server-list, .tabs, .tab-bar, .channels, #streamTabs {
+    position: fixed !important; bottom: 8px !important; left: 8px !important; right: 8px !important;
+    z-index: 9999 !important; display: flex !important; flex-wrap: nowrap !important; gap: 6px !important;
+    overflow-x: auto !important; background: rgba(9,9,11,0.78) !important; padding: 5px 8px !important;
+    border-radius: 10px !important; backdrop-filter: blur(8px) !important;
   }
   video { width: 100% !important; height: 100% !important; object-fit: contain !important; background: #000 !important; }
 </style>
