@@ -317,6 +317,7 @@ export function TheaterPlayer({
   const checkedServerIdsRef = useRef<Set<string>>(new Set());
   const autoBlockedIdsRef = useRef<Set<string>>(new Set());
   const autoHopCountRef = useRef<number>(0);
+  const autoResolveAttemptedRef = useRef<Set<string>>(new Set());
   const lastHistoryWriteSecRef = useRef<number>(-10);
   const appliedInitialSeekRef = useRef<boolean>(false);
   const pendingResumeSecRef = useRef<number | null>(null);
@@ -509,6 +510,7 @@ export function TheaterPlayer({
     checkedServerIdsRef.current = new Set();
     autoBlockedIdsRef.current = new Set();
     autoHopCountRef.current = 0;
+    autoResolveAttemptedRef.current = new Set();
     setShowAllServers(false);
     setShowServerDrawer(false);
 
@@ -1439,7 +1441,14 @@ export function TheaterPlayer({
     }
     autoBlockedIdsRef.current.add(activeServer.id);
     autoBlockedIdsRef.current.add(activeServer.embedUrl);
-    if (autoHopCountRef.current >= 3) {
+    const maxSilentHops = Math.max(8, allServers.length + 2);
+    if (autoHopCountRef.current >= maxSilentHops) {
+      if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
+        autoResolveAttemptedRef.current.add(video.id);
+        setFallbackNotice('Searching backup mirrors automatically...');
+        void runStreamResolver(activeServer, true);
+        return;
+      }
       setEmbedBlocked(true);
       setFallbackNotice('Stream unavailable right now — tap Auto-Fix or choose another Feed.');
       return;
@@ -1478,15 +1487,20 @@ export function TheaterPlayer({
       setFallbackNotice(
         isLiveSportsMatch
           ? 'Switched to exact match feed.'
-          : `Switched automatically to faster feed (${nextServer.quality || 'HD'}).`
+          : `Switched automatically to backup mirror (${nextServer.quality || 'HD'}).`
       );
     } else if (isLiveSportsMatch) {
       setEmbedBlocked(true);
       setFallbackNotice('Exact match stream blocked on this network — switch Language or tap Retry.');
-    } else {
+    } else if (!autoResolveAttemptedRef.current.has(video.id)) {
+      autoResolveAttemptedRef.current.add(video.id);
+      setFallbackNotice('Backup mirrors exhausted — searching live working stream...');
       void runStreamResolver(activeServer, true);
+    } else {
+      setEmbedBlocked(true);
+      setFallbackNotice('Stream unavailable right now — tap Auto-Fix or choose another Feed.');
     }
-  }, [activeServer, proxyFallbackUrl, allServers, runStreamResolver, isLiveSportsMatch, isFallbackTvServer]);
+  }, [activeServer, proxyFallbackUrl, allServers, runStreamResolver, isLiveSportsMatch, isFallbackTvServer, video.id]);
 
   // Active cues for chosen dubbing language
   const activeCues: SubtitleCue[] | null = useMemo(() => {
@@ -1877,13 +1891,13 @@ export function TheaterPlayer({
     if (srv.kind !== 'video') setSelectedLang('en');
   }, [stopSpeech]);
 
-  // Watchdog only if direct <video> genuinely fails after generous 3G/4G connect window
+  // Fast failover watchdog if direct <video> stalls/errors (paused automatically while ads are visible)
   useEffect(() => {
     if (loadWatchdogRef.current !== null) {
       window.clearTimeout(loadWatchdogRef.current);
       loadWatchdogRef.current = null;
     }
-    if (!activeServer || activeServer.kind !== 'video') return;
+    if (!activeServer || activeServer.kind !== 'video' || isAnyAdVisible) return;
     const isManagedDirect =
       activeServer.embedUrl.startsWith('/api/stream/hdplay/') ||
       activeServer.embedUrl.startsWith('/api/stream/vidaraa/') ||
@@ -1892,11 +1906,12 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    const watchdogMs = slow ? 12000 : isManagedDirect ? 9000 : 7500;
+    const watchdogMs = slow ? 7500 : isManagedDirect ? 4800 : 4000;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (
         el &&
+        !isAnyAdVisible &&
         (el.error !== null || (el.readyState < 2 && el.currentTime === 0))
       ) {
         handleVideoElementError();
@@ -1908,7 +1923,7 @@ export function TheaterPlayer({
         loadWatchdogRef.current = null;
       }
     };
-  }, [activeServer, activeDirectSrc, dataSaver, handleVideoElementError]);
+  }, [activeServer, activeDirectSrc, dataSaver, isAnyAdVisible, handleVideoElementError]);
 
   const currentQualityButtonLabel = useMemo(() => {
     if (isActiveDirectHls && hlsLevels.length > 0) {
@@ -2063,7 +2078,7 @@ export function TheaterPlayer({
               preload="auto"
               autoPlay
               controls={!systemPipActive}
-              controlsList="nodownload nofullscreen"
+              controlsList="nodownload"
               playsInline
               onLoadedMetadata={() => {
                 if (loadWatchdogRef.current !== null) {
@@ -2171,7 +2186,8 @@ export function TheaterPlayer({
                     }
                     return;
                   }
-                  if (autoHopCountRef.current >= 2) return;
+                  if (isAnyAdVisible) return;
+                  if (autoHopCountRef.current >= Math.max(8, allServers.length + 2)) return;
                   const fasterAlternative =
                     directVideoServers.find(
                       (s) =>
@@ -2190,12 +2206,13 @@ export function TheaterPlayer({
                     autoHopCountRef.current += 1;
                     autoBlockedIdsRef.current.add(activeServer.id);
                     autoBlockedIdsRef.current.add(activeServer.embedUrl);
-                    setFallbackNotice('Switched to faster feed for smooth playback.');
+                    setFallbackNotice('Switched to faster mirror automatically.');
                     handleSelectServerWithResume(fasterAlternative, true);
-                  } else if (activeServer) {
+                  } else if (activeServer && !autoResolveAttemptedRef.current.has(video.id)) {
+                    autoResolveAttemptedRef.current.add(video.id);
                     void runStreamResolver(activeServer, true);
                   }
-                }, isActiveDirectHls ? 10000 : 7500);
+                }, isActiveDirectHls ? 6500 : 4500);
               }}
               onTimeUpdate={handleVideoTimeUpdate}
               onError={handleVideoElementError}
@@ -2583,7 +2600,13 @@ export function TheaterPlayer({
               if (!activeServer || autoBlockedIdsRef.current.has(activeServer.id)) return;
               autoBlockedIdsRef.current.add(activeServer.id);
               autoBlockedIdsRef.current.add(activeServer.embedUrl);
-              if (autoHopCountRef.current >= 2) {
+              if (autoHopCountRef.current >= Math.max(8, allServers.length + 2)) {
+                if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
+                  autoResolveAttemptedRef.current.add(video.id);
+                  setFallbackNotice('Searching backup mirrors automatically...');
+                  void runStreamResolver(activeServer, true);
+                  return;
+                }
                 setEmbedBlocked(true);
                 setFallbackNotice('Stream blocked — tap Auto-Fix or choose another Feed.');
                 return;
@@ -2622,8 +2645,14 @@ export function TheaterPlayer({
                     ? 'Switched to verified exact-match stream.'
                     : readyDirect
                     ? 'Primary player blocked in this region — switched to CinePulse Direct Player.'
-                    : 'Primary feed blocked — switched automatically to unblocked mirror.'
+                    : 'Primary feed blocked — switched automatically to backup mirror.'
                 );
+                return;
+              }
+              if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
+                autoResolveAttemptedRef.current.add(video.id);
+                setFallbackNotice('Searching live working mirror automatically...');
+                void runStreamResolver(activeServer, true);
                 return;
               }
               setEmbedBlocked(true);

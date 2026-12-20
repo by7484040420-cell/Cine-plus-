@@ -19955,49 +19955,204 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         buildOttShelvesPayload(),
       ]);
     }, 1200);
-    // Background IMDb auto-repair for non-IMDb catalog movies (VegaMovies/HDHub4u/FilmyFly)
-    setTimeout(() => {
-      void (async () => {
-        const missingIndices: number[] = [];
-        for (let i = 0; i < sharedState.sharedCatalog.length; i++) {
-          const it = sharedState.sharedCatalog[i];
-          if (!it || it.imdbId) continue;
-          if (/live\s*cricket|live\s*news|songs?|study/i.test(it.category || '')) continue;
-          if (/\btt\d{6,10}\b/i.test(`${it.id} ${it.servers?.[0]?.embedUrl || ''}`)) continue;
-          missingIndices.push(i);
-        }
-        let repaired = 0;
-        let sinceSave = 0;
-        for (let k = 0; k < Math.min(missingIndices.length, 900); k += 4) {
-          const batch = missingIndices.slice(k, k + 4);
-          await Promise.allSettled(
-            batch.map(async (idx) => {
-              const item = sharedState.sharedCatalog[idx];
-              if (!item || item.imdbId) return;
-              const imdbId = await resolveImdbIdByTitle(item.title, item.year).catch(() => null);
-              if (imdbId) {
-                sharedState.sharedCatalog[idx] = { ...item, imdbId };
-                repaired += 1;
-                sinceSave += 1;
-              }
-            })
-          );
-          if (sinceSave >= 30) {
-            sinceSave = 0;
-            sharedState.catalogRevision += 1;
-            ottShelvesCache.clear();
-            saveSharedState();
+    // 24/7 background consolidation, dead-stream health checker & automatic backup-mirror repair
+    let healthWorkerRunning = false;
+    let healthCursor = 0;
+
+    const isDirectExternalStreamDead = async (rawUrl: string): Promise<boolean> => {
+      if (!/^https?:\/\//i.test(rawUrl)) return false;
+      try {
+        const safeUrl = await assertSafeExternalUrl(rawUrl);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        try {
+          let resp = await fetch(safeUrl.toString(), {
+            method: 'HEAD',
+            redirect: 'follow',
+            signal: controller.signal,
+            headers: { 'User-Agent': 'Mozilla/5.0 CinePulseHealthCheck/1.0' },
+          });
+          if (resp.status === 405 || resp.status === 403) {
+            resp = await fetch(safeUrl.toString(), {
+              method: 'GET',
+              redirect: 'follow',
+              signal: controller.signal,
+              headers: {
+                'User-Agent': 'Mozilla/5.0 CinePulseHealthCheck/1.0',
+                Range: 'bytes=0-1023',
+              },
+            });
           }
-          await new Promise((r) => setTimeout(r, 250));
+          return resp.status === 404 || resp.status === 410 || resp.status >= 500;
+        } finally {
+          clearTimeout(timer);
         }
-        if (repaired > 0) {
+      } catch {
+        return false;
+      }
+    };
+
+    const runCatalogHealthAndDedupeCycle = async (initialBoot = false): Promise<void> => {
+      if (healthWorkerRunning) return;
+      healthWorkerRunning = true;
+      try {
+        let modified = false;
+        let mergedCount = 0;
+        let imdbRepaired = 0;
+        let streamRepaired = 0;
+
+        // 1. Merge duplicate website copies into ONE movie record while keeping all backup servers & downloads
+        const prevCount = sharedState.sharedCatalog.length;
+        const prevServerTotal = sharedState.sharedCatalog.reduce(
+          (sum, it) => sum + (it?.servers?.length ?? 0),
+          0
+        );
+        const consolidated = deduplicateCinemaItems(sharedState.sharedCatalog, {
+          dedupeByTitle: true,
+        });
+        const nextServerTotal = consolidated.reduce(
+          (sum, it) => sum + (it?.servers?.length ?? 0),
+          0
+        );
+        if (consolidated.length !== prevCount || nextServerTotal !== prevServerTotal) {
+          sharedState.sharedCatalog = consolidated;
+          mergedCount = Math.max(0, prevCount - consolidated.length);
+          modified = true;
+        }
+
+        // 2. Prioritize movies missing IMDb IDs, missing servers, or rotating through existing movies
+        const catalogLen = sharedState.sharedCatalog.length;
+        if (catalogLen > 0) {
+          const indicesToCheck: number[] = [];
+          const seenIdx = new Set<number>();
+
+          // Missing servers first (highest priority)
+          for (let i = 0; i < catalogLen && indicesToCheck.length < 4; i++) {
+            const it = sharedState.sharedCatalog[i];
+            if (!it) continue;
+            if (/live\s*cricket|live\s*news|songs?|study/i.test(it.category || '')) continue;
+            if (!it.servers || it.servers.length === 0) {
+              indicesToCheck.push(i);
+              seenIdx.add(i);
+            }
+          }
+
+          // Rotating batch of movies for IMDb backfill + dead direct stream probing
+          const batchTarget = initialBoot ? 12 : 8;
+          let scanned = 0;
+          while (indicesToCheck.length < batchTarget && scanned < catalogLen) {
+            const idx = healthCursor % catalogLen;
+            healthCursor = (healthCursor + 1) % catalogLen;
+            scanned += 1;
+            if (seenIdx.has(idx)) continue;
+            const it = sharedState.sharedCatalog[idx];
+            if (!it) continue;
+            if (/live\s*cricket|live\s*news|songs?|study/i.test(it.category || '')) continue;
+            indicesToCheck.push(idx);
+            seenIdx.add(idx);
+          }
+
+          for (let k = 0; k < indicesToCheck.length; k += 2) {
+            const pair = indicesToCheck.slice(k, k + 2);
+            await Promise.allSettled(
+              pair.map(async (idx) => {
+                const item = sharedState.sharedCatalog[idx];
+                if (!item) return;
+                let updated = item;
+                let itemChanged = false;
+
+                // Backfill missing IMDb ID
+                if (
+                  !updated.imdbId &&
+                  !/\btt\d{6,10}\b/i.test(`${updated.id} ${updated.servers?.[0]?.embedUrl || ''}`)
+                ) {
+                  const foundImdb = await resolveImdbIdByTitle(updated.title, updated.year).catch(() => null);
+                  if (foundImdb) {
+                    updated = { ...updated, imdbId: foundImdb };
+                    imdbRepaired += 1;
+                    itemChanged = true;
+                  }
+                }
+
+                // Detect missing or dead primary direct stream & auto-attach backup mirrors
+                const primarySrv = updated.servers?.[0];
+                const needsStreamRepair =
+                  !updated.servers ||
+                  updated.servers.length === 0 ||
+                  (primarySrv?.kind === 'video' &&
+                    /^https?:\/\//i.test(primarySrv.embedUrl || '') &&
+                    (await isDirectExternalStreamDead(primarySrv.embedUrl)));
+
+                if (needsStreamRepair) {
+                  const resolved = await resolveSameMovieStreams({
+                    rawUrl: primarySrv?.embedUrl || primarySrv?.sourceUrl || '',
+                    title: updated.title,
+                    category: updated.category || 'Hindi Dub',
+                    imdbId: updated.imdbId,
+                    findMirrors: true,
+                    saverMode: false,
+                  }).catch(() => null);
+                  const freshServers = [
+                    ...(resolved?.directServers ?? []),
+                    ...(resolved?.backupServers ?? []),
+                  ];
+                  if (freshServers.length > 0) {
+                    const existingList = updated.servers ?? [];
+                    const freshUrls = new Set(freshServers.map((s) => s.embedUrl));
+                    const mergedServers: SharedServerItem[] = [
+                      ...freshServers.map((s) => ({
+                        id: s.id,
+                        label: s.label,
+                        embedUrl: s.embedUrl,
+                        sourceUrl: s.sourceUrl,
+                        sourceHost: s.sourceHost,
+                        kind: s.kind,
+                        quality: s.quality,
+                      })),
+                      ...existingList.filter((old) => !freshUrls.has(old.embedUrl)),
+                    ].slice(0, 12);
+                    const oldSig = existingList.map((s) => s.embedUrl).join('|');
+                    const newSig = mergedServers.map((s) => s.embedUrl).join('|');
+                    if (newSig !== oldSig) {
+                      updated = { ...updated, servers: mergedServers };
+                      streamRepaired += 1;
+                      itemChanged = true;
+                    }
+                  }
+                }
+
+                if (itemChanged) {
+                  sharedState.sharedCatalog[idx] = updated;
+                  modified = true;
+                }
+              })
+            );
+            await new Promise((r) => setTimeout(r, 250));
+          }
+        }
+
+        if (modified) {
           sharedState.catalogRevision += 1;
           ottShelvesCache.clear();
           saveSharedState();
-          console.log(`[CinePulse] Auto-repaired IMDb playback IDs for ${repaired} movies.`);
+          console.log(
+            `[CinePulse 24/7] Consolidated ${mergedCount} duplicates, repaired ${imdbRepaired} IMDb IDs, fixed ${streamRepaired} streams.`
+          );
         }
-      })().catch(() => {});
-    }, 6500);
+      } catch {
+        // Keep 24/7 loop resilient
+      } finally {
+        healthWorkerRunning = false;
+      }
+    };
+
+    setTimeout(() => {
+      void runCatalogHealthAndDedupeCycle(true);
+    }, 4500);
+    setInterval(() => {
+      void runCatalogHealthAndDedupeCycle(false);
+    }, 3 * 60 * 1000);
+
     setTimeout(() => {
       if (!sharedState.autoIngest.enabled) return;
       void runAutoMovieIngestCycle(false)

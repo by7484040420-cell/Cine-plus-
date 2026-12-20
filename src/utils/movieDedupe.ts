@@ -24,13 +24,32 @@ function extractPeerTubeUuidFromStr(raw: string | undefined): string | null {
   return match?.[1]?.toLowerCase() ?? null;
 }
 
+export interface DedupeServerEntry {
+  id?: string;
+  label?: string;
+  embedUrl?: string;
+  sourceUrl?: string;
+  kind?: string;
+  quality?: string;
+}
+
+export interface DedupeDownloadEntry {
+  url?: string;
+  label?: string;
+}
+
 export interface DedupeCandidate {
   id: string;
   title?: string;
   imdbId?: string;
   posterUrl?: string;
+  backdropUrl?: string;
   category?: string;
-  servers?: ReadonlyArray<{ embedUrl?: string; sourceUrl?: string }>;
+  year?: string | number;
+  description?: string;
+  rating?: string | number;
+  servers?: ReadonlyArray<DedupeServerEntry>;
+  downloads?: ReadonlyArray<DedupeDownloadEntry>;
 }
 
 function extractImdbIdFromCandidate(item: DedupeCandidate): string | null {
@@ -107,11 +126,16 @@ export function getCanonicalMovieTitleKey(title: string | undefined): string {
     s = pipeParts[0];
   }
   s = s
+    .replace(/\b(part|chapter|vol(?:ume)?)\s+one\b/g, '$1 1')
+    .replace(/\b(part|chapter|vol(?:ume)?)\s+two\b/g, '$1 2')
+    .replace(/\b(part|chapter|vol(?:ume)?)\s+three\b/g, '$1 3')
+    .replace(/\b(part|chapter|vol(?:ume)?)\s+four\b/g, '$1 4')
+    .replace(/\b(part|chapter|vol(?:ume)?)\s+five\b/g, '$1 5')
     .replace(/\bii\b/g, '2')
     .replace(/\biii\b/g, '3')
     .replace(/\biv\b/g, '4')
     .replace(
-      /\b(full\s+movie|hindi\s+dubbed|dubbed\s+in\s+hindi|in\s+hindi|hindi\s+movie|hindi|dual\s*audio|multi\s*audio|english|telugu|tamil|malayalam|kannada|south\s+indian|south\s+movie|bollywood\s+movie|bhojpuri\s+movie|superhit|blockbuster|latest|new\s+movie|official|uncut|extended|remastered|hdrip|web-?dl|webrip|bluray|brrip|hdts|hdtc|hdcam|camrip|esubs?|x264|x265|hevc|hd|4k|uhd|1080p|720p|480p|360p|watch\s+online|free\s+movie|action\s+movie|thriller\s+movie|comedy\s+movie|romance\s+movie|family\s+movie|19\d\d|20[0-2]\d)\b/gi,
+      /\b(full\s+movie|hindi\s+dubbed|dubbed\s+in\s+hindi|in\s+hindi|hindi\s+movie|hindi|dual\s*audio|multi\s*audio|english|telugu|tamil|malayalam|kannada|south\s+indian|south\s+movie|bollywood\s+movie|bhojpuri\s+movie|superhit|blockbuster|latest|new\s+movie|official|uncut|extended|remastered|hdrip|web-?dl|webrip|bluray|brrip|hdts|hdtc|hdcam|camrip|esubs?|x264|x265|hevc|hq|clean|v\d+|hd|4k|uhd|1080p|720p|480p|360p|watch\s+online|free\s+movie|action\s+movie|thriller\s+movie|comedy\s+movie|romance\s+movie|family\s+movie|19\d\d|20[0-2]\d)\b/gi,
       ' '
     );
   s = s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -121,22 +145,166 @@ export function getCanonicalMovieTitleKey(title: string | undefined): string {
   return core.length >= 2 ? core : '';
 }
 
+function mergeServersPreservingBackups<S extends DedupeServerEntry>(
+  existing: ReadonlyArray<S> | undefined,
+  incoming: ReadonlyArray<S> | undefined
+): { servers: S[]; changed: boolean } {
+  const base = existing ? [...existing] : [];
+  if (!incoming || incoming.length === 0) {
+    return { servers: base, changed: false };
+  }
+  const seenUrls = new Set<string>();
+  const seenIds = new Set<string>();
+  for (const s of base) {
+    const key = (s.embedUrl || s.sourceUrl || '').trim().toLowerCase();
+    if (key) seenUrls.add(key);
+    if (s.id) seenIds.add(s.id);
+  }
+  const addedVideos: S[] = [];
+  const addedOthers: S[] = [];
+  let changed = false;
+
+  for (const s of incoming) {
+    if (!s) continue;
+    const urlKey = (s.embedUrl || s.sourceUrl || '').trim().toLowerCase();
+    if (!urlKey || seenUrls.has(urlKey)) continue;
+    seenUrls.add(urlKey);
+    let entry = s;
+    if (s.id && seenIds.has(s.id)) {
+      const uniqueSuffix = seenUrls.size.toString(36);
+      entry = { ...s, id: `${s.id}-bkp-${uniqueSuffix}` };
+    }
+    if (entry.id) seenIds.add(entry.id);
+    if (entry.kind === 'video') {
+      addedVideos.push(entry);
+    } else {
+      addedOthers.push(entry);
+    }
+    changed = true;
+  }
+
+  if (!changed) {
+    return { servers: base, changed: false };
+  }
+
+  const baseHasDirectVideo = base.some((s) => s.kind === 'video');
+  // Promote direct playable <video> mirrors to the front if the primary record only had iframe embeds
+  const merged =
+    !baseHasDirectVideo && addedVideos.length > 0
+      ? [...addedVideos, ...base, ...addedOthers]
+      : [...base, ...addedVideos, ...addedOthers];
+  return { servers: merged, changed: true };
+}
+
+function mergeDownloadsPreservingBackups<D extends DedupeDownloadEntry>(
+  existing: ReadonlyArray<D> | undefined,
+  incoming: ReadonlyArray<D> | undefined
+): { downloads: D[]; changed: boolean } {
+  const base = existing ? [...existing] : [];
+  if (!incoming || incoming.length === 0) {
+    return { downloads: base, changed: false };
+  }
+  const seen = new Set<string>();
+  for (const d of base) {
+    const key = (d.url || '').trim().toLowerCase();
+    if (key) seen.add(key);
+  }
+  let changed = false;
+  for (const d of incoming) {
+    if (!d) continue;
+    const key = (d.url || '').trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    base.push(d);
+    changed = true;
+  }
+  return { downloads: base, changed };
+}
+
+function mergeDuplicateIntoCanonical<T extends DedupeCandidate>(target: T, duplicate: T): T {
+  const srvMerged = mergeServersPreservingBackups(target.servers, duplicate.servers);
+  const dlMerged = mergeDownloadsPreservingBackups(target.downloads, duplicate.downloads);
+
+  const needsImdb = !target.imdbId && Boolean(duplicate.imdbId);
+  const needsPoster =
+    (!target.posterUrl || target.posterUrl.startsWith('data:')) &&
+    Boolean(duplicate.posterUrl && !duplicate.posterUrl.startsWith('data:'));
+  const needsBackdrop = !target.backdropUrl && Boolean(duplicate.backdropUrl);
+  const needsYear = !target.year && Boolean(duplicate.year);
+  const needsDesc =
+    (!target.description || target.description.trim().length < 16) &&
+    Boolean(duplicate.description && duplicate.description.trim().length >= 16);
+  const needsRating = !target.rating && Boolean(duplicate.rating);
+
+  if (
+    !srvMerged.changed &&
+    !dlMerged.changed &&
+    !needsImdb &&
+    !needsPoster &&
+    !needsBackdrop &&
+    !needsYear &&
+    !needsDesc &&
+    !needsRating
+  ) {
+    return target;
+  }
+
+  const next = { ...target } as T;
+  if (srvMerged.changed) {
+    (next as DedupeCandidate).servers = srvMerged.servers;
+  }
+  if (dlMerged.changed) {
+    (next as DedupeCandidate).downloads = dlMerged.downloads;
+  }
+  if (needsImdb) (next as DedupeCandidate).imdbId = duplicate.imdbId;
+  if (needsPoster) (next as DedupeCandidate).posterUrl = duplicate.posterUrl;
+  if (needsBackdrop) (next as DedupeCandidate).backdropUrl = duplicate.backdropUrl;
+  if (needsYear) (next as DedupeCandidate).year = duplicate.year;
+  if (needsDesc) (next as DedupeCandidate).description = duplicate.description;
+  if (needsRating) (next as DedupeCandidate).rating = duplicate.rating;
+  return next;
+}
+
 export function deduplicateCinemaItems<T extends DedupeCandidate>(
   items: T[],
   options?: { dedupeByTitle?: boolean }
 ): T[] {
   const dedupeByTitle = options?.dedupeByTitle !== false;
-  const seenIds = new Set<string>();
-  const seenImdb = new Set<string>();
-  const seenMediaKeys = new Set<string>();
-  const seenPosters = new Set<string>();
-  const seenTitles = new Set<string>();
-  const seenMatchPairs = new Set<string>();
+  const byId = new Map<string, number>();
+  const byImdb = new Map<string, number>();
+  const byMediaKey = new Map<string, number>();
+  const byPoster = new Map<string, number>();
+  const byTitle = new Map<string, number>();
+  const byMatchPair = new Map<string, number>();
   const out: T[] = [];
+
+  const registerKeys = (
+    idx: number,
+    keys: {
+      id: string;
+      imdbKey?: string | null;
+      mediaKey?: string;
+      posterKey?: string | null;
+      titleKey?: string;
+      pairKey?: string | null;
+    }
+  ) => {
+    if (!byId.has(keys.id)) byId.set(keys.id, idx);
+    if (keys.imdbKey && !byImdb.has(keys.imdbKey)) byImdb.set(keys.imdbKey, idx);
+    if (keys.mediaKey && !byMediaKey.has(keys.mediaKey)) byMediaKey.set(keys.mediaKey, idx);
+    if (keys.posterKey && !byPoster.has(keys.posterKey)) byPoster.set(keys.posterKey, idx);
+    if (keys.titleKey && !byTitle.has(keys.titleKey)) byTitle.set(keys.titleKey, idx);
+    if (keys.pairKey && !byMatchPair.has(keys.pairKey)) byMatchPair.set(keys.pairKey, idx);
+  };
 
   for (const item of items) {
     if (!item || !item.id) continue;
-    if (seenIds.has(item.id)) continue;
+
+    const existingById = byId.get(item.id);
+    if (existingById !== undefined) {
+      out[existingById] = mergeDuplicateIntoCanonical(out[existingById], item);
+      continue;
+    }
 
     const isLiveSportMatch =
       item.id.startsWith('sport-') ||
@@ -152,36 +320,56 @@ export function deduplicateCinemaItems<T extends DedupeCandidate>(
       const vsMatch = cleanMatchTitle.match(/^(.+?)\s+vs\s+(.+)$/);
       const pairKey = vsMatch
         ? `match:${[vsMatch[1].trim(), vsMatch[2].trim()].sort().join('__')}`
-        : `sport:${item.id}`;
-      if (vsMatch && seenMatchPairs.has(pairKey)) continue;
-      seenIds.add(item.id);
-      if (vsMatch) seenMatchPairs.add(pairKey);
+        : null;
+      const existingPairIdx = pairKey ? byMatchPair.get(pairKey) : undefined;
+      if (existingPairIdx !== undefined) {
+        out[existingPairIdx] = mergeDuplicateIntoCanonical(out[existingPairIdx], item);
+        byId.set(item.id, existingPairIdx);
+        continue;
+      }
+      const newIdx = out.length;
       out.push(item);
+      registerKeys(newIdx, { id: item.id, pairKey });
       continue;
     }
 
-    const isSeriesOrEpisode = /\b(ep(?:isode)?|season|s\d+e\d+|part\s*\d+|chapter\s*\d+|highlights|day\s*\d+|live)\b/i.test(
+    const isSeriesOrEpisode = /\b(ep(?:isode)?|season|s\d+e\d+|highlights|day\s*\d+|live)\b/i.test(
       item.title || ''
     );
     const imdbKey = !isSeriesOrEpisode ? extractImdbIdFromCandidate(item) : null;
-    if (imdbKey && seenImdb.has(imdbKey)) continue;
-
     const mediaKey = getCanonicalMediaKey(item);
-    if (seenMediaKeys.has(mediaKey)) continue;
-
     const posterKey = getCanonicalPosterKey(item.posterUrl);
-    if (posterKey && seenPosters.has(posterKey)) continue;
-
     const titleKey =
       dedupeByTitle && !isSeriesOrEpisode ? getCanonicalMovieTitleKey(item.title) : '';
-    if (titleKey && seenTitles.has(titleKey)) continue;
 
-    seenIds.add(item.id);
-    if (imdbKey) seenImdb.add(imdbKey);
-    seenMediaKeys.add(mediaKey);
-    if (posterKey) seenPosters.add(posterKey);
-    if (titleKey) seenTitles.add(titleKey);
+    const matchIdx =
+      (imdbKey ? byImdb.get(imdbKey) : undefined) ??
+      byMediaKey.get(mediaKey) ??
+      (posterKey ? byPoster.get(posterKey) : undefined) ??
+      (titleKey ? byTitle.get(titleKey) : undefined);
+
+    if (matchIdx !== undefined) {
+      const merged = mergeDuplicateIntoCanonical(out[matchIdx], item);
+      out[matchIdx] = merged;
+      registerKeys(matchIdx, {
+        id: item.id,
+        imdbKey,
+        mediaKey,
+        posterKey,
+        titleKey,
+      });
+      continue;
+    }
+
+    const newIdx = out.length;
     out.push(item);
+    registerKeys(newIdx, {
+      id: item.id,
+      imdbKey,
+      mediaKey,
+      posterKey,
+      titleKey,
+    });
   }
 
   return out;

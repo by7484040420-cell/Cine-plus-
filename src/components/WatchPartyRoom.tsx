@@ -1948,7 +1948,7 @@ export function WatchPartyRoom({
                       src={isHlsStreamUrl(resolveMediaUrl(roomEmbedUrl)) ? undefined : resolveMediaUrl(roomEmbedUrl)}
                       preload={lowDataParty ? 'metadata' : 'auto'}
                       controls={!isFullDisplay}
-                      controlsList="nodownload nofullscreen"
+                      controlsList="nodownload"
                       playsInline
                       muted={movieMuted}
                       onClick={(e) => {
