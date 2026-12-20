@@ -127,6 +127,8 @@ export interface AdConfig {
   preRollMediaUrl?: string;
   preRollLinkUrl?: string;
   preRollSkipSec: number;
+  useGoogleImaSdk?: boolean;
+  adEnvironment?: 'auto' | 'test' | 'live';
   inmobiAppKey?: string;
   inmobiPlacementId?: string;
   admobAppId?: string;

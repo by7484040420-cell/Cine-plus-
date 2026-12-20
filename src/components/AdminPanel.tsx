@@ -2129,12 +2129,12 @@ export function AdminPanel({
             <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-white">2. Player Video Ads (InMobi VAST &amp; AdMob)</h3>
+                  <h3 className="text-sm font-semibold text-white">2. Player Video Ads (Google IMA / InMobi VAST)</h3>
                   <p className="text-[11px] text-zinc-400">
-                    YouTube-style skippable pre-roll video ad powered by your InMobi Video (VAST API). While InMobi app status is Pending Review, HTTP 204 No-Fill skips cleanly to the video (or falls back to APK AdMob).
+                    YouTube-style skippable in-stream video ads rendered strictly inside the player frame (never full-screen AdMob popups during movies). AdMob Rewarded stays active for optional Ad-Free passes, and HTTP 204 No-Fill resumes the movie cleanly.
                   </p>
                 </div>
-                <label className="inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer shrink-0">
                   <input
                     type="checkbox"
                     checked={adDraft.preRollEnabled}
@@ -2146,6 +2146,42 @@ export function AdminPanel({
               </div>
 
               <div className="space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3">
+                  <label className="inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={adDraft.useGoogleImaSdk !== false}
+                      onChange={(e) =>
+                        setAdDraft((prev) => ({ ...prev, useGoogleImaSdk: e.target.checked }))
+                      }
+                      className="accent-amber-500 h-4 w-4"
+                    />
+                    <span>Use Google IMA HTML5 SDK (in-player)</span>
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="cp-ad-env-select"
+                      className="text-[10px] font-medium uppercase tracking-wide text-zinc-400 whitespace-nowrap"
+                    >
+                      Ad Mode
+                    </label>
+                    <select
+                      id="cp-ad-env-select"
+                      value={adDraft.adEnvironment ?? 'auto'}
+                      onChange={(e) =>
+                        setAdDraft((prev) => ({
+                          ...prev,
+                          adEnvironment: e.target.value as 'auto' | 'test' | 'live',
+                        }))
+                      }
+                      className="w-full min-h-[34px] rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 text-xs text-zinc-100 focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="auto">Auto (Configured Tag)</option>
+                      <option value="test">Test Mode (Google Sample Ad)</option>
+                      <option value="live">Live Production Only</option>
+                    </select>
+                  </div>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="space-y-1">
                     <label className="text-[10px] font-medium uppercase tracking-wide text-amber-300">
@@ -2239,7 +2275,7 @@ export function AdminPanel({
                   type="url"
                   value={adDraft.preRollVastUrl ?? ''}
                   onChange={(e) => setAdDraft((prev) => ({ ...prev, preRollVastUrl: e.target.value }))}
-                  placeholder="VAST Skippable Video Ad Tag URL (HTTPS)"
+                  placeholder="Google Ad Manager / InMobi VAST Skippable Video Tag URL (HTTPS)"
                   className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-rose-500 focus:outline-none"
                 />
                 <input

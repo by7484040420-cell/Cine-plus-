@@ -61,7 +61,6 @@ import {
   isNativeSystemPipSupported,
   isRunningInSandboxedIframe,
   prewarmStreamForVideo,
-  showNativeAdmobInterstitial,
   showNativeAdmobRewardedWithResult,
   resolveMediaUrl,
   sanitizeEmbedServers,
@@ -93,7 +92,7 @@ import {
   type HlsAudioTrackInfo,
   type HlsQualityLevel,
 } from '../utils/useHlsVideo.ts';
-import { isStrictTitleMatch, normalizeMovieSearchTitle } from '../utils/titleMatch.ts';
+import { isSameMovieIdentity, normalizeMovieSearchTitle } from '../utils/titleMatch.ts';
 import {
   detectStreamCodecTag,
   estimateHourlyMbLabel,
@@ -605,21 +604,12 @@ export function TheaterPlayer({
     setMidRollRound(0);
     adCountdownValRef.current = null;
     setAdCountdownSec(null);
-    const triggerKey = `${video.id}:m0`;
-    if (canShowScheduledAd()) {
+    if (canShowScheduledAd() && canShowVastOverlay) {
       lastAdAttemptAtRef.current = Date.now();
-      if (canShowVastOverlay) {
-        setPreRollDismissed(false);
-      } else if (nativeAdmobActive && lastAdmobTriggerKeyRef.current !== triggerKey) {
-        lastAdmobTriggerKeyRef.current = triggerKey;
-        setPreRollDismissed(true);
-        void showNativeAdmobInterstitial().then((shown) => {
-          if (shown) recordAdShown();
-        });
-      } else {
-        setPreRollDismissed(true);
-      }
+      setPreRollDismissed(false);
     } else {
+      // Never pop up full-screen AdMob Interstitial ads over movie playback;
+      // Rewarded "Watch Ad · Ad-Free" remains available separately.
       setPreRollDismissed(true);
     }
 
@@ -724,14 +714,9 @@ export function TheaterPlayer({
     }
   }, [isAnyAdVisible]);
 
-  // YouTube-style mid-roll scheduler: 1–2 calm ads per rolling 30 minutes (min 15 min gap)
+  // YouTube-style mid-roll scheduler: in-player VAST/IMA video ads only (never full-screen AdMob popups)
   useEffect(() => {
-    if (
-      isLiveSportsMatch ||
-      isAdFreeActive ||
-      isAnyAdVisible ||
-      (!canShowVastOverlay && !nativeAdmobActive)
-    ) {
+    if (isLiveSportsMatch || isAdFreeActive || isAnyAdVisible || !canShowVastOverlay) {
       setAdCountdownSec(null);
       return;
     }
@@ -767,21 +752,12 @@ export function TheaterPlayer({
         setAdCountdownSec(cur - 1);
         return;
       }
-      // Countdown reached 0 -> trigger calm YouTube-style mid-roll break
+      // Countdown reached 0 -> trigger calm YouTube-style in-player mid-roll break
       adCountdownValRef.current = null;
       setAdCountdownSec(null);
       lastAdAttemptAtRef.current = Date.now();
-      const nextRound = midRollRound + 1;
-      const triggerKey = `${video.id}:m${nextRound}`;
-      setMidRollRound(nextRound);
-      if (canShowVastOverlay) {
-        setPreRollDismissed(false);
-      } else if (nativeAdmobActive && lastAdmobTriggerKeyRef.current !== triggerKey) {
-        lastAdmobTriggerKeyRef.current = triggerKey;
-        void showNativeAdmobInterstitial().then((shown) => {
-          if (shown) recordAdShown();
-        });
-      }
+      setMidRollRound((r) => r + 1);
+      setPreRollDismissed(false);
     }, 1000);
 
     return () => window.clearInterval(intervalId);
@@ -790,12 +766,9 @@ export function TheaterPlayer({
     isAdFreeActive,
     isAnyAdVisible,
     canShowVastOverlay,
-    nativeAdmobActive,
     embedBlocked,
     canShowScheduledAd,
-    midRollRound,
     video.id,
-    recordAdShown,
   ]);
 
   const handleWatchRewardedForAdFree = useCallback(async () => {
@@ -1068,8 +1041,13 @@ export function TheaterPlayer({
         if (activeVideoIdRef.current !== targetVideoId) return false;
         const matchedHpItems = (directHp.items ?? []).filter(
           (hp) =>
-            (extractedImdb && hp.imdbId?.toLowerCase() === extractedImdb.toLowerCase()) ||
-            isStrictTitleMatch(hp.title, targetVideoTitle)
+            !isNonMovieTrailerOrNewsTitle(hp.title) &&
+            isSameMovieIdentity(hp.title, targetVideoTitle, {
+              targetYear: video.year,
+              candidateYear: hp.year,
+              targetImdbId: extractedImdb,
+              candidateImdbId: hp.imdbId,
+            })
         );
         // Never attach an unrelated movie when no exact match exists
         const hpPool = matchedHpItems;
@@ -1107,6 +1085,7 @@ export function TheaterPlayer({
         params.set('category', video.category);
         params.set('saver', saverFlag ? '1' : '0');
         params.set('codecs', caps.preferredCodecsParam);
+        if (video.year) params.set('year', String(video.year));
         if (extractedImdb) params.set('imdbId', extractedImdb.toLowerCase());
         if (forceFindMirrors) params.set('findMirrors', '1');
 
@@ -1194,13 +1173,14 @@ export function TheaterPlayer({
           server.kind === 'video' &&
           Boolean(videoElRef.current && (videoElRef.current.currentTime > 1 || videoElRef.current.readyState >= 2));
 
+        // NEVER interrupt a working iframe or already-playing <video> just because a background mirror exists.
+        // Only auto-switch when user explicitly runs Auto-Fix, embedding is blocked, or host rejects sandboxing.
         const shouldAutoSwitch =
           !isAlreadyPlayingVideo &&
           (forceFindMirrors ||
             (server.kind === 'iframe' &&
               (data.embedAllowed === false ||
-                (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)) ||
-                Boolean(freshDirect))));
+                (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)))));
 
         if (shouldAutoSwitch) {
           const directPool = (data.directServers ?? []).filter(
@@ -1337,7 +1317,16 @@ export function TheaterPlayer({
     ]).then(([hp, ia]) => {
       if (cancelled || activeVideoIdRef.current !== targetVideoId) return;
       const matchedHpServers = (hp.items ?? [])
-        .filter((it) => isStrictTitleMatch(it.title, targetVideoTitle))
+        .filter(
+          (it) =>
+            !isNonMovieTrailerOrNewsTitle(it.title) &&
+            isSameMovieIdentity(it.title, targetVideoTitle, {
+              targetYear: video.year,
+              candidateYear: it.year,
+              targetImdbId: video.imdbId,
+              candidateImdbId: it.imdbId,
+            })
+        )
         .flatMap((it) => it.servers ?? []);
       const incoming = [...matchedHpServers, ...ia];
       if (incoming.length === 0) return;
@@ -1613,7 +1602,7 @@ export function TheaterPlayer({
     }
     autoBlockedIdsRef.current.add(activeServer.id);
     autoBlockedIdsRef.current.add(activeServer.embedUrl);
-    const maxSilentHops = Math.max(8, allServers.length + 2);
+    const maxSilentHops = Math.min(4, Math.max(2, allServers.length - 1));
     if (autoHopCountRef.current >= maxSilentHops) {
       if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
         autoResolveAttemptedRef.current.add(video.id);
@@ -2352,11 +2341,9 @@ export function TheaterPlayer({
               }}
               onPlaying={() => {
                 setIsBuffering(false);
-                setNeedsSoundTap(false);
                 const el = videoElRef.current;
-                if (el && el.muted) {
-                  el.muted = false;
-                  el.volume = selectedLang !== 'en' && activeCues ? (duckOriginal ? 0.1 : 1.0) : 1.0;
+                if (el && !el.muted) {
+                  setNeedsSoundTap(false);
                 }
                 if (stallTimerRef.current !== null) {
                   window.clearTimeout(stallTimerRef.current);
@@ -2399,7 +2386,7 @@ export function TheaterPlayer({
                     return;
                   }
                   if (isAnyAdVisible) return;
-                  if (autoHopCountRef.current >= Math.max(8, allServers.length + 2)) return;
+                  if (autoHopCountRef.current >= Math.min(4, Math.max(2, allServers.length - 1))) return;
                   const fasterAlternative =
                     directVideoServers.find(
                       (s) =>
@@ -2702,6 +2689,16 @@ export function TheaterPlayer({
                     onClick={() => {
                       const nextSlow = !localSlowNet;
                       setLocalSlowNet(nextSlow);
+                      if (isActiveDirectHls && hlsLevels.length > 0) {
+                        if (nextSlow) {
+                          const lowest = hlsLevels[hlsLevels.length - 1];
+                          if (lowest) setSelectedHlsLevel(lowest.index);
+                        } else {
+                          setSelectedHlsLevel(-3);
+                        }
+                        setQualityAutoMode(!nextSlow);
+                        return;
+                      }
                       if (nextSlow && directVideoServers.length > 1) {
                         const lowest = [...directVideoServers].sort(
                           (a, b) => inferServerQualityRank(a) - inferServerQualityRank(b)
@@ -2770,7 +2767,7 @@ export function TheaterPlayer({
                     }`}
                   >
                     <Expand className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{fillCover ? 'Fill ON' : 'Fill Screen'}</span>
+                    <span>{fillCover ? 'Fit Original' : 'Fill Zoom'}</span>
                   </button>
 
                   <button
@@ -2891,7 +2888,7 @@ export function TheaterPlayer({
               if (!activeServer || autoBlockedIdsRef.current.has(activeServer.id)) return;
               autoBlockedIdsRef.current.add(activeServer.id);
               autoBlockedIdsRef.current.add(activeServer.embedUrl);
-              if (autoHopCountRef.current >= Math.max(8, allServers.length + 2)) {
+              if (autoHopCountRef.current >= Math.min(4, Math.max(2, allServers.length - 1))) {
                 if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
                   autoResolveAttemptedRef.current.add(video.id);
                   setFallbackNotice('Searching backup mirrors automatically...');
@@ -2967,17 +2964,8 @@ export function TheaterPlayer({
             videoKey={`${video.id}:${selectedServerId}:m${midRollRound}`}
             onComplete={(adDisplayed) => {
               setPreRollDismissed(true);
-              const triggerKey = `${video.id}:m${midRollRound}`;
               if (adDisplayed) {
                 recordAdShown();
-              } else if (
-                nativeAdmobActive &&
-                lastAdmobTriggerKeyRef.current !== triggerKey
-              ) {
-                lastAdmobTriggerKeyRef.current = triggerKey;
-                void showNativeAdmobInterstitial().then((shown) => {
-                  if (shown) recordAdShown();
-                });
               }
             }}
           />
@@ -3184,6 +3172,22 @@ export function TheaterPlayer({
                   aria-hidden="true"
                 />
               </button>
+            )}
+
+            {activeServer && (
+              <span
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-900/90 px-2.5 py-1 text-[11px] font-medium text-zinc-300 whitespace-nowrap"
+                title="Currently active playback source"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span>
+                  {activeServer.kind === 'video'
+                    ? isActiveDirectHls
+                      ? `Direct HLS${activeServer.quality ? ` · ${activeServer.quality}` : ''}`
+                      : `Direct MP4${activeServer.quality ? ` · ${activeServer.quality}` : ''}`
+                    : `Feed ${Math.max(1, allServers.findIndex((s) => s.id === activeServer.id) + 1)}${activeServer.quality ? ` · ${activeServer.quality}` : ''}`}
+                </span>
+              </span>
             )}
           </div>
 

@@ -12,7 +12,7 @@ import { GoogleGenAI, LiveServerMessage, Modality, Type } from '@google/genai';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { deduplicateCinemaItems } from './src/utils/movieDedupe.ts';
 import { isHindiCinemaVideo, isHindiSafeServer, isNonMovieTrailerOrNewsTitle, isStrictNewTrendingMovie } from './src/utils/brandSanitizer.ts';
-import { isStrictTitleMatch, normalizeMovieSearchTitle } from './src/utils/titleMatch.ts';
+import { isSameMovieIdentity, isStrictTitleMatch, normalizeMovieSearchTitle } from './src/utils/titleMatch.ts';
 import { detectStreamCodecTag } from './src/utils/codecCapabilities.ts';
 
 const PARTY_UPLOAD_DIR = path.join(os.tmpdir(), 'openframe-party-media');
@@ -11505,6 +11505,7 @@ async function startServer() {
     title: string;
     category: string;
     imdbId?: string;
+    year?: string;
     findMirrors?: boolean;
     saverMode?: boolean;
     codecsParam?: string;
@@ -11518,6 +11519,7 @@ async function startServer() {
     const rawUrl = (opts.rawUrl || '').trim();
     let title = (opts.title || '').trim();
     const category = (opts.category || '').trim();
+    const yearHint = typeof opts.year === 'string' ? opts.year.trim().slice(0, 12) : '';
     const imdbParam =
       opts.imdbId && /^tt\d{6,10}$/i.test(opts.imdbId.trim()) ? opts.imdbId.trim().toLowerCase() : '';
     const forceMirrors = Boolean(opts.findMirrors);
@@ -11525,7 +11527,7 @@ async function startServer() {
     const codecsParam = (opts.codecsParam || 'av1,vp9,h264').toLowerCase();
 
     const searchTitleClean = normalizeMovieSearchTitle(title).toLowerCase();
-    const resolveCacheKey = `${imdbParam}|${searchTitleClean}|${category.toLowerCase()}|${saverMode ? 1 : 0}|${rawUrl.slice(0, 96)}`;
+    const resolveCacheKey = `${imdbParam}|${searchTitleClean}|${yearHint}|${category.toLowerCase()}|${saverMode ? 1 : 0}|${rawUrl.slice(0, 96)}`;
     const cachedResolve = sameMovieResolveCache.get(resolveCacheKey);
     if (
       cachedResolve &&
@@ -11882,7 +11884,7 @@ async function startServer() {
       (!embedAllowed || isSandboxBlockedHost || forceMirrors || directServers.length === 0 || (isCinemaItem && backupServers.length === 0));
 
     if (shouldResolveMirrors) {
-      const dmSearchMinSec = isSong ? 90 : isTv ? 180 : 1200;
+      const dmSearchMinSec = isSong ? 90 : isTv ? 180 : 2400;
       const primaryQuery = cleanTitleKeywords;
 
       const searchDmCandidates = async (q: string) => {
@@ -11918,7 +11920,12 @@ async function startServer() {
             (d.duration ?? 0) >= dmSearchMinSec &&
             !BLOCKED_ADULT_RE.test(d.title) &&
             (!isCinemaItem || !isNonMovieTrailerOrNewsTitle(d.title)) &&
-            isStrictTitleMatch(d.title, title)
+            isSameMovieIdentity(d.title, title, {
+              targetYear: yearHint,
+              targetImdbId: imdbParam,
+              minDurationSec: dmSearchMinSec,
+              candidateDurationSec: d.duration,
+            })
         );
       };
 
@@ -11972,7 +11979,15 @@ async function startServer() {
       ]);
 
       // Atomic cross-source same-movie repair from HDHub4u (Vidaraa HLS + R2 Direct) / FilmyFly / VegaMovies / HDPlay4u
-      const strictHubSibling = (siblingHub.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2);
+      const isMatchingSibling = (cand: { title?: string; year?: string; imdbId?: string }) =>
+        (!isCinemaItem || !isNonMovieTrailerOrNewsTitle(cand.title)) &&
+        isSameMovieIdentity(cand.title, title, {
+          targetYear: yearHint,
+          candidateYear: cand.year,
+          targetImdbId: imdbParam,
+          candidateImdbId: cand.imdbId,
+        });
+      const strictHubSibling = (siblingHub.items ?? []).filter(isMatchingSibling).slice(0, 2);
       if (strictHubSibling[0]?.servers?.[0]?.sourceUrl) {
         const sibHubPath = normalizeVegaPath(strictHubSibling[0].servers[0].sourceUrl);
         const sibDetails = await resolveTimeout(
@@ -12012,7 +12027,7 @@ async function startServer() {
         }
       }
 
-      for (const ffItem of (siblingFf.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
+      for (const ffItem of (siblingFf.items ?? []).filter(isMatchingSibling).slice(0, 2)) {
         for (const srv of ffItem.servers ?? []) {
           const item = {
             id: `srv-atomic-ff-${ffItem.id}-${srv.id}`,
@@ -12028,7 +12043,7 @@ async function startServer() {
         }
       }
 
-      for (const vgItem of (siblingVg.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
+      for (const vgItem of (siblingVg.items ?? []).filter(isMatchingSibling).slice(0, 2)) {
         for (const srv of vgItem.servers ?? []) {
           const item = {
             id: `srv-atomic-vg-${vgItem.id}-${srv.id}`,
@@ -12044,7 +12059,7 @@ async function startServer() {
         }
       }
 
-      for (const hpItem of (siblingHp.items ?? []).filter((x) => isStrictTitleMatch(x.title, title)).slice(0, 2)) {
+      for (const hpItem of (siblingHp.items ?? []).filter(isMatchingSibling).slice(0, 2)) {
         for (const srv of hpItem.servers ?? []) {
           const item = {
             id: `srv-atomic-hp-${hpItem.id}-${srv.id}`,
@@ -12117,7 +12132,10 @@ async function startServer() {
           pt.category?.id === 7 ||
           /gaming|video\s*games/i.test(pt.category?.label || '') ||
           (pt.name && (BLOCKED_ADULT_RE.test(pt.name) || (isCinemaItem && isNonMovieTrailerOrNewsTitle(pt.name)))) ||
-          !isStrictTitleMatch(pt.name, title)
+          !isSameMovieIdentity(pt.name, title, {
+            targetYear: yearHint,
+            targetImdbId: imdbParam,
+          })
         ) {
           continue;
         }
@@ -12142,7 +12160,16 @@ async function startServer() {
         }
       }
 
-      for (const arc of archiveHits.filter((a) => !isNonMovieTrailerOrNewsTitle(a.title) && isStrictTitleMatch(a.title, title)).slice(0, 2)) {
+      for (const arc of archiveHits
+        .filter(
+          (a) =>
+            !isNonMovieTrailerOrNewsTitle(a.title) &&
+            isSameMovieIdentity(a.title, title, {
+              targetYear: yearHint,
+              candidateYear: a.year,
+            })
+        )
+        .slice(0, 2)) {
         const arcDirect = arc.suggestedServers.find((s) => s.kind === 'video');
         if (arcDirect) {
           directServers.push({
@@ -12160,7 +12187,7 @@ async function startServer() {
       const directImdbMatch = imdbParam || rawUrl.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
       const lookupTitle = normalizeMovieSearchTitle(title) || title;
       const resolvedImdb =
-        directImdbMatch || (lookupTitle ? await resolveImdbIdByTitle(lookupTitle).catch(() => null) : null);
+        directImdbMatch || (lookupTitle ? await resolveImdbIdByTitle(lookupTitle, yearHint || undefined).catch(() => null) : null);
       if (resolvedImdb) {
         const isSeriesItem =
           catLower === 'series' ||
@@ -12198,7 +12225,12 @@ async function startServer() {
         // Cache discovered IMDb ID back onto sharedCatalog item so future plays are instant
         if (!directImdbMatch && title) {
           const hitIdx = sharedState.sharedCatalog.findIndex(
-            (it) => !it.imdbId && isStrictTitleMatch(it.title, title)
+            (it) =>
+              !it.imdbId &&
+              isSameMovieIdentity(it.title, title, {
+                targetYear: yearHint,
+                candidateYear: it.year,
+              })
           );
           if (hitIdx >= 0) {
             sharedState.sharedCatalog[hitIdx] = {
@@ -12286,6 +12318,7 @@ async function startServer() {
     const title = typeof req.query.title === 'string' ? req.query.title.trim() : '';
     const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
     const imdbParam = typeof req.query.imdbId === 'string' ? req.query.imdbId.trim() : '';
+    const yearParam = typeof req.query.year === 'string' ? req.query.year.trim() : '';
 
     try {
       const resolved = await resolveSameMovieStreams({
@@ -12293,6 +12326,7 @@ async function startServer() {
         title,
         category,
         imdbId: imdbParam,
+        year: yearParam || undefined,
         findMirrors: req.query.findMirrors === '1',
         saverMode: req.query.saver === '1',
         codecsParam: typeof req.query.codecs === 'string' ? req.query.codecs : undefined,
@@ -12318,6 +12352,7 @@ async function startServer() {
     const title = typeof body.title === 'string' ? body.title.trim().slice(0, 140) : '';
     const category = typeof body.category === 'string' ? body.category.trim() : 'Hindi Dub';
     const imdbId = typeof body.imdbId === 'string' ? body.imdbId.trim() : '';
+    const year = typeof body.year === 'string' ? body.year.trim().slice(0, 12) : '';
     const currentUrl = typeof body.currentUrl === 'string' ? body.currentUrl.trim() : '';
 
     if (!title && !currentUrl) {
@@ -12331,6 +12366,7 @@ async function startServer() {
         title,
         category,
         imdbId,
+        year: year || undefined,
         findMirrors: true,
         saverMode: false,
       });
@@ -12346,7 +12382,13 @@ async function startServer() {
         const idx = sharedState.sharedCatalog.findIndex(
           (it) =>
             (id && it.id === id) ||
-            (title && isStrictTitleMatch(it.title, title))
+            (title &&
+              isSameMovieIdentity(it.title, title, {
+                targetYear: year,
+                candidateYear: it.year,
+                targetImdbId: imdbId,
+                candidateImdbId: it.imdbId,
+              }))
         );
         if (idx >= 0) {
           const existing = sharedState.sharedCatalog[idx];
@@ -16040,6 +16082,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     preRollMediaUrl?: string;
     preRollLinkUrl?: string;
     preRollSkipSec: number;
+    useGoogleImaSdk?: boolean;
+    adEnvironment?: 'auto' | 'test' | 'live';
     inmobiAppKey?: string;
     inmobiPlacementId?: string;
     admobAppId?: string;
@@ -16243,13 +16287,22 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     };
     const inmobiAppKey = pickNumericId(obj.inmobiAppKey, DEFAULT_INMOBI_APP_KEY);
     const inmobiPlacementId = pickNumericId(obj.inmobiPlacementId, DEFAULT_INMOBI_PLACEMENT_ID);
+    const adEnvironment: 'auto' | 'test' | 'live' =
+      obj.adEnvironment === 'test' || obj.adEnvironment === 'live' || obj.adEnvironment === 'auto'
+        ? obj.adEnvironment
+        : 'auto';
     const skipRaw = Number(obj.preRollSkipSec);
     const hasExplicitVast = typeof obj.preRollVastUrl === 'string';
     const rawVastSanitized = hasExplicitVast ? pickHttps(obj.preRollVastUrl, 1200) ?? '' : '';
+    const isCustomNonInMobiVast =
+      Boolean(rawVastSanitized) &&
+      !/api\.w\.inmobi\.com\/showad\/v3\/vast/i.test(rawVastSanitized) &&
+      !(adEnvironment !== 'test' && LEGACY_GOOGLE_TEST_VAST_RE.test(rawVastSanitized));
     const shouldUpgradeToInMobi =
-      !rawVastSanitized ||
-      LEGACY_GOOGLE_TEST_VAST_RE.test(rawVastSanitized) ||
-      /api\.w\.inmobi\.com\/showad\/v3\/vast/i.test(rawVastSanitized);
+      !isCustomNonInMobiVast &&
+      (!rawVastSanitized ||
+        (adEnvironment !== 'test' && LEGACY_GOOGLE_TEST_VAST_RE.test(rawVastSanitized)) ||
+        /api\.w\.inmobi\.com\/showad\/v3\/vast/i.test(rawVastSanitized));
     const resolvedVastUrl = shouldUpgradeToInMobi
       ? buildInMobiVastEndpoint(inmobiPlacementId, inmobiAppKey)
       : rawVastSanitized;
@@ -16277,6 +16330,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       preRollMediaUrl: pickMedia(obj.preRollMediaUrl),
       preRollLinkUrl: pickHttps(obj.preRollLinkUrl),
       preRollSkipSec: Number.isFinite(skipRaw) ? Math.min(30, Math.max(2, Math.round(skipRaw))) : 5,
+      useGoogleImaSdk: typeof obj.useGoogleImaSdk === 'boolean' ? obj.useGoogleImaSdk : true,
+      adEnvironment:
+        obj.adEnvironment === 'test' || obj.adEnvironment === 'live' || obj.adEnvironment === 'auto'
+          ? obj.adEnvironment
+          : 'auto',
       inmobiAppKey,
       inmobiPlacementId,
       admobAppId: pickAdmob(obj.admobAppId, DEFAULT_ADMOB_APP_ID),

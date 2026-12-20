@@ -96,7 +96,36 @@ function extractTitleTokens(raw: string): { tokens: string[]; numbers: string[];
 }
 
 const CLIP_OR_NEWS_RE =
-  /\b(official\s*trailer|movie\s*trailer|teaser|first\s*look|glimpse|promo|review|reaction|news\s*report|breaking\s*news|press\s*meet|interview|podcast|explainer|ending\s*explained|box\s*office|making\s*of|behind\s*the\s*scenes|short\s*film|dialogue\s*promo|fan\s*made|concept\s*trailer|gameplay|walkthrough|playthrough|longplay|let'?s\s*play|speedrun|boss\s*fight|all\s*cutscenes|full\s*game|game\s*movie|ps4|ps5|xbox|nintendo\s*switch|pc\s*game(?:play)?|mobile\s*game(?:play)?|roblox|bgmi|pubg|free\s*fire|fortnite|valorant|gta\s*(?:5|v|vi|6|online|rp)|minecraft\s*(?:gameplay|mod|smp)|cod\s*mobile|esports|gaming|emulator)\b/i;
+  /\b(official\s*trailer|movie\s*trailer|trailer\s*review|concept\s*trailer|fan\s*made|\btrailer\b|\bteaser\b|first\s*look|motion\s*poster|glimpse|promotional|\bpromo\b|dialogue\s*promo|sneak\s*peek|deleted\s*scenes?|movie\s*review|public\s*review|critic\s*review|review|reaction|news\s*report|breaking\s*news|press\s*meet|audio\s*launch|success\s*meet|trailer\s*launch|interview|podcast|explainer|ending\s*explained|box\s*office|making\s*of|behind\s*the\s*scenes|\bbts\b|short\s*film|whatsapp\s*status|status\s*video|lyric(?:al)?\s*video|full\s*song|video\s*song|jukebox|mashup|tribute|gameplay|walkthrough|playthrough|longplay|let'?s\s*play|speedrun|boss\s*fight|all\s*cutscenes|full\s*game|game\s*movie|ps4|ps5|xbox|nintendo\s*switch|pc\s*game(?:play)?|mobile\s*game(?:play)?|roblox|bgmi|pubg|free\s*fire|fortnite|valorant|gta\s*(?:5|v|vi|6|online|rp)|minecraft\s*(?:gameplay|mod|smp)|cod\s*mobile|esports|gaming|emulator)\b/i;
+
+export interface MovieIdentityOptions {
+  targetYear?: string | number;
+  candidateYear?: string | number;
+  targetImdbId?: string;
+  candidateImdbId?: string;
+  targetTmdbId?: string | number;
+  candidateTmdbId?: string | number;
+  minDurationSec?: number;
+  candidateDurationSec?: number;
+  maxYearDiff?: number;
+}
+
+function parseReleaseYear(raw: string | number | undefined): number {
+  if (typeof raw === 'number') {
+    return raw >= 1900 && raw <= 2035 ? Math.trunc(raw) : 0;
+  }
+  if (!raw) return 0;
+  const match = String(raw).match(/\b(19\d{2}|20\d{2})\b/);
+  if (!match) return 0;
+  const parsed = Number(match[1]);
+  return parsed >= 1900 && parsed <= 2035 ? parsed : 0;
+}
+
+function normalizeImdbId(raw: string | undefined): string {
+  if (!raw) return '';
+  const match = raw.trim().toLowerCase().match(/\b(tt\d{6,10})\b/);
+  return match?.[1] ?? '';
+}
 
 /**
  * Strict title integrity check to prevent a wrong movie / trailer / news clip mirror
@@ -144,4 +173,56 @@ export function isStrictTitleMatch(candidateTitle: string | undefined, targetTit
   }
 
   return targetCoverage >= 0.75 && candidateCoverage >= 0.45 && hits >= 2;
+}
+
+/**
+ * Full movie identity verification: IMDb/TMDb ID equality first, then release year check,
+ * optional minimum duration guard (blocks trailers/promos masquerading as full movies),
+ * and strict normalized title matching.
+ */
+export function isSameMovieIdentity(
+  candidateTitle: string | undefined,
+  targetTitle: string | undefined,
+  options?: MovieIdentityOptions
+): boolean {
+  const targetImdb = normalizeImdbId(options?.targetImdbId);
+  const candidateImdb = normalizeImdbId(options?.candidateImdbId);
+  if (targetImdb && candidateImdb) {
+    return targetImdb === candidateImdb;
+  }
+
+  const targetTmdb = options?.targetTmdbId ? String(options.targetTmdbId).trim() : '';
+  const candidateTmdb = options?.candidateTmdbId ? String(options.candidateTmdbId).trim() : '';
+  if (targetTmdb && candidateTmdb && targetTmdb !== candidateTmdb) {
+    return false;
+  }
+
+  if (
+    typeof options?.minDurationSec === 'number' &&
+    typeof options?.candidateDurationSec === 'number' &&
+    options.candidateDurationSec > 0 &&
+    options.candidateDurationSec < options.minDurationSec
+  ) {
+    return false;
+  }
+
+  if (!isStrictTitleMatch(candidateTitle, targetTitle)) {
+    return false;
+  }
+
+  const targetYear =
+    parseReleaseYear(options?.targetYear) || parseReleaseYear(targetTitle);
+  const candidateYear =
+    parseReleaseYear(options?.candidateYear) || parseReleaseYear(candidateTitle);
+  const maxDiff = options?.maxYearDiff ?? 1;
+  if (targetYear > 0 && candidateYear > 0 && Math.abs(targetYear - candidateYear) > maxDiff) {
+    return false;
+  }
+
+  return true;
+}
+
+export function extractYearFromText(raw: string | number | undefined): string {
+  const yr = parseReleaseYear(raw);
+  return yr > 0 ? String(yr) : '';
 }

@@ -21,6 +21,20 @@ export const DEFAULT_VAST_PREROLL_URL = buildInMobiVastUrl(
   DEFAULT_INMOBI_APP_KEY
 );
 
+// Official Google Ad Manager skippable sample tag — ONLY used when Admin explicitly selects adEnvironment: 'test'
+export const GOOGLE_IMA_SAMPLE_VAST_URL =
+  'https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_preroll_skippable&sz=640x480&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&impl=s&correlator=';
+
+export function isGoogleTestVastUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  return /pubads\.g\.doubleclick\.net\/gampad\/ads.*\/21775744923\/external\//i.test(url);
+}
+
+export function isGoogleAdManagerVastUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  return /pubads\.g\.doubleclick\.net|imasdk\.googleapis\.com|securepubads\.g\.doubleclick\.net/i.test(url);
+}
+
 export const DEFAULT_ADMOB_APP_ID = 'ca-app-pub-8931115059091732~4235273682';
 export const DEFAULT_ADMOB_INTERSTITIAL_ID = 'ca-app-pub-8931115059091732/1178855189';
 export const DEFAULT_ADMOB_REWARDED_ID = 'ca-app-pub-8931115059091732/2150668849';

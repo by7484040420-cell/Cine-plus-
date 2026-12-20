@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { ExternalLink, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { ExternalLink, Loader2, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import type { AdConfig } from '../types/video.ts';
 import { apiUrl } from '../utils/appRuntime.ts';
 import {
   DEFAULT_INMOBI_APP_KEY,
   DEFAULT_INMOBI_PLACEMENT_ID,
   DEFAULT_VAST_PREROLL_URL,
+  GOOGLE_IMA_SAMPLE_VAST_URL,
   buildInMobiVastUrl,
+  buildVastRequestUrl,
   fetchAndParseVastAd,
   fireVastBeacon,
+  isGoogleAdManagerVastUrl,
+  isGoogleTestVastUrl,
   isInMobiVastUrl,
   type ParsedVastAd,
 } from '../utils/vastParser.ts';
@@ -17,6 +21,98 @@ interface VastPreRollPlayerProps {
   adConfig: AdConfig;
   videoKey: string;
   onComplete: (adDisplayed: boolean) => void;
+}
+
+interface ImaAdsManagerLike {
+  init: (width: number, height: number, viewMode: string) => void;
+  start: () => void;
+  resize: (width: number, height: number, viewMode: string) => void;
+  setVolume: (volume: number) => void;
+  getVolume: () => number;
+  destroy: () => void;
+  addEventListener: (eventType: string, handler: (event?: unknown) => void) => void;
+}
+
+interface ImaAdsLoaderLike {
+  addEventListener: (eventType: string, handler: (event?: { getAdsManager?: (el: unknown) => ImaAdsManagerLike }) => void) => void;
+  requestAds: (request: {
+    adTagUrl: string;
+    linearAdSlotWidth: number;
+    linearAdSlotHeight: number;
+    nonLinearAdSlotWidth: number;
+    nonLinearAdSlotHeight: number;
+  }) => void;
+  contentComplete: () => void;
+  destroy: () => void;
+}
+
+interface ImaAdDisplayContainerLike {
+  initialize: () => void;
+  destroy: () => void;
+}
+
+interface ImaNamespaceLike {
+  AdDisplayContainer: new (container: HTMLElement, videoEl?: HTMLVideoElement) => ImaAdDisplayContainerLike;
+  AdsLoader: new (displayContainer: ImaAdDisplayContainerLike) => ImaAdsLoaderLike;
+  AdsRequest: new () => {
+    adTagUrl: string;
+    linearAdSlotWidth: number;
+    linearAdSlotHeight: number;
+    nonLinearAdSlotWidth: number;
+    nonLinearAdSlotHeight: number;
+  };
+  AdsManagerLoadedEvent: { Type: { ADS_MANAGER_LOADED: string } };
+  AdErrorEvent: { Type: { AD_ERROR: string } };
+  AdEvent: {
+    Type: {
+      STARTED: string;
+      COMPLETE: string;
+      SKIPPED: string;
+      ALL_ADS_COMPLETED: string;
+      CONTENT_PAUSE_REQUESTED: string;
+      CONTENT_RESUME_REQUESTED: string;
+      VOLUME_CHANGED: string;
+    };
+  };
+  ViewMode: { NORMAL: string };
+}
+
+let imaSdkLoadPromise: Promise<ImaNamespaceLike | null> | null = null;
+
+function loadGoogleImaSdk(timeoutMs = 3800): Promise<ImaNamespaceLike | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  const win = window as unknown as { google?: { ima?: ImaNamespaceLike } };
+  if (win.google?.ima) return Promise.resolve(win.google.ima);
+  if (imaSdkLoadPromise) return imaSdkLoadPromise;
+
+  imaSdkLoadPromise = new Promise<ImaNamespaceLike | null>((resolve) => {
+    let settled = false;
+    const finish = (sdk: ImaNamespaceLike | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      if (!sdk) imaSdkLoadPromise = null;
+      resolve(sdk);
+    };
+
+    const timer = window.setTimeout(() => finish(null), timeoutMs);
+    const existing = document.querySelector<HTMLScriptElement>('script[data-cinepulse-ima="1"]');
+    if (existing) {
+      existing.addEventListener('load', () => finish(win.google?.ima ?? null), { once: true });
+      existing.addEventListener('error', () => finish(null), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://imasdk.googleapis.com/js/sdkloader/ima3.js';
+    script.async = true;
+    script.dataset.cinepulseIma = '1';
+    script.onload = () => finish(win.google?.ima ?? null);
+    script.onerror = () => finish(null);
+    document.head.appendChild(script);
+  });
+
+  return imaSdkLoadPromise;
 }
 
 function formatAdTimer(seconds: number): string {
@@ -28,6 +124,12 @@ function formatAdTimer(seconds: number): string {
 
 export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRollPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const imaHostRef = useRef<HTMLDivElement | null>(null);
+  const imaContainerRef = useRef<HTMLDivElement | null>(null);
+  const imaDummyVideoRef = useRef<HTMLVideoElement | null>(null);
+  const imaManagerRef = useRef<ImaAdsManagerLike | null>(null);
+  const imaLoaderRef = useRef<ImaAdsLoaderLike | null>(null);
+  const imaDisplayRef = useRef<ImaAdDisplayContainerLike | null>(null);
   const completedRef = useRef(false);
   const startedRef = useRef(false);
   const firedQuartilesRef = useRef<Set<string>>(new Set());
@@ -35,18 +137,31 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
   const inmobiAppKey = (adConfig.inmobiAppKey ?? '').replace(/\D/g, '') || DEFAULT_INMOBI_APP_KEY;
   const inmobiPlacementId =
     (adConfig.inmobiPlacementId ?? '').replace(/\D/g, '') || DEFAULT_INMOBI_PLACEMENT_ID;
+  const adEnvironment = adConfig.adEnvironment ?? 'auto';
   const configuredVast = (adConfig.preRollVastUrl ?? '').trim();
+
+  // Only serve the official Google sample skippable ad when Admin explicitly selects adEnvironment === 'test'.
   const vastUrl =
-    configuredVast || buildInMobiVastUrl(inmobiPlacementId, inmobiAppKey) || DEFAULT_VAST_PREROLL_URL;
+    adEnvironment === 'test' && (!configuredVast || isInMobiVastUrl(configuredVast))
+      ? GOOGLE_IMA_SAMPLE_VAST_URL
+      : configuredVast || buildInMobiVastUrl(inmobiPlacementId, inmobiAppKey) || DEFAULT_VAST_PREROLL_URL;
+
+  const isTestAd = adEnvironment === 'test' || isGoogleTestVastUrl(vastUrl);
   const useInMobiProxy = isInMobiVastUrl(vastUrl);
+  const isGoogleImaEligible =
+    adConfig.useGoogleImaSdk !== false &&
+    !useInMobiProxy &&
+    /^https:\/\//i.test(vastUrl) &&
+    (isGoogleAdManagerVastUrl(vastUrl) || adEnvironment === 'test');
   const fallbackDirectMedia = (adConfig.preRollMediaUrl ?? '').trim();
   const useVast = Boolean(vastUrl && (/^https:\/\//i.test(vastUrl) || vastUrl.startsWith('/api/ads/')));
 
-  const [status, setStatus] = useState<'loading' | 'playing' | 'fallback'>(() =>
+  const [status, setStatus] = useState<'loading' | 'ima' | 'playing' | 'fallback'>(() =>
     useVast ? 'loading' : 'fallback'
   );
   const [vastAd, setVastAd] = useState<ParsedVastAd | null>(null);
   const [muted, setMuted] = useState(false);
+  const [imaReady, setImaReady] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [fallbackSkipLeft, setFallbackSkipLeft] = useState(() =>
@@ -56,6 +171,18 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
   const finishAd = (adDisplayed = false) => {
     if (completedRef.current) return;
     completedRef.current = true;
+    try {
+      imaManagerRef.current?.destroy();
+    } catch {}
+    imaManagerRef.current = null;
+    try {
+      imaLoaderRef.current?.destroy();
+    } catch {}
+    imaLoaderRef.current = null;
+    try {
+      imaDisplayRef.current?.destroy();
+    } catch {}
+    imaDisplayRef.current = null;
     onComplete(adDisplayed);
   };
 
@@ -66,6 +193,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
     setCurrentTime(0);
     setDuration(0);
     setMuted(false);
+    setImaReady(false);
     setFallbackSkipLeft(Math.max(2, adConfig.preRollSkipSec ?? 5));
 
     if (!useVast) {
@@ -79,50 +207,176 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
     }
 
     let cancelled = false;
+    let resizeObserver: ResizeObserver | null = null;
     setStatus('loading');
     setVastAd(null);
 
+    const runDirectVastFallback = () => {
+      if (cancelled || completedRef.current) return;
+      const proxyEndpoint = useInMobiProxy
+        ? apiUrl(
+            `/api/ads/inmobi/vast?appKey=${encodeURIComponent(inmobiAppKey)}&placementId=${encodeURIComponent(inmobiPlacementId)}`
+          )
+        : '';
+
+      void fetchAndParseVastAd(vastUrl, {
+        defaultSkipSec: adConfig.preRollSkipSec ?? 5,
+        preferProxy: useInMobiProxy,
+        proxyResolver: (target) =>
+          useInMobiProxy && proxyEndpoint
+            ? proxyEndpoint
+            : apiUrl(`/api/ads/vast?url=${encodeURIComponent(target)}`),
+        timeoutMs: 4500,
+      }).then((parsed) => {
+        if (cancelled || completedRef.current) return;
+        if (parsed && parsed.mediaUrl) {
+          setVastAd(parsed);
+          setDuration(parsed.durationSec || 0);
+          setStatus('playing');
+        } else if (fallbackDirectMedia) {
+          setStatus('fallback');
+        } else {
+          window.clearTimeout(safetyTimer);
+          finishAd(false);
+        }
+      });
+    };
+
     const safetyTimer = window.setTimeout(() => {
-      if (!cancelled && !startedRef.current) {
+      if (!cancelled && !startedRef.current && !completedRef.current) {
         if (fallbackDirectMedia) {
           setStatus('fallback');
         } else {
           finishAd(false);
         }
       }
-    }, 6500);
+    }, 7000);
 
-    const proxyEndpoint = useInMobiProxy
-      ? apiUrl(
-          `/api/ads/inmobi/vast?appKey=${encodeURIComponent(inmobiAppKey)}&placementId=${encodeURIComponent(inmobiPlacementId)}`
-        )
-      : '';
+    if (isGoogleImaEligible) {
+      setStatus('ima');
+      void loadGoogleImaSdk(3800).then((ima) => {
+        if (cancelled || completedRef.current) return;
+        const container = imaContainerRef.current;
+        const host = imaHostRef.current;
+        if (!ima || !container || !host) {
+          setStatus('loading');
+          runDirectVastFallback();
+          return;
+        }
+        try {
+          const rect = host.getBoundingClientRect();
+          const width = Math.max(300, Math.round(rect.width || 640));
+          const height = Math.max(168, Math.round(rect.height || 360));
+          const displayContainer = new ima.AdDisplayContainer(
+            container,
+            imaDummyVideoRef.current ?? undefined
+          );
+          imaDisplayRef.current = displayContainer;
+          displayContainer.initialize();
 
-    void fetchAndParseVastAd(vastUrl, {
-      defaultSkipSec: adConfig.preRollSkipSec ?? 5,
-      preferProxy: useInMobiProxy,
-      proxyResolver: (target) =>
-        useInMobiProxy && proxyEndpoint
-          ? proxyEndpoint
-          : apiUrl(`/api/ads/vast?url=${encodeURIComponent(target)}`),
-      timeoutMs: 4500,
-    }).then((parsed) => {
-      if (cancelled) return;
-      if (parsed && parsed.mediaUrl) {
-        setVastAd(parsed);
-        setDuration(parsed.durationSec || 0);
-        setStatus('playing');
-      } else if (fallbackDirectMedia) {
-        setStatus('fallback');
-      } else {
-        window.clearTimeout(safetyTimer);
-        finishAd(false);
-      }
-    });
+          const loader = new ima.AdsLoader(displayContainer);
+          imaLoaderRef.current = loader;
+
+          loader.addEventListener(ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, (event) => {
+            if (cancelled || completedRef.current) return;
+            const mgr = event?.getAdsManager?.(imaDummyVideoRef.current ?? undefined);
+            if (!mgr) {
+              setStatus('loading');
+              runDirectVastFallback();
+              return;
+            }
+            imaManagerRef.current = mgr;
+
+            mgr.addEventListener(ima.AdEvent.Type.STARTED, () => {
+              if (cancelled || completedRef.current) return;
+              startedRef.current = true;
+              setImaReady(true);
+            });
+            mgr.addEventListener(ima.AdEvent.Type.VOLUME_CHANGED, () => {
+              try {
+                setMuted(mgr.getVolume() === 0);
+              } catch {}
+            });
+            mgr.addEventListener(ima.AdEvent.Type.SKIPPED, () => finishAd(true));
+            mgr.addEventListener(ima.AdEvent.Type.COMPLETE, () => finishAd(true));
+            mgr.addEventListener(ima.AdEvent.Type.ALL_ADS_COMPLETED, () => finishAd(startedRef.current));
+            mgr.addEventListener(ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, () => finishAd(startedRef.current));
+            mgr.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, () => {
+              if (!startedRef.current) {
+                setStatus('loading');
+                runDirectVastFallback();
+              } else {
+                finishAd(true);
+              }
+            });
+
+            try {
+              mgr.init(width, height, ima.ViewMode.NORMAL);
+              mgr.setVolume(1);
+              mgr.start();
+            } catch {
+              try {
+                mgr.setVolume(0);
+                setMuted(true);
+                mgr.start();
+              } catch {
+                setStatus('loading');
+                runDirectVastFallback();
+              }
+            }
+
+            if (typeof ResizeObserver !== 'undefined' && host) {
+              resizeObserver = new ResizeObserver((entries) => {
+                const box = entries[0]?.contentRect;
+                if (!box || !imaManagerRef.current) return;
+                const w = Math.max(160, Math.round(box.width));
+                const h = Math.max(90, Math.round(box.height));
+                try {
+                  imaManagerRef.current.resize(w, h, ima.ViewMode.NORMAL);
+                } catch {}
+              });
+              resizeObserver.observe(host);
+            }
+          });
+
+          loader.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, () => {
+            if (cancelled || completedRef.current) return;
+            setStatus('loading');
+            runDirectVastFallback();
+          });
+
+          const req = new ima.AdsRequest();
+          req.adTagUrl = buildVastRequestUrl(vastUrl);
+          req.linearAdSlotWidth = width;
+          req.linearAdSlotHeight = height;
+          req.nonLinearAdSlotWidth = width;
+          req.nonLinearAdSlotHeight = Math.round(height / 3);
+          loader.requestAds(req);
+        } catch {
+          setStatus('loading');
+          runDirectVastFallback();
+        }
+      });
+    } else {
+      runDirectVastFallback();
+    }
 
     return () => {
       cancelled = true;
       window.clearTimeout(safetyTimer);
+      resizeObserver?.disconnect();
+      try {
+        imaManagerRef.current?.destroy();
+      } catch {}
+      imaManagerRef.current = null;
+      try {
+        imaLoaderRef.current?.destroy();
+      } catch {}
+      imaLoaderRef.current = null;
+      try {
+        imaDisplayRef.current?.destroy();
+      } catch {}
+      imaDisplayRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -130,6 +384,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
     vastUrl,
     useVast,
     useInMobiProxy,
+    isGoogleImaEligible,
     inmobiAppKey,
     inmobiPlacementId,
     fallbackDirectMedia,
@@ -149,7 +404,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
         setMuted(true);
         videoRef.current.play().catch(() => {
           fireVastBeacon(vastAd.errorUrls);
-          finishAd();
+          finishAd(false);
         });
       });
     }
@@ -166,6 +421,14 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
   }, [status, fallbackSkipLeft]);
 
   const handleToggleMute = () => {
+    if (status === 'ima' && imaManagerRef.current) {
+      const nextMuted = !muted;
+      try {
+        imaManagerRef.current.setVolume(nextMuted ? 0 : 1);
+      } catch {}
+      setMuted(nextMuted);
+      return;
+    }
     const vid = videoRef.current;
     if (!vid) return;
     const nextMuted = !muted;
@@ -189,16 +452,63 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
     }
   };
 
+  if (status === 'ima') {
+    return (
+      <div
+        ref={imaHostRef}
+        role="dialog"
+        aria-label={isTestAd ? 'Test Video Advertisement' : 'Video Advertisement'}
+        className="absolute inset-0 z-40 overflow-hidden bg-black select-none"
+      >
+        <video
+          ref={imaDummyVideoRef}
+          playsInline
+          className="hidden h-full w-full object-contain"
+          muted
+        />
+        <div ref={imaContainerRef} className="absolute inset-0 h-full w-full" />
+
+        {!imaReady && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/85">
+            <div className="flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/90 px-4 py-2 text-xs font-medium text-zinc-200">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" aria-hidden="true" />
+              <span>{isTestAd ? 'Loading test ad...' : 'Loading ad...'}</span>
+            </div>
+          </div>
+        )}
+
+        {isTestAd && imaReady && (
+          <div className="pointer-events-none absolute left-3 top-3 z-50 rounded bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-950 shadow">
+            Test Ad
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleToggleMute}
+          aria-label={muted ? 'Unmute ad' : 'Mute ad'}
+          className="absolute right-3 top-3 z-50 inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full border border-white/20 bg-black/70 px-2.5 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/90"
+        >
+          {muted ? (
+            <VolumeX className="h-4 w-4 text-amber-400" aria-hidden="true" />
+          ) : (
+            <Volume2 className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+    );
+  }
+
   if (status === 'loading') {
     return (
       <div
         role="dialog"
         aria-label="Loading advertisement"
-        className="absolute inset-0 z-40 flex items-center justify-center bg-black"
+        className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-[2px]"
       >
-        <div className="flex items-center gap-2.5 rounded-full border border-white/15 bg-zinc-900/90 px-4 py-2 text-xs font-medium text-zinc-200">
-          <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-          <span>Starting ad...</span>
+        <div className="flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/90 px-4 py-2 text-xs font-medium text-zinc-200">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" aria-hidden="true" />
+          <span>{isTestAd ? 'Loading test ad...' : 'Starting ad...'}</span>
         </div>
       </div>
     );
@@ -215,7 +525,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
     return (
       <div
         role="dialog"
-        aria-label="Skippable Video Advertisement"
+        aria-label={isTestAd ? 'Skippable Test Video Advertisement' : 'Skippable Video Advertisement'}
         className="absolute inset-0 z-40 overflow-hidden bg-black select-none"
       >
         <video
@@ -279,7 +589,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
         <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
           <div className="inline-flex items-center gap-2 rounded-md bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
             <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-950">
-              Ad
+              {isTestAd ? 'Test Ad' : 'Ad'}
             </span>
             <span className="font-mono-tabular text-zinc-200">{formatAdTimer(remainingSec)}</span>
           </div>
@@ -363,21 +673,21 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
             muted
             playsInline
             loop
-            className="absolute inset-0 h-full w-full object-cover opacity-80"
+            className="absolute inset-0 h-full w-full object-contain bg-black"
           />
         ) : (
           <img
             src={fallbackDirectMedia}
             alt={adConfig.preRollTitle}
             referrerPolicy="no-referrer"
-            className="absolute inset-0 h-full w-full object-cover opacity-80"
+            className="absolute inset-0 h-full w-full object-contain bg-black"
           />
         ))}
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/35" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/30" />
 
       <div className="relative z-10 flex items-center justify-between gap-2">
         <span className="rounded bg-amber-400 px-2 py-0.5 text-[11px] font-bold uppercase text-zinc-950">
-          Ad
+          {isTestAd ? 'Test Ad' : 'Ad'}
         </span>
       </div>
 

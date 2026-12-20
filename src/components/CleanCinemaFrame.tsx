@@ -60,6 +60,32 @@ function isYoutubeUrl(rawUrl: string): boolean {
   return /(?:youtube\.com|youtube-nocookie\.com|youtu\.be)/i.test(rawUrl);
 }
 
+function isTrustedOpenVideoEmbed(rawUrl: string): boolean {
+  const clean = (rawUrl || '').trim();
+  if (/^\/api\/sports\/embed\b/i.test(clean) || /\/api\/sports\/embed\b/i.test(clean)) {
+    return true;
+  }
+  try {
+    const parsed = new URL(clean, typeof window !== 'undefined' ? window.location.origin : 'https://localhost');
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    if (
+      host === 'dailymotion.com' ||
+      host === 'geo.dailymotion.com' ||
+      host === 'player.vimeo.com' ||
+      host === 'archive.org' ||
+      host === 'odysee.com'
+    ) {
+      return true;
+    }
+    if (/\/videos\/embed\//i.test(parsed.pathname)) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 function isInvalidOrSelfEmbedUrl(rawUrl: string): boolean {
   const clean = (rawUrl || '').trim();
   if (!clean || clean === '/' || clean.startsWith('?') || clean.startsWith('#')) return true;
@@ -135,6 +161,7 @@ export function CleanCinemaFrame({
   const [hasStarted, setHasStarted] = useState(autoStart);
   const [posterFailed, setPosterFailed] = useState(false);
   const [sportsSrcDoc, setSportsSrcDoc] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const blockedNotifiedRef = useRef(false);
@@ -169,12 +196,12 @@ export function CleanCinemaFrame({
     } else {
       setFrameErrored(false);
       setHasStarted(true);
-      // Never block or falsely reload working embeds whose subresources/ads delay iframe onLoad.
-      // Auto-dismiss the loading indicator promptly so the player is immediately visible and interactive.
+      // Wait up to 6s for iframe onLoad (covers slow networks / third-party subresources)
+      // before revealing the frame cleanly so there's neither a black flash nor a stuck spinner.
       loadWatchdogRef.current = window.setTimeout(() => {
         setFrameLoaded(true);
         loadWatchdogRef.current = null;
-      }, 450);
+      }, 6000);
     }
     return () => {
       if (loadWatchdogRef.current !== null) {
@@ -182,7 +209,7 @@ export function CleanCinemaFrame({
         loadWatchdogRef.current = null;
       }
     };
-  }, [embedUrl, isLegacyYoutube, isSandboxBlockedFrame]);
+  }, [embedUrl, isLegacyYoutube, isSandboxBlockedFrame, reloadNonce]);
 
   const cleanTitle = sanitizeDisplayTitle(title);
   const isLive = isLiveStreamItem(duration, category);
@@ -194,6 +221,7 @@ export function CleanCinemaFrame({
   const isStrictSandboxedSportsFrame =
     isCleanSportsEmbed ||
     /(?:alrounderlive|allrounderlive|matchdekho)\./i.test(resolvedEmbedUrl);
+  const useUnrestrictedTrustedFrame = isTrustedOpenVideoEmbed(resolvedEmbedUrl);
 
   // Live sports embeds now render directly via <AlrLiveMatchPlayer /> (no srcDoc ClearKey/fetch errors!).
   useEffect(() => {
@@ -250,16 +278,35 @@ export function CleanCinemaFrame({
             <>
               <Loader2 className="h-9 w-9 animate-spin text-rose-500" aria-hidden="true" />
               <p className="text-sm font-semibold text-white">
-                Finding working mirror for same movie — switching automatically...
+                Finding verified mirror for the same movie — switching automatically...
               </p>
             </>
           ) : (
             <>
               <AlertTriangle className="h-9 w-9 text-amber-400" aria-hidden="true" />
               <p className="text-sm font-semibold text-white max-w-md">
-                This stream is unavailable on this host. Tap below to auto-fetch a working mirror for the same title.
+                {isSandboxBlockedFrame
+                  ? 'This video host blocks embedding inside a sandboxed frame. Choose another verified source below.'
+                  : isLegacyYoutube
+                  ? 'Direct embedded playback is unavailable for this host. Tap below to search a verified playback source.'
+                  : 'This stream is unavailable right now. Tap Retry or search for a verified backup source for the same movie.'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
+                {!isLegacyYoutube && !isSandboxBlockedFrame && !isSelfOrInvalid && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFrameErrored(false);
+                      setFrameLoaded(false);
+                      blockedNotifiedRef.current = false;
+                      setReloadNonce((n) => n + 1);
+                    }}
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/20 bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 transition-colors"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Retry</span>
+                  </button>
+                )}
                 {onSwitchMirror && (
                   <button
                     type="button"
@@ -270,7 +317,7 @@ export function CleanCinemaFrame({
                     className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500 transition-colors"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Auto-Fix Same Movie</span>
+                    <span>Find Verified Backup</span>
                   </button>
                 )}
               </div>
@@ -304,12 +351,30 @@ export function CleanCinemaFrame({
         <div className="h-full w-full bg-black" />
       ) : (
         <div className="relative h-full w-full">
+          {!frameLoaded && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-zinc-950">
+              {resolvedPoster && !posterFailed && (
+                <img
+                  src={resolvedPoster}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  onError={() => setPosterFailed(true)}
+                  className="absolute inset-0 h-full w-full object-cover opacity-25 blur-[2px]"
+                />
+              )}
+              <div className="relative z-10 flex flex-col items-center gap-2 rounded-2xl bg-black/70 px-4 py-3 backdrop-blur-sm border border-white/10">
+                <Loader2 className="h-7 w-7 animate-spin text-rose-500" aria-hidden="true" />
+                <span className="text-xs font-medium text-zinc-200">Loading stream...</span>
+              </div>
+            </div>
+          )}
           <iframe
             ref={(el) => {
               iframeRef.current = el;
               onFrameMount?.(el);
             }}
-            key={`${embedUrl}-${isCleanSportsEmbed ? 'srcdoc' : 'src'}-${dataSaver ? 'low' : 'hd'}-${muted ? 'm' : 'u'}`}
+            key={`${embedUrl}-${isCleanSportsEmbed ? 'srcdoc' : 'src'}-${dataSaver ? 'low' : 'hd'}-${muted ? 'm' : 'u'}-${reloadNonce}`}
             src={isCleanSportsEmbed ? undefined : activeSrc}
             srcDoc={isCleanSportsEmbed ? sportsSrcDoc ?? undefined : undefined}
             title={cleanTitle}
@@ -348,12 +413,12 @@ export function CleanCinemaFrame({
                 onAutoBlocked?.();
               }
             }}
-            className={`h-full w-full border-0 transform-gpu ${
-              fillCover || tvCornerCrop ? 'transition-transform duration-200 ' : ''
-            }${frameScaleClass}`}
+            className={`h-full w-full border-0 transform-gpu transition-opacity duration-200 ${
+              frameLoaded ? 'opacity-100' : 'opacity-0'
+            } ${fillCover || tvCornerCrop ? 'transition-transform duration-200 ' : ''}${frameScaleClass}`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share"
             sandbox={
-              /\/api\/sports\/embed\b/i.test(resolvedEmbedUrl)
+              useUnrestrictedTrustedFrame
                 ? undefined
                 : 'allow-scripts allow-same-origin allow-forms allow-presentation'
             }
