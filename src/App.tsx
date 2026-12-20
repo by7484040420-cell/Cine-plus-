@@ -103,7 +103,10 @@ import {
 import {
   DEFAULT_ADMOB_APP_ID,
   DEFAULT_ADMOB_INTERSTITIAL_ID,
+  DEFAULT_INMOBI_APP_KEY,
+  DEFAULT_INMOBI_PLACEMENT_ID,
   DEFAULT_VAST_PREROLL_URL,
+  buildInMobiVastUrl,
 } from './utils/vastParser.ts';
 import {
   isHindiCinemaVideo,
@@ -610,15 +613,22 @@ export default function App() {
   const [otaErrorText, setOtaErrorText] = useState<string | null>(null);
   const [liveSyncNotice, setLiveSyncNotice] = useState<string | null>(null);
   const normalizeIncomingAdConfig = useCallback((incoming: AdConfig): AdConfig => {
+    const inmobiAppKey = incoming.inmobiAppKey?.replace(/\D/g, '') || DEFAULT_INMOBI_APP_KEY;
+    const inmobiPlacementId =
+      incoming.inmobiPlacementId?.replace(/\D/g, '') || DEFAULT_INMOBI_PLACEMENT_ID;
     const hasExplicitVastField = typeof incoming.preRollVastUrl === 'string';
-    const preRollVastUrl = hasExplicitVastField
-      ? incoming.preRollVastUrl?.trim() || undefined
-      : DEFAULT_VAST_PREROLL_URL;
+    const rawVast = hasExplicitVastField ? incoming.preRollVastUrl?.trim() || '' : '';
+    const preRollVastUrl =
+      rawVast && !/\/21775744923\/external\/single_preroll_skippable/i.test(rawVast)
+        ? rawVast
+        : buildInMobiVastUrl(inmobiPlacementId, inmobiAppKey);
     return {
       ...incoming,
       enabled: incoming.enabled ?? true,
       preRollEnabled: hasExplicitVastField ? incoming.preRollEnabled : true,
       preRollVastUrl,
+      inmobiAppKey,
+      inmobiPlacementId,
       admobAppId: incoming.admobAppId?.trim() || DEFAULT_ADMOB_APP_ID,
       admobInterstitialId: incoming.admobInterstitialId?.trim() || DEFAULT_ADMOB_INTERSTITIAL_ID,
     };
@@ -635,6 +645,8 @@ export default function App() {
     preRollTitle: 'CinePulse Video Ad',
     preRollVastUrl: DEFAULT_VAST_PREROLL_URL,
     preRollSkipSec: 5,
+    inmobiAppKey: DEFAULT_INMOBI_APP_KEY,
+    inmobiPlacementId: DEFAULT_INMOBI_PLACEMENT_ID,
     admobAppId: DEFAULT_ADMOB_APP_ID,
     admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
     footerAdEnabled: true,

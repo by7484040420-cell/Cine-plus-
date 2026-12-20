@@ -251,19 +251,19 @@ export function TheaterPlayer({
   const [controlsVisible, setControlsVisible] = useState(true);
 
   // Admin Pre-Roll Ad state:
-  // - Inside Native APK with Google AdMob SDK: try user's real AdMob Interstitial/Video ad first (90s cooldown).
-  //   If AdMob shows, keep VAST hidden (zero double ads). If AdMob isn't ready / No Fill yet, fall back cleanly
-  //   to VastPreRollPlayer so the app behaves consistently with the web player.
-  // - On Web preview: play VastPreRollPlayer directly.
+  // - Prioritize InMobi / custom VAST skippable video pre-roll ("YouTube-style") on both Web and Android APK.
+  // - If VAST returns No-Fill (e.g. InMobi Pending Review) inside Native APK with Google AdMob SDK,
+  //   fall back cleanly to AdMob Interstitial once per cooldown (zero double ads).
   const nativeAdmobActive = hasNativeAdmobEngine() && Boolean(adConfig?.enabled);
   const canShowVastOverlay = Boolean(
     adConfig?.enabled &&
       adConfig?.preRollEnabled &&
-      (adConfig.preRollVastUrl || adConfig.preRollMediaUrl || adConfig.preRollTitle)
+      (adConfig.inmobiPlacementId ||
+        adConfig.preRollVastUrl ||
+        adConfig.preRollMediaUrl ||
+        adConfig.preRollTitle)
   );
-  const [preRollDismissed, setPreRollDismissed] = useState(() =>
-    nativeAdmobActive ? true : !canShowVastOverlay
-  );
+  const [preRollDismissed, setPreRollDismissed] = useState(() => !canShowVastOverlay);
   const lastAdmobTriggerVideoRef = useRef<string>('');
   const shouldShowPreRoll = canShowVastOverlay;
 
@@ -525,16 +525,14 @@ export function TheaterPlayer({
     setCurrentTimeSec(0);
     stopSpeech();
 
-    if (nativeAdmobActive && lastAdmobTriggerVideoRef.current !== video.id) {
+    if (canShowVastOverlay) {
+      setPreRollDismissed(false);
+    } else if (nativeAdmobActive && lastAdmobTriggerVideoRef.current !== video.id) {
       lastAdmobTriggerVideoRef.current = video.id;
       setPreRollDismissed(true);
-      void showNativeAdmobInterstitial().then((admobShown) => {
-        if (!admobShown && canShowVastOverlay) {
-          setPreRollDismissed(false);
-        }
-      });
-    } else if (!nativeAdmobActive) {
-      setPreRollDismissed(!canShowVastOverlay);
+      void showNativeAdmobInterstitial();
+    } else {
+      setPreRollDismissed(true);
     }
 
     let revokedUrl: string | null = null;
@@ -2521,7 +2519,17 @@ export function TheaterPlayer({
           <VastPreRollPlayer
             adConfig={adConfig}
             videoKey={`${video.id}:${selectedServerId}`}
-            onComplete={() => setPreRollDismissed(true)}
+            onComplete={(adDisplayed) => {
+              setPreRollDismissed(true);
+              if (
+                !adDisplayed &&
+                nativeAdmobActive &&
+                lastAdmobTriggerVideoRef.current !== video.id
+              ) {
+                lastAdmobTriggerVideoRef.current = video.id;
+                void showNativeAdmobInterstitial();
+              }
+            }}
           />
         )}
       </div>

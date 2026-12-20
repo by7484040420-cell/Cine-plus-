@@ -1,5 +1,25 @@
-export const DEFAULT_VAST_PREROLL_URL =
-  'https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_preroll_skippable&sz=640x480&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&correlator=';
+export const DEFAULT_INMOBI_APP_KEY = '10000272245';
+export const DEFAULT_INMOBI_PLACEMENT_ID = '10000936904';
+export const INMOBI_VAST_ENDPOINT = 'https://api.w.inmobi.com/showad/v3/vast';
+
+export function buildInMobiVastUrl(
+  placementId = DEFAULT_INMOBI_PLACEMENT_ID,
+  appKey = DEFAULT_INMOBI_APP_KEY
+): string {
+  const cleanPlacement = placementId.replace(/\D/g, '') || DEFAULT_INMOBI_PLACEMENT_ID;
+  const cleanAppKey = appKey.replace(/\D/g, '') || DEFAULT_INMOBI_APP_KEY;
+  return `${INMOBI_VAST_ENDPOINT}?placementId=${encodeURIComponent(cleanPlacement)}&appKey=${encodeURIComponent(cleanAppKey)}&bundleId=app.openframe.cinema&format=vast`;
+}
+
+export function isInMobiVastUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  return /api\.w\.inmobi\.com\/showad\/v3\/vast|\/api\/ads\/inmobi\/vast/i.test(url);
+}
+
+export const DEFAULT_VAST_PREROLL_URL = buildInMobiVastUrl(
+  DEFAULT_INMOBI_PLACEMENT_ID,
+  DEFAULT_INMOBI_APP_KEY
+);
 
 export const DEFAULT_ADMOB_APP_ID = 'ca-app-pub-8931115059091732~4235273682';
 export const DEFAULT_ADMOB_INTERSTITIAL_ID = 'ca-app-pub-8931115059091732/6568601012';
@@ -66,11 +86,17 @@ export function buildVastRequestUrl(rawTagUrl: string): string {
   const clean = rawTagUrl.trim();
   const correlator = `${Date.now()}${Math.floor(Math.random() * 1_000_000)}`;
   if (!clean) return '';
+  if (/([?&]imp\.id=)([^&]*)/i.test(clean)) {
+    return clean.replace(/([?&]imp\.id=)([^&]*)/i, `$1${correlator}`);
+  }
   if (/([?&]correlator=)([^&]*)/i.test(clean)) {
     return clean.replace(/([?&]correlator=)([^&]*)/i, `$1${correlator}`);
   }
   if (/\[(?:timestamp|correlator|CACHEBUSTING)\]/i.test(clean)) {
     return clean.replace(/\[(?:timestamp|correlator|CACHEBUSTING)\]/gi, correlator);
+  }
+  if (isInMobiVastUrl(clean)) {
+    return `${clean}${clean.includes('?') ? '&' : '?'}imp.id=${correlator}`;
   }
   return `${clean}${clean.includes('?') ? '&' : '?'}correlator=${correlator}`;
 }
@@ -156,7 +182,8 @@ function mergeTracking(
 async function fetchVastXmlText(
   url: string,
   proxyResolver?: (target: string) => string,
-  timeoutMs = 4500
+  timeoutMs = 4500,
+  preferProxy = false
 ): Promise<string> {
   const tryFetch = async (fetchUrl: string): Promise<string> => {
     const res = await fetch(fetchUrl, {
@@ -164,15 +191,23 @@ async function fetchVastXmlText(
       credentials: 'omit',
       signal: AbortSignal.timeout(timeoutMs),
     });
+    if (res.status === 204) throw new Error('VAST_NO_FILL');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     if (!text.includes('<VAST')) throw new Error('Invalid VAST XML');
     return text;
   };
 
+  if (preferProxy && proxyResolver) {
+    return await tryFetch(proxyResolver(url));
+  }
+
   try {
     return await tryFetch(url);
   } catch (directErr) {
+    if (directErr instanceof Error && directErr.message === 'VAST_NO_FILL') {
+      throw directErr;
+    }
     if (!proxyResolver) throw directErr;
     return await tryFetch(proxyResolver(url));
   }
@@ -183,6 +218,7 @@ export async function fetchAndParseVastAd(
   options?: {
     defaultSkipSec?: number;
     proxyResolver?: (target: string) => string;
+    preferProxy?: boolean;
     timeoutMs?: number;
   }
 ): Promise<ParsedVastAd | null> {
@@ -200,7 +236,12 @@ export async function fetchAndParseVastAd(
   for (let hop = 0; hop < maxHops && currentUrl; hop++) {
     let xmlText = '';
     try {
-      xmlText = await fetchVastXmlText(currentUrl, options?.proxyResolver, options?.timeoutMs ?? 4500);
+      xmlText = await fetchVastXmlText(
+        currentUrl,
+        options?.proxyResolver,
+        options?.timeoutMs ?? 4500,
+        Boolean(options?.preferProxy && hop === 0)
+      );
     } catch {
       return null;
     }

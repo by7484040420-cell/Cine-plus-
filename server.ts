@@ -15957,6 +15957,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     preRollMediaUrl?: string;
     preRollLinkUrl?: string;
     preRollSkipSec: number;
+    inmobiAppKey?: string;
+    inmobiPlacementId?: string;
     admobAppId?: string;
     admobInterstitialId?: string;
     footerAdEnabled: boolean;
@@ -16077,8 +16079,25 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     updatedAt: Date.now(),
   };
 
-  const DEFAULT_VAST_PREROLL_URL =
-    'https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_preroll_skippable&sz=640x480&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&correlator=';
+  const DEFAULT_INMOBI_APP_KEY = '10000272245';
+  const DEFAULT_INMOBI_PLACEMENT_ID = '10000936904';
+  const INMOBI_VAST_ENDPOINT = 'https://api.w.inmobi.com/showad/v3/vast';
+  const LEGACY_GOOGLE_TEST_VAST_RE =
+    /pubads\.g\.doubleclick\.net\/gampad\/ads.*\/21775744923\/external\/single_preroll_skippable/i;
+
+  function buildInMobiVastEndpoint(
+    placementId = DEFAULT_INMOBI_PLACEMENT_ID,
+    appKey = DEFAULT_INMOBI_APP_KEY
+  ): string {
+    const cleanPlacement = placementId.replace(/\D/g, '') || DEFAULT_INMOBI_PLACEMENT_ID;
+    const cleanAppKey = appKey.replace(/\D/g, '') || DEFAULT_INMOBI_APP_KEY;
+    return `${INMOBI_VAST_ENDPOINT}?placementId=${encodeURIComponent(cleanPlacement)}&appKey=${encodeURIComponent(cleanAppKey)}&bundleId=app.openframe.cinema&format=vast`;
+  }
+
+  const DEFAULT_VAST_PREROLL_URL = buildInMobiVastEndpoint(
+    DEFAULT_INMOBI_PLACEMENT_ID,
+    DEFAULT_INMOBI_APP_KEY
+  );
   const DEFAULT_ADMOB_APP_ID = 'ca-app-pub-8931115059091732~4235273682';
   const DEFAULT_ADMOB_INTERSTITIAL_ID = 'ca-app-pub-8931115059091732/6568601012';
 
@@ -16092,6 +16111,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     preRollTitle: 'CinePulse Video Ad',
     preRollVastUrl: DEFAULT_VAST_PREROLL_URL,
     preRollSkipSec: 5,
+    inmobiAppKey: DEFAULT_INMOBI_APP_KEY,
+    inmobiPlacementId: DEFAULT_INMOBI_PLACEMENT_ID,
     admobAppId: DEFAULT_ADMOB_APP_ID,
     admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
     footerAdEnabled: true,
@@ -16127,8 +16148,23 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       if (/^ca-app-pub-\d{10,20}[~/]\d{6,16}$/i.test(clean)) return clean;
       return undefined;
     };
+    const pickNumericId = (val: unknown, fallback: string): string => {
+      if (typeof val !== 'string') return fallback;
+      const digits = val.replace(/\D/g, '').slice(0, 24);
+      return digits.length >= 6 ? digits : fallback;
+    };
+    const inmobiAppKey = pickNumericId(obj.inmobiAppKey, DEFAULT_INMOBI_APP_KEY);
+    const inmobiPlacementId = pickNumericId(obj.inmobiPlacementId, DEFAULT_INMOBI_PLACEMENT_ID);
     const skipRaw = Number(obj.preRollSkipSec);
     const hasExplicitVast = typeof obj.preRollVastUrl === 'string';
+    const rawVastSanitized = hasExplicitVast ? pickHttps(obj.preRollVastUrl, 1200) ?? '' : '';
+    const shouldUpgradeToInMobi =
+      !rawVastSanitized ||
+      LEGACY_GOOGLE_TEST_VAST_RE.test(rawVastSanitized) ||
+      /api\.w\.inmobi\.com\/showad\/v3\/vast/i.test(rawVastSanitized);
+    const resolvedVastUrl = shouldUpgradeToInMobi
+      ? buildInMobiVastEndpoint(inmobiPlacementId, inmobiAppKey)
+      : rawVastSanitized;
     return {
       enabled: Boolean(obj.enabled),
       bannerEnabled: Boolean(obj.bannerEnabled),
@@ -16149,12 +16185,12 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         typeof obj.preRollTitle === 'string' && obj.preRollTitle.trim()
           ? obj.preRollTitle.trim().slice(0, 90)
           : DEFAULT_AD_CONFIG.preRollTitle,
-      preRollVastUrl: hasExplicitVast
-        ? pickHttps(obj.preRollVastUrl, 1200) ?? ''
-        : DEFAULT_VAST_PREROLL_URL,
+      preRollVastUrl: resolvedVastUrl,
       preRollMediaUrl: pickMedia(obj.preRollMediaUrl),
       preRollLinkUrl: pickHttps(obj.preRollLinkUrl),
       preRollSkipSec: Number.isFinite(skipRaw) ? Math.min(30, Math.max(2, Math.round(skipRaw))) : 5,
+      inmobiAppKey,
+      inmobiPlacementId,
       admobAppId: pickAdmob(obj.admobAppId, DEFAULT_ADMOB_APP_ID),
       admobInterstitialId: pickAdmob(obj.admobInterstitialId, DEFAULT_ADMOB_INTERSTITIAL_ID),
       footerAdEnabled: Boolean(obj.footerAdEnabled),
@@ -17486,6 +17522,102 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     }
   });
 
+  // Dedicated CORS-safe InMobi Video (VAST API) proxy forwarding client IP/UA & bundle ID
+  app.get('/api/ads/inmobi/vast', async (req: Request, res: Response) => {
+    const debug = req.query.debug === '1';
+    const cleanDigits = (v: unknown, fallback: string): string => {
+      if (typeof v !== 'string') return fallback;
+      const d = v.replace(/\D/g, '').slice(0, 24);
+      return d.length >= 6 ? d : fallback;
+    };
+    const appKey = cleanDigits(
+      req.query.appKey,
+      sharedState.adConfig.inmobiAppKey || DEFAULT_INMOBI_APP_KEY
+    );
+    const placementId = cleanDigits(
+      req.query.placementId,
+      sharedState.adConfig.inmobiPlacementId || DEFAULT_INMOBI_PLACEMENT_ID
+    );
+    const rawForwarded = req.headers['x-forwarded-for'];
+    const clientIp = (
+      (typeof rawForwarded === 'string' ? rawForwarded.split(',')[0] : '') ||
+      req.socket.remoteAddress ||
+      ''
+    )
+      .replace(/^::ffff:/i, '')
+      .trim();
+    const userAgent =
+      (typeof req.headers['user-agent'] === 'string' && req.headers['user-agent'].trim()) ||
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36';
+    const impId = `${Date.now()}${Math.floor(Math.random() * 1_000_000)}`;
+
+    const params = new URLSearchParams({
+      placementId,
+      appKey,
+      bundleId: 'app.openframe.cinema',
+      format: 'vast',
+      'imp.id': impId,
+      'd.ua': userAgent,
+    });
+    if (clientIp && !/^(127\.|::1|localhost)/i.test(clientIp)) {
+      params.set('d.ip', clientIp);
+    }
+
+    const endpoint = `${INMOBI_VAST_ENDPOINT}?${params.toString()}`;
+
+    try {
+      const upstream = await fetch(endpoint, {
+        method: 'GET',
+        headers: {
+          'User-Agent': userAgent,
+          Accept: 'application/xml, text/xml, */*',
+        },
+        signal: AbortSignal.timeout(5000),
+      });
+
+      const body = upstream.status === 204 ? '' : await upstream.text();
+      const filled = upstream.ok && body.includes('<VAST') && /<Ad\b/i.test(body);
+
+      res.setHeader('Cache-Control', 'no-store');
+      if (debug) {
+        res.json({
+          ok: true,
+          appKey,
+          placementId,
+          httpStatus: upstream.status,
+          filled,
+          adStatus: filled ? 'filled' : upstream.status === 204 ? 'no_fill' : 'empty_response',
+          message: filled
+            ? 'InMobi returned a live skippable VAST video ad.'
+            : upstream.status === 204
+              ? 'Connected to InMobi (HTTP 204 No Fill) — normal while Cinepulse is Pending Review on InMobi SSP.'
+              : `InMobi responded with HTTP ${upstream.status}.`,
+        });
+        return;
+      }
+
+      if (!filled) {
+        res.status(204).end();
+        return;
+      }
+      res.setHeader('Content-Type', 'text/xml; charset=utf-8');
+      res.send(body);
+    } catch (err) {
+      if (debug) {
+        res.status(502).json({
+          ok: false,
+          appKey,
+          placementId,
+          filled: false,
+          adStatus: 'error',
+          message: getErrorMessage(err),
+        });
+        return;
+      }
+      res.status(204).end();
+    }
+  });
+
   // Optional CORS-safe proxy for custom VAST XML ad tags
   app.get('/api/ads/vast', async (req: Request, res: Response) => {
     try {
@@ -17498,18 +17630,23 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       const upstream = await fetch(safe.toString(), {
         headers: {
           'User-Agent':
+            (typeof req.headers['user-agent'] === 'string' && req.headers['user-agent'].trim()) ||
             'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36',
           Accept: 'application/xml, text/xml, */*',
         },
         signal: AbortSignal.timeout(5500),
       });
+      res.setHeader('Cache-Control', 'no-store');
+      if (upstream.status === 204) {
+        res.status(204).end();
+        return;
+      }
       if (!upstream.ok) {
         res.status(upstream.status).send('');
         return;
       }
       const xml = await upstream.text();
       res.setHeader('Content-Type', 'text/xml; charset=utf-8');
-      res.setHeader('Cache-Control', 'no-store');
       res.send(xml);
     } catch (err) {
       res.status(502).send(getErrorMessage(err));

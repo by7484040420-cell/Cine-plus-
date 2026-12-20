@@ -34,7 +34,10 @@ import { isValidHttpsUrl, parseEmbedInput } from '../utils/embedParser.ts';
 import {
   DEFAULT_ADMOB_APP_ID,
   DEFAULT_ADMOB_INTERSTITIAL_ID,
+  DEFAULT_INMOBI_APP_KEY,
+  DEFAULT_INMOBI_PLACEMENT_ID,
   DEFAULT_VAST_PREROLL_URL,
+  buildInMobiVastUrl,
 } from '../utils/vastParser.ts';
 import {
   OPENFRAME_APP_VERSION,
@@ -121,6 +124,8 @@ const DEFAULT_AD_CONFIG: AdConfig = {
   preRollTitle: 'CinePulse Video Ad',
   preRollVastUrl: DEFAULT_VAST_PREROLL_URL,
   preRollSkipSec: 5,
+  inmobiAppKey: DEFAULT_INMOBI_APP_KEY,
+  inmobiPlacementId: DEFAULT_INMOBI_PLACEMENT_ID,
   admobAppId: DEFAULT_ADMOB_APP_ID,
   admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
   footerAdEnabled: true,
@@ -373,8 +378,12 @@ export function AdminPanel({
   const [adDraft, setAdDraft] = useState<AdConfig>(() => adConfig ?? DEFAULT_AD_CONFIG);
   const [adSaving, setAdSaving] = useState(false);
   const [adFeedback, setAdFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [inmobiTesting, setInmobiTesting] = useState(false);
+  const [inmobiStatus, setInmobiStatus] = useState<string>(
+    'Ready (App Key: 10000272245 · Tap Test Fill)'
+  );
   const [admobStatus, setAdmobStatus] = useState<string>(() =>
-    isNativeCapacitorApp() ? getNativeAdmobStatus() : 'Web Preview (VAST Video Ad active)'
+    isNativeCapacitorApp() ? getNativeAdmobStatus() : 'Web Preview (InMobi VAST Video Ad active)'
   );
 
   useEffect(() => {
@@ -2118,9 +2127,9 @@ export function AdminPanel({
             <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-white">2. Player Video / AdMob Ads</h3>
+                  <h3 className="text-sm font-semibold text-white">2. Player Video Ads (InMobi VAST &amp; AdMob)</h3>
                   <p className="text-[11px] text-zinc-400">
-                    APK runs your real Google AdMob Interstitial/Video SDK (90s cooldown). VAST URL with /21775744923/ is Google&apos;s test sample — paste your own Ad Manager VAST tag for web revenue.
+                    YouTube-style skippable pre-roll video ad powered by your InMobi Video (VAST API). While InMobi app status is Pending Review, HTTP 204 No-Fill skips cleanly to the video (or falls back to APK AdMob).
                   </p>
                 </div>
                 <label className="inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
@@ -2135,6 +2144,88 @@ export function AdminPanel({
               </div>
 
               <div className="space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-medium uppercase tracking-wide text-amber-300">
+                      InMobi App Key
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={adDraft.inmobiAppKey ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '').slice(0, 24);
+                        setAdDraft((prev) => ({
+                          ...prev,
+                          inmobiAppKey: val,
+                          preRollVastUrl: buildInMobiVastUrl(
+                            prev.inmobiPlacementId || DEFAULT_INMOBI_PLACEMENT_ID,
+                            val || DEFAULT_INMOBI_APP_KEY
+                          ),
+                        }));
+                      }}
+                      placeholder="10000272245"
+                      className="w-full min-h-[40px] rounded-xl border border-amber-500/40 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-medium uppercase tracking-wide text-amber-300">
+                      InMobi Video Placement ID
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={adDraft.inmobiPlacementId ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '').slice(0, 24);
+                        setAdDraft((prev) => ({
+                          ...prev,
+                          inmobiPlacementId: val,
+                          preRollVastUrl: buildInMobiVastUrl(
+                            val || DEFAULT_INMOBI_PLACEMENT_ID,
+                            prev.inmobiAppKey || DEFAULT_INMOBI_APP_KEY
+                          ),
+                        }));
+                      }}
+                      placeholder="10000936904"
+                      className="w-full min-h-[40px] rounded-xl border border-amber-500/40 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-zinc-900/70 px-3 py-2 text-[11px]">
+                  <span className="text-zinc-300 min-w-0 truncate">
+                    InMobi VAST:{' '}
+                    <span className={inmobiStatus.includes('live skippable') ? 'text-emerald-400 font-medium' : 'text-amber-300 font-medium'}>
+                      {inmobiStatus}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={inmobiTesting}
+                    onClick={() => {
+                      setInmobiTesting(true);
+                      const key = adDraft.inmobiAppKey || DEFAULT_INMOBI_APP_KEY;
+                      const pid = adDraft.inmobiPlacementId || DEFAULT_INMOBI_PLACEMENT_ID;
+                      fetch(
+                        apiUrl(
+                          `/api/ads/inmobi/vast?debug=1&appKey=${encodeURIComponent(key)}&placementId=${encodeURIComponent(pid)}`
+                        ),
+                        { cache: 'no-store' }
+                      )
+                        .then((r) => r.json())
+                        .then((data: { message?: string; filled?: boolean }) => {
+                          setInmobiStatus(
+                            data?.message || (data?.filled ? 'Ad Filled (200)' : 'No Fill (204)')
+                          );
+                        })
+                        .catch(() => setInmobiStatus('Network check failed'))
+                        .finally(() => setInmobiTesting(false));
+                    }}
+                    className="rounded-lg border border-amber-500/40 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/15 disabled:opacity-60"
+                  >
+                    {inmobiTesting ? 'Checking…' : 'Test InMobi Fill'}
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={adDraft.preRollTitle}
@@ -2146,8 +2237,8 @@ export function AdminPanel({
                   type="url"
                   value={adDraft.preRollVastUrl ?? ''}
                   onChange={(e) => setAdDraft((prev) => ({ ...prev, preRollVastUrl: e.target.value }))}
-                  placeholder="VAST Skippable Video Ad Tag URL (Google DoubleClick / Ad Manager HTTPS)"
-                  className="w-full min-h-[40px] rounded-xl border border-amber-500/40 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-amber-400 focus:outline-none"
+                  placeholder="VAST Skippable Video Ad Tag URL (HTTPS)"
+                  className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-rose-500 focus:outline-none"
                 />
                 <input
                   type="url"
@@ -2187,7 +2278,7 @@ export function AdminPanel({
                       setAdmobStatus(
                         isNativeCapacitorApp()
                           ? getNativeAdmobStatus()
-                          : 'Web Preview (VAST Video Ad active)'
+                          : 'Web Preview (InMobi VAST Video Ad active)'
                       )
                     }
                     className="rounded-lg border border-zinc-700 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"

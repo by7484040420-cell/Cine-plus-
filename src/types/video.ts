@@ -127,6 +127,8 @@ export interface AdConfig {
   preRollMediaUrl?: string;
   preRollLinkUrl?: string;
   preRollSkipSec: number;
+  inmobiAppKey?: string;
+  inmobiPlacementId?: string;
   admobAppId?: string;
   admobInterstitialId?: string;
   footerAdEnabled: boolean;

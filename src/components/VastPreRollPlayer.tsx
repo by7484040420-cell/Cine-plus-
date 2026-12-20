@@ -3,16 +3,20 @@ import { ExternalLink, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import type { AdConfig } from '../types/video.ts';
 import { apiUrl } from '../utils/appRuntime.ts';
 import {
+  DEFAULT_INMOBI_APP_KEY,
+  DEFAULT_INMOBI_PLACEMENT_ID,
   DEFAULT_VAST_PREROLL_URL,
+  buildInMobiVastUrl,
   fetchAndParseVastAd,
   fireVastBeacon,
+  isInMobiVastUrl,
   type ParsedVastAd,
 } from '../utils/vastParser.ts';
 
 interface VastPreRollPlayerProps {
   adConfig: AdConfig;
   videoKey: string;
-  onComplete: () => void;
+  onComplete: (adDisplayed: boolean) => void;
 }
 
 function formatAdTimer(seconds: number): string {
@@ -28,9 +32,15 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
   const startedRef = useRef(false);
   const firedQuartilesRef = useRef<Set<string>>(new Set());
 
-  const vastUrl = (adConfig.preRollVastUrl ?? '').trim() || DEFAULT_VAST_PREROLL_URL;
+  const inmobiAppKey = (adConfig.inmobiAppKey ?? '').replace(/\D/g, '') || DEFAULT_INMOBI_APP_KEY;
+  const inmobiPlacementId =
+    (adConfig.inmobiPlacementId ?? '').replace(/\D/g, '') || DEFAULT_INMOBI_PLACEMENT_ID;
+  const configuredVast = (adConfig.preRollVastUrl ?? '').trim();
+  const vastUrl =
+    configuredVast || buildInMobiVastUrl(inmobiPlacementId, inmobiAppKey) || DEFAULT_VAST_PREROLL_URL;
+  const useInMobiProxy = isInMobiVastUrl(vastUrl);
   const fallbackDirectMedia = (adConfig.preRollMediaUrl ?? '').trim();
-  const useVast = Boolean(vastUrl && /^https:\/\//i.test(vastUrl));
+  const useVast = Boolean(vastUrl && (/^https:\/\//i.test(vastUrl) || vastUrl.startsWith('/api/ads/')));
 
   const [status, setStatus] = useState<'loading' | 'playing' | 'fallback'>(() =>
     useVast ? 'loading' : 'fallback'
@@ -43,10 +53,10 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
     Math.max(2, adConfig.preRollSkipSec ?? 5)
   );
 
-  const finishAd = () => {
+  const finishAd = (adDisplayed = false) => {
     if (completedRef.current) return;
     completedRef.current = true;
-    onComplete();
+    onComplete(adDisplayed);
   };
 
   useEffect(() => {
@@ -59,8 +69,8 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
     setFallbackSkipLeft(Math.max(2, adConfig.preRollSkipSec ?? 5));
 
     if (!useVast) {
-      if (!fallbackDirectMedia && !adConfig.preRollTitle) {
-        finishAd();
+      if (!fallbackDirectMedia) {
+        finishAd(false);
         return;
       }
       setVastAd(null);
@@ -77,14 +87,24 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
         if (fallbackDirectMedia) {
           setStatus('fallback');
         } else {
-          finishAd();
+          finishAd(false);
         }
       }
     }, 6500);
 
+    const proxyEndpoint = useInMobiProxy
+      ? apiUrl(
+          `/api/ads/inmobi/vast?appKey=${encodeURIComponent(inmobiAppKey)}&placementId=${encodeURIComponent(inmobiPlacementId)}`
+        )
+      : '';
+
     void fetchAndParseVastAd(vastUrl, {
       defaultSkipSec: adConfig.preRollSkipSec ?? 5,
-      proxyResolver: (target) => apiUrl(`/api/ads/vast?url=${encodeURIComponent(target)}`),
+      preferProxy: useInMobiProxy,
+      proxyResolver: (target) =>
+        useInMobiProxy && proxyEndpoint
+          ? proxyEndpoint
+          : apiUrl(`/api/ads/vast?url=${encodeURIComponent(target)}`),
       timeoutMs: 4500,
     }).then((parsed) => {
       if (cancelled) return;
@@ -96,7 +116,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
         setStatus('fallback');
       } else {
         window.clearTimeout(safetyTimer);
-        finishAd();
+        finishAd(false);
       }
     });
 
@@ -105,7 +125,16 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
       window.clearTimeout(safetyTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [videoKey, vastUrl, useVast, fallbackDirectMedia, adConfig.preRollSkipSec]);
+  }, [
+    videoKey,
+    vastUrl,
+    useVast,
+    useInMobiProxy,
+    inmobiAppKey,
+    inmobiPlacementId,
+    fallbackDirectMedia,
+    adConfig.preRollSkipSec,
+  ]);
 
   // Attempt autoplay when VAST media is ready (fall back to muted autoplay cleanly like YouTube)
   useEffect(() => {
@@ -151,7 +180,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
     if (vastAd) {
       fireVastBeacon(vastAd.tracking.skip);
     }
-    finishAd();
+    finishAd(true);
   };
 
   const handleClickAdvertiser = () => {
@@ -230,14 +259,14 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
           }}
           onEnded={() => {
             fireVastBeacon(vastAd.tracking.complete);
-            finishAd();
+            finishAd(true);
           }}
           onError={() => {
             fireVastBeacon(vastAd.errorUrls);
             if (fallbackDirectMedia) {
               setStatus('fallback');
             } else {
-              finishAd();
+              finishAd(false);
             }
           }}
         />
@@ -377,7 +406,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
         ) : (
           <button
             type="button"
-            onClick={finishAd}
+            onClick={() => finishAd(true)}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/35 bg-black/85 px-4 text-xs font-bold text-white hover:bg-zinc-900"
           >
             <span>Skip Ad</span>
