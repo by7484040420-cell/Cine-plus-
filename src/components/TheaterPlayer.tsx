@@ -61,6 +61,7 @@ import {
   isRunningInSandboxedIframe,
   prewarmStreamForVideo,
   showNativeAdmobInterstitial,
+  showNativeAdmobRewarded,
   resolveMediaUrl,
   sanitizeEmbedServers,
   searchArchiveHindiDirectFallback,
@@ -530,7 +531,9 @@ export function TheaterPlayer({
     } else if (nativeAdmobActive && lastAdmobTriggerVideoRef.current !== video.id) {
       lastAdmobTriggerVideoRef.current = video.id;
       setPreRollDismissed(true);
-      void showNativeAdmobInterstitial();
+      void showNativeAdmobRewarded().then((shown) => {
+        if (!shown) void showNativeAdmobInterstitial();
+      });
     } else {
       setPreRollDismissed(true);
     }
@@ -2527,7 +2530,9 @@ export function TheaterPlayer({
                 lastAdmobTriggerVideoRef.current !== video.id
               ) {
                 lastAdmobTriggerVideoRef.current = video.id;
-                void showNativeAdmobInterstitial();
+                void showNativeAdmobRewarded().then((shown) => {
+                  if (!shown) void showNativeAdmobInterstitial();
+                });
               }
             }}
           />

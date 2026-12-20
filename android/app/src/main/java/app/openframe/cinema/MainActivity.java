@@ -55,6 +55,8 @@ import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
+import com.google.android.gms.ads.rewarded.RewardedAd;
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -126,15 +128,21 @@ public class MainActivity extends BridgeActivity {
     private ExecutorService otaExecutor = null;
     private volatile boolean otaDownloading = false;
 
-    // Native Google AdMob Interstitial / Video Ad Engine (user's own AdMob unit)
-    private static final String DEFAULT_ADMOB_INTERSTITIAL_ID = "ca-app-pub-8931115059091732/6568601012";
+    // Native Google AdMob Interstitial & Rewarded Video Ad Engine (user's own AdMob units)
+    private static final String DEFAULT_ADMOB_INTERSTITIAL_ID = "ca-app-pub-8931115059091732/1178855189";
+    private static final String DEFAULT_ADMOB_REWARDED_ID = "ca-app-pub-8931115059091732/2150668849";
     private static final long ADMOB_INTERSTITIAL_COOLDOWN_MS = 90_000L;
     private static final int ADMOB_MAX_RETRY_ATTEMPTS = 3;
     private volatile String admobInterstitialUnitId = DEFAULT_ADMOB_INTERSTITIAL_ID;
+    private volatile String admobRewardedUnitId = DEFAULT_ADMOB_REWARDED_ID;
     private volatile String admobStatusText = "Initializing AdMob SDK...";
+    private volatile String admobRewardedStatusText = "Initializing Rewarded Video...";
     private InterstitialAd admobInterstitialAd = null;
+    private RewardedAd admobRewardedAd = null;
     private boolean admobLoading = false;
+    private boolean admobRewardedLoading = false;
     private int admobRetryCount = 0;
+    private int admobRewardedRetryCount = 0;
     private long lastAdmobShownMs = 0L;
 
     private static class DmCacheEntry {
@@ -191,7 +199,6 @@ public class MainActivity extends BridgeActivity {
         "adcolony.com",
         "chartboost.com",
         "vungle.com",
-        "inmobi.com",
         "smartadserver.com",
         "bidswitch.net",
         "casalemedia.com",
@@ -252,6 +259,12 @@ public class MainActivity extends BridgeActivity {
         if (host == null) return false;
         String lowerHost = host.toLowerCase(Locale.ROOT);
         String lowerUrl = uri.toString().toLowerCase(Locale.ROOT);
+        if (lowerHost.equals("inmobi.com") || lowerHost.endsWith(".inmobi.com")) {
+            return true;
+        }
+        if (lowerUrl.contains("/api/ads/inmobi/vast") || lowerUrl.contains("/api/ads/vast")) {
+            return true;
+        }
         if (lowerHost.equals("pubads.g.doubleclick.net") &&
             (lowerUrl.contains("/gampad/ads") || lowerUrl.contains("/pagead/interaction"))) {
             return true;
@@ -1589,6 +1602,70 @@ public class MainActivity extends BridgeActivity {
         );
     }
 
+    private void notifyAdmobRewardedClosedToJs(final boolean wasShown) {
+        mainHandler.post(() -> {
+            Bridge bridge = getBridge();
+            WebView wv = bridge != null ? bridge.getWebView() : null;
+            if (wv != null) {
+                wv.evaluateJavascript(
+                    "if(window.__openframeOnAdmobRewardedClosed){window.__openframeOnAdmobRewardedClosed(" + (wasShown ? "true" : "false") + ");}",
+                    null
+                );
+            }
+        });
+    }
+
+    private void loadAdmobRewardedInternal() {
+        if (admobRewardedLoading || admobRewardedAd != null) return;
+        final String unitId = admobRewardedUnitId;
+        if (unitId == null || !unitId.matches("^ca-app-pub-\\d{10,20}/\\d{6,16}$")) return;
+        admobRewardedLoading = true;
+        admobRewardedStatusText = "Loading Rewarded Video...";
+        AdRequest adRequest = new AdRequest.Builder().build();
+        RewardedAd.load(
+            this,
+            unitId,
+            adRequest,
+            new RewardedAdLoadCallback() {
+                @Override
+                public void onAdLoaded(@NonNull RewardedAd rewardedAd) {
+                    admobRewardedLoading = false;
+                    admobRewardedRetryCount = 0;
+                    admobRewardedAd = rewardedAd;
+                    admobRewardedStatusText = "Rewarded Video Ready";
+                    rewardedAd.setFullScreenContentCallback(new FullScreenContentCallback() {
+                        @Override
+                        public void onAdDismissedFullScreenContent() {
+                            admobRewardedAd = null;
+                            notifyAdmobRewardedClosedToJs(true);
+                            loadAdmobRewardedInternal();
+                        }
+
+                        @Override
+                        public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
+                            admobRewardedAd = null;
+                            admobRewardedStatusText = "Video show failed (" + adError.getCode() + ")";
+                            notifyAdmobRewardedClosedToJs(false);
+                            loadAdmobRewardedInternal();
+                        }
+                    });
+                }
+
+                @Override
+                public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
+                    admobRewardedLoading = false;
+                    admobRewardedAd = null;
+                    admobRewardedStatusText = "No video yet (code " + loadAdError.getCode() + ")";
+                    if (admobRewardedRetryCount < ADMOB_MAX_RETRY_ATTEMPTS) {
+                        admobRewardedRetryCount += 1;
+                        long delayMs = admobRewardedRetryCount * 15_000L;
+                        mainHandler.postDelayed(MainActivity.this::loadAdmobRewardedInternal, delayMs);
+                    }
+                }
+            }
+        );
+    }
+
     private boolean isAdmobCooldownElapsed() {
         return lastAdmobShownMs == 0L || (System.currentTimeMillis() - lastAdmobShownMs) >= ADMOB_INTERSTITIAL_COOLDOWN_MS;
     }
@@ -1618,18 +1695,56 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
-        public String getAdmobStatus() {
-            if (admobInterstitialAd != null) {
-                return isAdmobCooldownElapsed()
-                    ? "Ready (Live AdMob ad loaded)"
-                    : "Loaded (Cooldown active)";
+        public void setAdmobRewardedId(final String unitId) {
+            if (unitId == null) return;
+            final String clean = unitId.trim();
+            if (!clean.matches("^ca-app-pub-\\d{10,20}/\\d{6,16}$")) return;
+            if (!clean.equals(admobRewardedUnitId)) {
+                admobRewardedUnitId = clean;
+                runOnUiThread(() -> {
+                    admobRewardedAd = null;
+                    admobRewardedLoading = false;
+                    admobRewardedRetryCount = 0;
+                    loadAdmobRewardedInternal();
+                });
             }
-            return admobStatusText;
+        }
+
+        @JavascriptInterface
+        public String getAdmobStatus() {
+            String videoPart = admobRewardedAd != null ? "Video Ready" : admobRewardedStatusText;
+            String interPart = admobInterstitialAd != null
+                ? (isAdmobCooldownElapsed() ? "Interstitial Ready" : "Cooldown active")
+                : admobStatusText;
+            return videoPart + " | " + interPart;
         }
 
         @JavascriptInterface
         public boolean isAdmobInterstitialReady() {
             return admobInterstitialAd != null && isAdmobCooldownElapsed();
+        }
+
+        @JavascriptInterface
+        public boolean isAdmobRewardedReady() {
+            return admobRewardedAd != null && isAdmobCooldownElapsed();
+        }
+
+        @JavascriptInterface
+        public boolean showAdmobRewarded() {
+            if (admobRewardedAd == null || !isAdmobCooldownElapsed()) {
+                runOnUiThread(MainActivity.this::loadAdmobRewardedInternal);
+                notifyAdmobRewardedClosedToJs(false);
+                return false;
+            }
+            runOnUiThread(() -> {
+                if (admobRewardedAd != null && isAdmobCooldownElapsed()) {
+                    lastAdmobShownMs = System.currentTimeMillis();
+                    admobRewardedAd.show(MainActivity.this, rewardItem -> {});
+                } else {
+                    notifyAdmobRewardedClosedToJs(false);
+                }
+            });
+            return true;
         }
 
         @JavascriptInterface
@@ -1902,7 +2017,10 @@ public class MainActivity extends BridgeActivity {
         applyCinemaWindowChrome(false);
         try {
             MobileAds.initialize(this, initializationStatus ->
-                runOnUiThread(this::loadAdmobInterstitialInternal)
+                runOnUiThread(() -> {
+                    loadAdmobInterstitialInternal();
+                    loadAdmobRewardedInternal();
+                })
             );
         } catch (Exception ignored) {}
 

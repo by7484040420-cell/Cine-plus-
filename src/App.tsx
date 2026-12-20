@@ -96,6 +96,7 @@ import {
   setSeenAppBuild,
   setSharedCustomDomain,
   syncNativeAdmobInterstitialId,
+  syncNativeAdmobRewardedId,
   triggerNativeOtaUpdate,
   writeApiCache,
   type DataSaverMode,
@@ -103,6 +104,7 @@ import {
 import {
   DEFAULT_ADMOB_APP_ID,
   DEFAULT_ADMOB_INTERSTITIAL_ID,
+  DEFAULT_ADMOB_REWARDED_ID,
   DEFAULT_INMOBI_APP_KEY,
   DEFAULT_INMOBI_PLACEMENT_ID,
   DEFAULT_VAST_PREROLL_URL,
@@ -630,7 +632,13 @@ export default function App() {
       inmobiAppKey,
       inmobiPlacementId,
       admobAppId: incoming.admobAppId?.trim() || DEFAULT_ADMOB_APP_ID,
-      admobInterstitialId: incoming.admobInterstitialId?.trim() || DEFAULT_ADMOB_INTERSTITIAL_ID,
+      admobInterstitialId: (() => {
+        const clean = incoming.admobInterstitialId?.trim() || '';
+        return !clean || clean === 'ca-app-pub-8931115059091732/6568601012'
+          ? DEFAULT_ADMOB_INTERSTITIAL_ID
+          : clean;
+      })(),
+      admobRewardedId: incoming.admobRewardedId?.trim() || DEFAULT_ADMOB_REWARDED_ID,
     };
   }, []);
 
@@ -649,6 +657,7 @@ export default function App() {
     inmobiPlacementId: DEFAULT_INMOBI_PLACEMENT_ID,
     admobAppId: DEFAULT_ADMOB_APP_ID,
     admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
+    admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
     footerAdEnabled: true,
     footerAdText: 'CinePulse Official · Own Ads Active (Edit in Admin Panel)',
     footerAdLinkUrl: '#admin-ads',
@@ -660,7 +669,10 @@ export default function App() {
     if (adConfig?.enabled && adConfig.admobInterstitialId) {
       syncNativeAdmobInterstitialId(adConfig.admobInterstitialId);
     }
-  }, [adConfig?.enabled, adConfig?.admobInterstitialId]);
+    if (adConfig?.enabled && adConfig.admobRewardedId) {
+      syncNativeAdmobRewardedId(adConfig.admobRewardedId);
+    }
+  }, [adConfig?.enabled, adConfig?.admobInterstitialId, adConfig?.admobRewardedId]);
   const [adminReqSection, setAdminReqSection] = useState<{
     section: AdminSection;
     nonce: number;

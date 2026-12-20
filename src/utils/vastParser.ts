@@ -22,7 +22,8 @@ export const DEFAULT_VAST_PREROLL_URL = buildInMobiVastUrl(
 );
 
 export const DEFAULT_ADMOB_APP_ID = 'ca-app-pub-8931115059091732~4235273682';
-export const DEFAULT_ADMOB_INTERSTITIAL_ID = 'ca-app-pub-8931115059091732/6568601012';
+export const DEFAULT_ADMOB_INTERSTITIAL_ID = 'ca-app-pub-8931115059091732/1178855189';
+export const DEFAULT_ADMOB_REWARDED_ID = 'ca-app-pub-8931115059091732/2150668849';
 
 export type VastTrackingEventName =
   | 'start'

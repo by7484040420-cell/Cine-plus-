@@ -34,6 +34,7 @@ import { isValidHttpsUrl, parseEmbedInput } from '../utils/embedParser.ts';
 import {
   DEFAULT_ADMOB_APP_ID,
   DEFAULT_ADMOB_INTERSTITIAL_ID,
+  DEFAULT_ADMOB_REWARDED_ID,
   DEFAULT_INMOBI_APP_KEY,
   DEFAULT_INMOBI_PLACEMENT_ID,
   DEFAULT_VAST_PREROLL_URL,
@@ -128,6 +129,7 @@ const DEFAULT_AD_CONFIG: AdConfig = {
   inmobiPlacementId: DEFAULT_INMOBI_PLACEMENT_ID,
   admobAppId: DEFAULT_ADMOB_APP_ID,
   admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
+  admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
   footerAdEnabled: true,
   footerAdText: 'CinePulse Official · Own Ads Active (Edit in Admin Panel)',
   footerAdLinkUrl: '#admin-ads',
@@ -2247,23 +2249,47 @@ export function AdminPanel({
                   placeholder="Fallback Pre-Roll MP4 Video or Poster Image URL (HTTPS, optional)"
                   className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-rose-500 focus:outline-none"
                 />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <input
-                    type="text"
-                    value={adDraft.admobAppId ?? ''}
-                    onChange={(e) => setAdDraft((prev) => ({ ...prev, admobAppId: e.target.value }))}
-                    placeholder="AdMob App ID (ca-app-pub-...~...)"
-                    className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={adDraft.admobInterstitialId ?? ''}
-                    onChange={(e) =>
-                      setAdDraft((prev) => ({ ...prev, admobInterstitialId: e.target.value }))
-                    }
-                    placeholder="AdMob Interstitial Unit ID (ca-app-pub-.../...)"
-                    className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                      AdMob App ID
+                    </label>
+                    <input
+                      type="text"
+                      value={adDraft.admobAppId ?? ''}
+                      onChange={(e) => setAdDraft((prev) => ({ ...prev, admobAppId: e.target.value }))}
+                      placeholder="ca-app-pub-...~..."
+                      className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                      Interstitial Ad Unit ID
+                    </label>
+                    <input
+                      type="text"
+                      value={adDraft.admobInterstitialId ?? ''}
+                      onChange={(e) =>
+                        setAdDraft((prev) => ({ ...prev, admobInterstitialId: e.target.value }))
+                      }
+                      placeholder="ca-app-pub-.../1178855189"
+                      className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-medium uppercase tracking-wide text-emerald-400">
+                      Rewarded Video Ad ID
+                    </label>
+                    <input
+                      type="text"
+                      value={adDraft.admobRewardedId ?? ''}
+                      onChange={(e) =>
+                        setAdDraft((prev) => ({ ...prev, admobRewardedId: e.target.value }))
+                      }
+                      placeholder="ca-app-pub-.../2150668849"
+                      className="w-full min-h-[40px] rounded-xl border border-emerald-500/40 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-emerald-400 focus:outline-none"
+                    />
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/60 px-3 py-2 text-[11px]">
                   <span className="text-zinc-300">

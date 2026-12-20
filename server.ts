@@ -15961,6 +15961,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     inmobiPlacementId?: string;
     admobAppId?: string;
     admobInterstitialId?: string;
+    admobRewardedId?: string;
     footerAdEnabled: boolean;
     footerAdText: string;
     footerAdLinkUrl?: string;
@@ -16099,7 +16100,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     DEFAULT_INMOBI_APP_KEY
   );
   const DEFAULT_ADMOB_APP_ID = 'ca-app-pub-8931115059091732~4235273682';
-  const DEFAULT_ADMOB_INTERSTITIAL_ID = 'ca-app-pub-8931115059091732/6568601012';
+  const DEFAULT_ADMOB_INTERSTITIAL_ID = 'ca-app-pub-8931115059091732/1178855189';
+  const DEFAULT_ADMOB_REWARDED_ID = 'ca-app-pub-8931115059091732/2150668849';
+  const LEGACY_ADMOB_INTERSTITIAL_ID = 'ca-app-pub-8931115059091732/6568601012';
 
   const DEFAULT_AD_CONFIG: SharedAdConfig = {
     enabled: true,
@@ -16115,6 +16118,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     inmobiPlacementId: DEFAULT_INMOBI_PLACEMENT_ID,
     admobAppId: DEFAULT_ADMOB_APP_ID,
     admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
+    admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
     footerAdEnabled: true,
     footerAdText: 'CinePulse Official Network · 5,000+ Movies, JioHotstar, Netflix & Free Global Cricket',
     updatedAt: Date.now(),
@@ -16192,7 +16196,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       inmobiAppKey,
       inmobiPlacementId,
       admobAppId: pickAdmob(obj.admobAppId, DEFAULT_ADMOB_APP_ID),
-      admobInterstitialId: pickAdmob(obj.admobInterstitialId, DEFAULT_ADMOB_INTERSTITIAL_ID),
+      admobInterstitialId: (() => {
+        const picked = pickAdmob(obj.admobInterstitialId, DEFAULT_ADMOB_INTERSTITIAL_ID);
+        return picked === LEGACY_ADMOB_INTERSTITIAL_ID ? DEFAULT_ADMOB_INTERSTITIAL_ID : picked;
+      })(),
+      admobRewardedId: pickAdmob(obj.admobRewardedId, DEFAULT_ADMOB_REWARDED_ID),
       footerAdEnabled: Boolean(obj.footerAdEnabled),
       footerAdText:
         typeof obj.footerAdText === 'string' && obj.footerAdText.trim()

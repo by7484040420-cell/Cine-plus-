@@ -969,9 +969,12 @@ interface OpenFrameNativeBridge {
   hasYoutubeEngine?: () => boolean;
   hasAdmobEngine?: () => boolean;
   setAdmobInterstitialId?: (unitId: string) => void;
+  setAdmobRewardedId?: (unitId: string) => void;
   getAdmobStatus?: () => string;
   isAdmobInterstitialReady?: () => boolean;
+  isAdmobRewardedReady?: () => boolean;
   showAdmobInterstitial?: () => boolean;
+  showAdmobRewarded?: () => boolean;
   supportsOtaBundle?: () => boolean;
   getOtaBuildNumber?: () => number;
   getOtaVersion?: () => string;
@@ -1051,6 +1054,49 @@ export function syncNativeAdmobInterstitialId(unitId?: string): void {
   } catch {
     // Ignore outside native APK
   }
+}
+
+export function syncNativeAdmobRewardedId(unitId?: string): void {
+  if (!unitId) return;
+  try {
+    getNativeBridge()?.setAdmobRewardedId?.(unitId.trim());
+  } catch {
+    // Ignore outside native APK
+  }
+}
+
+export function showNativeAdmobRewarded(): Promise<boolean> {
+  const bridge = getNativeBridge();
+  if (!bridge?.hasAdmobEngine?.() || !bridge.showAdmobRewarded) {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    const win = window as unknown as {
+      __openframeOnAdmobRewardedClosed?: (shown: boolean) => void;
+    };
+    let settled = false;
+    const finish = (shown: boolean) => {
+      if (settled) return;
+      settled = true;
+      delete win.__openframeOnAdmobRewardedClosed;
+      resolve(shown);
+    };
+    const timer = window.setTimeout(() => finish(false), 12000);
+    win.__openframeOnAdmobRewardedClosed = (shown: boolean) => {
+      window.clearTimeout(timer);
+      finish(Boolean(shown));
+    };
+    try {
+      const triggered = Boolean(bridge.showAdmobRewarded?.());
+      if (!triggered) {
+        window.clearTimeout(timer);
+        finish(false);
+      }
+    } catch {
+      window.clearTimeout(timer);
+      finish(false);
+    }
+  });
 }
 
 export function showNativeAdmobInterstitial(): Promise<boolean> {
