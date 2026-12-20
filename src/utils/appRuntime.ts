@@ -264,6 +264,17 @@ export function buildVerifiedMovieMirrors(
       kind: 'iframe',
       quality: '1080p',
     },
+    {
+      id: `srv-vssh-${cleanImdb}`,
+      label: 'Feed 6 · Verified HD',
+      embedUrl: isSeries
+        ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}`
+        : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'stream-6',
+      kind: 'iframe',
+      quality: '1080p',
+    },
   ];
 }
 

@@ -7485,6 +7485,15 @@ async function startServer() {
           quality: '1080p',
         },
         {
+          id: `srv-tp-vidsrcsh-${cleanId}`,
+          label: 'VidSrcSH · Verified Series HD',
+          embedUrl: `https://vidsrc.sh/embed/tv?imdb=${cleanId}`,
+          sourceUrl: `https://vidsrc.sh/embed/tv?imdb=${cleanId}`,
+          sourceHost: 'vidsrc.sh',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
           id: `srv-tp-vidfast-${cleanId}`,
           label: 'VidFast · HD Series',
           embedUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
@@ -7551,6 +7560,15 @@ async function startServer() {
         quality: '1080p',
       },
       {
+        id: `srv-tp-vidsrcsh-${cleanId}`,
+        label: 'VidSrcSH · Verified Mirror HD',
+        embedUrl: `https://vidsrc.sh/embed/movie?imdb=${cleanId}`,
+        sourceUrl: `https://vidsrc.sh/embed/movie?imdb=${cleanId}`,
+        sourceHost: 'vidsrc.sh',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
         id: `srv-tp-vidfast-${cleanId}`,
         label: 'VidFast · HD Stream',
         embedUrl: `https://vidfast.vc/movie/${cleanId}`,
@@ -7570,6 +7588,582 @@ async function startServer() {
       },
     ];
   }
+
+  function buildTmdbStreamingMirrors(tmdbId: string, isSeries = false): ResolvedStreamServer[] {
+    const cleanId = tmdbId.trim();
+    if (!/^\d{2,10}$/.test(cleanId)) return [];
+    const fxOrigin = getCurrentFrameXTvOrigin();
+    if (isSeries) {
+      return [
+        {
+          id: `srv-tmdb-framextv-${cleanId}`,
+          label: 'FrameXTV · Verified Series HD',
+          embedUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
+          sourceUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
+          sourceHost: new URL(fxOrigin).hostname,
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tmdb-vidsrc-${cleanId}`,
+          label: 'VidSrc · Fast Series HD',
+          embedUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
+          sourceUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
+          sourceHost: 'vidsrc.to',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tmdb-vidsrcsh-${cleanId}`,
+          label: 'VidSrcSH · Verified Series HD',
+          embedUrl: `https://vidsrc.sh/embed/tv?tmdb=${cleanId}`,
+          sourceUrl: `https://vidsrc.sh/embed/tv?tmdb=${cleanId}`,
+          sourceHost: 'vidsrc.sh',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tmdb-hn-${cleanId}`,
+          label: 'HNEmbed · Multi-Audio HD',
+          embedUrl: `https://hnembed.cc/embed/tv/${cleanId}/1/1`,
+          sourceUrl: `https://hnembed.cc/embed/tv/${cleanId}/1/1`,
+          sourceHost: 'hnembed.cc',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tmdb-vidprime-${cleanId}`,
+          label: 'VidPrime · Direct Series HD',
+          embedUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
+          sourceUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
+          sourceHost: 'vidprime.top',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tmdb-vidfast-${cleanId}`,
+          label: 'VidFast · HD Series',
+          embedUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
+          sourceUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
+          sourceHost: 'vidfast.vc',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tmdb-autoembed-${cleanId}`,
+          label: 'AutoEmbed · Backup Series HD',
+          embedUrl: `https://autoembed.me/tv/tmdb/${cleanId}-1-1`,
+          sourceUrl: `https://autoembed.me/tv/tmdb/${cleanId}-1-1`,
+          sourceHost: 'autoembed.me',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+      ];
+    }
+    return [
+      {
+        id: `srv-tmdb-framextv-${cleanId}`,
+        label: 'FrameXTV · Fast HD Player',
+        embedUrl: `${fxOrigin}/embed/movie/${cleanId}`,
+        sourceUrl: `${fxOrigin}/embed/movie/${cleanId}`,
+        sourceHost: new URL(fxOrigin).hostname,
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tmdb-vidsrc-${cleanId}`,
+        label: 'VidSrc · Fast Mirror HD',
+        embedUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
+        sourceUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
+        sourceHost: 'vidsrc.to',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tmdb-vidsrcsh-${cleanId}`,
+        label: 'VidSrcSH · Verified Mirror HD',
+        embedUrl: `https://vidsrc.sh/embed/movie?tmdb=${cleanId}`,
+        sourceUrl: `https://vidsrc.sh/embed/movie?tmdb=${cleanId}`,
+        sourceHost: 'vidsrc.sh',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tmdb-hn-${cleanId}`,
+        label: 'HNEmbed · Multi-Audio Fast HD',
+        embedUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
+        sourceUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
+        sourceHost: 'hnembed.cc',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tmdb-vidprime-${cleanId}`,
+        label: 'VidPrime · Direct HD',
+        embedUrl: `https://vidprime.top/movie/${cleanId}`,
+        sourceUrl: `https://vidprime.top/movie/${cleanId}`,
+        sourceHost: 'vidprime.top',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tmdb-vidfast-${cleanId}`,
+        label: 'VidFast · HD Stream',
+        embedUrl: `https://vidfast.vc/movie/${cleanId}`,
+        sourceUrl: `https://vidfast.vc/movie/${cleanId}`,
+        sourceHost: 'vidfast.vc',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tmdb-autoembed-${cleanId}`,
+        label: 'AutoEmbed · Backup HD',
+        embedUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
+        sourceUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
+        sourceHost: 'autoembed.me',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+    ];
+  }
+
+  // --- RedFlix HD Live Catalog & IMDb Resolver (https://redflix.biz/movies-hd) ---
+  const REDFLIX_BASE = 'https://redflix.biz';
+  const redFlixImdbCache = new Map<string, { expiresAt: number; imdbId: string | null }>();
+  const redFlixCatalogCache = new Map<string, { expiresAt: number; payload: { items: SharedVideoRecord[]; hasMore: boolean; totalCount: number } }>();
+
+  async function resolveRedFlixImdbByUrl(movieUrl: string): Promise<string | null> {
+    const cleanUrl = movieUrl.startsWith('http') ? movieUrl : `${REDFLIX_BASE}${movieUrl.startsWith('/') ? '' : '/'}${movieUrl}`;
+    const cached = redFlixImdbCache.get(cleanUrl);
+    if (cached && cached.expiresAt > Date.now()) return cached.imdbId;
+    try {
+      const res = await safeExternalFetch(
+        cleanUrl,
+        { headers: { 'User-Agent': DM_UA, Accept: 'text/html,*/*' }, signal: AbortSignal.timeout(5500) },
+        3
+      );
+      if (!res.ok) return null;
+      const html = await res.text();
+      const imdbId = html.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase() ?? null;
+      redFlixImdbCache.set(cleanUrl, { expiresAt: Date.now() + 24 * 3600 * 1000, imdbId });
+      return imdbId;
+    } catch {
+      redFlixImdbCache.set(cleanUrl, { expiresAt: Date.now() + 30 * 60 * 1000, imdbId: null });
+      return null;
+    }
+  }
+
+  async function fetchRedFlixCatalog(opts: {
+    page?: number;
+    sort?: 'popular' | 'rating' | 'latest';
+    q?: string;
+    year?: string;
+    limit?: number;
+  }): Promise<{ items: SharedVideoRecord[]; hasMore: boolean; totalCount: number }> {
+    const page = Math.max(1, Math.min(20, Number(opts.page) || 1));
+    const sort = opts.sort || 'latest';
+    const q = (opts.q || '').trim().toLowerCase();
+    const yearFilter = (opts.year || '').trim();
+    const limit = Math.max(6, Math.min(30, Number(opts.limit) || 18));
+    const cacheKey = `rf:${sort}:${page}:${yearFilter}:${q}:${limit}`;
+    const cached = redFlixCatalogCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.payload;
+
+    const listUrl =
+      /^\d{4}$/.test(yearFilter)
+        ? `${REDFLIX_BASE}/movies-hd/year/${yearFilter}${page > 1 ? `?page=${page}` : ''}`
+        : `${REDFLIX_BASE}/movies-hd${
+            sort === 'popular' || sort === 'rating'
+              ? `?sort=${sort}${page > 1 ? `&page=${page}` : ''}`
+              : page > 1
+              ? `?page=${page}`
+              : ''
+          }`;
+    try {
+      const res = await safeExternalFetch(
+        listUrl,
+        { headers: { 'User-Agent': DM_UA, Accept: 'text/html,*/*' }, signal: AbortSignal.timeout(7000) },
+        3
+      );
+      if (!res.ok) return { items: [], hasMore: false, totalCount: 0 };
+      const html = await res.text();
+      const rawCards: Array<{ href: string; title: string; posterUrl?: string; year: string; slug: string }> = [];
+      const seen = new Set<string>();
+      const cardRe =
+        /<a[^>]+href=["'](https?:\/\/redflix\.biz\/movie\/([^"'#?]+)|\/movie\/([^"'#?]+))["'][^>]*aria-label=["']([^"']+)["'][^>]*>[\s\S]{0,600}?<img[^>]+src=["']([^"']+)["']/gi;
+      let m: RegExpExecArray | null;
+      while ((m = cardRe.exec(html)) !== null && rawCards.length < 48) {
+        const slug = (m[2] || m[3] || '').trim();
+        if (!slug || seen.has(slug)) continue;
+        seen.add(slug);
+        const title = m[4].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
+        if (!title || BLOCKED_ADULT_RE.test(title) || isNonMovieTrailerOrNewsTitle(title)) continue;
+        if (q && !title.toLowerCase().includes(q)) continue;
+        const year = (slug.match(/\b(20[12]\d|19\d\d)\b/) ?? title.match(/\b(20[12]\d|19\d\d)\b/) ?? [])[1] || '2026';
+        const imgSrc = m[5] || '';
+        const posterUrl = imgSrc.startsWith('http')
+          ? imgSrc
+          : imgSrc.startsWith('/') && !imgSrc.includes('no-poster')
+          ? `${REDFLIX_BASE}${imgSrc}`
+          : undefined;
+        rawCards.push({
+          href: `${REDFLIX_BASE}/movie/${slug}`,
+          title,
+          posterUrl,
+          year,
+          slug,
+        });
+      }
+
+      const selected = rawCards.slice(0, limit);
+      const enriched = await Promise.all(
+        selected.map(async (card) => {
+          const imdbId = await resolveRedFlixImdbByUrl(card.href);
+          if (!imdbId) return null;
+          const servers = buildThirdPartyStreamingMirrors(imdbId, false).map((s) => ({
+            ...s,
+            kind: 'iframe' as const,
+          }));
+          if (servers.length === 0) return null;
+          return {
+            id: `rf-${imdbId}`,
+            title: card.title,
+            year: card.year,
+            category: 'Action' as const,
+            duration: 'Full Movie',
+            channel: 'RedFlix HD',
+            imdbId,
+            servers,
+            downloads: [],
+            posterUrl: card.posterUrl,
+            fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+            description: `${card.title} (${card.year}) — Auto-synced from RedFlix HD with multi-mirror verified playback.`,
+            addedAt: new Date().toISOString().slice(0, 10),
+            published: true,
+          } as SharedVideoRecord;
+        })
+      );
+
+      const items = enriched.filter((x): x is SharedVideoRecord => Boolean(x));
+      const payload = {
+        items,
+        hasMore: rawCards.length >= 16 && page < 20,
+        totalCount: Math.max(items.length, rawCards.length * 10),
+      };
+      redFlixCatalogCache.set(cacheKey, { expiresAt: Date.now() + 20 * 60 * 1000, payload });
+      return payload;
+    } catch {
+      return { items: [], hasMore: false, totalCount: 0 };
+    }
+  }
+
+  async function resolveRedFlixImdbByTitle(title: string): Promise<string | null> {
+    const clean = normalizeMovieSearchTitle(title).toLowerCase();
+    if (!clean) return null;
+    const cat = await fetchRedFlixCatalog({ q: clean, page: 1, limit: 6 }).catch(() => ({ items: [] }));
+    const hit = cat.items.find((it) => isSameMovieIdentity(it.title, title));
+    return hit?.imdbId ?? null;
+  }
+
+  app.get('/api/redflix/catalog', async (req: Request, res: Response) => {
+    const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
+    const sort = req.query.sort === 'popular' || req.query.sort === 'rating' ? req.query.sort : 'latest';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const year = typeof req.query.year === 'string' ? req.query.year.trim() : '';
+    const payload = await fetchRedFlixCatalog({ page, sort, q, year, limit: 18 });
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({ ...payload, page, source: 'redflix.biz' });
+  });
+
+  // --- Net27 Watch Live Catalog & TMDB Resolver (https://net27.watch/ & /hi/) ---
+  const NET27_BASE = 'https://net27.watch';
+  const net27CatalogCache = new Map<string, { expiresAt: number; payload: { items: SharedVideoRecord[]; hasMore: boolean; totalCount: number } }>();
+
+  async function fetchNet27Catalog(opts: {
+    lang?: 'hi' | 'en' | 'ur' | 'bn';
+    q?: string;
+    page?: number;
+  }): Promise<{ items: SharedVideoRecord[]; hasMore: boolean; totalCount: number }> {
+    const lang = opts.lang || 'hi';
+    const q = (opts.q || '').trim().toLowerCase();
+    const page = Math.max(1, Math.min(5, Number(opts.page) || 1));
+    const cacheKey = `net27:${lang}:${page}:${q}`;
+    const cached = net27CatalogCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.payload;
+
+    const urls =
+      lang === 'hi'
+        ? [`${NET27_BASE}/hi/`, `${NET27_BASE}/`]
+        : lang === 'ur'
+        ? [`${NET27_BASE}/ur/`]
+        : lang === 'bn'
+        ? [`${NET27_BASE}/bn/`]
+        : [`${NET27_BASE}/`];
+
+    try {
+      const htmls = await Promise.all(
+        urls.map((u) =>
+          safeExternalFetch(
+            u,
+            { headers: { 'User-Agent': DM_UA, Accept: 'text/html,*/*' }, signal: AbortSignal.timeout(7000) },
+            3
+          )
+            .then((r) => (r.ok ? r.text() : ''))
+            .catch(() => '')
+        )
+      );
+      const items: SharedVideoRecord[] = [];
+      const seenTmdb = new Set<string>();
+      const posterByTmdb = new Map<string, string>();
+      for (const html of htmls) {
+        if (!html) continue;
+        for (const pm of html.matchAll(/href=["']\/(?:movies|tv)\/[^"'#?]+?-(\d{3,9})\/?["'][^>]*>[\s\S]{0,450}?src=["'](https:\/\/image\.tmdb\.org\/t\/p\/[^"']+)["']/gi)) {
+          if (!posterByTmdb.has(pm[1])) {
+            posterByTmdb.set(pm[1], pm[2].replace('/w185/', '/w342/'));
+          }
+        }
+      }
+      for (const html of htmls) {
+        if (!html) continue;
+        const re =
+          /<a[^>]+href=["'](\/(?:movies|tv)\/([^"'#?]+?)-(\d{3,9})\/?)["'][^>]*>([\s\S]{0,600}?)<\/a>/gi;
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(html)) !== null && items.length < 80) {
+          const path = m[1];
+          const slugRaw = m[2];
+          const tmdbId = m[3];
+          if (!tmdbId || seenTmdb.has(tmdbId)) continue;
+          const isSeries = path.startsWith('/tv/');
+          const inner = m[4];
+          const rawTitle =
+            (inner.match(/alt=["']([^"']+)["']/i)?.[1] || '')
+              .replace(/\s*poster\s*$/i, '')
+              .trim() ||
+            (m[0].match(/aria-label=["']([^"']+)["']/i)?.[1] || '').trim() ||
+            slugRaw.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+          const title = rawTitle
+            .replace(/^more\s+info\s+about\s+/i, '')
+            .replace(/^watch\s+/i, '')
+            .replace(/^number\s+\d+:\s*/i, '')
+            .replace(/&amp;/g, '&')
+            .replace(/&#39;/g, "'")
+            .replace(/&quot;/g, '"')
+            .trim();
+          if (!title || title.length < 2 || BLOCKED_ADULT_RE.test(title) || isNonMovieTrailerOrNewsTitle(title)) continue;
+          if (q && !title.toLowerCase().includes(q)) continue;
+          seenTmdb.add(tmdbId);
+          const posterRaw = inner.match(/src=["'](https:\/\/image\.tmdb\.org\/t\/p\/[^"']+)["']/i)?.[1];
+          const posterUrl = posterRaw ? posterRaw.replace('/w185/', '/w342/') : posterByTmdb.get(tmdbId);
+          const servers = buildTmdbStreamingMirrors(tmdbId, isSeries).map((s) => ({
+            ...s,
+            kind: 'iframe' as const,
+          }));
+          if (servers.length === 0) continue;
+          items.push({
+            id: `n27-${tmdbId}`,
+            title,
+            year: '2026',
+            category: isSeries ? ('Series' as const) : ('Hindi Dub' as const),
+            duration: isSeries ? 'Full Series' : 'Full Movie',
+            channel: lang === 'hi' ? 'Net27 · Hindi & Global' : 'Net27 Watch',
+            servers,
+            downloads: [],
+            posterUrl,
+            fallbackGradient: 'from-indigo-950/60 via-zinc-900 to-zinc-950',
+            description: `${title} — Auto-synced from Net27 Watch (TMDB #${tmdbId}) with multi-mirror verified playback.`,
+            addedAt: new Date().toISOString().slice(0, 10),
+            published: true,
+          });
+        }
+      }
+      const start = (page - 1) * 24;
+      const sliced = items.slice(start, start + 24);
+      const payload = {
+        items: sliced,
+        hasMore: start + 24 < items.length,
+        totalCount: items.length,
+      };
+      net27CatalogCache.set(cacheKey, { expiresAt: Date.now() + 20 * 60 * 1000, payload });
+      return payload;
+    } catch {
+      return { items: [], hasMore: false, totalCount: 0 };
+    }
+  }
+
+  async function resolveNet27TmdbByTitle(title: string): Promise<{ tmdbId: string; isSeries: boolean } | null> {
+    const clean = normalizeMovieSearchTitle(title).toLowerCase();
+    if (!clean) return null;
+    const cat = await fetchNet27Catalog({ lang: 'hi', q: clean, page: 1 }).catch(() => ({ items: [] }));
+    const hit = cat.items.find((it) => isSameMovieIdentity(it.title, title));
+    if (!hit) return null;
+    const tmdbId = hit.id.replace(/^n27-/, '');
+    if (!/^\d{2,10}$/.test(tmdbId)) return null;
+    return { tmdbId, isSeries: hit.category === 'Series' };
+  }
+
+  app.get('/api/net27/catalog', async (req: Request, res: Response) => {
+    const langParam = typeof req.query.lang === 'string' ? req.query.lang.trim().toLowerCase() : 'hi';
+    const lang = langParam === 'en' || langParam === 'ur' || langParam === 'bn' ? langParam : 'hi';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const page = Math.max(1, Math.min(5, Number(req.query.page) || 1));
+    const payload = await fetchNet27Catalog({ lang, q, page });
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({ ...payload, page, source: 'net27.watch' });
+  });
+
+  // --- TBCPL Live Curated Directory (https://tbcpl.lol/ — Movies, Anime & Live TV/Sports) ---
+  type TbcplSiteEntry = {
+    id: string;
+    name: string;
+    url: string;
+    category: 'movies' | 'anime' | 'livetv';
+    host: string;
+  };
+  const TBCPL_FALLBACK_SITES: TbcplSiteEntry[] = [
+    { id: 'tb-1waves', name: '1Waves', url: 'https://www.1waves.gd/', category: 'movies', host: '1waves.gd' },
+    { id: 'tb-1flow', name: '1Flow', url: 'https://www.1flow.st/', category: 'movies', host: '1flow.st' },
+    { id: 'tb-1tube', name: '1Tube', url: 'https://www.1tube.org/', category: 'movies', host: '1tube.org' },
+    { id: 'tb-meowtv', name: 'MeowTV', url: 'https://meowtv.ru/', category: 'movies', host: 'meowtv.ru' },
+    { id: 'tb-cinelite', name: 'Cinelite', url: 'https://cinelite.st/', category: 'movies', host: 'cinelite.st' },
+    { id: 'tb-rivo', name: 'rivo', url: 'https://rivo.st/', category: 'movies', host: 'rivo.st' },
+    { id: 'tb-rivestream', name: 'RiveStream', url: 'https://www.rivestream.app/', category: 'movies', host: 'rivestream.app' },
+    { id: 'tb-flickystream', name: 'FlickyStream', url: 'https://flickystream.mov/', category: 'movies', host: 'flickystream.mov' },
+    { id: 'tb-cinemabz', name: 'CinemaBZ', url: 'https://cinema.bz/', category: 'movies', host: 'cinema.bz' },
+    { id: 'tb-primeflix', name: 'primeflix', url: 'https://primeflix.to/', category: 'movies', host: 'primeflix.to' },
+    { id: 'tb-nepu', name: 'Nepu', url: 'https://nepu.cc/', category: 'movies', host: 'nepu.cc' },
+    { id: 'tb-flixgaze', name: 'flixgaze', url: 'https://www.flixgaze.com/', category: 'movies', host: 'flixgaze.com' },
+    { id: 'tb-movy', name: 'Movy', url: 'https://www.movy.sx/', category: 'movies', host: 'movy.sx' },
+    { id: 'tb-cinejoy', name: 'Cinejoy', url: 'https://cinejoy.pk/', category: 'movies', host: 'cinejoy.pk' },
+    { id: 'tb-hollymoviehd', name: 'HollyMovieHD', url: 'https://hollymoviehd.cc/', category: 'movies', host: 'hollymoviehd.cc' },
+    { id: 'tb-lemovie', name: 'LeMovie', url: 'https://lemovie.site/', category: 'movies', host: 'lemovie.site' },
+    { id: 'tb-onlyflix', name: 'onlyflix', url: 'https://onlyflix.to/', category: 'movies', host: 'onlyflix.to' },
+    { id: 'tb-bingr', name: 'bingr', url: 'https://bingr.st/', category: 'movies', host: 'bingr.st' },
+    { id: 'tb-popcornmovies', name: 'popcornmovies', url: 'https://popcornmovies.st/', category: 'movies', host: 'popcornmovies.st' },
+    { id: 'tb-lookmovie2', name: 'lookmovie2', url: 'https://www.lookmovie2.to/', category: 'movies', host: 'lookmovie2.to' },
+    { id: 'tb-dulo', name: 'Dulo', url: 'https://dulo.mov/', category: 'movies', host: 'dulo.mov' },
+    { id: 'tb-streamingunity', name: 'StreamingUnity', url: 'https://streamingunity.day/', category: 'movies', host: 'streamingunity.day' },
+    { id: 'tb-netplayz', name: 'netplayz', url: 'https://netplayz.top/', category: 'movies', host: 'netplayz.top' },
+    { id: 'tb-atlantic', name: 'atlantic', url: 'https://atlantic.bz/', category: 'movies', host: 'atlantic.bz' },
+    { id: 'tb-cnoto', name: 'cnoto', url: 'https://beta.cno.to/', category: 'movies', host: 'beta.cno.to' },
+    { id: 'tb-reanime', name: 'ReAnime', url: 'https://reanime.cz/', category: 'anime', host: 'reanime.cz' },
+    { id: 'tb-animepahe', name: 'animepahe', url: 'https://animepahe.pw/', category: 'anime', host: 'animepahe.pw' },
+    { id: 'tb-anikoto', name: 'Anikoto', url: 'https://anikototv.bz/', category: 'anime', host: 'anikototv.bz' },
+    { id: 'tb-enma', name: 'Enma', url: 'https://www.enma.lol', category: 'anime', host: 'enma.lol' },
+    { id: 'tb-miruro', name: 'Miruro', url: 'https://www.miruro.to', category: 'anime', host: 'miruro.to' },
+    { id: 'tb-anipm', name: 'anipm', url: 'https://ani.pm/', category: 'anime', host: 'ani.pm' },
+    { id: 'tb-anidream', name: 'anidream', url: 'https://anidream.to/', category: 'anime', host: 'anidream.to' },
+    { id: 'tb-gotaku', name: 'gotaku', url: 'https://gotaku.to/', category: 'anime', host: 'gotaku.to' },
+    { id: 'tb-animenexus', name: 'AnimeNexus', url: 'https://anime.nexus/', category: 'anime', host: 'anime.nexus' },
+    { id: 'tb-anikage', name: 'Anikage', url: 'https://anikage.cc/home', category: 'anime', host: 'anikage.cc' },
+    { id: 'tb-anidap', name: 'AniDap', url: 'https://anidap.lol/', category: 'anime', host: 'anidap.lol' },
+    { id: 'tb-jjba', name: 'jjba', url: 'https://jjba.lol/', category: 'anime', host: 'jjba.lol' },
+    { id: 'tb-aniflix', name: 'Aniflix', url: 'https://aniflix.uno/', category: 'anime', host: 'aniflix.uno' },
+    { id: 'tb-animex', name: 'Animex', url: 'https://animex.one/home', category: 'anime', host: 'animex.one' },
+    { id: 'tb-anistream', name: 'Anistream', url: 'https://anistream.one', category: 'anime', host: 'anistream.one' },
+    { id: 'tb-kaa', name: 'KickAssAnime', url: 'https://kaa.al/', category: 'anime', host: 'kaa.al' },
+    { id: 'tb-aniclover', name: 'AniClover', url: 'https://aniclover.cc/', category: 'anime', host: 'aniclover.cc' },
+    { id: 'tb-justanime', name: 'Justanime', url: 'https://justanime.to/', category: 'anime', host: 'justanime.to' },
+    { id: 'tb-aniwave', name: 'AniWave', url: 'https://aniwave.cx/', category: 'anime', host: 'aniwave.cx' },
+    { id: 'tb-animeheaven', name: 'Animeheaven', url: 'https://animeheaven.me/', category: 'anime', host: 'animeheaven.me' },
+    { id: 'tb-anitaku', name: 'Anitaku', url: 'https://anitaku.io/', category: 'anime', host: 'anitaku.io' },
+    { id: 'tb-lunarx', name: 'Lunar', url: 'https://lunarx.cz/', category: 'anime', host: 'lunarx.cz' },
+    { id: 'tb-fanime', name: 'FAnime', url: 'https://aniv.tv/', category: 'anime', host: 'aniv.tv' },
+    { id: 'tb-dlstreams', name: 'DaddyLive', url: 'https://dlstreams.pk/', category: 'livetv', host: 'dlstreams.pk' },
+    { id: 'tb-damitv', name: 'DAMITV', url: 'https://ondemand.st/', category: 'livetv', host: 'ondemand.st' },
+    { id: 'tb-streamedpk', name: 'Streamed.PK', url: 'https://streamed.pk/', category: 'livetv', host: 'streamed.pk' },
+    { id: 'tb-sportplus', name: 'Sport+', url: 'https://en97.sportplus.watch/', category: 'livetv', host: 'en97.sportplus.watch' },
+    { id: 'tb-thetvapp', name: 'TheTvApp', url: 'https://new.thetvapp.plus/', category: 'livetv', host: 'new.thetvapp.plus' },
+    { id: 'tb-ntvstream', name: 'NTVStream', url: 'https://ntv.cx', category: 'livetv', host: 'ntv.cx' },
+    { id: 'tb-publiciptv', name: 'PublicIPTV', url: 'https://publiciptv.com/', category: 'livetv', host: 'publiciptv.com' },
+    { id: 'tb-streameast', name: 'StreamEast', url: 'https://streamking.cx/', category: 'livetv', host: 'streamking.cx' },
+    { id: 'tb-istreameast', name: 'iStreamEast', url: 'https://streameast.cool/', category: 'livetv', host: 'streameast.cool' },
+    { id: 'tb-sportsurge', name: 'SportSurge', url: 'https://v2.sportsurge.net/', category: 'livetv', host: 'v2.sportsurge.net' },
+    { id: 'tb-tvgarden', name: 'TV Garden', url: 'https://famelack.com/', category: 'livetv', host: 'famelack.com' },
+    { id: 'tb-rivesports', name: 'RiveStream Sports', url: 'https://www.rivestream.app/', category: 'livetv', host: 'rivestream.app' },
+    { id: 'tb-sportsbite', name: 'Sportsbite', url: 'https://sportsbite.org/', category: 'livetv', host: 'sportsbite.org' },
+    { id: 'tb-stmify', name: 'Stmify', url: 'https://stmify.com/', category: 'livetv', host: 'stmify.com' },
+    { id: 'tb-ppvto', name: 'ppv.to', url: 'https://ppv.st/', category: 'livetv', host: 'ppv.st' },
+    { id: 'tb-goalzen', name: 'goalzen', url: 'https://www.goalzen.site/', category: 'livetv', host: 'goalzen.site' },
+    { id: 'tb-fifstream1', name: 'fifstream1', url: 'https://fifstream1.gt.tc/', category: 'livetv', host: 'fifstream1.gt.tc' },
+    { id: 'tb-freetvgarden', name: 'freetvgarden', url: 'https://freetvgarden.com/', category: 'livetv', host: 'freetvgarden.com' },
+  ];
+
+  let tbcplCache: { expiresAt: number; sites: TbcplSiteEntry[]; updatedAt: number } | null = null;
+  async function fetchTbcplDirectory(forceRefresh = false): Promise<{ sites: TbcplSiteEntry[]; updatedAt: number; liveSynced: boolean }> {
+    if (!forceRefresh && tbcplCache && tbcplCache.expiresAt > Date.now()) {
+      return { sites: tbcplCache.sites, updatedAt: tbcplCache.updatedAt, liveSynced: true };
+    }
+    try {
+      const res = await safeExternalFetch(
+        'https://tbcpl.lol/',
+        { headers: { 'User-Agent': DM_UA, Accept: 'text/html,*/*' }, signal: AbortSignal.timeout(7000) },
+        3
+      );
+      if (res.ok) {
+        const html = await res.text();
+        const parsed: TbcplSiteEntry[] = [];
+        const seen = new Set<string>();
+        for (const m of html.matchAll(/<a\b[^>]*data-category=["']([^"']+)["'][^>]*>/gi)) {
+          const tag = m[0];
+          const rawCat = m[1].toLowerCase().trim();
+          if (rawCat !== 'movies' && rawCat !== 'anime' && rawCat !== 'livetv') continue;
+          const href = tag.match(/href=["'](https:\/\/[^"']+)["']/i)?.[1];
+          const title = (tag.match(/title=["']([^"']+)["']/i)?.[1] || '').trim();
+          if (!href || /discord\.gg|reddit\.com|googletagmanager|tbcpl\.lol/i.test(href)) continue;
+          if (BLOCKED_ADULT_RE.test(`${title} ${href}`)) continue;
+          const key = `${rawCat}:${href}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          try {
+            const host = new URL(href).hostname.replace(/^www\./, '');
+            const id = `tb-${rawCat}-${host.replace(/[^a-z0-9]+/gi, '').slice(0, 16)}`;
+            parsed.push({
+              id,
+              name: (title || host).slice(0, 42),
+              url: href,
+              category: rawCat,
+              host,
+            });
+          } catch {
+            // Skip invalid URL
+          }
+        }
+        if (parsed.length >= 20) {
+          const updatedAt = Date.now();
+          tbcplCache = { expiresAt: updatedAt + 6 * 3600 * 1000, sites: parsed, updatedAt };
+          return { sites: parsed, updatedAt, liveSynced: true };
+        }
+      }
+    } catch {
+      // Fallback below
+    }
+    const updatedAt = tbcplCache?.updatedAt || Date.now();
+    const sites = tbcplCache?.sites || TBCPL_FALLBACK_SITES;
+    return { sites, updatedAt, liveSynced: Boolean(tbcplCache) };
+  }
+
+  app.get('/api/tbcpl/directory', async (req: Request, res: Response) => {
+    const force = req.query.refresh === '1';
+    const data = await fetchTbcplDirectory(force);
+    const movies = data.sites.filter((s) => s.category === 'movies');
+    const anime = data.sites.filter((s) => s.category === 'anime');
+    const livetv = data.sites.filter((s) => s.category === 'livetv');
+    res.setHeader('Cache-Control', 'public, max-age=600');
+    res.json({
+      source: 'https://tbcpl.lol/',
+      updatedAt: data.updatedAt,
+      liveSynced: data.liveSynced,
+      totalSites: data.sites.length,
+      counts: { movies: movies.length, anime: anime.length, livetv: livetv.length },
+      movies,
+      anime,
+      livetv,
+      extraHubs: [
+        { id: 'hub-redflix', name: 'RedFlix HD', url: 'https://redflix.biz/movies-hd', category: 'movies', host: 'redflix.biz' },
+        { id: 'hub-net27', name: 'Net27 Watch (Hindi)', url: 'https://net27.watch/hi/', category: 'movies', host: 'net27.watch' },
+      ],
+    });
+  });
 
   const thirdPartyCatalogCache = new Map<string, { expiresAt: number; payload: { items: ReturnType<typeof parseHdHubArticlesFromHtml>; hasMore: boolean; totalCount: number } }>();
   async function fetchThirdPartyWorldCinemaCatalog(opts: {
@@ -8041,6 +8635,8 @@ async function startServer() {
       const wantHdHub = (source === 'all' || source === 'cinema' || source === 'hdhub4u') && page <= 25;
       const wantVega = (source === 'all' || source === 'cinema' || source === 'vegamovies') && page <= 25;
       const wantFilmyFly = (source === 'all' || source === 'cinema' || source === 'filmyfly') && page <= 25;
+      const wantRedFlix = (source === 'all' || source === 'cinema' || source === 'redflix') && page <= 20;
+      const wantNet27 = (source === 'all' || source === 'cinema' || source === 'net27') && page <= 5;
       const wantArchive = source === 'all' || source === 'archive';
       const wantPeertube = (source === 'all' || source === 'peertube') && page <= 40;
       const wantDailymotion = source === 'all' || source === 'dailymotion';
@@ -8057,7 +8653,7 @@ async function startServer() {
         ? `${userQuery || ''} ${year}`.trim()
         : userQuery;
 
-      const [hdPlayRes, bbEpisodes, hdHubRes, vegaRes, filmyFlyRes, thirdPartyRes, archiveRes, ptRes, dmItems] = await Promise.all([
+      const [hdPlayRes, bbEpisodes, hdHubRes, vegaRes, filmyFlyRes, redFlixRes, net27Res, thirdPartyRes, archiveRes, ptRes, dmItems] = await Promise.all([
         wantHdPlay
           ? fetchHdPlay4uCatalog({
               q: userQuery,
@@ -8100,6 +8696,21 @@ async function startServer() {
               page,
             }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 }))
           : Promise.resolve({ items: [], hasMore: false, domain: '', totalCount: 0 }),
+        wantRedFlix
+          ? fetchRedFlixCatalog({
+              page,
+              q: userQuery,
+              year,
+              limit: source === 'redflix' ? 18 : 10,
+            }).catch(() => ({ items: [], hasMore: false, totalCount: 0 }))
+          : Promise.resolve({ items: [], hasMore: false, totalCount: 0 }),
+        wantNet27
+          ? fetchNet27Catalog({
+              lang: 'hi',
+              q: userQuery,
+              page,
+            }).catch(() => ({ items: [], hasMore: false, totalCount: 0 }))
+          : Promise.resolve({ items: [], hasMore: false, totalCount: 0 }),
         wantThirdParty
           ? fetchThirdPartyWorldCinemaCatalog({
               q: userQuery || (/^\d{4}$/.test(year) ? year : ''),
@@ -8219,6 +8830,8 @@ async function startServer() {
       const hdHubItems = filterItems(hdHubRes.items ?? []);
       const vegaItems = filterItems(vegaRes.items ?? []);
       const filmyFlyItems = filterItems(filmyFlyRes.items ?? [], source === 'filmyfly');
+      const redFlixItems = filterItems(redFlixRes.items ?? [], true);
+      const net27Items = filterItems(net27Res.items ?? [], true);
       const thirdPartyItems = filterItems(thirdPartyRes.items ?? [], true);
       const archiveItems = filterItems(archiveRes.items ?? [], source === 'archive' || cat === 'all');
       const ptItems = filterItems(ptRes);
@@ -8239,6 +8852,8 @@ async function startServer() {
         vegaItems.length,
         hdHubItems.length,
         filmyFlyItems.length,
+        redFlixItems.length,
+        net27Items.length,
         thirdPartyItems.length,
         archiveItems.length,
         ptItems.length,
@@ -8249,6 +8864,8 @@ async function startServer() {
         if (i < vegaItems.length) interleaved.push(vegaItems[i]);
         if (i < hdHubItems.length) interleaved.push(hdHubItems[i]);
         if (i < filmyFlyItems.length) interleaved.push(filmyFlyItems[i]);
+        if (i < redFlixItems.length) interleaved.push(redFlixItems[i]);
+        if (i < net27Items.length) interleaved.push(net27Items[i]);
         if (i < thirdPartyItems.length) interleaved.push(thirdPartyItems[i]);
         if (i < archiveItems.length) interleaved.push(archiveItems[i]);
         if (i < ptItems.length) interleaved.push(ptItems[i]);
@@ -8272,6 +8889,8 @@ async function startServer() {
         Boolean(hdHubRes.hasMore) ||
         Boolean(vegaRes.hasMore) ||
         Boolean(filmyFlyRes.hasMore) ||
+        Boolean(redFlixRes.hasMore) ||
+        Boolean(net27Res.hasMore) ||
         Boolean(thirdPartyRes.hasMore) ||
         Boolean(archiveRes.hasMore) ||
         ptItems.length >= 8 ||
@@ -8282,6 +8901,8 @@ async function startServer() {
         (hdHubRes.totalCount || hdHubItems.length) +
         (vegaRes.totalCount || vegaItems.length) +
         (filmyFlyRes.totalCount || filmyFlyItems.length) +
+        (redFlixRes.totalCount || redFlixItems.length) +
+        (net27Res.totalCount || net27Items.length) +
         (thirdPartyRes.totalCount || thirdPartyItems.length);
 
       const archiveBaseCount = Math.max(archiveRes.numFound || 0, source === 'all' ? 520000 : 0);
@@ -10891,23 +11512,41 @@ async function startServer() {
         .slice(0, 60)
         .map(rewriteItemForActiveDomains);
 
-      const ffShelfRes = await withTimeout(fetchFilmyFlyCatalog({ cat: 'all', page: 1 }), 4500, {
-        items: [],
-        hasMore: false,
-        domain: '',
-        totalCount: 0,
-      }).catch(() => ({ items: [] as SharedVideoRecord[], hasMore: false, domain: '', totalCount: 0 }));
+      const [ffShelfRes, rfShelfRes, n27ShelfRes] = await Promise.all([
+        withTimeout(fetchFilmyFlyCatalog({ cat: 'all', page: 1 }), 4500, {
+          items: [],
+          hasMore: false,
+          domain: '',
+          totalCount: 0,
+        }).catch(() => ({ items: [] as SharedVideoRecord[], hasMore: false, domain: '', totalCount: 0 })),
+        withTimeout(fetchRedFlixCatalog({ page: 1, limit: 18 }), 5000, {
+          items: [],
+          hasMore: false,
+          totalCount: 0,
+        }).catch(() => ({ items: [] as SharedVideoRecord[], hasMore: false, totalCount: 0 })),
+        withTimeout(fetchNet27Catalog({ lang: 'hi', page: 1 }), 5000, {
+          items: [],
+          hasMore: false,
+          totalCount: 0,
+        }).catch(() => ({ items: [] as SharedVideoRecord[], hasMore: false, totalCount: 0 })),
+      ]);
       const ffItems = deduplicateCinemaItems([
         ...(ffShelfRes.items ?? []),
         ...getBundledFilmyFlyFallbackEntries().map((e) => e.item),
       ]).slice(0, 60);
+      const rfItems = rfShelfRes.items ?? [];
+      const n27Items = n27ShelfRes.items ?? [];
 
       payload.vegaLatest = vegaItems;
       payload.filmyFlyLatest = ffItems;
+      payload.redflixLatest = rfItems;
+      payload.net27Latest = n27Items;
       payload.hdhubLatest = hdHubItems;
       payload.thirdPartyWorld = thirdPartyWorldRes.items ?? [];
       payload.trendingLatest = deduplicateCinemaItems([
         ...sharedNewTrending,
+        ...rfItems.slice(0, 16),
+        ...n27Items.slice(0, 16),
         ...hdAllCombined,
         ...hdHubItems,
         ...vegaItems,
@@ -11915,8 +12554,27 @@ async function startServer() {
     if (!skipThirdPartyImdb && (forceMirrors || !embedAllowed || directServers.length === 0 || backupServers.length < 2)) {
       const directImdbMatch = imdbParam || rawUrl.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
       const lookupTitle = normalizeMovieSearchTitle(title) || title;
-      const resolvedImdb =
+      let resolvedImdb =
         directImdbMatch || (lookupTitle ? await resolveImdbIdByTitle(lookupTitle, yearHint || undefined).catch(() => null) : null);
+      if (!resolvedImdb && lookupTitle) {
+        resolvedImdb = await resolveRedFlixImdbByTitle(lookupTitle).catch(() => null);
+      }
+      if (!resolvedImdb && lookupTitle) {
+        const n27Hit = await resolveNet27TmdbByTitle(lookupTitle).catch(() => null);
+        if (n27Hit?.tmdbId) {
+          const tmdbMirrors = buildTmdbStreamingMirrors(n27Hit.tmdbId, n27Hit.isSeries);
+          const existingEmbeds = new Set([
+            ...directServers.map((s) => s.embedUrl),
+            ...backupServers.map((s) => s.embedUrl),
+          ]);
+          for (const mirror of tmdbMirrors) {
+            if (!existingEmbeds.has(mirror.embedUrl)) {
+              existingEmbeds.add(mirror.embedUrl);
+              backupServers.push(mirror);
+            }
+          }
+        }
+      }
       if (resolvedImdb) {
         const isSeriesItem =
           catLower === 'series' ||
@@ -14949,33 +15607,42 @@ async function startServer() {
       return;
     }
     try {
-      const [iaRes, hpMaster, hubMaster, vgMaster, ffMaster] = await Promise.all([
+      const [iaRes, hpMaster, hubMaster, vgMaster, ffMaster, rfRes, n27Res, tbRes] = await Promise.all([
         fetchArchiveMoviesCatalog({ collection: 'all', page: 1, rows: 12 }).catch(() => ({ numFound: 150000 })),
         getHdPlay4uMasterIndex().catch(() => []),
         getHdHubMasterIndex().catch(() => ({ items: [] })),
         getVegaMasterIndex().catch(() => ({ items: [] })),
         getFilmyFlyMasterIndex().catch(() => ({ entries: [] })),
+        fetchRedFlixCatalog({ page: 1, limit: 12 }).catch(() => ({ items: [], totalCount: 0 })),
+        fetchNet27Catalog({ lang: 'hi', page: 1 }).catch(() => ({ items: [], totalCount: 0 })),
+        fetchTbcplDirectory().catch(() => ({ sites: TBCPL_FALLBACK_SITES })),
       ]);
       const archiveCount = Math.max(100000, Number(iaRes.numFound) || 2275000);
       const hdplayCount = hpMaster.length;
       const hdhubCount = hubMaster.items.length;
       const vegaCount = vgMaster.items.length;
       const filmyCount = ffMaster.entries.length;
+      const redflixCount = rfRes.totalCount || rfRes.items.length;
+      const net27Count = n27Res.totalCount || n27Res.items.length;
+      const tbcplSitesCount = tbRes.sites.length;
       const totalIndexed =
-        archiveCount + hdplayCount + hdhubCount + vegaCount + filmyCount + sharedState.sharedCatalog.length;
+        archiveCount + hdplayCount + hdhubCount + vegaCount + filmyCount + redflixCount + net27Count + sharedState.sharedCatalog.length;
       const payload = {
         archiveCount,
         hdplayCount,
         hdhubCount,
         vegaCount,
         filmyCount,
+        redflixCount,
+        net27Count,
+        tbcplSitesCount,
         sharedCount: sharedState.sharedCatalog.length,
         totalIndexed,
       };
       catalogStatsCache = { expiresAt: Date.now() + 10 * 60 * 1000, payload };
       res.json(payload);
     } catch {
-      res.json({ archiveCount: 2275000, hdplayCount: 0, hdhubCount: 0, vegaCount: 0, filmyCount: 0, sharedCount: 0, totalIndexed: 2275000 });
+      res.json({ archiveCount: 2275000, hdplayCount: 0, hdhubCount: 0, vegaCount: 0, filmyCount: 0, redflixCount: 0, net27Count: 0, tbcplSitesCount: TBCPL_FALLBACK_SITES.length, sharedCount: 0, totalIndexed: 2275000 });
     }
   });
 
@@ -16942,6 +17609,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         vgMasterData,
         hubMasterData,
         ffMasterData,
+        rfAutoData,
+        n27AutoData,
+        _tbAutoData,
       ] = await Promise.allSettled([
         fetchHdPlay4uCatalog({ cat: 'all', page: 1 }),
         fetchHdPlay4uCatalog({ cat: 'all', page: 2 }),
@@ -16964,6 +17634,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         needs5kBackfill ? getVegaMasterIndex() : Promise.resolve({ items: [], domain: '' }),
         needs5kBackfill ? getHdHubMasterIndex() : Promise.resolve({ items: [], domain: '' }),
         getFilmyFlyMasterIndex(),
+        fetchRedFlixCatalog({ page: 1, limit: 18 }),
+        fetchNet27Catalog({ lang: 'hi', page: 1 }),
+        fetchTbcplDirectory(forceRefresh),
       ]);
 
       const hpItems = [
@@ -16990,6 +17663,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         ...(vgMasterData.status === 'fulfilled' ? vgMasterData.value.items : []),
       ];
       const ffItems = ffMasterData.status === 'fulfilled' ? ffMasterData.value.entries.map((e) => e.item) : [];
+      const rfItems = rfAutoData.status === 'fulfilled' ? rfAutoData.value.items : [];
+      const n27Items = n27AutoData.status === 'fulfilled' ? n27AutoData.value.items : [];
       const tpItems = [
         ...(tpWorld1.status === 'fulfilled' ? tpWorld1.value.items : []),
         ...(tpWorld2.status === 'fulfilled' ? tpWorld2.value.items : []),
@@ -17011,7 +17686,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
       // Interleave latest arrivals across all live sources so every cycle brings fresh variety
       const combinedPool: unknown[] = [];
-      const buckets = [hubItems, vgItems, ffItems, hpItems, hpNetItems, tpItems, dmItems];
+      const buckets = [hubItems, vgItems, ffItems, rfItems, n27Items, hpItems, hpNetItems, tpItems, dmItems];
       const maxLen = Math.max(0, ...buckets.map((b) => b.length));
       for (let i = 0; i < maxLen; i++) {
         for (const bucket of buckets) {
@@ -17056,7 +17731,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         return yb - ya;
       });
 
-      const summary = `HDHub4u(${hubItems.length}) · Vega(${vgItems.length}) · FilmyFly(${ffItems.length}) · HDPlay+OTT(${hpItems.length + hpNetItems.length}) · World(${tpItems.length}) · Direct(${dmItems.length})`;
+      const summary = `HDHub4u(${hubItems.length}) · Vega(${vgItems.length}) · FilmyFly(${ffItems.length}) · RedFlix(${rfItems.length}) · Net27(${n27Items.length}) · HDPlay+OTT(${hpItems.length + hpNetItems.length}) · World(${tpItems.length}) · Direct(${dmItems.length})`;
       sharedState.autoIngest.lastRunAt = Date.now();
       sharedState.autoIngest.lastAddedCount = newlyAdded.length;
       sharedState.autoIngest.lastSourceSummary = summary;

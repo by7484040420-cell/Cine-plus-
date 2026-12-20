@@ -43,6 +43,7 @@ import { DownloadQualityModal } from './components/DownloadQualityModal.tsx';
 import { FeedManagerModal } from './components/FeedManagerModal.tsx';
 import { FloatingMiniPlayer, type MiniPlayerSession } from './components/FloatingMiniPlayer.tsx';
 import { HeroSpotlight } from './components/HeroSpotlight.tsx';
+import { TbcplDirectoryHub } from './components/TbcplDirectoryHub.tsx';
 import { LiveDubStudio } from './components/LiveDubStudio.tsx';
 import { NetflixIntroSplash } from './components/NetflixIntroSplash.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
@@ -213,6 +214,8 @@ type MovieSourceFilter =
   | 'hdhub4u'
   | 'vegamovies'
   | 'filmyfly'
+  | 'redflix'
+  | 'net27'
   | 'cinema'
   | 'archive'
   | 'peertube'
@@ -271,6 +274,8 @@ interface OttShelvesPayload {
   hdhubLatest?: VideoItem[];
   vegaLatest?: VideoItem[];
   filmyFlyLatest?: VideoItem[];
+  redflixLatest?: VideoItem[];
+  net27Latest?: VideoItem[];
   hdCinema?: VideoItem[];
   thirdPartyWorld?: VideoItem[];
   hotstarMix?: VideoItem[];
@@ -1497,6 +1502,8 @@ export default function App() {
       hdhubLatest: pick('hdhubLatest'),
       vegaLatest: pick('vegaLatest'),
       filmyFlyLatest: pick('filmyFlyLatest'),
+      redflixLatest: Array.isArray(cached?.redflixLatest) ? cached!.redflixLatest!.filter((v) => !v.id.startsWith('yt-')) : [],
+      net27Latest: Array.isArray(cached?.net27Latest) ? cached!.net27Latest!.filter((v) => !v.id.startsWith('yt-')) : [],
       hdCinema: pick('hdCinema'),
       thirdPartyWorld: cachedThirdParty,
       hotstarMix: pick('hotstarMix'),
@@ -2121,7 +2128,7 @@ export default function App() {
         const encoded = encodeURIComponent(queryText.trim());
         const letterQs = `&letter=${encodeURIComponent(cleanLetter)}`;
         const yearQs = cleanYear !== 'ALL' ? `&year=${encodeURIComponent(cleanYear)}` : '';
-        const [hpRes, hubRes, vgRes, ffRes, iaRes] = await Promise.allSettled([
+        const [hpRes, hubRes, vgRes, ffRes, rfRes, n27Res, iaRes] = await Promise.allSettled([
           fetch(
             apiUrl(`/api/hdplay/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
             { signal: AbortSignal.timeout(5500) }
@@ -2139,6 +2146,14 @@ export default function App() {
             { signal: AbortSignal.timeout(5500) }
           ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
           fetch(
+            apiUrl(`/api/redflix/catalog?page=${page}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
+            { signal: AbortSignal.timeout(6500) }
+          ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
+          fetch(
+            apiUrl(`/api/net27/catalog?lang=hi&page=${page}${encoded ? `&q=${encoded}` : ''}`),
+            { signal: AbortSignal.timeout(6500) }
+          ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
+          fetch(
             apiUrl(
               `/api/archive/movies?collection=${source === 'archive' ? 'all' : 'hindi'}&cat=${encodeURIComponent(cat)}&letter=${encodeURIComponent(cleanLetter)}&page=${page}&rows=36${
                 encoded ? `&q=${encoded}` : ''
@@ -2153,6 +2168,8 @@ export default function App() {
         const hubItems = hubRes.status === 'fulfilled' && Array.isArray(hubRes.value.items) ? hubRes.value.items : [];
         const vgItems = vgRes.status === 'fulfilled' && Array.isArray(vgRes.value.items) ? vgRes.value.items : [];
         const ffItems = ffRes.status === 'fulfilled' && Array.isArray(ffRes.value.items) ? ffRes.value.items : [];
+        const rfItems = rfRes.status === 'fulfilled' && Array.isArray(rfRes.value.items) ? rfRes.value.items : [];
+        const n27Items = n27Res.status === 'fulfilled' && Array.isArray(n27Res.value.items) ? n27Res.value.items : [];
         const iaItems = iaRes.status === 'fulfilled' && Array.isArray(iaRes.value.items) ? iaRes.value.items : [];
         if (iaRes.status === 'fulfilled' && typeof iaRes.value.numFound === 'number') {
           totalAvailable = iaRes.value.numFound;
@@ -2166,13 +2183,17 @@ export default function App() {
             ? vgItems
             : source === 'filmyfly'
             ? ffItems
+            : source === 'redflix'
+            ? rfItems
+            : source === 'net27'
+            ? n27Items
             : source === 'cinema'
-            ? [...hpItems, ...hubItems, ...vgItems, ...ffItems]
+            ? [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...rfItems, ...n27Items]
             : source === 'archive'
             ? iaItems
-            : [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...iaItems];
+            : [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...rfItems, ...n27Items, ...iaItems];
         fetched = deduplicateCinemaItems(pool).filter(
-          (v) => source === 'archive' || source === 'filmyfly' || isHindiCinemaVideo(v)
+          (v) => source === 'archive' || source === 'filmyfly' || source === 'redflix' || source === 'net27' || isHindiCinemaVideo(v)
         );
         hasMore = fetched.length > 0 && page < 2500;
       } catch {
@@ -2672,6 +2693,14 @@ export default function App() {
           hdhubLatest: mergeUniqueItems(onlyCinema(data.hdhubLatest), onlyCinema(prev.hdhubLatest)),
           vegaLatest: mergeUniqueItems(onlyCinema(data.vegaLatest), onlyCinema(prev.vegaLatest)),
           filmyFlyLatest: mergeUniqueItems(onlyCinema(data.filmyFlyLatest), onlyCinema(prev.filmyFlyLatest)),
+          redflixLatest: mergeUniqueItems(
+            Array.isArray(data.redflixLatest) ? data.redflixLatest.filter((v) => !v.id.startsWith('yt-')) : [],
+            prev.redflixLatest ?? []
+          ),
+          net27Latest: mergeUniqueItems(
+            Array.isArray(data.net27Latest) ? data.net27Latest.filter((v) => !v.id.startsWith('yt-')) : [],
+            prev.net27Latest ?? []
+          ),
           hdCinema: mergeUniqueItems(onlyCinema(data.hdCinema), onlyCinema(prev.hdCinema)),
           thirdPartyWorld: mergeUniqueItems(
             Array.isArray(data.thirdPartyWorld) ? data.thirdPartyWorld : [],
@@ -3061,6 +3090,8 @@ export default function App() {
       ...(ottShelves.cricketLiveTv ?? []),
       ...(ottShelves.vegaLatest ?? []),
       ...(ottShelves.filmyFlyLatest ?? []),
+      ...(ottShelves.redflixLatest ?? []),
+      ...(ottShelves.net27Latest ?? []),
       ...(ottShelves.hdCinema ?? []),
       ...(ottShelves.hotstarMix ?? []),
       ...(ottShelves.southHindi ?? []),
@@ -3181,6 +3212,8 @@ export default function App() {
       ...prioritizedShared,
       ...(ottShelves.vegaLatest ?? []),
       ...(ottShelves.filmyFlyLatest ?? []),
+      ...(ottShelves.redflixLatest ?? []),
+      ...(ottShelves.net27Latest ?? []),
       ...BUNDLED_CINEMA_MOVIES,
     ])
       .filter((v) => !v.id.startsWith('yt-') && isStrictNewTrendingMovie(v))
@@ -3441,6 +3474,8 @@ export default function App() {
           ...(ottShelves.hdhubLatest ?? []),
           ...(ottShelves.vegaLatest ?? []),
           ...(ottShelves.filmyFlyLatest ?? []),
+          ...(ottShelves.redflixLatest ?? []),
+          ...(ottShelves.net27Latest ?? []),
           ...(ottShelves.thirdPartyWorld ?? []),
           ...(ottShelves.hotstarMix ?? []),
           ...(ottShelves.southHindi ?? []),
@@ -3479,6 +3514,8 @@ export default function App() {
           ...(ottShelves.hdhubLatest ?? []),
           ...(ottShelves.vegaLatest ?? []),
           ...(ottShelves.filmyFlyLatest ?? []),
+          ...(ottShelves.redflixLatest ?? []),
+          ...(ottShelves.net27Latest ?? []),
           ...(ottShelves.hdCinema ?? []),
           ...(ottShelves.thirdPartyWorld ?? []),
           ...publishedVideos.filter((v) => isStrictNewTrendingMovie(v)),
@@ -3585,6 +3622,12 @@ export default function App() {
     const filmyFlyLatestItems = filterByHomeYear(
       (ottShelves.filmyFlyLatest ?? []).filter((v) => !v.id.startsWith('yt-'))
     ).slice(0, 40);
+    const redflixLatestItems = filterByHomeYear(
+      (ottShelves.redflixLatest ?? []).filter((v) => !v.id.startsWith('yt-'))
+    ).slice(0, 30);
+    const net27LatestItems = filterByHomeYear(
+      (ottShelves.net27Latest ?? []).filter((v) => !v.id.startsWith('yt-'))
+    ).slice(0, 30);
     const thirdPartyWorldItems = filterByHomeYear(
       (ottShelves.thirdPartyWorld ?? []).filter((v) => !v.id.startsWith('yt-'))
     ).slice(0, 48);
@@ -4092,6 +4135,40 @@ export default function App() {
             },
           ]
         : []),
+      ...(redflixLatestItems.length > 0
+        ? [
+            {
+              title: 'RedFlix HD · Auto-Synced Movies',
+              hub: 'archive' as const,
+              variant: 'poster' as const,
+              items: redflixLatestItems,
+              onViewAll: () => {
+                setMovieCategory('all');
+                setMovieSource('redflix');
+                setMovieLetter('ALL');
+                jumpToExplorer('movies');
+                void loadHindiMovies('all', '', 1, false, 'ALL', 'redflix', movieYear);
+              },
+            },
+          ]
+        : []),
+      ...(net27LatestItems.length > 0
+        ? [
+            {
+              title: 'Net27 Watch · Hindi & Global HD',
+              hub: 'archive' as const,
+              variant: 'poster' as const,
+              items: net27LatestItems,
+              onViewAll: () => {
+                setMovieCategory('all');
+                setMovieSource('net27');
+                setMovieLetter('ALL');
+                jumpToExplorer('movies');
+                void loadHindiMovies('all', '', 1, false, 'ALL', 'net27', movieYear);
+              },
+            },
+          ]
+        : []),
       ...(thirdPartyWorldItems.length > 0
         ? [
             {
@@ -4405,6 +4482,8 @@ export default function App() {
       hdhubLatest: prev.hdhubLatest ? patchList(prev.hdhubLatest) : prev.hdhubLatest,
       vegaLatest: prev.vegaLatest ? patchList(prev.vegaLatest) : prev.vegaLatest,
       filmyFlyLatest: prev.filmyFlyLatest ? patchList(prev.filmyFlyLatest) : prev.filmyFlyLatest,
+      redflixLatest: prev.redflixLatest ? patchList(prev.redflixLatest) : prev.redflixLatest,
+      net27Latest: prev.net27Latest ? patchList(prev.net27Latest) : prev.net27Latest,
       hotstarMix: prev.hotstarMix ? patchList(prev.hotstarMix) : prev.hotstarMix,
       netflixOriginals: prev.netflixOriginals ? patchList(prev.netflixOriginals) : prev.netflixOriginals,
     }));
@@ -5875,6 +5954,8 @@ export default function App() {
                     onViewAll={() => setCategoryFilter('Custom')}
                   />
                 )}
+
+                <TbcplDirectoryHub />
               </div>
             ) : focusedExplorerView !== 'none' ? null : filteredVideos.length > 0 ? (
               <div className="space-y-4">
