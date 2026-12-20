@@ -40,8 +40,11 @@ import {
   OPENFRAME_APP_VERSION,
   apiUrl,
   getBackendOrigin,
+  getNativeAdmobStatus,
   getSavedBackendOrigin,
   getSavedCloudinaryConfig,
+  hasNativeAdmobEngine,
+  isNativeCapacitorApp,
   normalizeDomainToOrigin,
   setSavedBackendOrigin,
   setSavedCloudinaryConfig,
@@ -370,6 +373,9 @@ export function AdminPanel({
   const [adDraft, setAdDraft] = useState<AdConfig>(() => adConfig ?? DEFAULT_AD_CONFIG);
   const [adSaving, setAdSaving] = useState(false);
   const [adFeedback, setAdFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [admobStatus, setAdmobStatus] = useState<string>(() =>
+    isNativeCapacitorApp() ? getNativeAdmobStatus() : 'Web Preview (VAST Video Ad active)'
+  );
 
   useEffect(() => {
     if (adConfig) {
@@ -2112,8 +2118,10 @@ export function AdminPanel({
             <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-white">2. Player Pre-Roll Ad</h3>
-                  <p className="text-[11px] text-zinc-400">Skippable ad overlay before movie playback.</p>
+                  <h3 className="text-sm font-semibold text-white">2. Player Video / AdMob Ads</h3>
+                  <p className="text-[11px] text-zinc-400">
+                    APK runs your real Google AdMob Interstitial/Video SDK (90s cooldown). VAST URL with /21775744923/ is Google&apos;s test sample — paste your own Ad Manager VAST tag for web revenue.
+                  </p>
                 </div>
                 <label className="inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
                   <input
@@ -2165,6 +2173,27 @@ export function AdminPanel({
                     placeholder="AdMob Interstitial Unit ID (ca-app-pub-.../...)"
                     className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
                   />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/60 px-3 py-2 text-[11px]">
+                  <span className="text-zinc-300">
+                    AdMob Status:{' '}
+                    <span className={hasNativeAdmobEngine() ? 'text-emerald-400 font-medium' : 'text-amber-300 font-medium'}>
+                      {admobStatus}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAdmobStatus(
+                        isNativeCapacitorApp()
+                          ? getNativeAdmobStatus()
+                          : 'Web Preview (VAST Video Ad active)'
+                      )
+                    }
+                    className="rounded-lg border border-zinc-700 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
+                  >
+                    Refresh Status
+                  </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <input

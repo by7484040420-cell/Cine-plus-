@@ -1106,6 +1106,56 @@ function getNativeLocalStreamBaseUrl() {
 		return "";
 	}
 }
+function hasNativeAdmobEngine() {
+	try {
+		return Boolean(getNativeBridge()?.hasAdmobEngine?.());
+	} catch {
+		return false;
+	}
+}
+function getNativeAdmobStatus() {
+	try {
+		const bridge = getNativeBridge();
+		if (!bridge?.hasAdmobEngine?.()) return "Install new GitHub APK (v3.3.249+) for live AdMob SDK";
+		return bridge.getAdmobStatus?.() || "AdMob SDK installed";
+	} catch {
+		return "Status unavailable";
+	}
+}
+function syncNativeAdmobInterstitialId(unitId) {
+	if (!unitId) return;
+	try {
+		getNativeBridge()?.setAdmobInterstitialId?.(unitId.trim());
+	} catch {}
+}
+function showNativeAdmobInterstitial() {
+	const bridge = getNativeBridge();
+	if (!bridge?.hasAdmobEngine?.() || !bridge.showAdmobInterstitial) return Promise.resolve(false);
+	return new Promise((resolve) => {
+		const win = window;
+		let settled = false;
+		const finish = (shown) => {
+			if (settled) return;
+			settled = true;
+			delete win.__openframeOnAdmobClosed;
+			resolve(shown);
+		};
+		const timer = window.setTimeout(() => finish(false), 12e3);
+		win.__openframeOnAdmobClosed = (shown) => {
+			window.clearTimeout(timer);
+			finish(Boolean(shown));
+		};
+		try {
+			if (!Boolean(bridge.showAdmobInterstitial?.())) {
+				window.clearTimeout(timer);
+				finish(false);
+			}
+		} catch {
+			window.clearTimeout(timer);
+			finish(false);
+		}
+	});
+}
 function hasNativeOtaEngine() {
 	try {
 		return Boolean(getNativeBridge()?.supportsOtaBundle?.());
@@ -1122,7 +1172,7 @@ function getNativeOtaBuildNumber() {
 	}
 }
 function getInstalledBuildNumber() {
-	return Math.max(247, getNativeOtaBuildNumber());
+	return Math.max(249, getNativeOtaBuildNumber());
 }
 function triggerNativeOtaUpdate(release, onProgress) {
 	const bridge = getNativeBridge();
@@ -1243,23 +1293,23 @@ function ensureBootCacheCoherence() {
 		if (savedBackend && LEGACY_CLOUD_API_ORIGINS.has(savedBackend.replace(/\/+$/, ""))) localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
 		const savedDomain = localStorage.getItem(SHARED_DOMAIN_STORAGE_KEY)?.trim() ?? "";
 		if (savedDomain && LEGACY_CLOUD_API_ORIGINS.has(savedDomain.replace(/\/+$/, ""))) localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
-		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(247)) {
+		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(249)) {
 			clearCatalogApiCaches();
-			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(247));
+			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(249));
 		}
 	} catch {}
 }
 function getSeenAppBuild() {
 	try {
 		const raw = Number(localStorage.getItem(SEEN_BUILD_STORAGE_KEY) || "0");
-		return Math.max(247, Number.isFinite(raw) ? raw : 0);
+		return Math.max(249, Number.isFinite(raw) ? raw : 0);
 	} catch {
-		return 247;
+		return 249;
 	}
 }
 function setSeenAppBuild(buildNumber) {
 	try {
-		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(247, buildNumber)));
+		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(249, buildNumber)));
 	} catch {}
 }
 function getAppliedDistHash() {
@@ -2530,6 +2580,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 	const [adDraft, setAdDraft] = import_react.useState(() => adConfig ?? DEFAULT_AD_CONFIG);
 	const [adSaving, setAdSaving] = import_react.useState(false);
 	const [adFeedback, setAdFeedback] = import_react.useState(null);
+	const [admobStatus, setAdmobStatus] = import_react.useState(() => isNativeCapacitorApp() ? getNativeAdmobStatus() : "Web Preview (VAST Video Ad active)");
 	import_react.useEffect(() => {
 		if (adConfig) setAdDraft(adConfig);
 	}, [adConfig]);
@@ -2542,7 +2593,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 			active = false;
 		};
 	}, []);
-	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.247");
+	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.249");
 	const [relTitle, setRelTitle] = import_react.useState("New Movies, TV Shows & Features Update");
 	const [relNotes, setRelNotes] = import_react.useState("New movies, live TV shows (Bigg Boss, Kapil Comedy, CID), and app enhancements are live!");
 	const [relApkUrl, setRelApkUrl] = import_react.useState(currentRelease?.apkUrl || "");
@@ -2998,7 +3049,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
-					version: relVersion.trim() || "3.3.247",
+					version: relVersion.trim() || "3.3.249",
 					title: relTitle.trim(),
 					notes: relNotes.trim(),
 					apkUrl: relApkUrl.trim() || void 0,
@@ -4231,10 +4282,10 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 								className: "flex items-center justify-between gap-2",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 									className: "text-sm font-semibold text-white",
-									children: "2. Player Pre-Roll Ad"
+									children: "2. Player Video / AdMob Ads"
 								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 									className: "text-[11px] text-zinc-400",
-									children: "Skippable ad overlay before movie playback."
+									children: "APK runs your real Google AdMob Interstitial/Video SDK (90s cooldown). VAST URL with /21775744923/ is Google's test sample — paste your own Ad Manager VAST tag for web revenue."
 								})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("label", {
 									className: "inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
@@ -4300,6 +4351,25 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 											})),
 											placeholder: "AdMob Interstitial Unit ID (ca-app-pub-.../...)",
 											className: "w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
+										})]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/60 px-3 py-2 text-[11px]",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+											className: "text-zinc-300",
+											children: [
+												"AdMob Status:",
+												" ",
+												/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+													className: hasNativeAdmobEngine() ? "text-emerald-400 font-medium" : "text-amber-300 font-medium",
+													children: admobStatus
+												})
+											]
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "button",
+											onClick: () => setAdmobStatus(isNativeCapacitorApp() ? getNativeAdmobStatus() : "Web Preview (VAST Video Ad active)"),
+											className: "rounded-lg border border-zinc-700 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800",
+											children: "Refresh Status"
 										})]
 									}),
 									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -4446,7 +4516,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 									className: "text-emerald-400 font-semibold",
 									children: [
 										"v",
-										currentRelease?.version || "3.3.247",
+										currentRelease?.version || "3.3.249",
 										" (#",
 										currentRelease?.buildNumber || 200,
 										")"
@@ -13504,8 +13574,11 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 	const [isFullDisplay, setIsFullDisplay] = import_react.useState(false);
 	const [fillCover, setFillCover] = import_react.useState(false);
 	const [controlsVisible, setControlsVisible] = import_react.useState(true);
-	const shouldShowPreRoll = Boolean(adConfig?.enabled && adConfig?.preRollEnabled && (adConfig.preRollVastUrl || adConfig.preRollMediaUrl || adConfig.preRollTitle));
-	const [preRollDismissed, setPreRollDismissed] = import_react.useState(() => !shouldShowPreRoll);
+	const nativeAdmobActive = hasNativeAdmobEngine() && Boolean(adConfig?.enabled);
+	const canShowVastOverlay = Boolean(adConfig?.enabled && adConfig?.preRollEnabled && (adConfig.preRollVastUrl || adConfig.preRollMediaUrl || adConfig.preRollTitle));
+	const [preRollDismissed, setPreRollDismissed] = import_react.useState(() => nativeAdmobActive ? true : !canShowVastOverlay);
+	const lastAdmobTriggerVideoRef = import_react.useRef("");
+	const shouldShowPreRoll = canShowVastOverlay;
 	const [hlsLevels, setHlsLevels] = import_react.useState([]);
 	const [selectedHlsLevel, setSelectedHlsLevel] = import_react.useState(-1);
 	const [activeHlsLevel, setActiveHlsLevel] = import_react.useState(-1);
@@ -13710,8 +13783,14 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		setTranslatedCache({});
 		setDubError(null);
 		setCurrentTimeSec(0);
-		setPreRollDismissed(!shouldShowPreRoll);
 		stopSpeech();
+		if (nativeAdmobActive && lastAdmobTriggerVideoRef.current !== video.id) {
+			lastAdmobTriggerVideoRef.current = video.id;
+			setPreRollDismissed(true);
+			showNativeAdmobInterstitial().then((admobShown) => {
+				if (!admobShown && canShowVastOverlay) setPreRollDismissed(false);
+			});
+		} else if (!nativeAdmobActive) setPreRollDismissed(!canShowVastOverlay);
 		let revokedUrl = null;
 		setOfflineBlobUrl(null);
 		getOfflinePlaybackBlobUrl(video.id).then((blobUrl) => {
@@ -13731,7 +13810,8 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		isFallbackTvServer,
 		scoreDirectServerForSaver,
 		stopSpeech,
-		shouldShowPreRoll,
+		nativeAdmobActive,
+		canShowVastOverlay,
 		adConfig?.preRollSkipSec
 	]);
 	const runLiveMatchVerifier = import_react.useCallback(async (autoSwitchToVerifiedFast = false) => {
@@ -20773,6 +20853,9 @@ function App() {
 		updatedAt: 0
 	}));
 	const [domainConfig, setDomainConfig] = import_react.useState(null);
+	import_react.useEffect(() => {
+		if (adConfig?.enabled && adConfig.admobInterstitialId) syncNativeAdmobInterstitialId(adConfig.admobInterstitialId);
+	}, [adConfig?.enabled, adConfig?.admobInterstitialId]);
 	const [adminReqSection, setAdminReqSection] = import_react.useState(null);
 	const autoOtaAttemptedBuildRef = import_react.useRef(0);
 	const autoOtaAttemptedHashRef = import_react.useRef("");

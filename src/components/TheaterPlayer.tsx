@@ -54,11 +54,13 @@ import {
   closeNativeYoutubePlayer,
   enterNativeSystemPip,
   fetchDirectHdPlayFallback,
+  hasNativeAdmobEngine,
   isKnownSandboxBlockingEmbed,
   isNativeCapacitorApp,
   isNativeSystemPipSupported,
   isRunningInSandboxedIframe,
   prewarmStreamForVideo,
+  showNativeAdmobInterstitial,
   resolveMediaUrl,
   sanitizeEmbedServers,
   searchArchiveHindiDirectFallback,
@@ -248,13 +250,22 @@ export function TheaterPlayer({
   const [fillCover, setFillCover] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
 
-  // Admin Pre-Roll Ad state (VAST skippable video ad or direct sponsor media)
-  const shouldShowPreRoll = Boolean(
+  // Admin Pre-Roll Ad state:
+  // - Inside Native APK with Google AdMob SDK: try user's real AdMob Interstitial/Video ad first (90s cooldown).
+  //   If AdMob shows, keep VAST hidden (zero double ads). If AdMob isn't ready / No Fill yet, fall back cleanly
+  //   to VastPreRollPlayer so the app behaves consistently with the web player.
+  // - On Web preview: play VastPreRollPlayer directly.
+  const nativeAdmobActive = hasNativeAdmobEngine() && Boolean(adConfig?.enabled);
+  const canShowVastOverlay = Boolean(
     adConfig?.enabled &&
       adConfig?.preRollEnabled &&
       (adConfig.preRollVastUrl || adConfig.preRollMediaUrl || adConfig.preRollTitle)
   );
-  const [preRollDismissed, setPreRollDismissed] = useState(() => !shouldShowPreRoll);
+  const [preRollDismissed, setPreRollDismissed] = useState(() =>
+    nativeAdmobActive ? true : !canShowVastOverlay
+  );
+  const lastAdmobTriggerVideoRef = useRef<string>('');
+  const shouldShowPreRoll = canShowVastOverlay;
 
   // Adaptive & Manual Quality State (HLS + Multi-Quality MP4)
   const [hlsLevels, setHlsLevels] = useState<HlsQualityLevel[]>([]);
@@ -512,8 +523,19 @@ export function TheaterPlayer({
     setTranslatedCache({});
     setDubError(null);
     setCurrentTimeSec(0);
-    setPreRollDismissed(!shouldShowPreRoll);
     stopSpeech();
+
+    if (nativeAdmobActive && lastAdmobTriggerVideoRef.current !== video.id) {
+      lastAdmobTriggerVideoRef.current = video.id;
+      setPreRollDismissed(true);
+      void showNativeAdmobInterstitial().then((admobShown) => {
+        if (!admobShown && canShowVastOverlay) {
+          setPreRollDismissed(false);
+        }
+      });
+    } else if (!nativeAdmobActive) {
+      setPreRollDismissed(!canShowVastOverlay);
+    }
 
     let revokedUrl: string | null = null;
     setOfflineBlobUrl(null);
@@ -534,7 +556,8 @@ export function TheaterPlayer({
     isFallbackTvServer,
     scoreDirectServerForSaver,
     stopSpeech,
-    shouldShowPreRoll,
+    nativeAdmobActive,
+    canShowVastOverlay,
     adConfig?.preRollSkipSec,
   ]);
 

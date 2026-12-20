@@ -40,6 +40,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -47,6 +48,13 @@ import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.BridgeWebViewClient;
+import com.google.android.gms.ads.AdError;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.interstitial.InterstitialAd;
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -110,13 +118,24 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, DmCacheEntry> dmHlsCache = new HashMap<>();
 
     // Built-in In-App OTA Bundle Updater (Updates UI/Features/TV/Code inside APK with ZERO reinstall)
-    private static final int BUNDLED_APP_BUILD_NUMBER = 247;
+    private static final int BUNDLED_APP_BUILD_NUMBER = 249;
     private static final String OTA_PREFS_NAME = "CinePulseOtaPrefs";
     private static final String OTA_KEY_BUILD = "ota_build_number";
     private static final String OTA_KEY_VERSION = "ota_version";
     private static final String OTA_KEY_APK_UPDATE_TIME = "ota_apk_update_time";
     private ExecutorService otaExecutor = null;
     private volatile boolean otaDownloading = false;
+
+    // Native Google AdMob Interstitial / Video Ad Engine (user's own AdMob unit)
+    private static final String DEFAULT_ADMOB_INTERSTITIAL_ID = "ca-app-pub-8931115059091732/6568601012";
+    private static final long ADMOB_INTERSTITIAL_COOLDOWN_MS = 90_000L;
+    private static final int ADMOB_MAX_RETRY_ATTEMPTS = 3;
+    private volatile String admobInterstitialUnitId = DEFAULT_ADMOB_INTERSTITIAL_ID;
+    private volatile String admobStatusText = "Initializing AdMob SDK...";
+    private InterstitialAd admobInterstitialAd = null;
+    private boolean admobLoading = false;
+    private int admobRetryCount = 0;
+    private long lastAdmobShownMs = 0L;
 
     private static class DmCacheEntry {
         final String masterUrl;
@@ -1504,9 +1523,133 @@ public class MainActivity extends BridgeActivity {
         out.flush();
     }
 
+    // ==================== Native Google AdMob Interstitial ====================
+
+    private void notifyAdmobClosedToJs(final boolean wasShown) {
+        mainHandler.post(() -> {
+            Bridge bridge = getBridge();
+            WebView wv = bridge != null ? bridge.getWebView() : null;
+            if (wv != null) {
+                wv.evaluateJavascript(
+                    "if(window.__openframeOnAdmobClosed){window.__openframeOnAdmobClosed(" + (wasShown ? "true" : "false") + ");}",
+                    null
+                );
+            }
+        });
+    }
+
+    private void loadAdmobInterstitialInternal() {
+        if (admobLoading || admobInterstitialAd != null) return;
+        final String unitId = admobInterstitialUnitId;
+        if (unitId == null || !unitId.matches("^ca-app-pub-\\d{10,20}/\\d{6,16}$")) return;
+        admobLoading = true;
+        admobStatusText = "Loading AdMob ad...";
+        AdRequest adRequest = new AdRequest.Builder().build();
+        InterstitialAd.load(
+            this,
+            unitId,
+            adRequest,
+            new InterstitialAdLoadCallback() {
+                @Override
+                public void onAdLoaded(@NonNull InterstitialAd interstitialAd) {
+                    admobLoading = false;
+                    admobRetryCount = 0;
+                    admobInterstitialAd = interstitialAd;
+                    admobStatusText = "Ready (Live AdMob ad loaded)";
+                    interstitialAd.setFullScreenContentCallback(new FullScreenContentCallback() {
+                        @Override
+                        public void onAdDismissedFullScreenContent() {
+                            admobInterstitialAd = null;
+                            notifyAdmobClosedToJs(true);
+                            loadAdmobInterstitialInternal();
+                        }
+
+                        @Override
+                        public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
+                            admobInterstitialAd = null;
+                            admobStatusText = "Show failed (" + adError.getCode() + "): " + adError.getMessage();
+                            notifyAdmobClosedToJs(false);
+                            loadAdmobInterstitialInternal();
+                        }
+                    });
+                }
+
+                @Override
+                public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
+                    admobLoading = false;
+                    admobInterstitialAd = null;
+                    admobStatusText = "No ad yet (code " + loadAdError.getCode() + "): " + loadAdError.getMessage();
+                    if (admobRetryCount < ADMOB_MAX_RETRY_ATTEMPTS) {
+                        admobRetryCount += 1;
+                        long delayMs = admobRetryCount * 15_000L;
+                        mainHandler.postDelayed(MainActivity.this::loadAdmobInterstitialInternal, delayMs);
+                    }
+                }
+            }
+        );
+    }
+
+    private boolean isAdmobCooldownElapsed() {
+        return lastAdmobShownMs == 0L || (System.currentTimeMillis() - lastAdmobShownMs) >= ADMOB_INTERSTITIAL_COOLDOWN_MS;
+    }
+
     // ==================== JS <-> Native Android Bridge ====================
 
     public class OpenFrameNativeBridge {
+        @JavascriptInterface
+        public boolean hasAdmobEngine() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public void setAdmobInterstitialId(final String unitId) {
+            if (unitId == null) return;
+            final String clean = unitId.trim();
+            if (!clean.matches("^ca-app-pub-\\d{10,20}/\\d{6,16}$")) return;
+            if (!clean.equals(admobInterstitialUnitId)) {
+                admobInterstitialUnitId = clean;
+                runOnUiThread(() -> {
+                    admobInterstitialAd = null;
+                    admobLoading = false;
+                    admobRetryCount = 0;
+                    loadAdmobInterstitialInternal();
+                });
+            }
+        }
+
+        @JavascriptInterface
+        public String getAdmobStatus() {
+            if (admobInterstitialAd != null) {
+                return isAdmobCooldownElapsed()
+                    ? "Ready (Live AdMob ad loaded)"
+                    : "Loaded (Cooldown active)";
+            }
+            return admobStatusText;
+        }
+
+        @JavascriptInterface
+        public boolean isAdmobInterstitialReady() {
+            return admobInterstitialAd != null && isAdmobCooldownElapsed();
+        }
+
+        @JavascriptInterface
+        public boolean showAdmobInterstitial() {
+            if (admobInterstitialAd == null || !isAdmobCooldownElapsed()) {
+                runOnUiThread(MainActivity.this::loadAdmobInterstitialInternal);
+                notifyAdmobClosedToJs(false);
+                return false;
+            }
+            runOnUiThread(() -> {
+                if (admobInterstitialAd != null && isAdmobCooldownElapsed()) {
+                    lastAdmobShownMs = System.currentTimeMillis();
+                    admobInterstitialAd.show(MainActivity.this);
+                } else {
+                    notifyAdmobClosedToJs(false);
+                }
+            });
+            return true;
+        }
+
         @JavascriptInterface
         public void setImmersiveMode(final boolean enabled) {
             runOnUiThread(() -> applyCinemaWindowChrome(enabled));
@@ -1757,6 +1900,11 @@ public class MainActivity extends BridgeActivity {
         startLocalStreamServer();
         super.onCreate(savedInstanceState);
         applyCinemaWindowChrome(false);
+        try {
+            MobileAds.initialize(this, initializationStatus ->
+                runOnUiThread(this::loadAdmobInterstitialInternal)
+            );
+        } catch (Exception ignored) {}
 
         Bridge capBridge = getBridge();
         if (capBridge == null) return;

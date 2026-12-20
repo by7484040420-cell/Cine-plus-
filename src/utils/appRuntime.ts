@@ -967,6 +967,11 @@ interface OpenFrameNativeBridge {
   setPlaybackActiveForPip?: (active: boolean) => void;
   enterSystemPipMode?: () => boolean;
   hasYoutubeEngine?: () => boolean;
+  hasAdmobEngine?: () => boolean;
+  setAdmobInterstitialId?: (unitId: string) => void;
+  getAdmobStatus?: () => string;
+  isAdmobInterstitialReady?: () => boolean;
+  showAdmobInterstitial?: () => boolean;
   supportsOtaBundle?: () => boolean;
   getOtaBuildNumber?: () => number;
   getOtaVersion?: () => string;
@@ -1019,6 +1024,67 @@ export function hasNativeYoutubeEngine(): boolean {
   } catch {
     return false;
   }
+}
+
+export function hasNativeAdmobEngine(): boolean {
+  try {
+    return Boolean(getNativeBridge()?.hasAdmobEngine?.());
+  } catch {
+    return false;
+  }
+}
+
+export function getNativeAdmobStatus(): string {
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.hasAdmobEngine?.()) return 'Install new GitHub APK (v3.3.249+) for live AdMob SDK';
+    return bridge.getAdmobStatus?.() || 'AdMob SDK installed';
+  } catch {
+    return 'Status unavailable';
+  }
+}
+
+export function syncNativeAdmobInterstitialId(unitId?: string): void {
+  if (!unitId) return;
+  try {
+    getNativeBridge()?.setAdmobInterstitialId?.(unitId.trim());
+  } catch {
+    // Ignore outside native APK
+  }
+}
+
+export function showNativeAdmobInterstitial(): Promise<boolean> {
+  const bridge = getNativeBridge();
+  if (!bridge?.hasAdmobEngine?.() || !bridge.showAdmobInterstitial) {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    const win = window as unknown as {
+      __openframeOnAdmobClosed?: (shown: boolean) => void;
+    };
+    let settled = false;
+    const finish = (shown: boolean) => {
+      if (settled) return;
+      settled = true;
+      delete win.__openframeOnAdmobClosed;
+      resolve(shown);
+    };
+    const timer = window.setTimeout(() => finish(false), 12000);
+    win.__openframeOnAdmobClosed = (shown: boolean) => {
+      window.clearTimeout(timer);
+      finish(Boolean(shown));
+    };
+    try {
+      const triggered = Boolean(bridge.showAdmobInterstitial?.());
+      if (!triggered) {
+        window.clearTimeout(timer);
+        finish(false);
+      }
+    } catch {
+      window.clearTimeout(timer);
+      finish(false);
+    }
+  });
 }
 
 export function hasNativeOtaEngine(): boolean {
@@ -1260,8 +1326,8 @@ export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.247';
-export const OPENFRAME_BUILD_NUMBER = 247;
+export const OPENFRAME_APP_VERSION = '3.3.249';
+export const OPENFRAME_BUILD_NUMBER = 249;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 

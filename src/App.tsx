@@ -95,6 +95,7 @@ import {
   setSavedDesktopMode,
   setSeenAppBuild,
   setSharedCustomDomain,
+  syncNativeAdmobInterstitialId,
   triggerNativeOtaUpdate,
   writeApiCache,
   type DataSaverMode,
@@ -642,6 +643,12 @@ export default function App() {
     updatedAt: 0,
   }));
   const [domainConfig, setDomainConfig] = useState<DomainConfig | null>(null);
+
+  useEffect(() => {
+    if (adConfig?.enabled && adConfig.admobInterstitialId) {
+      syncNativeAdmobInterstitialId(adConfig.admobInterstitialId);
+    }
+  }, [adConfig?.enabled, adConfig?.admobInterstitialId]);
   const [adminReqSection, setAdminReqSection] = useState<{
     section: AdminSection;
     nonce: number;
