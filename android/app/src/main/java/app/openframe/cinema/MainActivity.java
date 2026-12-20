@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -53,6 +54,8 @@ import com.google.android.gms.ads.AdRequest;
 import com.google.android.gms.ads.FullScreenContentCallback;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.appopen.AppOpenAd;
+import com.google.android.gms.ads.appopen.AppOpenAd.AppOpenAdLoadCallback;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.rewarded.RewardedAd;
@@ -128,21 +131,46 @@ public class MainActivity extends BridgeActivity {
     private ExecutorService otaExecutor = null;
     private volatile boolean otaDownloading = false;
 
-    // Native Google AdMob Interstitial & Rewarded Video Ad Engine (user's own AdMob units)
-    private static final String DEFAULT_ADMOB_INTERSTITIAL_ID = "ca-app-pub-8931115059091732/1178855189";
-    private static final String DEFAULT_ADMOB_REWARDED_ID = "ca-app-pub-8931115059091732/2150668849";
+    // Native Google AdMob Engine (App Open + Interstitial + Rewarded Video)
+    // Official Google Test IDs are ALWAYS used in debug/development builds;
+    // Live CinePulse Ad Unit IDs are ONLY used in signed release/production builds.
+    private static final String TEST_ADMOB_APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921";
+    private static final String TEST_ADMOB_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712";
+    private static final String TEST_ADMOB_REWARDED_ID = "ca-app-pub-3940256099942544/5224354917";
+
+    private static final String LIVE_ADMOB_INTERSTITIAL_ID = "ca-app-pub-8931115059091732/1178855189";
+    private static final String LIVE_ADMOB_REWARDED_ID = "ca-app-pub-8931115059091732/2150668849";
+
     private static final long ADMOB_INTERSTITIAL_COOLDOWN_MS = 90_000L;
+    private static final long ADMOB_APP_OPEN_COOLDOWN_MS = 4 * 60 * 1000L;
+    private static final long ADMOB_APP_OPEN_MAX_AGE_MS = 4 * 60 * 60 * 1000L;
     private static final int ADMOB_MAX_RETRY_ATTEMPTS = 3;
-    private volatile String admobInterstitialUnitId = DEFAULT_ADMOB_INTERSTITIAL_ID;
-    private volatile String admobRewardedUnitId = DEFAULT_ADMOB_REWARDED_ID;
+
+    private volatile String admobAppOpenUnitId = "";
+    private volatile String admobInterstitialUnitId = LIVE_ADMOB_INTERSTITIAL_ID;
+    private volatile String admobRewardedUnitId = LIVE_ADMOB_REWARDED_ID;
     private volatile String admobStatusText = "Initializing AdMob SDK...";
     private volatile String admobRewardedStatusText = "Initializing Rewarded Video...";
+    private volatile String admobAppOpenStatusText = "App Open idle";
+
+    private AppOpenAd admobAppOpenAd = null;
     private InterstitialAd admobInterstitialAd = null;
     private RewardedAd admobRewardedAd = null;
+
+    private boolean admobAppOpenLoading = false;
     private boolean admobLoading = false;
     private boolean admobRewardedLoading = false;
+    private boolean isAnyFullscreenAdShowing = false;
+    private boolean appWentToBackground = false;
+    private boolean hasShownInitialAppOpen = false;
+    private boolean admobSdkInitialized = false;
+
+    private int admobAppOpenRetryCount = 0;
     private int admobRetryCount = 0;
     private int admobRewardedRetryCount = 0;
+
+    private long admobAppOpenLoadTimeMs = 0L;
+    private long lastAdmobAppOpenShownMs = 0L;
     private long lastAdmobShownMs = 0L;
 
     private static class DmCacheEntry {
@@ -1536,7 +1564,40 @@ public class MainActivity extends BridgeActivity {
         out.flush();
     }
 
-    // ==================== Native Google AdMob Interstitial ====================
+    // ==================== Native Google AdMob (App Open + Interstitial + Rewarded) ====================
+
+    private boolean isDebugBuild() {
+        return (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+    }
+
+    private String getEffectiveAppOpenUnitId() {
+        if (isDebugBuild()) return TEST_ADMOB_APP_OPEN_ID;
+        return admobAppOpenUnitId != null ? admobAppOpenUnitId.trim() : "";
+    }
+
+    private String getEffectiveInterstitialUnitId() {
+        if (isDebugBuild()) return TEST_ADMOB_INTERSTITIAL_ID;
+        return admobInterstitialUnitId;
+    }
+
+    private String getEffectiveRewardedUnitId() {
+        if (isDebugBuild()) return TEST_ADMOB_REWARDED_ID;
+        return admobRewardedUnitId;
+    }
+
+    private void notifyNativeAdVisibilityToJs(final boolean showing) {
+        isAnyFullscreenAdShowing = showing;
+        mainHandler.post(() -> {
+            Bridge bridge = getBridge();
+            WebView wv = bridge != null ? bridge.getWebView() : null;
+            if (wv != null) {
+                wv.evaluateJavascript(
+                    "if(window.__openframeOnNativeAdVisibilityChange){window.__openframeOnNativeAdVisibilityChange(" + (showing ? "true" : "false") + ");}",
+                    null
+                );
+            }
+        });
+    }
 
     private void notifyAdmobClosedToJs(final boolean wasShown) {
         mainHandler.post(() -> {
@@ -1551,12 +1612,116 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
+    private void notifyAdmobRewardedClosedToJs(final boolean wasShown, final boolean earned) {
+        mainHandler.post(() -> {
+            Bridge bridge = getBridge();
+            WebView wv = bridge != null ? bridge.getWebView() : null;
+            if (wv != null) {
+                wv.evaluateJavascript(
+                    "if(window.__openframeOnAdmobRewardedClosed){window.__openframeOnAdmobRewardedClosed(" + (wasShown ? "true" : "false") + "," + (earned ? "true" : "false") + ");}",
+                    null
+                );
+            }
+        });
+    }
+
+    private boolean isAppOpenAdAvailable() {
+        if (admobAppOpenAd == null) return false;
+        long ageMs = System.currentTimeMillis() - admobAppOpenLoadTimeMs;
+        return ageMs < ADMOB_APP_OPEN_MAX_AGE_MS;
+    }
+
+    private boolean isAppOpenCooldownElapsed() {
+        return lastAdmobAppOpenShownMs == 0L ||
+            (System.currentTimeMillis() - lastAdmobAppOpenShownMs) >= ADMOB_APP_OPEN_COOLDOWN_MS;
+    }
+
+    private void loadAdmobAppOpenInternal() {
+        if (!admobSdkInitialized || admobAppOpenLoading || isAppOpenAdAvailable()) return;
+        final String unitId = getEffectiveAppOpenUnitId();
+        if (unitId == null || !unitId.matches("^ca-app-pub-\\d{10,20}/\\d{6,16}$")) {
+            admobAppOpenStatusText = "App Open ID not set";
+            return;
+        }
+        admobAppOpenLoading = true;
+        admobAppOpenStatusText = isDebugBuild() ? "Loading Test App Open..." : "Loading App Open...";
+        AdRequest adRequest = new AdRequest.Builder().build();
+        AppOpenAd.load(
+            this,
+            unitId,
+            adRequest,
+            new AppOpenAdLoadCallback() {
+                @Override
+                public void onAdLoaded(@NonNull AppOpenAd appOpenAd) {
+                    admobAppOpenLoading = false;
+                    admobAppOpenRetryCount = 0;
+                    admobAppOpenAd = appOpenAd;
+                    admobAppOpenLoadTimeMs = System.currentTimeMillis();
+                    admobAppOpenStatusText = isDebugBuild() ? "Test App Open Ready" : "App Open Ready";
+                    appOpenAd.setFullScreenContentCallback(new FullScreenContentCallback() {
+                        @Override
+                        public void onAdShowedFullScreenContent() {
+                            notifyNativeAdVisibilityToJs(true);
+                        }
+
+                        @Override
+                        public void onAdDismissedFullScreenContent() {
+                            admobAppOpenAd = null;
+                            notifyNativeAdVisibilityToJs(false);
+                            loadAdmobAppOpenInternal();
+                        }
+
+                        @Override
+                        public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
+                            admobAppOpenAd = null;
+                            admobAppOpenStatusText = "App Open show failed (" + adError.getCode() + ")";
+                            notifyNativeAdVisibilityToJs(false);
+                            loadAdmobAppOpenInternal();
+                        }
+                    });
+                    if (!hasShownInitialAppOpen && !isAnyFullscreenAdShowing && !ytLoginMode && !otaDownloading) {
+                        hasShownInitialAppOpen = true;
+                        maybeShowAppOpenAd();
+                    }
+                }
+
+                @Override
+                public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
+                    admobAppOpenLoading = false;
+                    admobAppOpenAd = null;
+                    admobAppOpenStatusText = "No App Open yet (code " + loadAdError.getCode() + ")";
+                    if (admobAppOpenRetryCount < ADMOB_MAX_RETRY_ATTEMPTS) {
+                        admobAppOpenRetryCount += 1;
+                        long delayMs = admobAppOpenRetryCount * 20_000L;
+                        mainHandler.postDelayed(MainActivity.this::loadAdmobAppOpenInternal, delayMs);
+                    }
+                }
+            }
+        );
+    }
+
+    private void maybeShowAppOpenAd() {
+        if (isAnyFullscreenAdShowing || ytLoginMode || otaDownloading) return;
+        if (!isAppOpenCooldownElapsed()) return;
+        if (!isAppOpenAdAvailable()) {
+            loadAdmobAppOpenInternal();
+            return;
+        }
+        runOnUiThread(() -> {
+            if (!isAnyFullscreenAdShowing && isAppOpenAdAvailable() && isAppOpenCooldownElapsed()) {
+                lastAdmobAppOpenShownMs = System.currentTimeMillis();
+                notifyNativeAdVisibilityToJs(true);
+                admobAppOpenAd.show(MainActivity.this);
+            }
+        });
+    }
+
     private void loadAdmobInterstitialInternal() {
-        if (admobLoading || admobInterstitialAd != null) return;
-        final String unitId = admobInterstitialUnitId;
+        if (!admobSdkInitialized || admobLoading || admobInterstitialAd != null) return;
+        final String unitId = getEffectiveInterstitialUnitId();
         if (unitId == null || !unitId.matches("^ca-app-pub-\\d{10,20}/\\d{6,16}$")) return;
         admobLoading = true;
-        admobStatusText = "Loading AdMob ad...";
+        admobStatusText = isDebugBuild() ? "Loading Test Interstitial..." : "Loading AdMob ad...";
         AdRequest adRequest = new AdRequest.Builder().build();
         InterstitialAd.load(
             this,
@@ -1568,11 +1733,17 @@ public class MainActivity extends BridgeActivity {
                     admobLoading = false;
                     admobRetryCount = 0;
                     admobInterstitialAd = interstitialAd;
-                    admobStatusText = "Ready (Live AdMob ad loaded)";
+                    admobStatusText = isDebugBuild() ? "Ready (Test AdMob ad loaded)" : "Ready (Live AdMob ad loaded)";
                     interstitialAd.setFullScreenContentCallback(new FullScreenContentCallback() {
+                        @Override
+                        public void onAdShowedFullScreenContent() {
+                            notifyNativeAdVisibilityToJs(true);
+                        }
+
                         @Override
                         public void onAdDismissedFullScreenContent() {
                             admobInterstitialAd = null;
+                            notifyNativeAdVisibilityToJs(false);
                             notifyAdmobClosedToJs(true);
                             loadAdmobInterstitialInternal();
                         }
@@ -1581,6 +1752,7 @@ public class MainActivity extends BridgeActivity {
                         public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
                             admobInterstitialAd = null;
                             admobStatusText = "Show failed (" + adError.getCode() + "): " + adError.getMessage();
+                            notifyNativeAdVisibilityToJs(false);
                             notifyAdmobClosedToJs(false);
                             loadAdmobInterstitialInternal();
                         }
@@ -1602,25 +1774,12 @@ public class MainActivity extends BridgeActivity {
         );
     }
 
-    private void notifyAdmobRewardedClosedToJs(final boolean wasShown) {
-        mainHandler.post(() -> {
-            Bridge bridge = getBridge();
-            WebView wv = bridge != null ? bridge.getWebView() : null;
-            if (wv != null) {
-                wv.evaluateJavascript(
-                    "if(window.__openframeOnAdmobRewardedClosed){window.__openframeOnAdmobRewardedClosed(" + (wasShown ? "true" : "false") + ");}",
-                    null
-                );
-            }
-        });
-    }
-
     private void loadAdmobRewardedInternal() {
-        if (admobRewardedLoading || admobRewardedAd != null) return;
-        final String unitId = admobRewardedUnitId;
+        if (!admobSdkInitialized || admobRewardedLoading || admobRewardedAd != null) return;
+        final String unitId = getEffectiveRewardedUnitId();
         if (unitId == null || !unitId.matches("^ca-app-pub-\\d{10,20}/\\d{6,16}$")) return;
         admobRewardedLoading = true;
-        admobRewardedStatusText = "Loading Rewarded Video...";
+        admobRewardedStatusText = isDebugBuild() ? "Loading Test Rewarded Video..." : "Loading Rewarded Video...";
         AdRequest adRequest = new AdRequest.Builder().build();
         RewardedAd.load(
             this,
@@ -1632,23 +1791,7 @@ public class MainActivity extends BridgeActivity {
                     admobRewardedLoading = false;
                     admobRewardedRetryCount = 0;
                     admobRewardedAd = rewardedAd;
-                    admobRewardedStatusText = "Rewarded Video Ready";
-                    rewardedAd.setFullScreenContentCallback(new FullScreenContentCallback() {
-                        @Override
-                        public void onAdDismissedFullScreenContent() {
-                            admobRewardedAd = null;
-                            notifyAdmobRewardedClosedToJs(true);
-                            loadAdmobRewardedInternal();
-                        }
-
-                        @Override
-                        public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
-                            admobRewardedAd = null;
-                            admobRewardedStatusText = "Video show failed (" + adError.getCode() + ")";
-                            notifyAdmobRewardedClosedToJs(false);
-                            loadAdmobRewardedInternal();
-                        }
-                    });
+                    admobRewardedStatusText = isDebugBuild() ? "Test Video Ready" : "Rewarded Video Ready";
                 }
 
                 @Override
@@ -1679,8 +1822,29 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public boolean isDebugAdMode() {
+            return isDebugBuild();
+        }
+
+        @JavascriptInterface
+        public void setAdmobAppOpenId(final String unitId) {
+            if (isDebugBuild()) return;
+            final String clean = unitId != null ? unitId.trim() : "";
+            if (!clean.isEmpty() && !clean.matches("^ca-app-pub-\\d{10,20}/\\d{6,16}$")) return;
+            if (!clean.equals(admobAppOpenUnitId)) {
+                admobAppOpenUnitId = clean;
+                runOnUiThread(() -> {
+                    admobAppOpenAd = null;
+                    admobAppOpenLoading = false;
+                    admobAppOpenRetryCount = 0;
+                    loadAdmobAppOpenInternal();
+                });
+            }
+        }
+
+        @JavascriptInterface
         public void setAdmobInterstitialId(final String unitId) {
-            if (unitId == null) return;
+            if (isDebugBuild() || unitId == null) return;
             final String clean = unitId.trim();
             if (!clean.matches("^ca-app-pub-\\d{10,20}/\\d{6,16}$")) return;
             if (!clean.equals(admobInterstitialUnitId)) {
@@ -1696,7 +1860,7 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void setAdmobRewardedId(final String unitId) {
-            if (unitId == null) return;
+            if (isDebugBuild() || unitId == null) return;
             final String clean = unitId.trim();
             if (!clean.matches("^ca-app-pub-\\d{10,20}/\\d{6,16}$")) return;
             if (!clean.equals(admobRewardedUnitId)) {
@@ -1712,51 +1876,80 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public String getAdmobStatus() {
+            String modeTag = isDebugBuild() ? "[TEST] " : "[LIVE] ";
             String videoPart = admobRewardedAd != null ? "Video Ready" : admobRewardedStatusText;
             String interPart = admobInterstitialAd != null
                 ? (isAdmobCooldownElapsed() ? "Interstitial Ready" : "Cooldown active")
                 : admobStatusText;
-            return videoPart + " | " + interPart;
+            String openPart = isAppOpenAdAvailable() ? "AppOpen Ready" : admobAppOpenStatusText;
+            return modeTag + videoPart + " | " + interPart + " | " + openPart;
         }
 
         @JavascriptInterface
         public boolean isAdmobInterstitialReady() {
-            return admobInterstitialAd != null && isAdmobCooldownElapsed();
+            return admobInterstitialAd != null && isAdmobCooldownElapsed() && !isAnyFullscreenAdShowing;
         }
 
         @JavascriptInterface
         public boolean isAdmobRewardedReady() {
-            return admobRewardedAd != null && isAdmobCooldownElapsed();
+            return admobRewardedAd != null && !isAnyFullscreenAdShowing;
         }
 
         @JavascriptInterface
         public boolean showAdmobRewarded() {
-            if (admobRewardedAd == null || !isAdmobCooldownElapsed()) {
+            if (admobRewardedAd == null || isAnyFullscreenAdShowing) {
                 runOnUiThread(MainActivity.this::loadAdmobRewardedInternal);
-                notifyAdmobRewardedClosedToJs(false);
+                notifyAdmobRewardedClosedToJs(false, false);
                 return false;
             }
             runOnUiThread(() -> {
-                if (admobRewardedAd != null && isAdmobCooldownElapsed()) {
-                    lastAdmobShownMs = System.currentTimeMillis();
-                    admobRewardedAd.show(MainActivity.this, rewardItem -> {});
-                } else {
-                    notifyAdmobRewardedClosedToJs(false);
+                final RewardedAd ad = admobRewardedAd;
+                if (ad == null || isAnyFullscreenAdShowing) {
+                    notifyAdmobRewardedClosedToJs(false, false);
+                    return;
                 }
+                final boolean[] rewardEarned = { false };
+                ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                    @Override
+                    public void onAdShowedFullScreenContent() {
+                        notifyNativeAdVisibilityToJs(true);
+                    }
+
+                    @Override
+                    public void onAdDismissedFullScreenContent() {
+                        admobRewardedAd = null;
+                        notifyNativeAdVisibilityToJs(false);
+                        notifyAdmobRewardedClosedToJs(true, rewardEarned[0]);
+                        loadAdmobRewardedInternal();
+                    }
+
+                    @Override
+                    public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
+                        admobRewardedAd = null;
+                        admobRewardedStatusText = "Video show failed (" + adError.getCode() + ")";
+                        notifyNativeAdVisibilityToJs(false);
+                        notifyAdmobRewardedClosedToJs(false, false);
+                        loadAdmobRewardedInternal();
+                    }
+                });
+                lastAdmobShownMs = System.currentTimeMillis();
+                notifyNativeAdVisibilityToJs(true);
+                ad.show(MainActivity.this, rewardItem -> rewardEarned[0] = true);
             });
             return true;
         }
 
         @JavascriptInterface
         public boolean showAdmobInterstitial() {
-            if (admobInterstitialAd == null || !isAdmobCooldownElapsed()) {
+            if (admobInterstitialAd == null || !isAdmobCooldownElapsed() || isAnyFullscreenAdShowing) {
                 runOnUiThread(MainActivity.this::loadAdmobInterstitialInternal);
                 notifyAdmobClosedToJs(false);
                 return false;
             }
             runOnUiThread(() -> {
-                if (admobInterstitialAd != null && isAdmobCooldownElapsed()) {
+                if (admobInterstitialAd != null && isAdmobCooldownElapsed() && !isAnyFullscreenAdShowing) {
                     lastAdmobShownMs = System.currentTimeMillis();
+                    notifyNativeAdVisibilityToJs(true);
                     admobInterstitialAd.show(MainActivity.this);
                 } else {
                     notifyAdmobClosedToJs(false);
@@ -2018,6 +2211,8 @@ public class MainActivity extends BridgeActivity {
         try {
             MobileAds.initialize(this, initializationStatus ->
                 runOnUiThread(() -> {
+                    admobSdkInitialized = true;
+                    loadAdmobAppOpenInternal();
                     loadAdmobInterstitialInternal();
                     loadAdmobRewardedInternal();
                 })
@@ -2338,6 +2533,26 @@ public class MainActivity extends BridgeActivity {
                 ytWebView.resumeTimers();
             }
         }
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (appWentToBackground) {
+            appWentToBackground = false;
+            if (!isAnyFullscreenAdShowing && !ytLoginMode && !otaDownloading) {
+                maybeShowAppOpenAd();
+            }
+        }
+    }
+
+    @Override
+    public void onStop() {
+        boolean inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
+        if (!inPip && !isAnyFullscreenAdShowing && !isChangingConfigurations()) {
+            appWentToBackground = true;
+        }
+        super.onStop();
     }
 
     @Override

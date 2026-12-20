@@ -130,6 +130,7 @@ export interface AdConfig {
   inmobiAppKey?: string;
   inmobiPlacementId?: string;
   admobAppId?: string;
+  admobAppOpenId?: string;
   admobInterstitialId?: string;
   admobRewardedId?: string;
   footerAdEnabled: boolean;

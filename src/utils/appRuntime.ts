@@ -968,6 +968,8 @@ interface OpenFrameNativeBridge {
   enterSystemPipMode?: () => boolean;
   hasYoutubeEngine?: () => boolean;
   hasAdmobEngine?: () => boolean;
+  isDebugAdMode?: () => boolean;
+  setAdmobAppOpenId?: (unitId: string) => void;
   setAdmobInterstitialId?: (unitId: string) => void;
   setAdmobRewardedId?: (unitId: string) => void;
   getAdmobStatus?: () => string;
@@ -1056,6 +1058,14 @@ export function syncNativeAdmobInterstitialId(unitId?: string): void {
   }
 }
 
+export function syncNativeAdmobAppOpenId(unitId?: string): void {
+  try {
+    getNativeBridge()?.setAdmobAppOpenId?.((unitId ?? '').trim());
+  } catch {
+    // Ignore outside native APK
+  }
+}
+
 export function syncNativeAdmobRewardedId(unitId?: string): void {
   if (!unitId) return;
   try {
@@ -1065,38 +1075,43 @@ export function syncNativeAdmobRewardedId(unitId?: string): void {
   }
 }
 
-export function showNativeAdmobRewarded(): Promise<boolean> {
+export function showNativeAdmobRewardedWithResult(): Promise<{ shown: boolean; earned: boolean }> {
   const bridge = getNativeBridge();
   if (!bridge?.hasAdmobEngine?.() || !bridge.showAdmobRewarded) {
-    return Promise.resolve(false);
+    return Promise.resolve({ shown: false, earned: false });
   }
   return new Promise((resolve) => {
     const win = window as unknown as {
-      __openframeOnAdmobRewardedClosed?: (shown: boolean) => void;
+      __openframeOnAdmobRewardedClosed?: (shown: boolean, earned?: boolean) => void;
     };
     let settled = false;
-    const finish = (shown: boolean) => {
+    const finish = (shown: boolean, earned: boolean) => {
       if (settled) return;
       settled = true;
       delete win.__openframeOnAdmobRewardedClosed;
-      resolve(shown);
+      resolve({ shown, earned });
     };
-    const timer = window.setTimeout(() => finish(false), 12000);
-    win.__openframeOnAdmobRewardedClosed = (shown: boolean) => {
+    const timer = window.setTimeout(() => finish(false, false), 90_000);
+    win.__openframeOnAdmobRewardedClosed = (shown: boolean, earned?: boolean) => {
       window.clearTimeout(timer);
-      finish(Boolean(shown));
+      finish(Boolean(shown), Boolean(earned));
     };
     try {
       const triggered = Boolean(bridge.showAdmobRewarded?.());
       if (!triggered) {
         window.clearTimeout(timer);
-        finish(false);
+        finish(false, false);
       }
     } catch {
       window.clearTimeout(timer);
-      finish(false);
+      finish(false, false);
     }
   });
+}
+
+export async function showNativeAdmobRewarded(): Promise<boolean> {
+  const res = await showNativeAdmobRewardedWithResult();
+  return res.shown;
 }
 
 export function showNativeAdmobInterstitial(): Promise<boolean> {

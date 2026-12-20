@@ -95,6 +95,7 @@ import {
   setSavedDesktopMode,
   setSeenAppBuild,
   setSharedCustomDomain,
+  syncNativeAdmobAppOpenId,
   syncNativeAdmobInterstitialId,
   syncNativeAdmobRewardedId,
   triggerNativeOtaUpdate,
@@ -666,13 +667,21 @@ export default function App() {
   const [domainConfig, setDomainConfig] = useState<DomainConfig | null>(null);
 
   useEffect(() => {
+    if (adConfig?.enabled) {
+      syncNativeAdmobAppOpenId(adConfig.admobAppOpenId);
+    }
     if (adConfig?.enabled && adConfig.admobInterstitialId) {
       syncNativeAdmobInterstitialId(adConfig.admobInterstitialId);
     }
     if (adConfig?.enabled && adConfig.admobRewardedId) {
       syncNativeAdmobRewardedId(adConfig.admobRewardedId);
     }
-  }, [adConfig?.enabled, adConfig?.admobInterstitialId, adConfig?.admobRewardedId]);
+  }, [
+    adConfig?.enabled,
+    adConfig?.admobAppOpenId,
+    adConfig?.admobInterstitialId,
+    adConfig?.admobRewardedId,
+  ]);
   const [adminReqSection, setAdminReqSection] = useState<{
     section: AdminSection;
     nonce: number;

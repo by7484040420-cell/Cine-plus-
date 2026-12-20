@@ -15960,6 +15960,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     inmobiAppKey?: string;
     inmobiPlacementId?: string;
     admobAppId?: string;
+    admobAppOpenId?: string;
     admobInterstitialId?: string;
     admobRewardedId?: string;
     footerAdEnabled: boolean;
@@ -16196,6 +16197,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       inmobiAppKey,
       inmobiPlacementId,
       admobAppId: pickAdmob(obj.admobAppId, DEFAULT_ADMOB_APP_ID),
+      admobAppOpenId:
+        typeof obj.admobAppOpenId === 'string' &&
+        /^ca-app-pub-\d{10,20}\/\d{6,16}$/i.test(obj.admobAppOpenId.trim())
+          ? obj.admobAppOpenId.trim()
+          : undefined,
       admobInterstitialId: (() => {
         const picked = pickAdmob(obj.admobInterstitialId, DEFAULT_ADMOB_INTERSTITIAL_ID);
         return picked === LEGACY_ADMOB_INTERSTITIAL_ID ? DEFAULT_ADMOB_INTERSTITIAL_ID : picked;

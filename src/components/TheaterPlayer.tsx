@@ -11,6 +11,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Gift,
   Globe,
   HardDriveDownload,
   Languages,
@@ -61,7 +62,7 @@ import {
   isRunningInSandboxedIframe,
   prewarmStreamForVideo,
   showNativeAdmobInterstitial,
-  showNativeAdmobRewarded,
+  showNativeAdmobRewardedWithResult,
   resolveMediaUrl,
   sanitizeEmbedServers,
   searchArchiveHindiDirectFallback,
@@ -255,9 +256,26 @@ export function TheaterPlayer({
   // - Prioritize InMobi / custom VAST skippable video pre-roll ("YouTube-style") on both Web and Android APK.
   // - If VAST returns No-Fill (e.g. InMobi Pending Review) inside Native APK with Google AdMob SDK,
   //   fall back cleanly to AdMob Interstitial once per cooldown (zero double ads).
-  const nativeAdmobActive = hasNativeAdmobEngine() && Boolean(adConfig?.enabled);
+  // - Optional Rewarded Video grants a 15-minute ad-free viewing window ONLY after full completion.
+  const AD_FREE_STORAGE_KEY = 'cp_ad_free_until';
+  const [adFreeUntil, setAdFreeUntil] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem(AD_FREE_STORAGE_KEY) || '0');
+      return Number.isFinite(saved) && saved > Date.now() ? saved : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [adFreeRemainingSec, setAdFreeRemainingSec] = useState(0);
+  const [rewardedBusy, setRewardedBusy] = useState(false);
+  const [nativeAdShowing, setNativeAdShowing] = useState(false);
+  const adPausedResumeSecRef = useRef<number | null>(null);
+  const isAdFreeActive = adFreeUntil > Date.now();
+
+  const nativeAdmobActive = hasNativeAdmobEngine() && Boolean(adConfig?.enabled) && !isAdFreeActive;
   const canShowVastOverlay = Boolean(
-    adConfig?.enabled &&
+    !isAdFreeActive &&
+      adConfig?.enabled &&
       adConfig?.preRollEnabled &&
       (adConfig.inmobiPlacementId ||
         adConfig.preRollVastUrl ||
@@ -267,6 +285,7 @@ export function TheaterPlayer({
   const [preRollDismissed, setPreRollDismissed] = useState(() => !canShowVastOverlay);
   const lastAdmobTriggerVideoRef = useRef<string>('');
   const shouldShowPreRoll = canShowVastOverlay;
+  const isAnyAdVisible = nativeAdShowing || (shouldShowPreRoll && !preRollDismissed && Boolean(adConfig));
 
   // Adaptive & Manual Quality State (HLS + Multi-Quality MP4)
   const [hlsLevels, setHlsLevels] = useState<HlsQualityLevel[]>([]);
@@ -531,12 +550,13 @@ export function TheaterPlayer({
     } else if (nativeAdmobActive && lastAdmobTriggerVideoRef.current !== video.id) {
       lastAdmobTriggerVideoRef.current = video.id;
       setPreRollDismissed(true);
-      void showNativeAdmobRewarded().then((shown) => {
-        if (!shown) void showNativeAdmobInterstitial();
-      });
+      void showNativeAdmobInterstitial();
     } else {
       setPreRollDismissed(true);
     }
+
+    // Immediately prewarm & resolve the movie behind the ad so playback starts automatically on ad close
+    prewarmStreamForVideo(video.servers);
 
     let revokedUrl: string | null = null;
     setOfflineBlobUrl(null);
@@ -561,6 +581,94 @@ export function TheaterPlayer({
     canShowVastOverlay,
     adConfig?.preRollSkipSec,
   ]);
+
+  // Countdown for earned Rewarded Video Ad-Free pass
+  useEffect(() => {
+    if (adFreeUntil <= Date.now()) {
+      setAdFreeRemainingSec(0);
+      return;
+    }
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((adFreeUntil - Date.now()) / 1000));
+      setAdFreeRemainingSec(left);
+      if (left <= 0) setAdFreeUntil(0);
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [adFreeUntil]);
+
+  // Listen to native Android AdMob fullscreen visibility (App Open / Interstitial / Rewarded)
+  useEffect(() => {
+    const win = window as unknown as {
+      __openframeOnNativeAdVisibilityChange?: (showing: boolean) => void;
+    };
+    const handler = (showing: boolean) => setNativeAdShowing(Boolean(showing));
+    win.__openframeOnNativeAdVisibilityChange = handler;
+    return () => {
+      if (win.__openframeOnNativeAdVisibilityChange === handler) {
+        delete win.__openframeOnNativeAdVisibilityChange;
+      }
+    };
+  }, []);
+
+  // Auto-pause movie while ANY ad is visible (keeping silent buffering alive behind the ad)
+  // and auto-resume / auto-play from the EXACT saved timestamp as soon as the ad closes!
+  useEffect(() => {
+    const el = videoElRef.current;
+    if (isAnyAdVisible) {
+      if (el) {
+        if (Number.isFinite(el.currentTime) && el.currentTime > 0.5) {
+          adPausedResumeSecRef.current = el.currentTime;
+        }
+        if (!el.paused) {
+          try {
+            el.pause();
+          } catch {}
+        }
+      }
+      return;
+    }
+
+    if (el) {
+      const saved = adPausedResumeSecRef.current;
+      adPausedResumeSecRef.current = null;
+      if (typeof saved === 'number' && saved > 1) {
+        const dur = Number.isFinite(el.duration) ? el.duration : 0;
+        if (dur <= 0 || saved < dur - 1.5) {
+          try {
+            el.currentTime = saved;
+          } catch {}
+        }
+      }
+      if (el.paused) {
+        tryPlayUnmuted(el);
+      }
+    }
+  }, [isAnyAdVisible]);
+
+  const handleWatchRewardedForAdFree = useCallback(async () => {
+    if (rewardedBusy || !hasNativeAdmobEngine()) return;
+    setRewardedBusy(true);
+    try {
+      const res = await showNativeAdmobRewardedWithResult();
+      if (res.earned) {
+        const until = Date.now() + 15 * 60 * 1000;
+        setAdFreeUntil(until);
+        try {
+          localStorage.setItem(AD_FREE_STORAGE_KEY, String(until));
+        } catch {}
+        setPreRollDismissed(true);
+        setFallbackNotice('Reward unlocked: 15 minutes ad-free viewing active!');
+      } else if (res.shown) {
+        setFallbackNotice('Watch the full video ad to unlock 15 minutes ad-free viewing.');
+      } else {
+        setFallbackNotice('Rewarded video is loading — please try again in a few seconds.');
+      }
+    } finally {
+      setRewardedBusy(false);
+    }
+  }, [rewardedBusy]);
 
   // Smart Match Stream Truth Verifier ("Mind") — automatically checks AllrounderLive live feeds for exact match streams
   const runLiveMatchVerifier = useCallback(
@@ -1993,18 +2101,24 @@ export function TheaterPlayer({
                   appliedInitialSeekRef.current = true;
                   el.currentTime = initialSeekSec;
                 }
+                if (isAnyAdVisible) {
+                  if (Number.isFinite(el.currentTime) && el.currentTime > 0.5) {
+                    adPausedResumeSecRef.current = el.currentTime;
+                  }
+                  return;
+                }
                 tryPlayUnmuted(el);
               }}
               onLoadedData={() => {
                 const el = videoElRef.current;
-                if (el && el.paused) {
+                if (el && el.paused && !isAnyAdVisible) {
                   tryPlayUnmuted(el);
                 }
               }}
               onCanPlay={() => {
                 setIsBuffering(false);
                 const el = videoElRef.current;
-                if (el && el.paused) {
+                if (el && el.paused && !isAnyAdVisible) {
                   tryPlayUnmuted(el);
                 }
                 if (stallTimerRef.current !== null) {
@@ -2530,9 +2644,7 @@ export function TheaterPlayer({
                 lastAdmobTriggerVideoRef.current !== video.id
               ) {
                 lastAdmobTriggerVideoRef.current = video.id;
-                void showNativeAdmobRewarded().then((shown) => {
-                  if (!shown) void showNativeAdmobInterstitial();
-                });
+                void showNativeAdmobInterstitial();
               }
             }}
           />
@@ -2743,6 +2855,28 @@ export function TheaterPlayer({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            {hasNativeAdmobEngine() && adConfig?.enabled && (
+              <button
+                type="button"
+                disabled={rewardedBusy || isAdFreeActive}
+                onClick={() => void handleWatchRewardedForAdFree()}
+                title="Optional: watch one full video ad to unlock 15 minutes ad-free"
+                className="cp-btn-subtle inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-80"
+              >
+                <Gift
+                  className={`h-3.5 w-3.5 ${isAdFreeActive ? 'text-emerald-400' : 'text-amber-400'}`}
+                  aria-hidden="true"
+                />
+                <span>
+                  {isAdFreeActive
+                    ? `Ad-Free ${Math.floor(adFreeRemainingSec / 60)}:${String(adFreeRemainingSec % 60).padStart(2, '0')}`
+                    : rewardedBusy
+                    ? 'Loading Ad…'
+                    : 'Watch Ad · Ad-Free'}
+                </span>
+              </button>
+            )}
+
             {(isNativeSystemPipSupported() || activeServer?.kind === 'video') && (
               <button
                 type="button"

@@ -2249,7 +2249,7 @@ export function AdminPanel({
                   placeholder="Fallback Pre-Roll MP4 Video or Poster Image URL (HTTPS, optional)"
                   className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-rose-500 focus:outline-none"
                 />
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="space-y-1">
                     <label className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
                       AdMob App ID
@@ -2259,6 +2259,20 @@ export function AdminPanel({
                       value={adDraft.admobAppId ?? ''}
                       onChange={(e) => setAdDraft((prev) => ({ ...prev, admobAppId: e.target.value }))}
                       placeholder="ca-app-pub-...~..."
+                      className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                      App Open Ad Unit ID (optional, Test ID in Debug)
+                    </label>
+                    <input
+                      type="text"
+                      value={adDraft.admobAppOpenId ?? ''}
+                      onChange={(e) =>
+                        setAdDraft((prev) => ({ ...prev, admobAppOpenId: e.target.value }))
+                      }
+                      placeholder="ca-app-pub-.../..."
                       className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
                     />
                   </div>
