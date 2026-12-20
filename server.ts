@@ -11,7 +11,7 @@ import zlib from 'node:zlib';
 import { GoogleGenAI, LiveServerMessage, Modality, Type } from '@google/genai';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { deduplicateCinemaItems } from './src/utils/movieDedupe.ts';
-import { isHindiCinemaVideo, isNonMovieTrailerOrNewsTitle, isStrictNewTrendingMovie } from './src/utils/brandSanitizer.ts';
+import { isHindiCinemaVideo, isHindiSafeServer, isNonMovieTrailerOrNewsTitle, isStrictNewTrendingMovie } from './src/utils/brandSanitizer.ts';
 import { isStrictTitleMatch, normalizeMovieSearchTitle } from './src/utils/titleMatch.ts';
 import { detectStreamCodecTag } from './src/utils/codecCapabilities.ts';
 
@@ -268,6 +268,53 @@ function rewriteM3u8Manifest(
       );
     }
 
+    // Force Hindi audio as DEFAULT=YES,AUTOSELECT=YES and demote English/Chinese/other tracks when Hindi is present
+    const isHindiAudioLine = (line: string): boolean => {
+      if (!/TYPE=AUDIO/i.test(line)) return false;
+      const langM = line.match(/LANGUAGE="([^"]+)"/i);
+      const nameM = line.match(/NAME="([^"]+)"/i);
+      const lang = (langM?.[1] || '').trim().toLowerCase();
+      const name = (nameM?.[1] || '').trim();
+      if (/^(?:hi|hin|hindi|hi-in|hi_in)$/.test(lang) || lang.startsWith('hi-')) return true;
+      if (/\b(?:hindi|hin|hinglish|ind)\b|हिन्दी|हिंदी/i.test(name)) return true;
+      return false;
+    };
+    const hasHindiAudioTrack = headerLines.some((l) => isHindiAudioLine(l));
+    let promotedHindiDefault = false;
+    const processedHeaderLines = headerLines.map((l) => {
+      if (!hasHindiAudioTrack || !/^#EXT-X-MEDIA:.*TYPE=AUDIO/i.test(l.trim())) {
+        return l;
+      }
+      const isHi = isHindiAudioLine(l);
+      let updated = l;
+      const wantDefault = isHi && !promotedHindiDefault;
+      if (wantDefault) promotedHindiDefault = true;
+      const defaultVal = wantDefault ? 'YES' : 'NO';
+      const autoVal = wantDefault ? 'YES' : 'NO';
+      if (/DEFAULT=(?:YES|NO)/i.test(updated)) {
+        updated = updated.replace(/DEFAULT=(?:YES|NO)/i, `DEFAULT=${defaultVal}`);
+      } else {
+        updated = `${updated},DEFAULT=${defaultVal}`;
+      }
+      if (/AUTOSELECT=(?:YES|NO)/i.test(updated)) {
+        updated = updated.replace(/AUTOSELECT=(?:YES|NO)/i, `AUTOSELECT=${autoVal}`);
+      } else {
+        updated = `${updated},AUTOSELECT=${autoVal}`;
+      }
+      return updated;
+    });
+    // Place Hindi audio track lines before non-Hindi tracks so native players pick Hindi first
+    const hindiAudioLines = processedHeaderLines.filter((l) => isHindiAudioLine(l));
+    const nonHindiAudioLines = processedHeaderLines.filter(
+      (l) => /^#EXT-X-MEDIA:.*TYPE=AUDIO/i.test(l.trim()) && !isHindiAudioLine(l)
+    );
+    const otherHeaderLines = processedHeaderLines.filter(
+      (l) => !/^#EXT-X-MEDIA:.*TYPE=AUDIO/i.test(l.trim())
+    );
+    const finalHeaderLines = hasHindiAudioTrack
+      ? [...otherHeaderLines, ...hindiAudioLines, ...nonHindiAudioLines]
+      : processedHeaderLines;
+
     if (variants.length > 0) {
       let picked = variants;
       if (options?.saver) {
@@ -284,7 +331,7 @@ function rewriteM3u8Manifest(
         // Always order lowest height / bandwidth FIRST for instant millisecond startup while keeping HD/1080p selectable
         picked = [...variants].sort((a, b) => (a.height - b.height) || (a.bandwidth - b.bandwidth));
       }
-      const out = [...headerLines];
+      const out = [...finalHeaderLines];
       for (const v of picked) {
         out.push(v.inf);
         out.push(toProxyUrl(v.uri, false));
@@ -12193,7 +12240,9 @@ async function startServer() {
       });
     };
 
-    const rawBackup = dedupByEmbed(backupServers);
+    const rawDirect = dedupByEmbed(directServers);
+    const hindiSafeDirect = rawDirect.filter((s) => isHindiSafeServer(s));
+    const rawBackup = dedupByEmbed(backupServers).filter((s) => isHindiSafeServer(s));
     const probeResults = await Promise.all(
       rawBackup.slice(0, 8).map(async (srv) => {
         const lower = srv.embedUrl.toLowerCase();
@@ -12217,7 +12266,7 @@ async function startServer() {
       embedAllowed,
       reason,
       title: title || undefined,
-      directServers: dedupByEmbed(directServers),
+      directServers: hindiSafeDirect.length > 0 ? hindiSafeDirect : rawDirect,
       backupServers: finalBackups.length > 0 ? finalBackups : rawBackup,
     };
     if (sameMovieResolveCache.size >= 500) {

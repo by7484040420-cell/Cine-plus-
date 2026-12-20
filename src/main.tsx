@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './index.css';
 
 const win = window as unknown as {
@@ -33,6 +34,14 @@ win.__openframeApplySwUpdate = async () => {
   window.location.reload();
 };
 
+// Keep playback alive on transient promise rejections inside third-party video players
+window.addEventListener('unhandledrejection', (event) => {
+  const msg = String(event.reason?.message || event.reason || '');
+  if (/AbortError|NotAllowedError|play\(\)|NetworkError|Loading chunk/i.test(msg)) {
+    event.preventDefault();
+  }
+});
+
 // Prevent permanent blank screen on Android PWA if an old SW references a replaced chunk hash
 window.addEventListener('vite:preloadError', (event) => {
   try {
@@ -40,7 +49,12 @@ window.addEventListener('vite:preloadError', (event) => {
     if (!sessionStorage.getItem(key)) {
       sessionStorage.setItem(key, '1');
       event.preventDefault();
-      void win.__openframeApplySwUpdate?.();
+      // Only auto-reload if user isn't actively playing media inside a <video>
+      const activeVideo = document.querySelector('video');
+      const isPlaying = Boolean(activeVideo && !activeVideo.paused && activeVideo.currentTime > 1);
+      if (!isPlaying) {
+        void win.__openframeApplySwUpdate?.();
+      }
     }
   } catch {
     // Ignore storage restriction
@@ -49,6 +63,8 @@ window.addEventListener('vite:preloadError', (event) => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>
 );

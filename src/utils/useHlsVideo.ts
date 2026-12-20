@@ -113,24 +113,84 @@ function pickDataSaverCapLevel(
   return bestSaverIdx >= 0 ? bestSaverIdx : lowestIdx;
 }
 
+export interface HlsAudioTrackInfo {
+  index: number;
+  name: string;
+  lang: string;
+  isHindi: boolean;
+  label: string;
+}
+
+const HINDI_TRACK_LANG_RE = /^(?:hi|hin|hindi|hi-in|hi_in)$/i;
+const HINDI_TRACK_NAME_RE = /\b(?:hindi|hin|hinglish|ind)\b|हिन्दी|हिंदी/i;
+const NON_HINDI_TRACK_LANG_RE = /^(?:en|eng|english|zh|zho|chi|cmn|yue|chinese|mandarin|cantonese|ja|jpn|ko|kor|es|spa|fr|fra|de|deu|ru|rus|pt|por|th|tha|vi|vie|ta|tam|te|tel|ml|mal|kn|kan|bn|ben|mr|mar)$/i;
+
+export function isHindiAudioTrack(track: { name?: string; lang?: string }): boolean {
+  const lang = (track.lang || '').trim();
+  const name = (track.name || '').trim();
+  if (HINDI_TRACK_LANG_RE.test(lang)) return true;
+  if (lang.toLowerCase().startsWith('hi-')) return true;
+  if (HINDI_TRACK_NAME_RE.test(name)) return true;
+  return false;
+}
+
+function findBestHindiAudioTrackIndex(
+  tracks: Array<{ name?: string; lang?: string; default?: boolean; id?: number }>
+): number {
+  if (!tracks || tracks.length === 0) return -1;
+  // Priority 1: Explicit Hindi language code
+  for (let i = 0; i < tracks.length; i++) {
+    const lang = (tracks[i].lang || '').trim().toLowerCase();
+    if (HINDI_TRACK_LANG_RE.test(lang) || lang.startsWith('hi-')) {
+      return i;
+    }
+  }
+  // Priority 2: Hindi in track name
+  for (let i = 0; i < tracks.length; i++) {
+    if (HINDI_TRACK_NAME_RE.test(tracks[i].name || '')) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function formatAudioTrackLabel(track: { name?: string; lang?: string }, idx: number): string {
+  const isHi = isHindiAudioTrack(track);
+  const rawName = (track.name || '').trim();
+  const rawLang = (track.lang || '').trim().toUpperCase();
+  if (isHi) return rawName && !/^track/i.test(rawName) ? `${rawName} (Hindi)` : 'Hindi';
+  if (rawName && rawName.length >= 2) return rawName;
+  if (rawLang) return rawLang;
+  return `Audio ${idx + 1}`;
+}
+
 export function useHlsVideo(
   videoRef: RefObject<HTMLVideoElement | null>,
   streamUrl: string,
   enabled: boolean,
-  onFatalHlsError?: () => void,
+  onFatalHlsError?: (lastTimeSec?: number) => void,
   options?: {
     dataSaver?: boolean;
     selectedLevel?: number;
+    selectedAudioTrack?: number;
+    startPosition?: number;
     onLevelsLoaded?: (levels: HlsQualityLevel[]) => void;
     onActiveLevelChanged?: (levelIndex: number) => void;
+    onAudioTracksLoaded?: (tracks: HlsAudioTrackInfo[]) => void;
+    onActiveAudioTrackChanged?: (trackIndex: number) => void;
   }
 ) {
   const hlsRef = useRef<Hls | null>(null);
   const onFatalRef = useRef(onFatalHlsError);
   const onLevelsRef = useRef(options?.onLevelsLoaded);
   const onActiveLevelRef = useRef(options?.onActiveLevelChanged);
+  const onAudioTracksRef = useRef(options?.onAudioTracksLoaded);
+  const onActiveAudioTrackRef = useRef(options?.onActiveAudioTrackChanged);
+  const selectedAudioTrackRef = useRef<number>(options?.selectedAudioTrack ?? -1);
+  const startPositionRef = useRef<number>(options?.startPosition ?? -1);
   const dataSaver = Boolean(options?.dataSaver);
   const selectedLevel = options?.selectedLevel ?? -1;
+  const selectedAudioTrack = options?.selectedAudioTrack ?? -1;
 
   useEffect(() => {
     onFatalRef.current = onFatalHlsError;
@@ -145,10 +205,27 @@ export function useHlsVideo(
   }, [options?.onActiveLevelChanged]);
 
   useEffect(() => {
+    onAudioTracksRef.current = options?.onAudioTracksLoaded;
+  }, [options?.onAudioTracksLoaded]);
+
+  useEffect(() => {
+    onActiveAudioTrackRef.current = options?.onActiveAudioTrackChanged;
+  }, [options?.onActiveAudioTrackChanged]);
+
+  useEffect(() => {
+    selectedAudioTrackRef.current = selectedAudioTrack;
+  }, [selectedAudioTrack]);
+
+  useEffect(() => {
+    startPositionRef.current = options?.startPosition ?? -1;
+  }, [options?.startPosition]);
+
+  useEffect(() => {
     const el = videoRef.current;
     if (!enabled || !el || !streamUrl || !isHlsStreamUrl(streamUrl)) {
       hlsRef.current = null;
       onLevelsRef.current?.([]);
+      onAudioTracksRef.current?.([]);
       return;
     }
 
@@ -156,38 +233,97 @@ export function useHlsVideo(
     if (Hls.isSupported()) {
       let networkRetries = 0;
       let mediaRetries = 0;
+      let lastKnownTimeSec = 0;
+      let swappedCodecOnce = false;
       const slowNet = isSlowNetworkConnection(dataSaver);
       const caps = getBrowserCodecCapabilities();
+      const initialStart = startPositionRef.current > 2 ? startPositionRef.current : -1;
+
       const hls = new Hls({
         enableWorker: !isNativeCapacitorApp(),
         capLevelToPlayerSize: true,
-        // Start from lowest bitrate + prefetch first fragment with tight buffer for millisecond startup
+        startPosition: initialStart,
+        // Fast start with healthy buffer sizes so mobile networks don't stall/restart mid-movie
         startLevel: 0,
         startFragPrefetch: true,
         abrEwmaDefaultEstimate: getInitialAbrEstimateBps(dataSaver),
-        abrEwmaFastLive: 1.8,
-        abrEwmaSlowLive: 5.5,
-        abrBandWidthFactor: dataSaver ? 0.65 : slowNet ? 0.7 : 0.78,
-        abrBandWidthUpFactor: dataSaver ? 0.45 : slowNet ? 0.5 : 0.62,
+        abrEwmaFastLive: 2.5,
+        abrEwmaSlowLive: 7.0,
+        abrBandWidthFactor: dataSaver ? 0.65 : slowNet ? 0.72 : 0.8,
+        abrBandWidthUpFactor: dataSaver ? 0.45 : slowNet ? 0.5 : 0.65,
         abrMaxWithRealBitrate: true,
-        maxBufferLength: dataSaver ? 3 : 3.5,
-        maxMaxBufferLength: dataSaver ? 8 : slowNet ? 9 : 11,
-        backBufferLength: 3,
-        maxBufferHole: 1.0,
-        nudgeMaxRetry: 3,
-        nudgeOffset: 0.2,
+        maxBufferLength: dataSaver ? 8 : 16,
+        maxMaxBufferLength: dataSaver ? 20 : slowNet ? 24 : 36,
+        backBufferLength: dataSaver ? 8 : 15,
+        maxBufferHole: 1.5,
+        nudgeMaxRetry: 5,
+        nudgeOffset: 0.25,
         lowLatencyMode: false,
-        manifestLoadingTimeOut: 6000,
-        manifestLoadingMaxRetry: 2,
-        manifestLoadingRetryDelay: 150,
-        levelLoadingTimeOut: 6000,
-        levelLoadingMaxRetry: 2,
-        levelLoadingRetryDelay: 150,
-        fragLoadingTimeOut: 10000,
-        fragLoadingMaxRetry: 2,
-        fragLoadingRetryDelay: 150,
+        manifestLoadingTimeOut: 12000,
+        manifestLoadingMaxRetry: 4,
+        manifestLoadingRetryDelay: 500,
+        levelLoadingTimeOut: 12000,
+        levelLoadingMaxRetry: 4,
+        levelLoadingRetryDelay: 500,
+        fragLoadingTimeOut: 20000,
+        fragLoadingMaxRetry: 4,
+        fragLoadingRetryDelay: 500,
       });
       hlsRef.current = hls;
+
+      const trackPlaybackPos = () => {
+        if (el && Number.isFinite(el.currentTime) && el.currentTime > 1) {
+          lastKnownTimeSec = el.currentTime;
+        }
+      };
+      el.addEventListener('timeupdate', trackPlaybackPos);
+
+      const enforceHindiOrSelectedAudio = (sourceTracks?: Array<{ name?: string; lang?: string; default?: boolean; id?: number }>) => {
+        const tracks = sourceTracks && sourceTracks.length > 0 ? sourceTracks : hls.audioTracks ?? [];
+        if (!tracks || tracks.length === 0) {
+          onAudioTracksRef.current?.([]);
+          return;
+        }
+        const parsedTracks: HlsAudioTrackInfo[] = tracks.map((t, idx) => ({
+          index: idx,
+          name: (t.name || '').trim(),
+          lang: (t.lang || '').trim(),
+          isHindi: isHindiAudioTrack(t),
+          label: formatAudioTrackLabel(t, idx),
+        }));
+        onAudioTracksRef.current?.(parsedTracks);
+
+        const desired = selectedAudioTrackRef.current;
+        if (desired >= 0 && desired < tracks.length) {
+          if (hls.audioTrack !== desired) {
+            hls.audioTrack = desired;
+          }
+          return;
+        }
+
+        // Default (-1): STRICTLY lock to Hindi track whenever present so audio NEVER drifts to English/Chinese!
+        const hindiIdx = findBestHindiAudioTrackIndex(tracks);
+        if (hindiIdx >= 0) {
+          if (hls.audioTrack !== hindiIdx) {
+            hls.audioTrack = hindiIdx;
+          }
+          onActiveAudioTrackRef.current?.(hindiIdx);
+          return;
+        }
+
+        // Secondary safeguard: if current track is explicitly non-Hindi and an unlabeled/other track exists, prefer non-CJK/non-English only if ambiguous
+        const curIdx = hls.audioTrack;
+        if (curIdx >= 0 && curIdx < tracks.length) {
+          const curLang = (tracks[curIdx].lang || '').trim();
+          if (NON_HINDI_TRACK_LANG_RE.test(curLang)) {
+            const unknownIdx = tracks.findIndex((t) => !NON_HINDI_TRACK_LANG_RE.test((t.lang || '').trim()));
+            if (unknownIdx >= 0 && unknownIdx !== curIdx) {
+              hls.audioTrack = unknownIdx;
+              onActiveAudioTrackRef.current?.(unknownIdx);
+            }
+          }
+        }
+      };
 
       hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
         const rawLevels = data.levels ?? [];
@@ -216,7 +352,6 @@ export function useHlsVideo(
           hls.currentLevel = selectedLevel;
           hls.nextLevel = selectedLevel;
         } else if (selectedLevel === -3) {
-          // User explicitly picked Auto (HD Adaptive)
           hls.autoLevelCapping = dataSaver ? pickDataSaverCapLevel(rawLevels, caps) : -1;
           hls.currentLevel = -1;
           hls.nextLevel = -1;
@@ -226,37 +361,91 @@ export function useHlsVideo(
           hls.nextLevel = lowestIdx;
           hls.autoLevelCapping = lowestIdx;
         }
+        enforceHindiOrSelectedAudio(data.audioTracks as Array<{ name?: string; lang?: string; default?: boolean; id?: number }>);
+      });
+
+      hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, (_event, data) => {
+        enforceHindiOrSelectedAudio(data.audioTracks as Array<{ name?: string; lang?: string; default?: boolean; id?: number }>);
+      });
+
+      hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_event, data) => {
+        const tracks = hls.audioTracks ?? [];
+        const desired = selectedAudioTrackRef.current;
+        if (desired === -1 && tracks.length > 1) {
+          const hindiIdx = findBestHindiAudioTrackIndex(tracks);
+          if (hindiIdx >= 0 && data.id !== hindiIdx) {
+            // Immediately revert unwanted drift back to Hindi!
+            hls.audioTrack = hindiIdx;
+            onActiveAudioTrackRef.current?.(hindiIdx);
+            return;
+          }
+        }
+        onActiveAudioTrackRef.current?.(data.id);
       });
 
       hls.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
         onActiveLevelRef.current?.(data.level);
+        // Re-verify Hindi audio lock after ABR quality transitions
+        if (selectedAudioTrackRef.current === -1) {
+          const hindiIdx = findBestHindiAudioTrackIndex(hls.audioTracks ?? []);
+          if (hindiIdx >= 0 && hls.audioTrack !== hindiIdx) {
+            hls.audioTrack = hindiIdx;
+          }
+        }
       });
 
       hls.loadSource(streamUrl);
       hls.attachMedia(el);
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (data.fatal) {
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 2) {
+          const savedTime = Math.max(lastKnownTimeSec, el.currentTime > 1 ? el.currentTime : 0);
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 4) {
             networkRetries += 1;
+            const delay = Math.min(2500, networkRetries * 500);
             window.setTimeout(() => {
               try {
-                hls.startLoad();
+                hls.startLoad(savedTime > 2 ? savedTime : -1);
+                enforceHindiOrSelectedAudio();
               } catch {
                 // Ignore if already destroyed
               }
-            }, networkRetries * 150);
-          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 2) {
+            }, delay);
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 3) {
             mediaRetries += 1;
-            hls.recoverMediaError();
+            try {
+              if (mediaRetries >= 2 && !swappedCodecOnce) {
+                swappedCodecOnce = true;
+                hls.swapAudioCodec();
+              }
+              hls.recoverMediaError();
+              // Restore exact timestamp if browser reset currentTime during buffer recovery
+              if (savedTime > 3) {
+                window.setTimeout(() => {
+                  try {
+                    if (el && el.currentTime < 1.5 && savedTime > 3) {
+                      el.currentTime = savedTime;
+                    }
+                    enforceHindiOrSelectedAudio();
+                  } catch {}
+                }, 350);
+              } else {
+                enforceHindiOrSelectedAudio();
+              }
+            } catch {
+              hls.destroy();
+              hlsRef.current = null;
+              onFatalRef.current?.(savedTime);
+            }
           } else {
             hls.destroy();
             hlsRef.current = null;
-            onFatalRef.current?.();
+            onFatalRef.current?.(savedTime);
           }
         }
       });
 
       return () => {
+        el.removeEventListener('timeupdate', trackPlaybackPos);
         hls.destroy();
         hlsRef.current = null;
       };
@@ -264,6 +453,7 @@ export function useHlsVideo(
 
     // Native HLS fallback (iOS Safari)
     onLevelsRef.current?.([]);
+    onAudioTracksRef.current?.([]);
     if (el.canPlayType('application/vnd.apple.mpegurl')) {
       el.src = streamUrl;
       el.load();
@@ -304,4 +494,24 @@ export function useHlsVideo(
       hls.nextLevel = selectedLevel;
     }
   }, [selectedLevel, dataSaver]);
+
+  // Live manual/auto Hindi audio track switch without restarting playback
+  useEffect(() => {
+    const hls = hlsRef.current;
+    if (!hls) return;
+    const tracks = hls.audioTracks ?? [];
+    if (tracks.length === 0) return;
+    if (selectedAudioTrack >= 0 && selectedAudioTrack < tracks.length) {
+      if (hls.audioTrack !== selectedAudioTrack) {
+        hls.audioTrack = selectedAudioTrack;
+      }
+      onActiveAudioTrackRef.current?.(selectedAudioTrack);
+      return;
+    }
+    const hindiIdx = findBestHindiAudioTrackIndex(tracks);
+    if (hindiIdx >= 0 && hls.audioTrack !== hindiIdx) {
+      hls.audioTrack = hindiIdx;
+      onActiveAudioTrackRef.current?.(hindiIdx);
+    }
+  }, [selectedAudioTrack]);
 }

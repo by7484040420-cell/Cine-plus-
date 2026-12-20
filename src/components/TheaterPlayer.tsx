@@ -71,6 +71,7 @@ import {
 import {
   getCleanServerLabel,
   isHindiCinemaVideo,
+  isHindiSafeServer,
   isNonMovieTrailerOrNewsTitle,
   sanitizeDisplayTitle,
 } from '../utils/brandSanitizer.ts';
@@ -89,6 +90,7 @@ import {
   isHlsStreamUrl,
   isSlowNetworkConnection,
   useHlsVideo,
+  type HlsAudioTrackInfo,
   type HlsQualityLevel,
 } from '../utils/useHlsVideo.ts';
 import { isStrictTitleMatch, normalizeMovieSearchTitle } from '../utils/titleMatch.ts';
@@ -322,10 +324,14 @@ export function TheaterPlayer({
   const shouldShowPreRoll = canShowVastOverlay;
   const isAnyAdVisible = nativeAdShowing || (shouldShowPreRoll && !preRollDismissed && Boolean(adConfig));
 
-  // Adaptive & Manual Quality State (HLS + Multi-Quality MP4)
+  // Adaptive & Manual Quality State (HLS + Multi-Quality MP4) + Hindi Audio Track Lock
   const [hlsLevels, setHlsLevels] = useState<HlsQualityLevel[]>([]);
   const [selectedHlsLevel, setSelectedHlsLevel] = useState<number>(-1);
   const [activeHlsLevel, setActiveHlsLevel] = useState<number>(-1);
+  const [hlsAudioTracks, setHlsAudioTracks] = useState<HlsAudioTrackInfo[]>([]);
+  const [selectedHlsAudioTrack, setSelectedHlsAudioTrack] = useState<number>(-1);
+  const [activeHlsAudioTrack, setActiveHlsAudioTrack] = useState<number>(-1);
+  const [audioMenuOpen, setAudioMenuOpen] = useState<boolean>(false);
   const [qualityAutoMode, setQualityAutoMode] = useState<boolean>(true);
   const [isBuffering, setIsBuffering] = useState<boolean>(false);
   const [qualityMenuOpen, setQualityMenuOpen] = useState<boolean>(false);
@@ -356,6 +362,8 @@ export function TheaterPlayer({
   const lastHistoryWriteSecRef = useRef<number>(-10);
   const appliedInitialSeekRef = useRef<boolean>(false);
   const pendingResumeSecRef = useRef<number | null>(null);
+  const lastKnownPlaybackSecRef = useRef<number>(0);
+  const waitStartTimeRef = useRef<number>(0);
   const lastDurationRef = useRef<number>(0);
   const stallTimerRef = useRef<number | null>(null);
   const loadWatchdogRef = useRef<number | null>(null);
@@ -443,8 +451,14 @@ export function TheaterPlayer({
       };
       return unique.sort((a, b) => rank(a) - rank(b));
     }
+    const safeUnique = isLiveSportsMatch
+      ? unique
+      : (() => {
+          const hindiSafe = unique.filter((s) => isHindiSafeServer(s));
+          return hindiSafe.length > 0 ? hindiSafe : unique;
+        })();
     // Prioritize direct HLS/MP4 servers first for movies/VOD so instant playback starts without slow iframe redirects
-    return unique.sort((a, b) => {
+    return safeUnique.sort((a, b) => {
       const aDirect = a.kind === 'video' ? 0 : 1;
       const bDirect = b.kind === 'video' ? 0 : 1;
       if (aDirect !== bDirect) return aDirect - bDirect;
@@ -552,10 +566,16 @@ export function TheaterPlayer({
     setHlsLevels([]);
     setSelectedHlsLevel(-1);
     setActiveHlsLevel(-1);
+    setHlsAudioTracks([]);
+    setSelectedHlsAudioTrack(-1);
+    setActiveHlsAudioTrack(-1);
+    setAudioMenuOpen(false);
     setQualityAutoMode(true);
     setIsBuffering(initialPick?.kind === 'video');
     setQualityMenuOpen(false);
     pendingResumeSecRef.current = null;
+    lastKnownPlaybackSecRef.current = 0;
+    waitStartTimeRef.current = 0;
     lastDurationRef.current = 0;
     if (stallTimerRef.current !== null) {
       window.clearTimeout(stallTimerRef.current);
@@ -607,14 +627,21 @@ export function TheaterPlayer({
     prewarmStreamForVideo(video.servers);
 
     let revokedUrl: string | null = null;
+    let cancelledBlob = false;
     setOfflineBlobUrl(null);
     void getOfflinePlaybackBlobUrl(video.id).then((blobUrl) => {
-      if (blobUrl) {
-        revokedUrl = blobUrl;
-        setOfflineBlobUrl(blobUrl);
+      if (!blobUrl) return;
+      // Never yank an already-playing online stream mid-movie and restart from 0:00
+      const playingEl = videoElRef.current;
+      if (cancelledBlob || (playingEl && (playingEl.currentTime > 1.5 || playingEl.readyState >= 2))) {
+        URL.revokeObjectURL(blobUrl);
+        return;
       }
+      revokedUrl = blobUrl;
+      setOfflineBlobUrl(blobUrl);
     });
     return () => {
+      cancelledBlob = true;
       if (revokedUrl) URL.revokeObjectURL(revokedUrl);
     };
   }, [
@@ -1049,7 +1076,7 @@ export function TheaterPlayer({
         const altServers = [
           ...hpPool.flatMap((hp) => hp.servers ?? []),
           ...iaMirrors,
-        ];
+        ].filter((s) => isHindiSafeServer(s));
         if (altServers.length === 0) return false;
         setResolvedServers((prev) => {
           const map = new Map<string, EmbedServer>();
@@ -1102,7 +1129,11 @@ export function TheaterPlayer({
         const incoming = [
           ...(Array.isArray(data.directServers) ? data.directServers : []),
           ...(Array.isArray(data.backupServers) ? data.backupServers : []),
-        ].filter((s) => !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl));
+        ].filter(
+          (s) =>
+            !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) &&
+            isHindiSafeServer(s)
+        );
 
         if (incoming.length > 0) {
           setResolvedServers((prev) => {
@@ -1138,7 +1169,7 @@ export function TheaterPlayer({
                   const map = new Map<string, EmbedServer>();
                   for (const s of prev) map.set(s.embedUrl, s);
                   for (const s of repData.servers!) {
-                    if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+                    if (!map.has(s.embedUrl) && isHindiSafeServer(s)) map.set(s.embedUrl, s);
                   }
                   return Array.from(map.values());
                 });
@@ -1152,18 +1183,29 @@ export function TheaterPlayer({
 
         const inSandbox = isRunningInSandboxedIframe();
         const freshDirect = data.directServers?.find(
-          (d) => !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl)
+          (d) =>
+            isHindiSafeServer(d) &&
+            !autoBlockedIdsRef.current.has(d.id) &&
+            !autoBlockedIdsRef.current.has(d.embedUrl)
         );
 
+        // NEVER interrupt an already-playing direct <video> stream with a background auto-switch
+        const isAlreadyPlayingVideo =
+          server.kind === 'video' &&
+          Boolean(videoElRef.current && (videoElRef.current.currentTime > 1 || videoElRef.current.readyState >= 2));
+
         const shouldAutoSwitch =
-          forceFindMirrors ||
-          data.embedAllowed === false ||
-          (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)) ||
-          (server.kind === 'iframe' && Boolean(freshDirect) && !autoBlockedIdsRef.current.has(freshDirect!.id));
+          !isAlreadyPlayingVideo &&
+          (forceFindMirrors ||
+            (server.kind === 'iframe' &&
+              (data.embedAllowed === false ||
+                (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)) ||
+                Boolean(freshDirect))));
 
         if (shouldAutoSwitch) {
           const directPool = (data.directServers ?? []).filter(
             (d) =>
+              isHindiSafeServer(d) &&
               d.embedUrl !== server.embedUrl &&
               !autoBlockedIdsRef.current.has(d.id) &&
               !autoBlockedIdsRef.current.has(d.embedUrl)
@@ -1180,6 +1222,7 @@ export function TheaterPlayer({
             }
           })();
           const bestNonYtBackup = data.backupServers?.find((b) => {
+            if (!isHindiSafeServer(b)) return false;
             if (/youtube(?:-nocookie)?\.com|youtu\.be/i.test(b.embedUrl)) return false;
             if (autoBlockedIdsRef.current.has(b.id) || autoBlockedIdsRef.current.has(b.embedUrl)) return false;
             if (inSandbox && isKnownSandboxBlockingEmbed(b.embedUrl)) return false;
@@ -1196,18 +1239,23 @@ export function TheaterPlayer({
           const bestBackup =
             bestNonYtBackup ??
             (inSandbox
-              ? data.backupServers?.find((b) => !isKnownSandboxBlockingEmbed(b.embedUrl))
-              : data.backupServers?.[0]);
+              ? data.backupServers?.find((b) => isHindiSafeServer(b) && !isKnownSandboxBlockingEmbed(b.embedUrl))
+              : data.backupServers?.find((b) => isHindiSafeServer(b)));
           const nextPick = bestDirect ?? bestBackup;
 
           if (nextPick) {
+            const savedSec = Math.max(
+              videoElRef.current && Number.isFinite(videoElRef.current.currentTime) ? videoElRef.current.currentTime : 0,
+              lastKnownPlaybackSecRef.current || 0
+            );
+            if (savedSec > 2) pendingResumeSecRef.current = savedSec;
             setSelectedServerId(nextPick.id);
             setEmbedBlocked(false);
             if (forceFindMirrors || bestDirect) {
               setFallbackNotice(
                 bestDirect
-                  ? 'Switched to fast HD stream.'
-                  : data.reason || 'Switched to working exact-match feed.'
+                  ? 'Switched to fast Hindi HD stream.'
+                  : data.reason || 'Switched to working Hindi exact-match feed.'
               );
             }
           } else {
@@ -1516,7 +1564,7 @@ export function TheaterPlayer({
     }
   };
 
-  const handleVideoElementError = useCallback(() => {
+  const handleVideoElementError = useCallback((fatalTimeSec?: number) => {
     if (!activeServer || activeServer.kind !== 'video') return;
     if (stallTimerRef.current !== null) {
       window.clearTimeout(stallTimerRef.current);
@@ -1526,6 +1574,14 @@ export function TheaterPlayer({
       window.clearTimeout(loadWatchdogRef.current);
       loadWatchdogRef.current = null;
     }
+    const savedSec = Math.max(
+      videoElRef.current && Number.isFinite(videoElRef.current.currentTime) ? videoElRef.current.currentTime : 0,
+      lastKnownPlaybackSecRef.current || 0,
+      typeof fatalTimeSec === 'number' && Number.isFinite(fatalTimeSec) ? fatalTimeSec : 0
+    );
+    if (savedSec > 2) {
+      pendingResumeSecRef.current = savedSec;
+    }
     setIsBuffering(false);
     const raw = resolveMediaUrl(activeServer.embedUrl);
     // Step 1a: In native APK, if the phone's 127.0.0.1 local proxy failed (e.g. ISP/geo block or HTTP error), retry through the cloud backend
@@ -1534,9 +1590,6 @@ export function TheaterPlayer({
       raw.startsWith('http://127.0.0.1:') &&
       activeServer.embedUrl.startsWith('/api/')
     ) {
-      if (videoElRef.current && videoElRef.current.currentTime > 2) {
-        pendingResumeSecRef.current = videoElRef.current.currentTime;
-      }
       setProxyFallbackUrl(apiUrl(activeServer.embedUrl));
       setFallbackNotice('Switching stream from local device proxy to CinePulse Cloud Server...');
       return;
@@ -1554,9 +1607,6 @@ export function TheaterPlayer({
       !raw.includes('/api/hdhub4u/stream') &&
       !raw.startsWith('http://127.0.0.1:')
     ) {
-      if (videoElRef.current && videoElRef.current.currentTime > 2) {
-        pendingResumeSecRef.current = videoElRef.current.currentTime;
-      }
       setProxyFallbackUrl(apiUrl(`/api/stream/proxy?url=${encodeURIComponent(raw)}`));
       setFallbackNotice('Direct CDN blocked cross-origin access — streaming through CinePulse Proxy.');
       return;
@@ -1567,16 +1617,16 @@ export function TheaterPlayer({
     if (autoHopCountRef.current >= maxSilentHops) {
       if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
         autoResolveAttemptedRef.current.add(video.id);
-        setFallbackNotice('Searching backup mirrors automatically...');
+        setFallbackNotice('Searching Hindi backup mirrors automatically...');
         void runStreamResolver(activeServer, true);
         return;
       }
       setEmbedBlocked(true);
-      setFallbackNotice('Stream unavailable right now — tap Auto-Fix or choose another Feed.');
+      setFallbackNotice('Stream unavailable right now — tap Auto-Fix or choose another Hindi Feed.');
       return;
     }
     autoHopCountRef.current += 1;
-    // Step 2: Try next available server in allServers (for live matches, NEVER auto-jump onto a wrong 24x7 TV channel!)
+    // Step 2: Try next Hindi-safe server in allServers (for live matches, NEVER auto-jump onto a wrong 24x7 TV channel!)
     const currentIdx = allServers.findIndex((s) => s.id === activeServer.id);
     const nextServer = isLiveSportsMatch
       ? allServers.find(
@@ -1590,33 +1640,32 @@ export function TheaterPlayer({
           (s, idx) =>
             idx !== currentIdx &&
             s.kind === 'video' &&
+            isHindiSafeServer(s) &&
             !autoBlockedIdsRef.current.has(s.id) &&
             !autoBlockedIdsRef.current.has(s.embedUrl)
         ) ??
         allServers.find(
           (s, idx) =>
             idx !== currentIdx &&
+            isHindiSafeServer(s) &&
             !autoBlockedIdsRef.current.has(s.id) &&
             !autoBlockedIdsRef.current.has(s.embedUrl) &&
             !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl)
         );
     if (nextServer) {
-      if (videoElRef.current && videoElRef.current.currentTime > 2) {
-        pendingResumeSecRef.current = videoElRef.current.currentTime;
-      }
       setProxyFallbackUrl(null);
       setSelectedServerId(nextServer.id);
       setFallbackNotice(
         isLiveSportsMatch
           ? 'Switched to exact match feed.'
-          : `Switched automatically to backup mirror (${nextServer.quality || 'HD'}).`
+          : `Switched automatically to Hindi backup mirror (${nextServer.quality || 'HD'}).`
       );
     } else if (isLiveSportsMatch) {
       setEmbedBlocked(true);
       setFallbackNotice('Exact match stream blocked on this network — switch Language or tap Retry.');
     } else if (!autoResolveAttemptedRef.current.has(video.id)) {
       autoResolveAttemptedRef.current.add(video.id);
-      setFallbackNotice('Backup mirrors exhausted — searching live working stream...');
+      setFallbackNotice('Backup mirrors exhausted — searching live Hindi working stream...');
       void runStreamResolver(activeServer, true);
     } else {
       setEmbedBlocked(true);
@@ -1695,6 +1744,9 @@ export function TheaterPlayer({
     const el = videoElRef.current;
     if (!el) return;
     const t = el.currentTime;
+    if (Number.isFinite(t) && t > 1 && !el.seeking) {
+      lastKnownPlaybackSecRef.current = t;
+    }
     setCurrentTimeSec(t);
     onPlaybackTick?.(t, activeServer?.id);
 
@@ -1967,7 +2019,7 @@ export function TheaterPlayer({
 
   const rawResolvedDirectUrl = proxyFallbackUrl ?? (activeServer ? resolveMediaUrl(activeServer.embedUrl) : '');
   const resolvedDirectUrl =
-    effectivePlayerSaver &&
+    dataSaver &&
     (rawResolvedDirectUrl.includes('/api/stream/dm-hls/') ||
       rawResolvedDirectUrl.includes('/api/stream/vidaraa/') ||
       rawResolvedDirectUrl.includes('/api/stream/hdplay/')) &&
@@ -1982,19 +2034,23 @@ export function TheaterPlayer({
     videoElRef,
     activeDirectSrc,
     activeServer?.kind === 'video',
-    handleVideoElementError,
+    (fatalTimeSec) => handleVideoElementError(fatalTimeSec),
     {
       dataSaver: effectivePlayerSaver,
       selectedLevel: selectedHlsLevel,
+      selectedAudioTrack: selectedHlsAudioTrack,
+      startPosition: pendingResumeSecRef.current ?? lastKnownPlaybackSecRef.current,
       onLevelsLoaded: (levels) => setHlsLevels(levels),
       onActiveLevelChanged: (lvl) => setActiveHlsLevel(lvl),
+      onAudioTracksLoaded: (tracks) => setHlsAudioTracks(tracks),
+      onActiveAudioTrackChanged: (idx) => setActiveHlsAudioTrack(idx),
     }
   );
 
   // Switchable MP4 / Video server quality choices (when non-HLS or multiple servers exist)
   const directVideoServers = useMemo(() => {
     const vids = allServers.filter(
-      (s) => s.kind === 'video' && !autoBlockedIdsRef.current.has(s.id)
+      (s) => s.kind === 'video' && isHindiSafeServer(s) && !autoBlockedIdsRef.current.has(s.id)
     );
     return vids.sort((a, b) => inferServerQualityRank(b) - inferServerQualityRank(a));
   }, [allServers, inferServerQualityRank]);
@@ -2002,18 +2058,23 @@ export function TheaterPlayer({
   const handleSelectServerWithResume = useCallback((srv: EmbedServer, autoSelected = false) => {
     stopSpeech();
     closeNativeYoutubePlayer();
-    if (videoElRef.current && videoElRef.current.currentTime > 2) {
-      pendingResumeSecRef.current = videoElRef.current.currentTime;
+    const savedSec = Math.max(
+      videoElRef.current && Number.isFinite(videoElRef.current.currentTime) ? videoElRef.current.currentTime : 0,
+      lastKnownPlaybackSecRef.current || 0
+    );
+    if (savedSec > 2) {
+      pendingResumeSecRef.current = savedSec;
     }
     setProxyFallbackUrl(null);
     setEmbedBlocked(false);
     setQualityAutoMode(autoSelected);
     setSelectedServerId(srv.id);
     setQualityMenuOpen(false);
+    setAudioMenuOpen(false);
     if (srv.kind !== 'video') setSelectedLang('en');
   }, [stopSpeech]);
 
-  // Fast failover watchdog if direct <video> stalls/errors (paused automatically while ads are visible)
+  // Resilient failover watchdog if direct <video> genuinely fails to start (never kills an already-playing video!)
   useEffect(() => {
     if (loadWatchdogRef.current !== null) {
       window.clearTimeout(loadWatchdogRef.current);
@@ -2028,12 +2089,14 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    const watchdogMs = slow ? 7500 : isManagedDirect ? 4800 : 4000;
+    const watchdogMs = slow ? 18000 : isManagedDirect ? 12000 : 14000;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (
         el &&
         !isAnyAdVisible &&
+        !el.seeking &&
+        lastKnownPlaybackSecRef.current <= 1 &&
         (el.error !== null || (el.readyState < 2 && el.currentTime === 0))
       ) {
         handleVideoElementError();
@@ -2194,7 +2257,7 @@ export function TheaterPlayer({
           <>
             <video
               ref={videoElRef}
-              key={`${activeServer.id}-${activeDirectSrc}`}
+              key={`${activeServer.id}-${proxyFallbackUrl ? 'proxy' : 'direct'}`}
               src={isActiveDirectHls ? undefined : activeDirectSrc}
               poster={derivePrimaryPosterUrl(video, dataSaver) ?? getRealPosterResolveUrl(video)}
               preload={isSlowNetworkConnection(dataSaver) ? 'metadata' : 'auto'}
@@ -2214,19 +2277,24 @@ export function TheaterPlayer({
                 const curDur = Number.isFinite(el.duration) ? el.duration : 0;
                 const prevDur = lastDurationRef.current;
                 const durationMatches =
-                  prevDur <= 0 || curDur <= 0 || Math.abs(curDur - prevDur) / Math.max(curDur, prevDur) < 0.25;
+                  prevDur <= 0 || curDur <= 0 || Math.abs(curDur - prevDur) / Math.max(curDur, prevDur) < 0.55;
                 if (curDur > 0) lastDurationRef.current = curDur;
 
                 const resumeTarget = pendingResumeSecRef.current;
-                pendingResumeSecRef.current = null;
                 if (
                   typeof resumeTarget === 'number' &&
                   resumeTarget > 2 &&
-                  durationMatches &&
-                  curDur > 0 &&
-                  resumeTarget < curDur - 2
+                  (durationMatches || curDur > resumeTarget + 10) &&
+                  (curDur <= 0 || resumeTarget < curDur - 2)
                 ) {
-                  el.currentTime = resumeTarget;
+                  try {
+                    el.currentTime = resumeTarget;
+                    if (Math.abs(el.currentTime - resumeTarget) < 5) {
+                      pendingResumeSecRef.current = null;
+                    }
+                  } catch {
+                    // Keep pendingResumeSecRef to retry on canplay
+                  }
                 } else if (
                   !appliedInitialSeekRef.current &&
                   autoHopCountRef.current === 0 &&
@@ -2237,6 +2305,9 @@ export function TheaterPlayer({
                 ) {
                   appliedInitialSeekRef.current = true;
                   el.currentTime = initialSeekSec;
+                  pendingResumeSecRef.current = null;
+                } else {
+                  pendingResumeSecRef.current = null;
                 }
                 if (isAnyAdVisible) {
                   if (Number.isFinite(el.currentTime) && el.currentTime > 0.5) {
@@ -2255,8 +2326,20 @@ export function TheaterPlayer({
               onCanPlay={() => {
                 setIsBuffering(false);
                 const el = videoElRef.current;
-                if (el && el.paused && !isAnyAdVisible) {
-                  tryPlayUnmuted(el);
+                if (el) {
+                  const resumeTarget = pendingResumeSecRef.current;
+                  if (typeof resumeTarget === 'number' && resumeTarget > 2 && el.currentTime < 2) {
+                    const curDur = Number.isFinite(el.duration) ? el.duration : 0;
+                    if (curDur <= 0 || resumeTarget < curDur - 2) {
+                      try {
+                        el.currentTime = resumeTarget;
+                      } catch {}
+                    }
+                    pendingResumeSecRef.current = null;
+                  }
+                  if (el.paused && !isAnyAdVisible) {
+                    tryPlayUnmuted(el);
+                  }
                 }
                 if (stallTimerRef.current !== null) {
                   window.clearTimeout(stallTimerRef.current);
@@ -2282,13 +2365,20 @@ export function TheaterPlayer({
               }}
               onWaiting={() => {
                 setIsBuffering(true);
+                const startEl = videoElRef.current;
+                waitStartTimeRef.current = startEl && Number.isFinite(startEl.currentTime) ? startEl.currentTime : 0;
                 if (!qualityAutoMode) return;
                 if (stallTimerRef.current !== null) {
                   window.clearTimeout(stallTimerRef.current);
                 }
                 stallTimerRef.current = window.setTimeout(() => {
                   const el = videoElRef.current;
-                  if (el && !el.paused && el.readyState >= 3) {
+                  if (!el || el.paused) {
+                    setIsBuffering(false);
+                    return;
+                  }
+                  // If video progressed even slightly during wait, do NOT switch server or restart!
+                  if (el.readyState >= 3 || el.currentTime > waitStartTimeRef.current + 0.5) {
                     setIsBuffering(false);
                     return;
                   }
@@ -2314,12 +2404,14 @@ export function TheaterPlayer({
                     directVideoServers.find(
                       (s) =>
                         s.id !== activeServer.id &&
+                        isHindiSafeServer(s) &&
                         !autoBlockedIdsRef.current.has(s.id) &&
                         !autoBlockedIdsRef.current.has(s.embedUrl)
                     ) ??
                     allServers.find(
                       (s) =>
                         s.id !== activeServer.id &&
+                        isHindiSafeServer(s) &&
                         !autoBlockedIdsRef.current.has(s.id) &&
                         !autoBlockedIdsRef.current.has(s.embedUrl) &&
                         !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl)
@@ -2328,21 +2420,27 @@ export function TheaterPlayer({
                     autoHopCountRef.current += 1;
                     autoBlockedIdsRef.current.add(activeServer.id);
                     autoBlockedIdsRef.current.add(activeServer.embedUrl);
-                    setFallbackNotice('Switched to faster mirror automatically.');
+                    setFallbackNotice('Switched to faster Hindi mirror automatically.');
                     handleSelectServerWithResume(fasterAlternative, true);
                   } else if (activeServer && !autoResolveAttemptedRef.current.has(video.id)) {
                     autoResolveAttemptedRef.current.add(video.id);
                     void runStreamResolver(activeServer, true);
                   }
-                }, isActiveDirectHls ? 6500 : 4500);
+                }, isActiveDirectHls ? 16000 : 14000);
               }}
               onTimeUpdate={handleVideoTimeUpdate}
-              onError={handleVideoElementError}
+              onError={() => handleVideoElementError()}
               onPause={() => window.speechSynthesis?.cancel()}
               onEnded={() => {
                 window.speechSynthesis?.cancel();
-                if (autoPlayNext && relatedItems.length > 0 && onPlayVideo) {
+                const el = videoElRef.current;
+                const dur = el && Number.isFinite(el.duration) ? el.duration : 0;
+                const cur = el && Number.isFinite(el.currentTime) ? el.currentTime : 0;
+                // Only advance to Next Video if the movie actually finished (prevents broken/truncated streams from jumping away!)
+                if (dur > 30 && cur >= dur - 2.5 && autoPlayNext && relatedItems.length > 0 && onPlayVideo) {
                   onPlayVideo(relatedItems[0]);
+                } else if (dur > 0 && dur <= 30 && activeServer?.kind === 'video') {
+                  handleVideoElementError(lastKnownPlaybackSecRef.current);
                 }
               }}
               onSeeked={stopSpeech}
@@ -2396,12 +2494,83 @@ export function TheaterPlayer({
                 </div>
 
                 <div className="pointer-events-auto relative flex flex-wrap items-center justify-end gap-1.5">
+                  {/* Hindi Audio Lock / Multi-Audio Track Switcher */}
+                  {isActiveDirectHls && hlsAudioTracks.length > 0 && (
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAudioMenuOpen((o) => !o);
+                          setQualityMenuOpen(false);
+                        }}
+                        aria-label="Select audio language"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-emerald-500/45 bg-black/85 px-2.5 text-[11px] font-semibold text-emerald-200 hover:bg-zinc-800 whitespace-nowrap"
+                      >
+                        <Languages className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                        <span>
+                          {selectedHlsAudioTrack === -1
+                            ? hlsAudioTracks.some((t) => t.isHindi)
+                              ? 'Hindi Locked'
+                              : hlsAudioTracks[activeHlsAudioTrack]?.label || 'Audio'
+                            : hlsAudioTracks.find((t) => t.index === selectedHlsAudioTrack)?.label || 'Audio'}
+                        </span>
+                      </button>
+
+                      {audioMenuOpen && (
+                        <div className="absolute right-0 mt-1.5 w-52 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md z-40 space-y-1">
+                          <div className="flex items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                            <span>Audio Track</span>
+                            <span className="text-emerald-400">Hindi First</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedHlsAudioTrack(-1);
+                              setAudioMenuOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                              selectedHlsAudioTrack === -1
+                                ? 'bg-emerald-600 text-white'
+                                : 'text-zinc-200 hover:bg-zinc-800'
+                            }`}
+                          >
+                            <span>Auto · Lock Hindi</span>
+                            {selectedHlsAudioTrack === -1 && <Check className="h-3.5 w-3.5" />}
+                          </button>
+                          {[...hlsAudioTracks]
+                            .sort((a, b) => Number(b.isHindi) - Number(a.isHindi))
+                            .map((tr) => (
+                              <button
+                                key={`hls-aud-${tr.index}`}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedHlsAudioTrack(tr.index);
+                                  setAudioMenuOpen(false);
+                                }}
+                                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                  selectedHlsAudioTrack === tr.index
+                                    ? 'bg-rose-600 text-white'
+                                    : 'text-zinc-200 hover:bg-zinc-800'
+                                }`}
+                              >
+                                <span className="truncate">{tr.label}</span>
+                                {selectedHlsAudioTrack === tr.index && <Check className="h-3.5 w-3.5" />}
+                              </button>
+                            ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Auto / Manual Quality Switcher */}
                   {(hlsLevels.length > 1 || directVideoServers.length > 1) && (
                     <div className="relative">
                       <button
                         type="button"
-                        onClick={() => setQualityMenuOpen((o) => !o)}
+                        onClick={() => {
+                          setQualityMenuOpen((o) => !o);
+                          setAudioMenuOpen(false);
+                        }}
                         aria-label="Select video quality"
                         className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-amber-500/45 bg-black/85 px-2.5 text-[11px] font-semibold text-amber-200 hover:bg-zinc-800 whitespace-nowrap"
                       >
@@ -2738,6 +2907,7 @@ export function TheaterPlayer({
                 (s) =>
                   s.id !== activeServer.id &&
                   s.kind === 'video' &&
+                  isHindiSafeServer(s) &&
                   !autoBlockedIdsRef.current.has(s.id) &&
                   !autoBlockedIdsRef.current.has(s.embedUrl)
               );
@@ -2745,6 +2915,7 @@ export function TheaterPlayer({
               const readyNonYt = allServers.find(
                 (s) =>
                   s.id !== activeServer.id &&
+                  isHindiSafeServer(s) &&
                   !autoBlockedIdsRef.current.has(s.id) &&
                   !autoBlockedIdsRef.current.has(s.embedUrl) &&
                   !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) &&

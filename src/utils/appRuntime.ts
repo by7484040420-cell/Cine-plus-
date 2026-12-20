@@ -556,22 +556,29 @@ export async function searchArchiveHindiDirectFallback(
   const cleanQ = query.replace(/[()[\]{}:"]/g, ' ').replace(/\b(19\d{2}|20\d{2}|hindi|dubbed|full\s*movie|1080p|720p|480p|hd)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   if (cleanQ.length < 2) return [];
   try {
-    const q = `mediatype:movies AND (${cleanQ})`;
+    const q = `mediatype:movies AND (${cleanQ}) AND (hindi OR bollywood OR "hindi dubbed" OR hindustani OR "dual audio")`;
     const res = await fetch(
-      `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier,title&sort[]=downloads+desc&rows=${Math.max(4, limit * 2)}&output=json`,
+      `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier,title,language,description&sort[]=downloads+desc&rows=${Math.max(6, limit * 3)}&output=json`,
       { signal: AbortSignal.timeout(5000) }
     );
     if (!res.ok) return [];
     const data = (await res.json()) as {
-      response?: { docs?: Array<{ identifier?: string; title?: string }> };
+      response?: { docs?: Array<{ identifier?: string; title?: string; language?: string | string[]; description?: string | string[] }> };
     };
     const docs = (Array.isArray(data?.response?.docs) ? data.response!.docs : []).filter(
-      (d) =>
-        d.identifier &&
-        d.title &&
-        !isNonMovieTrailerOrNewsTitle(d.title) &&
-        !/youtube-|mirrortube|trailer|gameplay/i.test(d.identifier) &&
-        isStrictTitleMatch(d.title, query)
+      (d) => {
+        if (!d.identifier || !d.title) return false;
+        if (isNonMovieTrailerOrNewsTitle(d.title)) return false;
+        if (/youtube-|mirrortube|trailer|gameplay/i.test(d.identifier)) return false;
+        if (!isStrictTitleMatch(d.title, query)) return false;
+        const langText = Array.isArray(d.language) ? d.language.join(' ') : String(d.language || '');
+        const descText = Array.isArray(d.description) ? d.description.join(' ') : String(d.description || '');
+        const combined = `${d.title} ${d.identifier} ${langText} ${descText}`;
+        if (/\b(english\s*only|only\s*english|chinese\s*only|mandarin|cantonese|korean\s*only|japanese\s*only|no\s*hindi)\b/i.test(combined) && !/\bhindi|hin|bollywood|hindustani\b/i.test(combined)) {
+          return false;
+        }
+        return /\bhindi|hin|bollywood|hindustani|bhojpuri\b/i.test(combined);
+      }
     );
     const servers: Array<{ id: string; label: string; embedUrl: string; sourceUrl: string; sourceHost: string; kind: 'video' | 'iframe'; quality: string; codec?: string }> = [];
     for (const d of docs.slice(0, limit)) {

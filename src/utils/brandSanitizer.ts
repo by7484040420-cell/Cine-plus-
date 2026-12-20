@@ -59,10 +59,26 @@ export function isNonMovieTrailerOrNewsTitle(text: string | undefined): boolean 
 }
 
 const HINDI_INDICATOR_RE =
-  /\b(hindi|hind[iy]|dubbed|bollywood|hindustani|bhojpuri|dual\s*audio|indian\s*(?:film|cinema|movie)|south\s*hindi|salman\s*khan|shah\s*rukh|shahrukh|akshay\s*kumar|ajay\s*devgn|amitabh|hrithik|ranbir|allu\s*arjun|prabhas|rajinikanth|govinda|mithun|sunny\s*deol|sanjay\s*dutt|khesari|pawan\s*singh|nirahua|sholay|lagaan|hera\s*pheri|singham|baahubali|pushpa|kgf|rrr|jawan|pathaan|animal|kapil\s*sharma|bigg?\s*boss|cid|taarak|tarak)\b/i;
+  /\b(hindi|hind[iy]|hin-?eng|hi-?en|hinglish|dubbed|hindi\s*(?:audio|line|clean|dub|dubbed|voice)|dual\s*audio\s*hindi|bollywood|hindustani|bhojpuri|indian\s*(?:film|cinema|movie)|south\s*hindi|salman\s*khan|shah\s*rukh|shahrukh|akshay\s*kumar|ajay\s*devgn|amitabh|hrithik|ranbir|allu\s*arjun|prabhas|rajinikanth|govinda|mithun|sunny\s*deol|sanjay\s*dutt|khesari|pawan\s*singh|nirahua|sholay|lagaan|hera\s*pheri|singham|baahubali|pushpa|kgf|rrr|jawan|pathaan|animal|kapil\s*sharma|bigg?\s*boss|cid|taarak|tarak)\b|हिन्दी|हिंदी/i;
+
+const HARD_NON_HINDI_ONLY_RE =
+  /\b(english\s*only|only\s*english|raw\s*english|no\s*hindi|without\s*hindi|not\s*in\s*hindi|chinese\s*only|only\s*chinese|mandarin\s*only|cantonese\s*only|korean\s*only|only\s*korean|japanese\s*only|only\s*japanese|spanish\s*only|french\s*only|russian\s*only|thai\s*only|tamil\s*only|only\s*tamil|telugu\s*only|only\s*telugu|malayalam\s*only|kannada\s*only|bengali\s*only|marathi\s*only|punjabi\s*only|undubbed|un-?dubbed|eng\s*sub\s*only|subbed\s*only)\b/i;
+
+const NON_HINDI_LANGUAGE_RE =
+  /\b(chinese|mandarin|cantonese|hong\s*kong\s*dub|korean|japanese|thai\s*(?:audio|dub|movie)|vietnamese|russian|french\s*(?:audio|dub)|spanish\s*(?:audio|dub)|portuguese|german\s*(?:audio|dub)|italian\s*(?:audio|dub)|turkish|arabic\s*(?:audio|dub)|persian|indonesian|filipino|tagalog|english\s*audio|eng\s*audio|eng\s*sub|eng-?dub|raw\s*cam|chi\s*audio|jpn\s*audio|kor\s*audio|original\s*audio|sub\s*eng)\b/i;
+
+const CJK_SCRIPT_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
 
 const NON_MOVIE_SERIES_OR_SHOW_RE =
   /\b(season\s*\d+|s\d{1,2}\s*e\d{1,2}|s\d{1,2}e\d{1,2}|full\s*series|all\s*episodes?|episode\s*\d+|ep\s*[-–]?\s*\d+|web\s*series|bigg?\s*boss|kapil\s*sharma|koffee\s*with|panchayat|reality\s*show|tv\s*show|serial|jukebox|music\s*video|lyrical|full\s*album|highlights|sex\s+and\s+games)\b/i;
+
+export function isHindiSafeServer(srv: { label?: string; embedUrl?: string; sourceUrl?: string }): boolean {
+  const hay = `${srv.label ?? ''} ${srv.embedUrl ?? ''} ${srv.sourceUrl ?? ''}`;
+  if (HARD_NON_HINDI_ONLY_RE.test(hay)) return false;
+  if (CJK_SCRIPT_RE.test(hay) && !HINDI_INDICATOR_RE.test(hay)) return false;
+  if (NON_HINDI_LANGUAGE_RE.test(hay) && !HINDI_INDICATOR_RE.test(hay)) return false;
+  return true;
+}
 
 export function isHindiCinemaVideo(item: {
   id: string;
@@ -99,6 +115,18 @@ export function isHindiCinemaVideo(item: {
   }
 
   const hay = `${title} ${item.description ?? ''} ${item.channel ?? ''}`;
+  const hasHindi = HINDI_INDICATOR_RE.test(hay);
+
+  // Reject any explicitly non-Hindi / English-only / Chinese-only / raw-foreign movie
+  if (HARD_NON_HINDI_ONLY_RE.test(hay)) {
+    return false;
+  }
+  if (CJK_SCRIPT_RE.test(title) && !hasHindi) {
+    return false;
+  }
+  if (NON_HINDI_LANGUAGE_RE.test(hay) && !hasHindi) {
+    return false;
+  }
 
   if (
     item.id.startsWith('hp4u-') ||
@@ -109,23 +137,27 @@ export function isHindiCinemaVideo(item: {
     item.id.startsWith('auto-')
   ) {
     if (
-      /\b(english\s*only|only\s*english|raw\s*english|korean\s*only|spanish\s*only)\b/i.test(hay) &&
-      !HINDI_INDICATOR_RE.test(hay)
+      /\b(dual\s*audio|multi\s*audio|hin|hindi|bollywood|south|bhojpuri|dubbed)\b/i.test(hay) ||
+      hasHindi
     ) {
-      return false;
+      return true;
     }
-    return true;
+    // Keep Hindi cinema catalog entries unless clearly foreign-only without Hindi metadata
+    if (cat === 'Hindi Dub') {
+      return true;
+    }
+    return false;
   }
 
   if (item.id.startsWith('ia-') || item.id.startsWith('pt-') || item.id.startsWith('dm-')) {
-    return HINDI_INDICATOR_RE.test(hay);
+    return hasHindi;
   }
 
   if (cat === 'Hindi Dub') {
     return true;
   }
 
-  return HINDI_INDICATOR_RE.test(hay);
+  return hasHindi;
 }
 
 export function isStrictNewTrendingMovie(item: {

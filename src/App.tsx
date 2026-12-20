@@ -998,7 +998,7 @@ export default function App() {
       ) {
         return;
       }
-      if (isUserBusyInMedia && latestRelease.forceUpdate === false) return;
+      if (isUserBusyInMedia) return;
 
       autoOtaAttemptedBuildRef.current = latestRelease.buildNumber;
       lastOtaAttemptTimeRef.current = now;
@@ -1120,7 +1120,7 @@ export default function App() {
           url.searchParams.delete('party');
           url.searchParams.delete('connect');
           url.searchParams.delete('name');
-          window.history.replaceState({}, '', url.toString());
+          window.history.replaceState(window.history.state ?? {}, '', url.toString());
         }
       } catch {
         // Ignore URL cleanup errors
@@ -4538,7 +4538,7 @@ export default function App() {
       try {
         const cleanUrl = new URL(window.location.href);
         cleanUrl.searchParams.delete('watch');
-        window.history.replaceState({}, '', cleanUrl.toString());
+        window.history.replaceState(window.history.state ?? {}, '', cleanUrl.toString());
       } catch {}
       setActiveTab('browse');
       handleSelectVideo(found);
@@ -4569,7 +4569,7 @@ export default function App() {
           try {
             const cleanUrl = new URL(window.location.href);
             cleanUrl.searchParams.delete('watch');
-            window.history.replaceState({}, '', cleanUrl.toString());
+            window.history.replaceState(window.history.state ?? {}, '', cleanUrl.toString());
           } catch {}
           setActiveTab('browse');
           handleSelectVideo(hit);
