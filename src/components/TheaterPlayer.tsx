@@ -258,6 +258,30 @@ export function TheaterPlayer({
   //   fall back cleanly to AdMob Interstitial once per cooldown (zero double ads).
   // - Optional Rewarded Video grants a 15-minute ad-free viewing window ONLY after full completion.
   const AD_FREE_STORAGE_KEY = 'cp_ad_free_until';
+  const AD_HISTORY_STORAGE_KEY = 'cp_ad_history_ts';
+  const AD_WINDOW_MS = 30 * 60 * 1000;
+  const AD_MIN_GAP_MS = 15 * 60 * 1000;
+  const MAX_ADS_PER_WINDOW = 2;
+
+  const readRecentAdTimestamps = useCallback((): number[] => {
+    try {
+      const raw = localStorage.getItem(AD_HISTORY_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) return [];
+      const cutoff = Date.now() - AD_WINDOW_MS;
+      return parsed.filter((ts): ts is number => typeof ts === 'number' && Number.isFinite(ts) && ts > cutoff);
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const recordAdShown = useCallback(() => {
+    try {
+      const next = [...readRecentAdTimestamps(), Date.now()].slice(-MAX_ADS_PER_WINDOW);
+      localStorage.setItem(AD_HISTORY_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+  }, [readRecentAdTimestamps]);
+
   const [adFreeUntil, setAdFreeUntil] = useState<number>(() => {
     try {
       const saved = Number(localStorage.getItem(AD_FREE_STORAGE_KEY) || '0');
@@ -266,10 +290,21 @@ export function TheaterPlayer({
       return 0;
     }
   });
+  const canShowScheduledAd = useCallback((): boolean => {
+    if (adFreeUntil > Date.now()) return false;
+    const recent = readRecentAdTimestamps();
+    if (recent.length >= MAX_ADS_PER_WINDOW) return false;
+    const lastTs = recent[recent.length - 1] ?? 0;
+    return lastTs === 0 || Date.now() - lastTs >= AD_MIN_GAP_MS;
+  }, [adFreeUntil, readRecentAdTimestamps]);
   const [adFreeRemainingSec, setAdFreeRemainingSec] = useState(0);
   const [rewardedBusy, setRewardedBusy] = useState(false);
   const [nativeAdShowing, setNativeAdShowing] = useState(false);
+  const [midRollRound, setMidRollRound] = useState(0);
+  const [adCountdownSec, setAdCountdownSec] = useState<number | null>(null);
   const adPausedResumeSecRef = useRef<number | null>(null);
+  const lastAdAttemptAtRef = useRef<number>(0);
+  const adCountdownValRef = useRef<number | null>(null);
   const isAdFreeActive = adFreeUntil > Date.now();
 
   const nativeAdmobActive = hasNativeAdmobEngine() && Boolean(adConfig?.enabled) && !isAdFreeActive;
@@ -282,8 +317,8 @@ export function TheaterPlayer({
         adConfig.preRollMediaUrl ||
         adConfig.preRollTitle)
   );
-  const [preRollDismissed, setPreRollDismissed] = useState(() => !canShowVastOverlay);
-  const lastAdmobTriggerVideoRef = useRef<string>('');
+  const [preRollDismissed, setPreRollDismissed] = useState(() => true);
+  const lastAdmobTriggerKeyRef = useRef<string>('');
   const shouldShowPreRoll = canShowVastOverlay;
   const isAnyAdVisible = nativeAdShowing || (shouldShowPreRoll && !preRollDismissed && Boolean(adConfig));
 
@@ -547,12 +582,23 @@ export function TheaterPlayer({
     setCurrentTimeSec(0);
     stopSpeech();
 
-    if (canShowVastOverlay) {
-      setPreRollDismissed(false);
-    } else if (nativeAdmobActive && lastAdmobTriggerVideoRef.current !== video.id) {
-      lastAdmobTriggerVideoRef.current = video.id;
-      setPreRollDismissed(true);
-      void showNativeAdmobInterstitial();
+    setMidRollRound(0);
+    adCountdownValRef.current = null;
+    setAdCountdownSec(null);
+    const triggerKey = `${video.id}:m0`;
+    if (canShowScheduledAd()) {
+      lastAdAttemptAtRef.current = Date.now();
+      if (canShowVastOverlay) {
+        setPreRollDismissed(false);
+      } else if (nativeAdmobActive && lastAdmobTriggerKeyRef.current !== triggerKey) {
+        lastAdmobTriggerKeyRef.current = triggerKey;
+        setPreRollDismissed(true);
+        void showNativeAdmobInterstitial().then((shown) => {
+          if (shown) recordAdShown();
+        });
+      } else {
+        setPreRollDismissed(true);
+      }
     } else {
       setPreRollDismissed(true);
     }
@@ -581,6 +627,8 @@ export function TheaterPlayer({
     stopSpeech,
     nativeAdmobActive,
     canShowVastOverlay,
+    canShowScheduledAd,
+    recordAdShown,
     adConfig?.preRollSkipSec,
   ]);
 
@@ -648,6 +696,80 @@ export function TheaterPlayer({
       }
     }
   }, [isAnyAdVisible]);
+
+  // YouTube-style mid-roll scheduler: 1–2 calm ads per rolling 30 minutes (min 15 min gap)
+  useEffect(() => {
+    if (
+      isLiveSportsMatch ||
+      isAdFreeActive ||
+      isAnyAdVisible ||
+      (!canShowVastOverlay && !nativeAdmobActive)
+    ) {
+      setAdCountdownSec(null);
+      return;
+    }
+
+    const AD_RETRY_BACKOFF_MS = 3 * 60 * 1000;
+    const intervalId = window.setInterval(() => {
+      const el = videoElRef.current;
+      // Only trigger mid-roll while actively watching a video (never while paused or buffering)
+      const isActivelyWatching = el
+        ? Boolean(!el.paused && el.readyState >= 2)
+        : !embedBlocked;
+      if (!isActivelyWatching) {
+        adCountdownValRef.current = null;
+        setAdCountdownSec(null);
+        return;
+      }
+
+      const backoffElapsed = Date.now() - lastAdAttemptAtRef.current >= AD_RETRY_BACKOFF_MS;
+      if (!canShowScheduledAd() || !backoffElapsed) {
+        adCountdownValRef.current = null;
+        setAdCountdownSec(null);
+        return;
+      }
+
+      const cur = adCountdownValRef.current;
+      if (cur === null) {
+        adCountdownValRef.current = 5;
+        setAdCountdownSec(5);
+        return;
+      }
+      if (cur > 1) {
+        adCountdownValRef.current = cur - 1;
+        setAdCountdownSec(cur - 1);
+        return;
+      }
+      // Countdown reached 0 -> trigger calm YouTube-style mid-roll break
+      adCountdownValRef.current = null;
+      setAdCountdownSec(null);
+      lastAdAttemptAtRef.current = Date.now();
+      const nextRound = midRollRound + 1;
+      const triggerKey = `${video.id}:m${nextRound}`;
+      setMidRollRound(nextRound);
+      if (canShowVastOverlay) {
+        setPreRollDismissed(false);
+      } else if (nativeAdmobActive && lastAdmobTriggerKeyRef.current !== triggerKey) {
+        lastAdmobTriggerKeyRef.current = triggerKey;
+        void showNativeAdmobInterstitial().then((shown) => {
+          if (shown) recordAdShown();
+        });
+      }
+    }, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, [
+    isLiveSportsMatch,
+    isAdFreeActive,
+    isAnyAdVisible,
+    canShowVastOverlay,
+    nativeAdmobActive,
+    embedBlocked,
+    canShowScheduledAd,
+    midRollRound,
+    video.id,
+    recordAdShown,
+  ]);
 
   const handleWatchRewardedForAdFree = useCallback(async () => {
     if (rewardedBusy || !hasNativeAdmobEngine()) return;
@@ -2661,19 +2783,30 @@ export function TheaterPlayer({
           />
         )}
 
+        {adCountdownSec !== null && !isAnyAdVisible && (
+          <div className="pointer-events-none absolute right-3 bottom-14 z-30 inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-black/85 px-3.5 py-1.5 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-md">
+            <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" aria-hidden="true" />
+            <span className="font-mono-tabular">Ad in {adCountdownSec}s</span>
+          </div>
+        )}
+
         {shouldShowPreRoll && !preRollDismissed && adConfig && (
           <VastPreRollPlayer
             adConfig={adConfig}
-            videoKey={`${video.id}:${selectedServerId}`}
+            videoKey={`${video.id}:${selectedServerId}:m${midRollRound}`}
             onComplete={(adDisplayed) => {
               setPreRollDismissed(true);
-              if (
-                !adDisplayed &&
+              const triggerKey = `${video.id}:m${midRollRound}`;
+              if (adDisplayed) {
+                recordAdShown();
+              } else if (
                 nativeAdmobActive &&
-                lastAdmobTriggerVideoRef.current !== video.id
+                lastAdmobTriggerKeyRef.current !== triggerKey
               ) {
-                lastAdmobTriggerVideoRef.current = video.id;
-                void showNativeAdmobInterstitial();
+                lastAdmobTriggerKeyRef.current = triggerKey;
+                void showNativeAdmobInterstitial().then((shown) => {
+                  if (shown) recordAdShown();
+                });
               }
             }}
           />

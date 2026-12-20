@@ -141,8 +141,8 @@ public class MainActivity extends BridgeActivity {
     private static final String LIVE_ADMOB_INTERSTITIAL_ID = "ca-app-pub-8931115059091732/1178855189";
     private static final String LIVE_ADMOB_REWARDED_ID = "ca-app-pub-8931115059091732/2150668849";
 
-    private static final long ADMOB_INTERSTITIAL_COOLDOWN_MS = 90_000L;
-    private static final long ADMOB_APP_OPEN_COOLDOWN_MS = 4 * 60 * 1000L;
+    private static final long ADMOB_INTERSTITIAL_COOLDOWN_MS = 15 * 60 * 1000L;
+    private static final long ADMOB_APP_OPEN_COOLDOWN_MS = 15 * 60 * 1000L;
     private static final long ADMOB_APP_OPEN_MAX_AGE_MS = 4 * 60 * 60 * 1000L;
     private static final int ADMOB_MAX_RETRY_ATTEMPTS = 3;
 
