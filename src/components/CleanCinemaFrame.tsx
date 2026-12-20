@@ -353,9 +353,9 @@ export function CleanCinemaFrame({
             }${frameScaleClass}`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share"
             sandbox={
-              isStrictSandboxedSportsFrame && !/\/api\/sports\/embed\b/i.test(resolvedEmbedUrl)
-                ? 'allow-scripts allow-same-origin allow-forms allow-presentation'
-                : undefined
+              /\/api\/sports\/embed\b/i.test(resolvedEmbedUrl)
+                ? undefined
+                : 'allow-scripts allow-same-origin allow-forms allow-presentation'
             }
             referrerPolicy={isStrictSandboxedSportsFrame ? 'no-referrer' : 'strict-origin-when-cross-origin'}
             allowFullScreen

@@ -2075,7 +2075,7 @@ export function TheaterPlayer({
               key={`${activeServer.id}-${activeDirectSrc}`}
               src={isActiveDirectHls ? undefined : activeDirectSrc}
               poster={derivePrimaryPosterUrl(video, dataSaver) ?? getRealPosterResolveUrl(video)}
-              preload="auto"
+              preload={isSlowNetworkConnection(dataSaver) ? 'metadata' : 'auto'}
               autoPlay
               controls={!systemPipActive}
               controlsList="nodownload"

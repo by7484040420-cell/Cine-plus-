@@ -7,6 +7,7 @@ import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { GoogleGenAI, LiveServerMessage, Modality, Type } from '@google/genai';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { deduplicateCinemaItems } from './src/utils/movieDedupe.ts';
@@ -1967,6 +1968,39 @@ async function startServer() {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '24mb' }));
+
+  // Lightweight gzip compression for JSON API payloads (cuts slow-net load size by ~75-85%)
+  app.use((req, res, next) => {
+    const p = req.path || '';
+    if (
+      !p.startsWith('/api/') ||
+      /\/(stream|proxy|poster|download|party\/upload)\b/i.test(p) ||
+      !String(req.headers['accept-encoding'] || '').includes('gzip')
+    ) {
+      next();
+      return;
+    }
+    const origJson = res.json.bind(res);
+    res.json = (body: unknown) => {
+      try {
+        const payload = JSON.stringify(body);
+        if (payload.length < 1024 || res.headersSent) {
+          return origJson(body);
+        }
+        const gz = zlib.gzipSync(Buffer.from(payload, 'utf8'));
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Content-Length', String(gz.length));
+        res.end(gz);
+        return res;
+      } catch {
+        return origJson(body);
+      }
+    };
+    next();
+  });
+
   app.use((_req: Request, res: Response, next) => {
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -12300,8 +12334,8 @@ async function startServer() {
           });
           if (clean) {
             sharedState.sharedCatalog.unshift(clean);
-            if (sharedState.sharedCatalog.length > 7500) {
-              sharedState.sharedCatalog.length = 7500;
+            if (sharedState.sharedCatalog.length > 8500) {
+              sharedState.sharedCatalog.length = 8500;
             }
             updatedItem = clean;
             catalogChanged = true;
@@ -16971,8 +17005,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       } else {
         sharedState.sharedCatalog.unshift(clean);
       }
-      if (sharedState.sharedCatalog.length > 7500) {
-        sharedState.sharedCatalog.length = 7500;
+      if (sharedState.sharedCatalog.length > 8500) {
+        sharedState.sharedCatalog.length = 8500;
       }
       sharedState.deletedSharedIds = sharedState.deletedSharedIds.filter((id) => id !== clean.id);
       sharedState.catalogRevision += 1;
@@ -17017,7 +17051,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     sharedState.sharedCatalog = [
       ...sanitizedList,
       ...sharedState.sharedCatalog.filter((v) => !addedIds.has(v.id)),
-    ].slice(0, 7500);
+    ].slice(0, 8500);
     sharedState.deletedSharedIds = sharedState.deletedSharedIds.filter((id) => !addedIds.has(id));
     sharedState.catalogRevision += 1;
     saveSharedState();
@@ -17173,8 +17207,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         await refreshAllRotatingDomains(true).catch(() => {});
       }
 
-      const needs5kBackfill = sharedState.sharedCatalog.length < 5200;
-      const cursorCycle = needs5kBackfill ? ((autoIngestBackfillPage++ - 1) % 30) + 1 : 2;
+      const needs5kBackfill = sharedState.sharedCatalog.length < 6500;
+      const cursorCycle = needs5kBackfill ? ((autoIngestBackfillPage++ - 1) % 35) + 1 : 2;
       const tpBase = (cursorCycle - 1) * 4 + 1;
 
       const [
@@ -17333,7 +17367,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       sharedState.autoIngest.lastSourceSummary = summary;
 
       if (newlyAdded.length > 0) {
-        sharedState.sharedCatalog = [...newlyAdded, ...sharedState.sharedCatalog].slice(0, 7500);
+        sharedState.sharedCatalog = [...newlyAdded, ...sharedState.sharedCatalog].slice(0, 8500);
         sharedState.catalogRevision += 1;
         sharedState.autoIngest.totalAutoUploaded += newlyAdded.length;
         ottShelvesCache.clear();
@@ -19955,25 +19989,35 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         buildOttShelvesPayload(),
       ]);
     }, 1200);
-    // 24/7 background consolidation, dead-stream health checker & automatic backup-mirror repair
+    // 24/7 background consolidation, dead-stream/MKV health checker & automatic backup-mirror repair
     let healthWorkerRunning = false;
     let healthCursor = 0;
 
-    const isDirectExternalStreamDead = async (rawUrl: string): Promise<boolean> => {
-      if (!/^https?:\/\//i.test(rawUrl)) return false;
+    const probeStreamHealth = async (
+      rawUrl: string
+    ): Promise<'ok' | 'dead' | 'mkv_needs_backup' | 'skip'> => {
+      if (!rawUrl) return 'dead';
+      const isLocalApi = rawUrl.startsWith('/api/');
+      const isExternalHttp = /^https?:\/\//i.test(rawUrl);
+      if (!isLocalApi && !isExternalHttp) return 'skip';
       try {
-        const safeUrl = await assertSafeExternalUrl(rawUrl);
+        const targetUrl = isLocalApi
+          ? `http://127.0.0.1:${PORT}${rawUrl}`
+          : (await assertSafeExternalUrl(rawUrl)).toString();
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 3500);
+        const timer = setTimeout(() => controller.abort(), 4500);
         try {
-          let resp = await fetch(safeUrl.toString(), {
-            method: 'HEAD',
+          let resp = await fetch(targetUrl, {
+            method: isLocalApi ? 'GET' : 'HEAD',
             redirect: 'follow',
             signal: controller.signal,
-            headers: { 'User-Agent': 'Mozilla/5.0 CinePulseHealthCheck/1.0' },
+            headers: {
+              'User-Agent': 'Mozilla/5.0 CinePulseHealthCheck/1.0',
+              ...(isLocalApi ? { Range: 'bytes=0-1023' } : {}),
+            },
           });
-          if (resp.status === 405 || resp.status === 403) {
-            resp = await fetch(safeUrl.toString(), {
+          if (!isLocalApi && (resp.status === 405 || resp.status === 403)) {
+            resp = await fetch(targetUrl, {
               method: 'GET',
               redirect: 'follow',
               signal: controller.signal,
@@ -19983,12 +20027,28 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
               },
             });
           }
-          return resp.status === 404 || resp.status === 410 || resp.status >= 500;
+          if (resp.status === 404 || resp.status === 410 || resp.status >= 500) {
+            return 'dead';
+          }
+          const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+          if (ctype.includes('text/html') || ctype.includes('application/json')) {
+            return 'dead';
+          }
+          if (ctype.includes('matroska') || ctype.includes('mkv') || ctype.includes('video/webm')) {
+            if (isLocalApi) {
+              const buf = new Uint8Array(await resp.arrayBuffer().catch(() => new ArrayBuffer(0)));
+              const headAscii = Buffer.from(buf.slice(0, 64)).toString('ascii').toLowerCase();
+              if (headAscii.includes('matroska')) {
+                return 'mkv_needs_backup';
+              }
+            }
+          }
+          return 'ok';
         } finally {
           clearTimeout(timer);
         }
       } catch {
-        return false;
+        return isLocalApi ? 'dead' : 'skip';
       }
     };
 
@@ -20020,25 +20080,26 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
           modified = true;
         }
 
-        // 2. Prioritize movies missing IMDb IDs, missing servers, or rotating through existing movies
+        // 2. Prioritize movies missing servers, single-server MKV/Vega entries, missing IMDb IDs, then rotating scan
         const catalogLen = sharedState.sharedCatalog.length;
         if (catalogLen > 0) {
           const indicesToCheck: number[] = [];
           const seenIdx = new Set<number>();
 
-          // Missing servers first (highest priority)
           for (let i = 0; i < catalogLen && indicesToCheck.length < 4; i++) {
             const it = sharedState.sharedCatalog[i];
             if (!it) continue;
             if (/live\s*cricket|live\s*news|songs?|study/i.test(it.category || '')) continue;
-            if (!it.servers || it.servers.length === 0) {
+            const onlySingleRawStream =
+              (it.servers?.length ?? 0) <= 1 &&
+              /\/api\/(vegamovies|filmyfly|hdhub4u)\/stream/i.test(it.servers?.[0]?.embedUrl || '');
+            if (!it.servers || it.servers.length === 0 || (initialBoot && onlySingleRawStream && !it.imdbId)) {
               indicesToCheck.push(i);
               seenIdx.add(i);
             }
           }
 
-          // Rotating batch of movies for IMDb backfill + dead direct stream probing
-          const batchTarget = initialBoot ? 12 : 8;
+          const batchTarget = initialBoot ? 14 : 10;
           let scanned = 0;
           while (indicesToCheck.length < batchTarget && scanned < catalogLen) {
             const idx = healthCursor % catalogLen;
@@ -20061,7 +20122,6 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                 let updated = item;
                 let itemChanged = false;
 
-                // Backfill missing IMDb ID
                 if (
                   !updated.imdbId &&
                   !/\btt\d{6,10}\b/i.test(`${updated.id} ${updated.servers?.[0]?.embedUrl || ''}`)
@@ -20074,33 +20134,52 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                   }
                 }
 
-                // Detect missing or dead primary direct stream & auto-attach backup mirrors
                 const primarySrv = updated.servers?.[0];
-                const needsStreamRepair =
-                  !updated.servers ||
-                  updated.servers.length === 0 ||
-                  (primarySrv?.kind === 'video' &&
-                    /^https?:\/\//i.test(primarySrv.embedUrl || '') &&
-                    (await isDirectExternalStreamDead(primarySrv.embedUrl)));
+                const primaryHealth = !primarySrv
+                  ? 'dead'
+                  : primarySrv.kind === 'video'
+                  ? await probeStreamHealth(primarySrv.embedUrl)
+                  : 'skip';
 
-                if (needsStreamRepair) {
+                const needsBackupAttach =
+                  primaryHealth === 'dead' ||
+                  (primaryHealth === 'mkv_needs_backup' && (updated.servers?.length ?? 0) < 3);
+
+                if (needsBackupAttach) {
                   const resolved = await resolveSameMovieStreams({
-                    rawUrl: primarySrv?.embedUrl || primarySrv?.sourceUrl || '',
+                    rawUrl: primarySrv?.sourceUrl || primarySrv?.embedUrl || '',
                     title: updated.title,
                     category: updated.category || 'Hindi Dub',
                     imdbId: updated.imdbId,
                     findMirrors: true,
                     saverMode: false,
                   }).catch(() => null);
-                  const freshServers = [
-                    ...(resolved?.directServers ?? []),
-                    ...(resolved?.backupServers ?? []),
+
+                  const directCandidates = (resolved?.directServers ?? []).filter(
+                    (s) => !/blurt\.media|archive\.org\/download\/rattling/i.test(s.embedUrl || '')
+                  );
+                  const backupCandidates = resolved?.backupServers ?? [];
+
+                  // Verify direct candidates so 404 HLS routes don't get stuck at #1
+                  const verifiedWorkingDirect: typeof directCandidates = [];
+                  for (const cand of directCandidates.slice(0, 3)) {
+                    if (cand.embedUrl === primarySrv?.embedUrl) continue;
+                    const st = await probeStreamHealth(cand.embedUrl);
+                    if (st === 'ok') {
+                      verifiedWorkingDirect.push(cand);
+                    }
+                  }
+
+                  const candidatePool = [
+                    ...verifiedWorkingDirect,
+                    ...backupCandidates,
                   ];
-                  if (freshServers.length > 0) {
+                  if (candidatePool.length > 0) {
                     const existingList = updated.servers ?? [];
-                    const freshUrls = new Set(freshServers.map((s) => s.embedUrl));
-                    const mergedServers: SharedServerItem[] = [
-                      ...freshServers.map((s) => ({
+                    const existingUrls = new Set(existingList.map((s) => s.embedUrl));
+                    const freshUnique = candidatePool
+                      .filter((s) => s.embedUrl && !existingUrls.has(s.embedUrl))
+                      .map((s) => ({
                         id: s.id,
                         label: s.label,
                         embedUrl: s.embedUrl,
@@ -20108,9 +20187,28 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                         sourceHost: s.sourceHost,
                         kind: s.kind,
                         quality: s.quality,
-                      })),
-                      ...existingList.filter((old) => !freshUrls.has(old.embedUrl)),
-                    ].slice(0, 12);
+                      }));
+                    const mergedServers: SharedServerItem[] = (
+                      primaryHealth === 'dead'
+                        ? [...freshUnique, ...existingList.filter((s) => s.embedUrl !== primarySrv?.embedUrl)]
+                        : verifiedWorkingDirect.length > 0
+                        ? [
+                            ...verifiedWorkingDirect.map((s) => ({
+                              id: s.id,
+                              label: s.label,
+                              embedUrl: s.embedUrl,
+                              sourceUrl: s.sourceUrl,
+                              sourceHost: s.sourceHost,
+                              kind: s.kind,
+                              quality: s.quality,
+                            })),
+                            ...existingList.filter(
+                              (old) => !verifiedWorkingDirect.some((v) => v.embedUrl === old.embedUrl)
+                            ),
+                            ...freshUnique.filter((f) => f.kind !== 'video'),
+                          ]
+                        : [...existingList, ...freshUnique]
+                    ).slice(0, 12);
                     const oldSig = existingList.map((s) => s.embedUrl).join('|');
                     const newSig = mergedServers.map((s) => s.embedUrl).join('|');
                     if (newSig !== oldSig) {
@@ -20160,12 +20258,12 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
           let ticks = 0;
           const backfillTimer = setInterval(() => {
             ticks += 1;
-            if (!sharedState.autoIngest.enabled || sharedState.sharedCatalog.length >= 5200 || ticks >= 30) {
+            if (!sharedState.autoIngest.enabled || sharedState.sharedCatalog.length >= 6500 || ticks >= 35) {
               clearInterval(backfillTimer);
               return;
             }
             void runAutoMovieIngestCycle(false).catch(() => {});
-          }, 8000);
+          }, 9000);
         })
         .catch(() => {});
     }, 3000);

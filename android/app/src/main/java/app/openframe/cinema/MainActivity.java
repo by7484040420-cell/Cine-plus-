@@ -2274,6 +2274,12 @@ public class MainActivity extends BridgeActivity {
                 public void onHideCustomView() {
                     hideNativeCustomFullscreen();
                 }
+
+                @Override
+                public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
+                    // Block all popup tabs / window.open redirects to Chrome from embedded players
+                    return false;
+                }
             });
 
             // Enable direct MP4/video saving to Android Phone Downloads folder
@@ -2343,7 +2349,9 @@ public class MainActivity extends BridgeActivity {
                 Uri url = request != null ? request.getUrl() : null;
                 if (url != null) {
                     String scheme = url.getScheme() != null ? url.getScheme().toLowerCase(Locale.ROOT) : "";
-                    if ("intent".equals(scheme) || "market".equals(scheme) || isBlockedAdUrl(url)) {
+                    if ("intent".equals(scheme) || "market".equals(scheme) || "tg".equals(scheme)
+                            || "whatsapp".equals(scheme) || "tel".equals(scheme) || "mailto".equals(scheme)
+                            || "javascript".equals(scheme) || isBlockedAdUrl(url)) {
                         return true;
                     }
                     String host = url.getHost() != null ? url.getHost().toLowerCase(Locale.ROOT) : "";
@@ -2353,6 +2361,25 @@ public class MainActivity extends BridgeActivity {
                     }
                     if (host.endsWith("dailymotion.com") && !path.startsWith("/embed/")) {
                         return true;
+                    }
+                    // Never allow video/iframe taps to hijack the main WebView or launch external Chrome
+                    if (request.isForMainFrame() && ("http".equals(scheme) || "https".equals(scheme))) {
+                        String currentUrl = view != null ? view.getUrl() : null;
+                        String currentHost = "";
+                        if (currentUrl != null) {
+                            try {
+                                String h = Uri.parse(currentUrl).getHost();
+                                if (h != null) currentHost = h.toLowerCase(Locale.ROOT);
+                            } catch (Exception ignored) {}
+                        }
+                        boolean isSameAppHost = host.isEmpty()
+                            || host.equals("localhost")
+                            || host.equals("127.0.0.1")
+                            || host.endsWith(".run.app")
+                            || (!currentHost.isEmpty() && host.equals(currentHost));
+                        if (!isSameAppHost) {
+                            return true;
+                        }
                     }
                 }
                 return super.shouldOverrideUrlLoading(view, request);
