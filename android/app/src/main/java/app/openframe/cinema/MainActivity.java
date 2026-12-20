@@ -1679,10 +1679,7 @@ public class MainActivity extends BridgeActivity {
                             loadAdmobAppOpenInternal();
                         }
                     });
-                    if (!hasShownInitialAppOpen && !isAnyFullscreenAdShowing && !ytLoginMode && !otaDownloading) {
-                        hasShownInitialAppOpen = true;
-                        maybeShowAppOpenAd();
-                    }
+                    // App Open ads disabled by request: ads show only when user clicks a movie.
                 }
 
                 @Override
@@ -1701,19 +1698,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void maybeShowAppOpenAd() {
-        if (isAnyFullscreenAdShowing || ytLoginMode || otaDownloading) return;
-        if (!isAppOpenCooldownElapsed()) return;
-        if (!isAppOpenAdAvailable()) {
-            loadAdmobAppOpenInternal();
-            return;
-        }
-        runOnUiThread(() -> {
-            if (!isAnyFullscreenAdShowing && isAppOpenAdAvailable() && isAppOpenCooldownElapsed()) {
-                lastAdmobAppOpenShownMs = System.currentTimeMillis();
-                notifyNativeAdVisibilityToJs(true);
-                admobAppOpenAd.show(MainActivity.this);
-            }
-        });
+        // App Open ads intentionally disabled: show ads only when a movie is clicked.
     }
 
     private void loadAdmobInterstitialInternal() {
@@ -2212,7 +2197,7 @@ public class MainActivity extends BridgeActivity {
             MobileAds.initialize(this, initializationStatus ->
                 runOnUiThread(() -> {
                     admobSdkInitialized = true;
-                    loadAdmobAppOpenInternal();
+                    // App Open ad preload disabled so no ad appears when opening the app.
                     loadAdmobInterstitialInternal();
                     loadAdmobRewardedInternal();
                 })
@@ -2567,9 +2552,7 @@ public class MainActivity extends BridgeActivity {
         super.onStart();
         if (appWentToBackground) {
             appWentToBackground = false;
-            if (!isAnyFullscreenAdShowing && !ytLoginMode && !otaDownloading) {
-                maybeShowAppOpenAd();
-            }
+            // No App Open ad when returning to the app; ads trigger only on movie click.
         }
     }
 

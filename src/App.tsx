@@ -645,7 +645,7 @@ export default function App() {
 
   const [adConfig, setAdConfig] = useState<AdConfig | null>(() => ({
     enabled: true,
-    bannerEnabled: true,
+    bannerEnabled: false,
     bannerTitle: 'CinePulse House · Free 4K Cinema & All-Country Cricket',
     bannerText: 'Stream 2025–2027 new movie launches, JioHotstar & Netflix hubs, and live cricket free.',
     bannerCtaText: 'Explore Trending',
@@ -659,7 +659,7 @@ export default function App() {
     admobAppId: DEFAULT_ADMOB_APP_ID,
     admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
     admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
-    footerAdEnabled: true,
+    footerAdEnabled: false,
     footerAdText: 'CinePulse Official · Own Ads Active (Edit in Admin Panel)',
     footerAdLinkUrl: '#admin-ads',
     updatedAt: 0,
@@ -667,9 +667,8 @@ export default function App() {
   const [domainConfig, setDomainConfig] = useState<DomainConfig | null>(null);
 
   useEffect(() => {
-    if (adConfig?.enabled) {
-      syncNativeAdmobAppOpenId(adConfig.admobAppOpenId);
-    }
+    // Do NOT trigger App Open Ads on launch — ads should only play when user clicks a movie.
+    syncNativeAdmobAppOpenId('');
     if (adConfig?.enabled && adConfig.admobInterstitialId) {
       syncNativeAdmobInterstitialId(adConfig.admobInterstitialId);
     }
@@ -678,7 +677,6 @@ export default function App() {
     }
   }, [
     adConfig?.enabled,
-    adConfig?.admobAppOpenId,
     adConfig?.admobInterstitialId,
     adConfig?.admobRewardedId,
   ]);
@@ -848,9 +846,9 @@ export default function App() {
   const checkLatestReleaseNow = useCallback(async () => {
     let appliedRelease = false;
     try {
-      const res = await fetch(apiUrl('/api/app-update'), {
+      const res = await fetch(apiUrl(`/api/app-update?_t=${Date.now()}`), {
         cache: 'no-store',
-        signal: AbortSignal.timeout(7000),
+        signal: AbortSignal.timeout(4500),
       });
       if (res.ok) {
         const data = (await res.json()) as {
@@ -860,9 +858,12 @@ export default function App() {
         };
         if (data.release && typeof data.release.buildNumber === 'number') {
           appliedRelease = true;
-          const cleanRelease = sanitizeAppReleaseInfo(data.release);
+          const cleanRelease = sanitizeAppReleaseInfo({
+            ...data.release,
+            forceUpdate: true,
+          });
           setLatestRelease(cleanRelease);
-          if (cleanRelease.buildNumber > getInstalledBuildNumber() && cleanRelease.forceUpdate !== false) {
+          if (cleanRelease.buildNumber > getInstalledBuildNumber()) {
             setUpdateBannerDismissed(false);
           }
         }
@@ -886,9 +887,9 @@ export default function App() {
 
     if (!appliedRelease) {
       try {
-        const fallbackRes = await fetch(GITHUB_OTA_FALLBACK_MANIFEST, {
+        const fallbackRes = await fetch(`${GITHUB_OTA_FALLBACK_MANIFEST}?_t=${Date.now()}`, {
           cache: 'no-store',
-          signal: AbortSignal.timeout(7000),
+          signal: AbortSignal.timeout(4500),
         });
         if (!fallbackRes.ok) return;
         const m = (await fallbackRes.json()) as Partial<AppReleaseInfo> & {
@@ -908,9 +909,9 @@ export default function App() {
             apkUrl: typeof m.apkUrl === 'string' ? m.apkUrl : undefined,
             distHash: typeof m.distHash === 'string' ? m.distHash : undefined,
             updatedAt: Date.now(),
-            forceUpdate: m.forceUpdate !== false,
+            forceUpdate: true,
           });
-          if (m.buildNumber > getInstalledBuildNumber() && m.forceUpdate !== false) {
+          if (m.buildNumber > getInstalledBuildNumber()) {
             setUpdateBannerDismissed(false);
           }
         }
@@ -932,7 +933,7 @@ export default function App() {
     document.addEventListener('visibilitychange', onFocusOrVisible);
     const interval = window.setInterval(() => {
       void checkLatestReleaseNow();
-    }, 30_000);
+    }, 15_000);
     return () => {
       window.removeEventListener('focus', onFocusOrVisible);
       window.removeEventListener('online', onFocusOrVisible);
@@ -984,7 +985,7 @@ export default function App() {
       social.callState.status !== 'idle'
   );
 
-  // Automatic (Atomic) In-App OTA Update across ALL apps (Android APK, PWA, & Web) when idle
+  // Fast Mandatory In-App OTA Update across ALL apps (Android APK, PWA, & Web)
   useEffect(() => {
     if (otaUpdating) return;
     const isNative = hasNativeOtaEngine();
@@ -994,21 +995,20 @@ export default function App() {
       const now = Date.now();
       if (
         autoOtaAttemptedBuildRef.current >= latestRelease.buildNumber &&
-        now - lastOtaAttemptTimeRef.current < 45_000
+        now - lastOtaAttemptTimeRef.current < 20_000
       ) {
         return;
       }
-      if (isUserBusyInMedia) return;
 
       autoOtaAttemptedBuildRef.current = latestRelease.buildNumber;
       lastOtaAttemptTimeRef.current = now;
       const timer = window.setTimeout(() => {
         void handleApplyAppUpdate();
-      }, 700);
+      }, 250);
       return () => window.clearTimeout(timer);
     }
 
-    // On a fresh Web session (no cached distHash yet and no waiting SW), the browser just loaded the latest server assets.
+    // On a fresh Web session (no cached distHash yet and no waiting SW), record the current server bundle hash.
     const savedHash = getAppliedDistHash();
     if (latestRelease && !savedHash && !swUpdateReady) {
       if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
@@ -1022,7 +1022,7 @@ export default function App() {
     );
     const buildAhead = Boolean(latestRelease && latestRelease.buildNumber > seenBuildNumber);
     if (!swUpdateReady && !buildAhead && !distChanged) return;
-    if (isUserBusyInMedia) return;
+    if (isUserBusyInMedia && !buildAhead) return;
 
     const targetBuild = latestRelease?.buildNumber ?? seenBuildNumber;
     const targetHash = latestRelease?.distHash ?? '';
@@ -1040,7 +1040,7 @@ export default function App() {
 
     const timer = window.setTimeout(() => {
       void handleApplyAppUpdate();
-    }, 1100);
+    }, 250);
     return () => window.clearTimeout(timer);
   }, [
     latestRelease,
@@ -2172,7 +2172,7 @@ export default function App() {
             ? iaItems
             : [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...iaItems];
         fetched = deduplicateCinemaItems(pool).filter(
-          (v) => source === 'archive' || isHindiCinemaVideo(v)
+          (v) => source === 'archive' || source === 'filmyfly' || isHindiCinemaVideo(v)
         );
         hasMore = fetched.length > 0 && page < 2500;
       } catch {
@@ -2671,10 +2671,7 @@ export default function App() {
           ),
           hdhubLatest: mergeUniqueItems(onlyCinema(data.hdhubLatest), onlyCinema(prev.hdhubLatest)),
           vegaLatest: mergeUniqueItems(onlyCinema(data.vegaLatest), onlyCinema(prev.vegaLatest)),
-          filmyFlyLatest: mergeUniqueItems(
-            onlyCinema(data.filmyFlyLatest),
-            onlyCinema(prev.filmyFlyLatest)
-          ),
+          filmyFlyLatest: mergeUniqueItems(onlyCinema(data.filmyFlyLatest), onlyCinema(prev.filmyFlyLatest)),
           hdCinema: mergeUniqueItems(onlyCinema(data.hdCinema), onlyCinema(prev.hdCinema)),
           thirdPartyWorld: mergeUniqueItems(
             Array.isArray(data.thirdPartyWorld) ? data.thirdPartyWorld : [],
@@ -2741,8 +2738,8 @@ export default function App() {
     if (clean.length < 2) return;
     setOnlineSearchLoading(true);
     try {
-      // If user pasted an hdplay4u, IMDb ID (tt...), VegaMovies, FilmyFly, or HDHub4u URL, resolve and play immediately!
-      if (/hdplay4u\.[a-z.]{2,}|^tt\d{6,10}$|vegamovies\d*\.[a-z.]{2,}|filmyfly\.[a-z.]{2,}|hdhub4u\.[a-z.]{2,}/i.test(clean)) {
+      // If user pasted an hdplay4u, IMDb ID (tt...), VegaMovies, or HDHub4u URL, resolve and play immediately!
+      if (/hdplay4u\.[a-z.]{2,}|^tt\d{6,10}$|vegamovies\d*\.[a-z.]{2,}|hdhub4u\.[a-z.]{2,}/i.test(clean)) {
         const parsed = parseEmbedInput(clean);
         if (parsed.ok) {
           let resolvedTitle = 'Full HD Movie';
@@ -2818,7 +2815,7 @@ export default function App() {
       }
 
       const encoded = encodeURIComponent(clean);
-      const [hdPlayRes, hubRes, vegaRes, ffRes, movieRes, studyRes, tvRes, worldTvRes, songRes, liveRes] =
+      const [hdPlayRes, hubRes, vegaRes, movieRes, studyRes, tvRes, worldTvRes, songRes, liveRes] =
         await Promise.allSettled([
           fetch(apiUrl(`/api/hdplay/catalog?q=${encoded}&page=1`)).then((r) =>
             r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
@@ -2827,9 +2824,6 @@ export default function App() {
             r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
           ),
           fetch(apiUrl(`/api/vegamovies/catalog?q=${encoded}&page=1`)).then((r) =>
-            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
-          ),
-          fetch(apiUrl(`/api/filmyfly/catalog?q=${encoded}&page=1`)).then((r) =>
             r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
           ),
           fetch(apiUrl(`/api/movies/catalog?q=${encoded}&page=1`)).then((r) =>
@@ -2852,7 +2846,7 @@ export default function App() {
           ),
         ]);
       const collected: VideoItem[] = [];
-      for (const settled of [hdPlayRes, hubRes, vegaRes, ffRes, movieRes, songRes, liveRes, tvRes, studyRes, worldTvRes]) {
+      for (const settled of [hdPlayRes, hubRes, vegaRes, movieRes, songRes, liveRes, tvRes, studyRes, worldTvRes]) {
         if (settled.status === 'fulfilled' && Array.isArray(settled.value.items)) {
           collected.push(...settled.value.items.filter((v) => !isYoutubeLegacyItem(v)));
         }
@@ -3519,7 +3513,7 @@ export default function App() {
         return /south|telugu|tamil|kannada|malayalam|allu|prabhas|vijay|kgf|salaar|pushpa|ramayana|bhogi|naa saami/i.test(hay);
       }
       if (trendingMovieGenre === 'bollywood') {
-        return /bollywood|hindi|dhurandhar|jawan|pathaan|animal|chor nikal|chhaava|sky force|deva|raid|sikandar|war 2/i.test(hay) || v.id.startsWith('ff-');
+        return /bollywood|hindi|dhurandhar|jawan|pathaan|animal|chor nikal|chhaava|sky force|deva|raid|sikandar|war 2/i.test(hay);
       }
       if (trendingMovieGenre === 'hollywood') {
         return v.category === 'Sci-Fi' || v.id.startsWith('tp-') || /avengers|doomsday|marvel|dc|spider|mission|hollywood|english/i.test(hay);
@@ -3588,7 +3582,7 @@ export default function App() {
     const vegaLatestItems = filterByHomeYear(
       (ottShelves.vegaLatest ?? []).filter((v) => !v.id.startsWith('yt-'))
     ).slice(0, 40);
-    const filmyFlyItems = filterByHomeYear(
+    const filmyFlyLatestItems = filterByHomeYear(
       (ottShelves.filmyFlyLatest ?? []).filter((v) => !v.id.startsWith('yt-'))
     ).slice(0, 40);
     const thirdPartyWorldItems = filterByHomeYear(
@@ -4081,13 +4075,13 @@ export default function App() {
             },
           ]
         : []),
-      ...(filmyFlyItems.length > 0
+      ...(filmyFlyLatestItems.length > 0
         ? [
             {
-              title: 'Fast HD Movies',
+              title: 'Fast HD Movies · FilmyFly',
               hub: 'archive' as const,
               variant: 'poster' as const,
-              items: filmyFlyItems,
+              items: filmyFlyLatestItems,
               onViewAll: () => {
                 setMovieCategory('all');
                 setMovieSource('filmyfly');
@@ -5062,22 +5056,6 @@ export default function App() {
                 <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{otaUpdating ? `Updating ${otaProgressPct}%` : 'Update Now'}</span>
               </button>
-              {!latestRelease?.forceUpdate && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (latestRelease) {
-                      setSeenAppBuild(latestRelease.buildNumber);
-                      setSeenBuildNumber(latestRelease.buildNumber);
-                    }
-                    setUpdateBannerDismissed(true);
-                  }}
-                  className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-white"
-                  aria-label="Dismiss update banner"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
             </div>
           </div>
         )}
@@ -5421,82 +5399,7 @@ export default function App() {
               />
             )}
 
-            {/* Admin-Controlled Own Home Banner Ad Slot */}
-            {!activeVideo && activeTab === 'browse' && adConfig?.enabled && adConfig.bannerEnabled && (
-              <aside
-                aria-label="CinePulse House Ad Banner"
-                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-amber-500/25 bg-gradient-to-r from-zinc-900/90 via-zinc-900/80 to-rose-950/35 px-4 py-3.5"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  {adConfig.bannerImageUrl && (
-                    <img
-                      src={adConfig.bannerImageUrl}
-                      alt={adConfig.bannerTitle}
-                      referrerPolicy="no-referrer"
-                      className="h-14 w-24 rounded-xl object-cover shrink-0 border border-zinc-800"
-                    />
-                  )}
-                  <div className="min-w-0 space-y-0.5">
-                    <span className="text-[11px] font-semibold text-amber-400">CinePulse Featured</span>
-                    <p className="text-sm font-semibold text-white truncate">{adConfig.bannerTitle}</p>
-                    {adConfig.bannerText && (
-                      <p className="text-xs text-zinc-400 line-clamp-2">{adConfig.bannerText}</p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {adConfig.bannerLinkUrl &&
-                    (adConfig.bannerLinkUrl.startsWith('#') ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (adConfig.bannerLinkUrl === '#admin-ads') {
-                            openAdminPanel('ads');
-                          } else {
-                            setCategoryFilter('All');
-                            setTrendingMovieGenre('2026_2027');
-                            jumpToExplorer('movies');
-                          }
-                        }}
-                        className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 whitespace-nowrap"
-                      >
-                        {adConfig.bannerCtaText || 'Explore Trending'}
-                      </button>
-                    ) : (
-                      <a
-                        href={adConfig.bannerLinkUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 whitespace-nowrap"
-                      >
-                        {adConfig.bannerCtaText || 'Visit Now'}
-                      </a>
-                    ))}
-                  <button
-                    type="button"
-                    onClick={() => openAdminPanel('ads')}
-                    title="Edit your own Home Ads in Admin Panel"
-                    className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 hover:text-white whitespace-nowrap"
-                  >
-                    Manage Ad
-                  </button>
-                </div>
-              </aside>
-            )}
-
-            {!activeVideo &&
-              activeTab === 'browse' &&
-              adConfig?.enabled &&
-              Boolean(adConfig.customHtmlSnippet?.trim()) && (
-                <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
-                  <iframe
-                    title="Sponsored Ad Unit"
-                    sandbox="allow-scripts allow-popups"
-                    srcDoc={`<!doctype html><html><body style="margin:0;background:transparent;display:flex;align-items:center;justify-content:center;color:#e4e4e7;font-family:sans-serif;">${adConfig.customHtmlSnippet}</body></html>`}
-                    className="h-24 w-full border-0"
-                  />
-                </div>
-              )}
+            {/* Ads disabled on app open/home screen — ads show only when the user clicks to watch a movie. */}
 
             {/* Glowing Category Tile Strip (Movies, Web Series, Songs, Shows, Cricket, News, More) */}
             <section aria-label="Categories" className="space-y-3">
@@ -7905,33 +7808,6 @@ export default function App() {
         <footer className="mt-10 w-full border-t border-zinc-900 px-2.5 sm:px-4 py-6 text-xs text-zinc-500 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <p>CinePulse — Live Cricket, 24x7 News, Cinema, Songs &amp; Group Watch Party.</p>
-            {adConfig?.enabled && adConfig.footerAdEnabled && (
-              <span className="inline-flex items-center gap-1.5 text-amber-300">
-                <span>·</span>
-                {adConfig.footerAdLinkUrl ? (
-                  adConfig.footerAdLinkUrl.startsWith('#') ? (
-                    <button
-                      type="button"
-                      onClick={() => openAdminPanel('ads')}
-                      className="underline underline-offset-4 hover:text-white"
-                    >
-                      {adConfig.footerAdText}
-                    </button>
-                  ) : (
-                    <a
-                      href={adConfig.footerAdLinkUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline underline-offset-4 hover:text-white"
-                    >
-                      {adConfig.footerAdText}
-                    </a>
-                  )
-                ) : (
-                  <span>{adConfig.footerAdText}</span>
-                )}
-              </span>
-            )}
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <button
@@ -8108,44 +7984,42 @@ export default function App() {
         onClearNotice={social.clearCallNotice}
       />
 
-      {latestRelease &&
-        latestRelease.buildNumber > seenBuildNumber &&
-        latestRelease.forceUpdate !== false &&
-        (hasNativeOtaEngine() || swUpdateReady || otaUpdating) && (
+      {(swUpdateReady ||
+        (latestRelease && latestRelease.buildNumber > seenBuildNumber)) && (
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="App Update Required"
-            className="fixed inset-0 z-[300] flex items-center justify-center bg-[#070709]/96 p-5 backdrop-blur-xl"
+            aria-label="Mandatory App Update Required"
+            className="fixed inset-0 z-[300] flex items-center justify-center bg-[#050507]/98 p-5 backdrop-blur-2xl"
           >
-            <div className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-zinc-950 p-6 sm:p-8 shadow-[0_28px_90px_-18px_rgba(225,29,72,0.5)] space-y-5 text-center">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-rose-500/40 bg-zinc-900 shadow-lg shadow-rose-900/30">
+            <div className="w-full max-w-md rounded-3xl border border-rose-500/60 bg-zinc-950 p-6 sm:p-8 shadow-[0_28px_90px_-12px_rgba(225,29,72,0.65)] space-y-5 text-center">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-rose-500/50 bg-zinc-900 shadow-lg shadow-rose-900/40">
                 <OpenFrameEmblem className="h-14 w-14" />
               </div>
 
               <div className="space-y-2">
-                <p className="font-mono-tabular text-xs font-semibold tracking-wider text-rose-400">
-                  CINEPULSE UPDATE REQUIRED · v{latestRelease.version}
+                <p className="font-mono-tabular text-xs font-bold tracking-wider text-rose-400">
+                  MANDATORY UPDATE REQUIRED · v{latestRelease?.version || 'Latest'}
                 </p>
                 <h2 className="font-display text-2xl font-bold text-white leading-tight [text-wrap:balance]">
-                  {latestRelease.title || 'New CinePulse Update Ready'}
+                  {latestRelease?.title || 'New CinePulse Update Ready'}
                 </h2>
                 <p className="text-sm text-zinc-300 leading-relaxed">
-                  {latestRelease.notes ||
-                    'New features, live channels, and improvements are ready. Update now inside the app to continue.'}
+                  {latestRelease?.notes ||
+                    'Update is required to continue using CinePulse. All movies, live channels, and fixes are inside this update.'}
                 </p>
               </div>
 
               {otaUpdating && (
                 <div className="space-y-2 text-left">
                   <div className="flex items-center justify-between text-xs font-mono-tabular text-zinc-300">
-                    <span>{otaStatusText || 'Installing live update...'}</span>
+                    <span>{otaStatusText || 'Installing fast update...'}</span>
                     <span>{otaProgressPct}%</span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                  <div className="h-3 w-full overflow-hidden rounded-full bg-zinc-800">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-200"
-                      style={{ width: `${Math.max(8, otaProgressPct)}%` }}
+                      className="h-full rounded-full bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 transition-all duration-150"
+                      style={{ width: `${Math.max(10, otaProgressPct)}%` }}
                     />
                   </div>
                 </div>
@@ -8165,7 +8039,7 @@ export default function App() {
                   type="button"
                   disabled={otaUpdating}
                   onClick={() => void handleApplyAppUpdate()}
-                  className="cp-btn-primary inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-semibold disabled:opacity-60"
+                  className="cp-btn-primary inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold disabled:opacity-60"
                 >
                   {otaUpdating ? (
                     <Loader2 className="h-4.5 w-4.5 animate-spin" aria-hidden="true" />
@@ -8174,25 +8048,28 @@ export default function App() {
                   )}
                   <span>
                     {otaUpdating
-                      ? `Updating In-App (${otaProgressPct}%)...`
+                      ? `Updating Fast (${otaProgressPct}%)...`
                       : otaErrorText
                       ? 'Retry Update Now'
-                      : 'Update Now (No Reinstall Needed)'}
+                      : 'Update Now to Continue'}
                   </span>
                 </button>
 
-                {latestRelease.apkUrl && (
+                {latestRelease?.apkUrl && (
                   <a
                     href={latestRelease.apkUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-4 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 hover:text-white"
                   >
                     <Download className="h-4 w-4" aria-hidden="true" />
                     <span>Download Full APK Package</span>
                   </a>
                 )}
               </div>
+              <p className="text-[11px] text-zinc-500">
+                App cannot be used until this update is installed.
+              </p>
             </div>
           </div>
         )}

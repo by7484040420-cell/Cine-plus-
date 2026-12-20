@@ -5712,21 +5712,15 @@ async function startServer() {
         opened = await openVerifiedMediaUpstream(resolved.url, headers, controller.signal);
       }
 
-      // Automatic atomic same-movie cross-source fallback (FilmyFly + HDHub4u) whenever Vega upstream fails
+      // Automatic atomic same-movie cross-source fallback (HDHub4u) whenever Vega upstream fails
       if (!opened && allowFallback && titleHint) {
-        const ffFallback = await resolveFilmyFlyFastStreamUrl(titleHint, 0, titleHint).catch(() => null);
-        if (ffFallback?.url) {
-          opened = await openVerifiedMediaUpstream(ffFallback.url, headers, controller.signal);
-        }
-        if (!opened) {
-          const hubHits = await fetchHdHub4uCatalog({ q: titleHint, page: 1 }).catch(() => ({ items: [] }));
-          const strictHub = hubHits.items?.find((it) => isStrictTitleMatch(it.title, titleHint));
-          const hubSrc = strictHub?.servers?.[0]?.sourceUrl;
-          if (hubSrc) {
-            const hubRes = await resolveHdHubFastStreamUrl(normalizeVegaPath(hubSrc), 0, titleHint).catch(() => null);
-            if (hubRes?.url) {
-              opened = await openVerifiedMediaUpstream(hubRes.url, headers, controller.signal);
-            }
+        const hubHits = await fetchHdHub4uCatalog({ q: titleHint, page: 1 }).catch(() => ({ items: [] }));
+        const strictHub = hubHits.items?.find((it) => isStrictTitleMatch(it.title, titleHint));
+        const hubSrc = strictHub?.servers?.[0]?.sourceUrl;
+        if (hubSrc) {
+          const hubRes = await resolveHdHubFastStreamUrl(normalizeVegaPath(hubSrc), 0, titleHint).catch(() => null);
+          if (hubRes?.url) {
+            opened = await openVerifiedMediaUpstream(hubRes.url, headers, controller.signal);
           }
         }
       }
@@ -5788,42 +5782,17 @@ async function startServer() {
     }
   });
 
+
   // ============================================================================
-  // FilmyFly Rotating-Domain A–Z Scraper, LinkMake/FilesDL/Pixeldrain Resolver & Fast Streamer
+  // FilmyFly Rotating Domain Auto-Discovery, Blogger Feed Indexer & Multi-Mirror Stream Resolver
   // ============================================================================
   const FILMYFLY_CANDIDATES = [
     'https://www.filmyfly.gifts',
     'https://filmyfly.gifts',
-    'https://filmyfly.autos',
-    'https://filmyfly.wales',
-    'https://filmyfly.vin',
-    'https://filmyfly.lol',
-    'https://filmyfly.earth',
-    'https://filmyfly.hair',
-    'https://filmyfly.skin',
-    'https://filmyfly.vet',
-    'https://filmyfly.cfd',
-    'https://filmyfly.surf',
-    'https://filmyfly.care',
-    'https://filmyfly.lat',
-    'https://filmyfly.cam',
-    'https://filmyfly.rest',
-    'https://filmyfly.beauty',
-    'https://filmyfly.homes',
-    'https://filmyfly.boats',
-    'https://filmyfly.icu',
-    'https://filmyfly.buzz',
-    'https://filmyfly.click',
-    'https://filmyfly.top',
-    'https://filmyfly.pics',
-    'https://filmyfly.mom',
-    'https://filmyfly.live',
-    'https://filmyfly.to',
-    'https://filmyfly.cc',
-    'https://filmyfly.tv',
-    'https://filmyfly.ink',
-    'https://filmyfly.club',
-    'https://filmyfly.ws',
+    'https://www.filmyfly.bike',
+    'https://www.filmyfly.lat',
+    'https://www.filmyfly.earth',
+    'https://www.filmyfly.win',
   ];
   let cachedFilmyFlyOrigin: { origin: string; expiresAt: number } | null = null;
   let filmyFlyOriginInflight: Promise<string> | null = null;
@@ -5841,44 +5810,20 @@ async function startServer() {
     qualityBadge: string;
     addedAt: string;
     description: string;
-    item: {
-      id: string;
-      title: string;
-      year: string;
-      category: string;
-      duration: string;
-      channel: string;
-      servers: Array<{
-        id: string;
-        label: string;
-        embedUrl: string;
-        sourceUrl: string;
-        sourceHost: string;
-        kind: 'video' | 'iframe';
-        quality: string;
-      }>;
-      downloads: Array<{ label: string; url: string; quality?: string }>;
-      posterUrl?: string;
-      fallbackGradient: string;
-      description: string;
-      addedAt: string;
-      published: boolean;
-    };
+    imdbId?: string;
+    item: SharedVideoRecord;
   }
 
   let filmyFlyMasterCache: { expiresAt: number; entries: FilmyFlyIndexedEntry[]; domain: string } | null = null;
   let filmyFlyMasterInflight: Promise<{ entries: FilmyFlyIndexedEntry[]; domain: string }> | null = null;
-  const filmyFlyLinkmakeCache = new Map<string, { expiresAt: number; links: Array<{ label: string; url: string; quality: string }> }>();
-  const filmyFlyStreamCache = new Map<string, { expiresAt: number; url: string; qualityLabel: string; contentTypeHint?: string }>();
-  const filmyFlyStreamInflight = new Map<string, Promise<{ url: string; qualityLabel: string } | null>>();
+  const filmyFlyLinkCache = new Map<string, { expiresAt: number; links: Array<{ label: string; url: string; quality: string }> }>();
+  const filmyFlyStreamCache = new Map<string, { expiresAt: number; url: string; qualityLabel: string }>();
 
   async function resolveActiveFilmyFlyDomain(forceRefresh = false): Promise<string> {
     if (!forceRefresh && cachedFilmyFlyOrigin && cachedFilmyFlyOrigin.expiresAt > Date.now()) {
       return cachedFilmyFlyOrigin.origin;
     }
-    if (filmyFlyOriginInflight && !forceRefresh) {
-      return filmyFlyOriginInflight;
-    }
+    if (filmyFlyOriginInflight && !forceRefresh) return filmyFlyOriginInflight;
 
     filmyFlyOriginInflight = (async () => {
       const candidates = Array.from(
@@ -5887,34 +5832,24 @@ async function startServer() {
             cachedFilmyFlyOrigin?.origin,
             persistedDiscoveredDomains.filmyfly,
             ...FILMYFLY_CANDIDATES,
-          ].filter((x): x is string => Boolean(x))
+          ].filter((u): u is string => Boolean(u && /^https?:\/\//i.test(u)))
         )
       );
-      const probeFeed = async (candidate: string): Promise<string | null> => {
+      for (const candidate of candidates) {
         try {
-          const feedRes = await safeExternalFetch(`${candidate}/feeds/posts/default?alt=json&max-results=1`, {
-            headers: { 'User-Agent': DM_UA, Accept: 'application/json' },
-            signal: AbortSignal.timeout(3800),
-          }, 3);
-          if (!feedRes.ok) return null;
-          const json = (await feedRes.json().catch(() => null)) as { feed?: { entry?: unknown[] } } | null;
-          if (json?.feed) {
-            return new URL(feedRes.url || candidate).origin;
+          const probe = await safeExternalFetch(
+            `${candidate.replace(/\/+$/, '')}/feeds/posts/summary?alt=json&max-results=1`,
+            { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(4500) },
+            2
+          );
+          if (probe.ok) {
+            const origin = candidate.replace(/\/+$/, '');
+            cachedFilmyFlyOrigin = { origin, expiresAt: Date.now() + 20 * 60 * 1000 };
+            recordDiscoveredDomain('filmyfly', origin);
+            return origin;
           }
         } catch {
-          // Try next FilmyFly candidate
-        }
-        return null;
-      };
-
-      for (let i = 0; i < candidates.length; i += 6) {
-        const batch = candidates.slice(i, i + 6);
-        const results = await Promise.all(batch.map((c) => probeFeed(c)));
-        const winner = results.find(Boolean);
-        if (winner) {
-          cachedFilmyFlyOrigin = { origin: winner, expiresAt: Date.now() + 20 * 60 * 1000 };
-          recordDiscoveredDomain('filmyfly', winner);
-          return winner;
+          // Try next FilmyFly domain mirror
         }
       }
       const fallback = cachedFilmyFlyOrigin?.origin || persistedDiscoveredDomains.filmyfly || 'https://www.filmyfly.gifts';
@@ -5929,114 +5864,46 @@ async function startServer() {
     }
   }
 
-  function cleanFilmyFlyTitle(rawTitle: string): string {
-    return sanitizeExternalTitle(
-      decodeHtmlEntities(rawTitle)
-        .replace(/\b(download|pre-?dvd|hdcam|camrip|esub|esubs|uncut|dual\s*audio|hevc|x264|x265|10bit|web-?dl|webrip|bluray|hdrip|480p|720p|1080p|2160p|4k|south\s*movie|bollywood\s*hindi\s*movie|hollywood\s*movie|completed\s*web\s*series|web\s*series)\b/gi, ' ')
-        .replace(/\(\s*\)/g, ' ')
-        .replace(/\s{2,}/g, ' ')
-        .replace(/\s*[-–|]+\s*$/g, '')
-        .trim()
-    );
+  function cleanFilmyFlyTitle(raw: string): string {
+    return raw
+      .replace(/\s*(?:Download|Full Movie|Free|BluRay|ESub|HDTC|WEB-?DL|WEBRip|PreDVD|CAMRip|Dual Audio|Multi Audio).*$/i, '')
+      .replace(/\s+/g, ' ')
+      .trim() || raw.trim();
   }
 
-  function inferFilmyFlyCategory(rawTitle: string, labels: string[], forcedCategory?: string): string {
-    if (forcedCategory) return forcedCategory;
-    const hay = `${rawTitle} ${labels.join(' ')}`.toLowerCase();
-    if (/series|season\s*\d+|\bs0?\d\b|ep-\d+/i.test(hay)) return 'Series';
-    if (/animation|animated|anime|cartoon/i.test(hay)) return 'Animation';
-    if (/sci-?fi|marvel|avengers|superhero/i.test(hay)) return 'Sci-Fi';
-    return 'Hindi Dub';
+  function parseFilmyFlyQuality(raw: string): string {
+    if (/\b(2160p|4k|uhd)\b/i.test(raw)) return '4K';
+    if (/\b1080p\b/i.test(raw)) return '1080p';
+    if (/\b720p\b/i.test(raw)) return '720p';
+    if (/\b480p\b/i.test(raw)) return '480p';
+    return 'HD';
   }
 
-  function parseFilmyFlyFeedEntry(
-    entry: {
-      id?: { $t?: string };
-      published?: { $t?: string };
-      title?: { $t?: string };
-      content?: { $t?: string };
-      category?: Array<{ term?: string }>;
-      link?: Array<{ rel?: string; href?: string }>;
-      media$thumbnail?: { url?: string };
-    },
-    origin: string
-  ): FilmyFlyIndexedEntry | null {
-    const rawTitle = decodeHtmlEntities(entry.title?.$t ?? '');
-    if (!rawTitle || BLOCKED_ADULT_RE.test(rawTitle)) return null;
-    const html = entry.content?.$t ?? '';
-    const altLink = entry.link?.find((l) => l.rel === 'alternate')?.href ?? origin;
-    const postIdMatch = (entry.id?.$t ?? '').match(/post-(\d+)/i);
-    const slugId =
-      postIdMatch?.[1] ||
-      Buffer.from(altLink).toString('base64url').slice(0, 14);
-    const postId = `ff-${slugId}`;
-
-    const linkmakeUrls = Array.from(
-      new Set(
-        Array.from(html.matchAll(/href=["'](https?:\/\/(?:www\.)?(?:linkmake\.in|filesdl\.in|filesdl\.top)\/[^"']+)["']/gi)).map(
-          (m) => decodeHtmlEntities(m[1])
-        )
-      )
-    );
-    if (linkmakeUrls.length === 0) return null;
-
-    const imgMatch = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-    const posterUrl = imgMatch?.[1]?.trim() || entry.media$thumbnail?.url || undefined;
-    const labels = (entry.category ?? []).map((c) => String(c.term ?? '').trim()).filter(Boolean);
-    const yearMatch = rawTitle.match(/\b(19\d\d|20[0-2]\d)\b/);
-    const year = yearMatch?.[1] ?? '2026';
-    const cleanTitle = cleanFilmyFlyTitle(rawTitle) || rawTitle;
-    const category = inferFilmyFlyCategory(rawTitle, labels);
-    const qualityBadge = /4k|2160p/i.test(html)
-      ? '4K'
-      : /1080p/i.test(html)
-      ? '1080p'
-      : /720p/i.test(html)
-      ? '720p'
-      : 'HD';
-    const streamUrl = `/api/filmyfly/stream?id=${encodeURIComponent(postId)}&title=${encodeURIComponent(cleanTitle)}`;
-    const addedAt = (entry.published?.$t ?? '').slice(0, 10) || new Date().toISOString().slice(0, 10);
-    const description = `${rawTitle} — Watch & download ${qualityBadge} fast direct stream inside CinePulse.`;
-
-    return {
-      postId,
-      title: cleanTitle,
-      rawTitle,
-      year,
-      category,
-      labels,
-      posterUrl,
-      sourceUrl: altLink,
-      linkmakeUrls,
-      qualityBadge,
-      addedAt,
-      description,
-      item: {
-        id: postId,
-        title: cleanTitle,
-        year,
-        category,
-        duration: category === 'Series' ? 'Full Series' : 'Full Movie',
-        channel: `FilmyFly · ${qualityBadge}`,
-        servers: [
-          {
-            id: `srv-ff-${postId}`,
-            label: `Server 1 · FilmyFly Direct (${qualityBadge})`,
-            embedUrl: streamUrl,
-            sourceUrl: altLink,
-            sourceHost: 'filmyfly',
-            kind: 'video',
-            quality: qualityBadge,
-          },
-        ],
-        downloads: [],
-        posterUrl,
-        fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
-        description,
-        addedAt,
-        published: true,
-      },
-    };
+  function getBundledFilmyFlyFallbackEntries(): FilmyFlyIndexedEntry[] {
+    try {
+      const snapPath = path.resolve(process.cwd(), 'src/data/bundledCinemaSnapshot.json');
+      if (!fs.existsSync(snapPath)) return [];
+      const snap = JSON.parse(fs.readFileSync(snapPath, 'utf8')) as { items?: SharedVideoRecord[] };
+      const items = (snap.items ?? []).filter((it) => it && typeof it.id === 'string' && /^ff-/i.test(it.id));
+      return items.map((item) => ({
+        postId: item.id,
+        title: item.title,
+        rawTitle: item.title,
+        year: item.year || '',
+        category: item.category || 'Hindi Dub',
+        labels: [],
+        posterUrl: item.posterUrl,
+        sourceUrl: item.servers?.[0]?.sourceUrl || 'https://www.filmyfly.gifts',
+        linkmakeUrls: [],
+        qualityBadge: item.servers?.[0]?.quality || 'HD',
+        addedAt: item.addedAt || new Date().toISOString().slice(0, 10),
+        description: item.description || item.title,
+        imdbId: item.imdbId,
+        item,
+      }));
+    } catch {
+      return [];
+    }
   }
 
   async function getFilmyFlyMasterIndex(): Promise<{ entries: FilmyFlyIndexedEntry[]; domain: string }> {
@@ -6048,45 +5915,131 @@ async function startServer() {
     filmyFlyMasterInflight = (async () => {
       const origin = await resolveActiveFilmyFlyDomain();
       const entries: FilmyFlyIndexedEntry[] = [];
-      const seen = new Set<string>();
+      const seenIds = new Set<string>();
 
-      const fetchBatch = async (startIndex: number) => {
-        const res = await safeExternalFetch(
-          `${origin}/feeds/posts/default?alt=json&max-results=150&start-index=${startIndex}`,
-          { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) },
-          3
-        );
-        if (!res.ok) return { count: 0, total: 0 };
-        const json = (await res.json()) as {
-          feed?: {
-            openSearch$totalResults?: { $t?: string };
-            entry?: Array<Parameters<typeof parseFilmyFlyFeedEntry>[0]>;
+      for (const startIdx of [1, 151]) {
+        try {
+          const feedUrl = `${origin}/feeds/posts/default?alt=json&max-results=150&start-index=${startIdx}`;
+          const res = await safeExternalFetch(
+            feedUrl,
+            { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(7000) },
+            3
+          );
+          if (!res.ok) continue;
+          const data = (await res.json()) as {
+            feed?: {
+              entry?: Array<{
+                id?: { $t?: string };
+                title?: { $t?: string };
+                published?: { $t?: string };
+                content?: { $t?: string };
+                category?: Array<{ term?: string }>;
+                link?: Array<{ rel?: string; href?: string }>;
+                media$thumbnail?: { url?: string };
+              }>;
+            };
           };
-        };
-        const rawEntries = Array.isArray(json.feed?.entry) ? json.feed!.entry! : [];
-        const total = Number(json.feed?.openSearch$totalResults?.$t ?? rawEntries.length) || rawEntries.length;
-        for (const raw of rawEntries) {
-          const parsed = parseFilmyFlyFeedEntry(raw, origin);
-          if (parsed && !seen.has(parsed.postId)) {
-            seen.add(parsed.postId);
-            entries.push(parsed);
+          for (const raw of data.feed?.entry ?? []) {
+            const rawIdStr = raw.id?.$t || '';
+            const numId = rawIdStr.match(/post-(\d+)/i)?.[1] || String(Date.now());
+            const postId = `ff-${numId}`;
+            if (seenIds.has(postId)) continue;
+            seenIds.add(postId);
+
+            const rawTitle = (raw.title?.$t || '').trim();
+            if (!rawTitle) continue;
+            const labels = (raw.category ?? []).map((c) => c.term || '').filter(Boolean);
+            const html = raw.content?.$t || '';
+            const sourceUrl = raw.link?.find((l) => l.rel === 'alternate')?.href || `${origin}/`;
+            const posterMatch = html.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+            const posterUrl = posterMatch?.[1] || raw.media$thumbnail?.url?.replace(/\/s\d+[^/]*\//, '/s600/');
+            const imdbId = html.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
+            const year = (rawTitle.match(/\b(20[12]\d|19\d\d)\b/) ?? [])[1] || '2026';
+            const qualityBadge = parseFilmyFlyQuality(rawTitle);
+            const cleanTitle = cleanFilmyFlyTitle(rawTitle);
+            const isSeries = /series|season\s*\d+|s0?\d+/i.test(`${rawTitle} ${labels.join(' ')}`);
+            const category = isSeries ? 'Series' : /hollywood|sci-?fi/i.test(rawTitle) ? 'Sci-Fi' : 'Hindi Dub';
+
+            const linkmakeUrls: string[] = [];
+            const lmRe = /href=["'](https?:\/\/[^"']*(?:linkmake|links4u|filmyfly|fast-dl|filesdl|hubcloud|pixeldrain)[^"']*)["']/gi;
+            let m: RegExpExecArray | null;
+            while ((m = lmRe.exec(html)) !== null && linkmakeUrls.length < 6) {
+              const u = m[1].replace(/&amp;/g, '&');
+              if (!linkmakeUrls.includes(u)) linkmakeUrls.push(u);
+            }
+
+            const streamUrl = `/api/filmyfly/stream?id=${encodeURIComponent(postId)}&title=${encodeURIComponent(cleanTitle)}`;
+            const servers: SharedVideoRecord['servers'] = [
+              {
+                id: `srv-ff-${postId}`,
+                label: `Server 1 · FilmyFly Direct (${qualityBadge})`,
+                embedUrl: streamUrl,
+                sourceUrl,
+                sourceHost: 'filmyfly',
+                kind: 'video',
+                quality: qualityBadge,
+              },
+            ];
+            if (imdbId) {
+              for (const mm of buildThirdPartyStreamingMirrors(imdbId, isSeries)) {
+                servers.push({
+                  id: mm.id,
+                  label: mm.label,
+                  embedUrl: mm.embedUrl,
+                  sourceUrl: mm.sourceUrl,
+                  sourceHost: mm.sourceHost,
+                  kind: mm.kind,
+                  quality: mm.quality || '1080p',
+                });
+              }
+            }
+
+            entries.push({
+              postId,
+              title: cleanTitle,
+              rawTitle,
+              year,
+              category,
+              labels,
+              posterUrl,
+              sourceUrl,
+              linkmakeUrls,
+              qualityBadge,
+              addedAt: (raw.published?.$t || '').slice(0, 10) || new Date().toISOString().slice(0, 10),
+              description: `${cleanTitle} — Watch & download ${qualityBadge} fast direct stream inside CinePulse.`,
+              imdbId,
+              item: {
+                id: postId,
+                title: cleanTitle,
+                year,
+                category,
+                duration: isSeries ? 'Full Series' : 'Full Movie',
+                channel: `FilmyFly · ${qualityBadge}`,
+                servers,
+                downloads: [],
+                posterUrl,
+                fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+                description: `${cleanTitle} — Watch & download ${qualityBadge} fast direct stream inside CinePulse.`,
+                addedAt: (raw.published?.$t || '').slice(0, 10) || new Date().toISOString().slice(0, 10),
+                published: true,
+                ...(imdbId ? { imdbId } : {}),
+              },
+            });
           }
+        } catch {
+          // Ignore single feed page failure
         }
-        return { count: rawEntries.length, total };
-      };
-
-      const first = await fetchBatch(1).catch(() => ({ count: 0, total: 0 }));
-      if (first.total > first.count && first.count > 0) {
-        const offsets: number[] = [];
-        for (let idx = first.count + 1; idx <= Math.min(first.total, 2400); idx += 150) {
-          offsets.push(idx);
-        }
-        await Promise.all(offsets.map((off) => fetchBatch(off).catch(() => ({ count: 0, total: 0 }))));
       }
 
-      if (entries.length > 0) {
-        filmyFlyMasterCache = { expiresAt: Date.now() + 12 * 60 * 1000, entries, domain: origin };
+      // Always merge bundled FilmyFly entries so every ff-* ID resolves cleanly even offline
+      for (const fb of getBundledFilmyFlyFallbackEntries()) {
+        if (!seenIds.has(fb.postId)) {
+          seenIds.add(fb.postId);
+          entries.push(fb);
+        }
       }
+
+      filmyFlyMasterCache = { expiresAt: Date.now() + 12 * 60 * 1000, entries, domain: origin };
       return { entries, domain: origin };
     })();
 
@@ -6097,299 +6050,184 @@ async function startServer() {
     }
   }
 
-  function matchesFilmyFlyCategory(entry: FilmyFlyIndexedEntry, cat: string): boolean {
-    if (!cat || cat === 'all' || cat === 'ott_hits') return true;
-    const hay = `${entry.rawTitle} ${entry.labels.join(' ')} ${entry.category}`.toLowerCase();
-    switch (cat) {
-      case 'webseries':
-        return entry.category === 'Series' || /series|season/.test(hay);
-      case 'south':
-        return /south|telugu|tamil|malayalam|kannada/.test(hay);
-      case 'bollywood':
-        return /bollywood|hindi\s*movie/.test(hay) && !/hollywood|south/.test(hay);
-      case 'hollywood':
-        return /hollywood|marvel|english/.test(hay);
-      case 'thriller':
-        return /thriller|crime|mystery/.test(hay);
-      case 'action':
-        return /action/.test(hay);
-      case 'comedy':
-        return /comedy/.test(hay);
-      case 'horror':
-        return /horror/.test(hay);
-      case 'punjabi':
-        return /punjabi/.test(hay);
-      case 'bhojpuri_movies':
-        return /bhojpuri/.test(hay);
-      case 'anime':
-        return entry.category === 'Animation' || /animation|anime/.test(hay);
-      default:
-        return true;
+  async function resolveFilmyFlyPostDetails(
+    postIdOrUrl: string,
+    titleHint?: string
+  ): Promise<{ entry: FilmyFlyIndexedEntry; links: Array<{ label: string; url: string; quality: string }> } | null> {
+    const { entries, domain } = await getFilmyFlyMasterIndex();
+    let entry = entries.find(
+      (e) => e.postId === postIdOrUrl || e.sourceUrl === postIdOrUrl || e.postId === `ff-${postIdOrUrl}`
+    );
+    if (!entry && titleHint) {
+      entry = entries.find((e) => isSameMovieIdentity(e.title, titleHint));
     }
-  }
-
-  async function resolveLinkmakeLinks(linkmakeUrl: string): Promise<Array<{ label: string; url: string; quality: string }>> {
-    const cached = filmyFlyLinkmakeCache.get(linkmakeUrl);
-    if (cached && cached.expiresAt > Date.now()) return cached.links;
-
-    try {
-      const origin = await resolveActiveFilmyFlyDomain().catch(() => 'https://www.filmyfly.gifts');
-      const res = await safeExternalFetch(linkmakeUrl, {
-        headers: { 'User-Agent': DM_UA, Accept: 'text/html', Referer: `${origin}/` },
-        signal: AbortSignal.timeout(6500),
-      }, 4);
-      if (!res.ok) return [];
-      const html = await res.text();
-      const out: Array<{ label: string; url: string; quality: string }> = [];
-      const seen = new Set<string>();
-      const linkRe = /<a[^>]+href=["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
-      let m: RegExpExecArray | null;
-      while ((m = linkRe.exec(html)) !== null) {
-        const href = decodeHtmlEntities(m[1]);
-        const text = decodeHtmlEntities(m[2].replace(/<[^>]+>/g, ' '));
-        if (!/filesdl\.|gdflix|hubcloud|pixeldrain|drivenext|linkmake/i.test(href)) continue;
-        if (/\/drive\//i.test(href) && out.some((x) => /\/cloud\//i.test(x.url))) continue;
-        if (seen.has(href)) continue;
-        seen.add(href);
-        const qMatch = text.match(/2160p|4k|1080p|720p|480p|360p/i)?.[0];
-        const sizeMatch = text.match(/\d+(?:\.\d+)?\s*(?:MB|GB)/i)?.[0];
-        const qLabel = qMatch ? qMatch.toUpperCase() : 'HD';
-        const label = [qLabel, sizeMatch].filter(Boolean).join(' · ') || text || 'Fast Stream';
-        out.push({ label: `FilmyFly ${label}`, url: href, quality: qLabel });
-      }
-
-      // Sort /cloud/ first, then smallest-to-largest for instant start (480p -> 720p -> 1080p)
-      const rankOf = (u: { label: string; url: string }) => {
-        const cloudBonus = /\/cloud\//i.test(u.url) ? 0 : 10000;
-        if (/480p/i.test(u.label)) return cloudBonus + 480;
-        if (/720p.*hevc/i.test(u.label)) return cloudBonus + 680;
-        if (/720p/i.test(u.label)) return cloudBonus + 720;
-        if (/1080p/i.test(u.label)) return cloudBonus + 1080;
-        if (/2160p|4k/i.test(u.label)) return cloudBonus + 2160;
-        return cloudBonus + 900;
-      };
-      out.sort((a, b) => rankOf(a) - rankOf(b));
-
-      if (out.length > 0) {
-        filmyFlyLinkmakeCache.set(linkmakeUrl, { expiresAt: Date.now() + 20 * 60 * 1000, links: out });
-      }
-      return out;
-    } catch {
-      return [];
-    }
-  }
-
-  async function resolveFilmyFlyPostDetails(postIdOrUrl: string, titleHint?: string): Promise<{
-    entry: FilmyFlyIndexedEntry;
-    links: Array<{ label: string; url: string; quality: string }>;
-  } | null> {
-    const { entries, domain: activeDomain } = await getFilmyFlyMasterIndex();
-    let entry: FilmyFlyIndexedEntry | undefined;
-    if (postIdOrUrl.startsWith('ff-')) {
-      entry = entries.find((e) => e.postId === postIdOrUrl);
-    } else if (/^https?:\/\//i.test(postIdOrUrl)) {
-      const targetPath = normalizeVegaPath(postIdOrUrl);
-      entry = entries.find(
-        (e) => e.sourceUrl === postIdOrUrl || normalizeVegaPath(e.sourceUrl) === targetPath
-      );
-      if (!entry) {
-        // Rewrite URL onto active live domain first (in case FilmyFly domain rotated)
-        const relocatedUrl = new URL(targetPath, activeDomain).toString();
-        for (const tryUrl of [relocatedUrl, postIdOrUrl]) {
-          try {
-            const postRes = await safeExternalFetch(tryUrl, {
-              headers: { 'User-Agent': DM_UA, Accept: 'text/html' },
-              signal: AbortSignal.timeout(6000),
-            }, 4);
-            if (postRes.ok) {
-              const html = await postRes.text();
-              const titleRaw =
-                html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
-                html.match(/<title>([^<]+)<\/title>/i)?.[1] ||
-                titleHint ||
-                'FilmyFly Movie';
-              const parsed = parseFilmyFlyFeedEntry(
-                {
-                  id: { $t: `post-${Buffer.from(tryUrl).toString('base64url').slice(0, 12)}` },
-                  title: { $t: titleRaw },
-                  content: { $t: html },
-                  link: [{ rel: 'alternate', href: tryUrl }],
-                },
-                new URL(tryUrl).origin
-              );
-              if (parsed) {
-                entry = parsed;
-                break;
-              }
-            }
-          } catch {
-            // Try next URL
+    if (!entry && /^https?:\/\//i.test(postIdOrUrl)) {
+      const targetUrl = postIdOrUrl.replace(/^https?:\/\/(?:[a-z0-9-]+\.)*filmyfly\.[a-z.]{2,}/i, domain);
+      try {
+        const res = await safeExternalFetch(
+          targetUrl,
+          { headers: { 'User-Agent': DM_UA, Accept: 'text/html,*/*' }, signal: AbortSignal.timeout(6500) },
+          3
+        );
+        if (res.ok) {
+          const html = await res.text();
+          const title = cleanFilmyFlyTitle(html.match(/<title>([^<]+)<\/title>/i)?.[1] || titleHint || 'FilmyFly Movie');
+          const imdbId = html.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
+          const lmRe = /href=["'](https?:\/\/[^"']*(?:linkmake|links4u|fast-dl|filesdl|hubcloud|pixeldrain)[^"']*)["']/gi;
+          const lmUrls: string[] = [];
+          let m: RegExpExecArray | null;
+          while ((m = lmRe.exec(html)) !== null && lmUrls.length < 6) {
+            lmUrls.push(m[1].replace(/&amp;/g, '&'));
           }
+          const postId = `ff-url-${Buffer.from(targetUrl).toString('base64url').slice(0, 14)}`;
+          entry = {
+            postId,
+            title,
+            rawTitle: title,
+            year: (title.match(/\b(20[12]\d|19\d\d)\b/) ?? [])[1] || '2026',
+            category: 'Hindi Dub',
+            labels: [],
+            sourceUrl: targetUrl,
+            linkmakeUrls: lmUrls,
+            qualityBadge: parseFilmyFlyQuality(title),
+            addedAt: new Date().toISOString().slice(0, 10),
+            description: `${title} — Direct stream inside CinePulse.`,
+            imdbId,
+            item: {
+              id: postId,
+              title,
+              year: (title.match(/\b(20[12]\d|19\d\d)\b/) ?? [])[1] || '2026',
+              category: 'Hindi Dub',
+              duration: 'Full Movie',
+              channel: 'FilmyFly · HD',
+              servers: [
+                {
+                  id: `srv-ff-${postId}`,
+                  label: 'Server 1 · FilmyFly Direct (HD)',
+                  embedUrl: `/api/filmyfly/stream?id=${encodeURIComponent(postId)}&title=${encodeURIComponent(title)}`,
+                  sourceUrl: targetUrl,
+                  sourceHost: 'filmyfly',
+                  kind: 'video',
+                  quality: 'HD',
+                },
+              ],
+              downloads: [],
+              fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+              description: `${title} — Direct stream inside CinePulse.`,
+              addedAt: new Date().toISOString().slice(0, 10),
+              published: true,
+              ...(imdbId ? { imdbId } : {}),
+            },
+          };
         }
-      }
-    }
-    if (!entry) {
-      const cleanQuery = (titleHint || (!postIdOrUrl.startsWith('ff-') && !/^https?:\/\//i.test(postIdOrUrl) ? postIdOrUrl : '')).trim();
-      if (cleanQuery.length >= 2) {
-        entry = entries.find((cand) => isStrictTitleMatch(cand.title || cand.rawTitle, cleanQuery));
+      } catch {
+        // Ignore post fetch failure
       }
     }
     if (!entry) return null;
 
-    const allLinks: Array<{ label: string; url: string; quality: string }> = [];
-    const seen = new Set<string>();
-    for (const lmUrl of entry.linkmakeUrls.slice(0, 2)) {
-      if (/filesdl\./i.test(lmUrl)) {
-        if (!seen.has(lmUrl)) {
-          seen.add(lmUrl);
-          allLinks.push({ label: 'FilmyFly Direct HD', url: lmUrl, quality: entry.qualityBadge });
-        }
-        continue;
-      }
-      const resolved = await resolveLinkmakeLinks(lmUrl);
-      for (const l of resolved) {
-        if (!seen.has(l.url)) {
-          seen.add(l.url);
-          allLinks.push(l);
-        }
-      }
+    const cached = filmyFlyLinkCache.get(entry.postId);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { entry, links: cached.links };
     }
-    const inferFfMb = (label: string, quality: string): number => {
-      const txt = `${label} ${quality}`;
-      const gb = txt.match(/(\d+(?:\.\d+)?)\s*gb/i);
-      if (gb) return Number(gb[1]) * 1024;
-      const mb = txt.match(/(\d+(?:\.\d+)?)\s*mb/i);
-      if (mb) return Number(mb[1]);
-      if (/360p/i.test(txt)) return 260;
-      if (/480p/i.test(txt)) return 420;
-      if (/720p/i.test(txt)) return 900;
-      if (/1080p/i.test(txt)) return 1800;
-      return 850;
+
+    const links: Array<{ label: string; url: string; quality: string }> = [];
+    const seen = new Set<string>();
+    const addLink = (url: string, label: string) => {
+      const clean = url.replace(/&amp;/g, '&').trim();
+      if (!/^https?:\/\//i.test(clean) || seen.has(clean)) return;
+      seen.add(clean);
+      links.push({ label, url: clean, quality: parseFilmyFlyQuality(`${label} ${clean}`) });
     };
-    allLinks.sort((a, b) => inferFfMb(a.label, a.quality) - inferFfMb(b.label, b.quality));
-    return { entry, links: allLinks };
-  }
 
-  async function extractDirectMediaFromFilesDl(filesdlUrl: string): Promise<string[]> {
-    const out: string[] = [];
-    try {
-      const res = await safeExternalFetch(filesdlUrl, {
-        headers: { 'User-Agent': DM_UA, Accept: 'text/html', Referer: 'https://linkmake.in/' },
-        signal: AbortSignal.timeout(6500),
-      }, 4);
-      if (!res.ok) return [];
-      const html = await res.text();
-
-      // 1. Pixeldrain mirror (supports true HTTP 206 Range seeking!)
-      const pdDirect = html.match(/href=["'](https?:\/\/[^"']*pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)[^"']*)["']/i);
-      if (pdDirect?.[2]) {
-        out.push(`https://pixeldrain.dev/api/file/${pdDirect[2]}`);
-      }
-      const pdProxy = html.match(/href=["'](https?:\/\/[^"']*\/u\/([a-zA-Z0-9]{6,16})\?download[^"']*)["']/i);
-      if (pdProxy?.[2]) {
-        out.push(`https://pixeldrain.dev/api/file/${pdProxy[2]}`);
-      }
-
-      // 1b. HubCloud mirror inside filesdl.in/cloud/... pages
-      const hubCloudMatch = html.match(/href=["'](https?:\/\/[^"']*hubcloud\.[^"']+)["']/i);
-      if (hubCloudMatch?.[1]) {
-        const hcUrls = await resolveHubCloudDirectUrls(decodeHtmlEntities(hubCloudMatch[1]));
-        out.push(...hcUrls);
-      }
-
-      // 2. 10Gbps zdownload.php redirect -> direct GoogleUserContent stream
-      const zMatch = html.match(/href=["'](https?:\/\/[^"']*zdownload\.php[^"']+)["']/i);
-      if (zMatch?.[1]) {
-        const zUrl = decodeHtmlEntities(zMatch[1]);
+    for (const lm of entry.linkmakeUrls.slice(0, 4)) {
+      if (/\.(?:mp4|mkv|webm|m3u8)/i.test(lm) || /pixeldrain|fast-dl|filesdl|hubcloud/i.test(lm)) {
+        addLink(lm, `FilmyFly ${parseFilmyFlyQuality(lm)}`);
+      } else {
         try {
-          await assertSafeExternalUrl(zUrl);
-          const redirRes = await fetch(zUrl, {
-            headers: { 'User-Agent': DM_UA },
-            redirect: 'manual',
-            signal: AbortSignal.timeout(5500),
-          });
-          const loc = redirRes.headers.get('location');
-          if (loc && /^https?:\/\//i.test(loc)) {
-            await assertSafeExternalUrl(loc);
-            out.push(loc);
-          } else {
-            out.push(zUrl);
+          const lmRes = await safeExternalFetch(
+            lm,
+            { headers: { 'User-Agent': DM_UA, Accept: 'text/html,*/*' }, signal: AbortSignal.timeout(5500) },
+            3
+          );
+          if (lmRes.ok) {
+            const html = await lmRes.text();
+            const hrefRe = /href=["'](https?:\/\/[^"']+)["']/gi;
+            let m: RegExpExecArray | null;
+            while ((m = hrefRe.exec(html)) !== null && links.length < 6) {
+              const u = m[1];
+              if (/\.(?:mp4|mkv|webm|m3u8)|pixeldrain|fast-dl|filesdl|hubcloud|r2\.dev/i.test(u)) {
+                addLink(u, `FilmyFly ${parseFilmyFlyQuality(u)}`);
+              }
+            }
           }
         } catch {
-          // Ignore invalid zdownload redirect
+          // Ignore single linkmake failure
         }
       }
-    } catch {
-      // Ignore filesdl parse error
     }
-    return Array.from(new Set(out));
+
+    filmyFlyLinkCache.set(entry.postId, { expiresAt: Date.now() + 20 * 60 * 1000, links });
+    return { entry, links };
   }
 
   async function resolveFilmyFlyFastStreamUrl(
     postIdOrUrl: string,
-    linkIndex = 0,
+    qIdx = 0,
     titleHint?: string
   ): Promise<{ url: string; qualityLabel: string } | null> {
-    const cacheKey = `ffstream:${postIdOrUrl}:${linkIndex}`;
+    const cacheKey = `${postIdOrUrl}:${qIdx}`;
     const cached = filmyFlyStreamCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return { url: cached.url, qualityLabel: cached.qualityLabel };
     }
-    const existing = filmyFlyStreamInflight.get(cacheKey);
-    if (existing) return existing;
 
-    const work = (async (): Promise<{ url: string; qualityLabel: string } | null> => {
-      const details = await resolveFilmyFlyPostDetails(postIdOrUrl, titleHint);
-      if (!details || details.links.length === 0) return null;
+    const details = await resolveFilmyFlyPostDetails(postIdOrUrl, titleHint);
+    if (!details) return null;
 
-      const ordered = [
-        details.links[linkIndex],
-        ...details.links.filter((_, idx) => idx !== linkIndex),
-      ].filter(Boolean);
-
-      const probeLink = async (link: { label: string; url: string }): Promise<{ url: string; qualityLabel: string } | null> => {
-        const candidates = await extractDirectMediaFromFilesDl(link.url);
-        if (candidates.length === 0) return null;
-        return raceFirstTruthy(
-          candidates.slice(0, 4).map((cand) => async () =>
-            (await probePlayableStreamUrl(cand)) ? { url: cand, qualityLabel: link.label } : null
-          )
-        );
-      };
-
-      const primaryLink = ordered[0];
-      if (primaryLink) {
-        const hit = await probeLink(primaryLink);
-        if (hit) {
-          filmyFlyStreamCache.set(cacheKey, {
-            url: hit.url,
-            qualityLabel: hit.qualityLabel,
-            contentTypeHint: 'video/mp4',
-            expiresAt: Date.now() + 120 * 60 * 1000,
-          });
-          return hit;
+    const ordered = [details.links[qIdx], ...details.links.filter((_, idx) => idx !== qIdx)].filter(Boolean);
+    for (const link of ordered.slice(0, 4)) {
+      if (/\.(?:mp4|mkv|webm|m3u8)(?:[?#]|$)/i.test(link.url) && (await probePlayableStreamUrl(link.url))) {
+        filmyFlyStreamCache.set(cacheKey, { expiresAt: Date.now() + 15 * 60 * 1000, url: link.url, qualityLabel: link.quality });
+        return { url: link.url, qualityLabel: link.quality };
+      }
+      if (/pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)/i.test(link.url)) {
+        const pdId = link.url.match(/\/u\/([a-zA-Z0-9]+)/i)?.[1];
+        if (pdId) {
+          const pdApi = `https://pixeldrain.dev/api/file/${pdId}`;
+          if (await probePlayableStreamUrl(pdApi)) {
+            filmyFlyStreamCache.set(cacheKey, { expiresAt: Date.now() + 15 * 60 * 1000, url: pdApi, qualityLabel: link.quality });
+            return { url: pdApi, qualityLabel: link.quality };
+          }
         }
       }
-
-      const fallbackHit = await raceFirstTruthy(ordered.slice(1, 3).map((link) => () => probeLink(link)));
-      if (fallbackHit) {
-        filmyFlyStreamCache.set(cacheKey, {
-          url: fallbackHit.url,
-          qualityLabel: fallbackHit.qualityLabel,
-          contentTypeHint: 'video/mp4',
-          expiresAt: Date.now() + 120 * 60 * 1000,
-        });
-        return fallbackHit;
+      if (/filesdl\./i.test(link.url)) {
+        const dlList = await extractDirectMediaFromFilesDl(link.url);
+        for (const cand of dlList.slice(0, 3)) {
+          if (await probePlayableStreamUrl(cand)) {
+            filmyFlyStreamCache.set(cacheKey, { expiresAt: Date.now() + 15 * 60 * 1000, url: cand, qualityLabel: link.quality });
+            return { url: cand, qualityLabel: link.quality };
+          }
+        }
       }
-      return null;
-    })();
-
-    filmyFlyStreamInflight.set(cacheKey, work);
-    try {
-      return await work;
-    } finally {
-      filmyFlyStreamInflight.delete(cacheKey);
+      if (/fast-dl\./i.test(link.url)) {
+        const fastRes = await resolveFastDlDirectUrl(link.url).catch(() => null);
+        if (fastRes?.url && (await probePlayableStreamUrl(fastRes.url))) {
+          filmyFlyStreamCache.set(cacheKey, { expiresAt: Date.now() + 15 * 60 * 1000, url: fastRes.url, qualityLabel: link.quality });
+          return { url: fastRes.url, qualityLabel: link.quality };
+        }
+      }
+      if (/hubdrive\.|gadgetsweb\.|hblinks\.|hubcloud\.|hubcdn\.|gdflix\./i.test(link.url)) {
+        const hcList = await resolveHubCloudDirectUrls(link.url).catch(() => []);
+        for (const cand of hcList.slice(0, 3)) {
+          if (await probePlayableStreamUrl(cand)) {
+            filmyFlyStreamCache.set(cacheKey, { expiresAt: Date.now() + 15 * 60 * 1000, url: cand, qualityLabel: link.quality });
+            return { url: cand, qualityLabel: link.quality };
+          }
+        }
+      }
     }
+    return null;
   }
 
   async function fetchFilmyFlyCatalog(opts: {
@@ -6399,63 +6237,56 @@ async function startServer() {
     year?: string;
     page?: number;
     forcedCategory?: string;
-  }): Promise<{
-    items: FilmyFlyIndexedEntry['item'][];
-    hasMore: boolean;
-    domain: string;
-    totalCount: number;
-  }> {
-    const q = (opts.q ?? '').trim().toLowerCase();
-    const cat = (opts.cat ?? 'all').trim().toLowerCase();
-    const letter = (opts.letter ?? 'ALL').trim().toUpperCase();
-    const year = (opts.year ?? 'ALL').trim();
-    const page = Math.max(1, Math.min(25, Number(opts.page) || 1));
+  }): Promise<{ items: SharedVideoRecord[]; hasMore: boolean; domain: string; totalCount: number }> {
+    const q = (opts.q || '').trim().toLowerCase();
+    const cat = (opts.cat || 'all').trim().toLowerCase();
+    const letter = (opts.letter || 'ALL').trim().toUpperCase();
+    const year = (opts.year || 'ALL').trim();
+    const page = Math.max(1, Number(opts.page) || 1);
+    const pageSize = 24;
 
     const { entries, domain } = await getFilmyFlyMasterIndex();
-    const filtered = entries
-      .filter((e) => matchesFilmyFlyCategory(e, cat))
-      .filter((e) => matchesAZLetter(e.item.title, letter))
-      .filter((e) => matchesYearFilter(e.item.year, e.item.title, year))
-      .filter((e) => !q || matchesSearchQueryStrict(q, `${e.item.title} ${e.rawTitle}`, `${e.labels.join(' ')} ${e.description}`))
-      .map((e) => (opts.forcedCategory ? { ...e.item, category: opts.forcedCategory } : e.item));
+    const filtered = entries.filter((e) => {
+      if (q && !`${e.title} ${e.rawTitle} ${e.labels.join(' ')}`.toLowerCase().includes(q)) return false;
+      if (letter !== 'ALL') {
+        const first = (e.title[0] || '').toUpperCase();
+        if (letter === '0-9' ? !/^\d/.test(e.title) : first !== letter) return false;
+      }
+      if (year !== 'ALL' && !matchesYearFilter(e.year, e.title, year)) return false;
+      if (cat === 'webseries' && e.category !== 'Series') return false;
+      if (cat === 'hollywood' && !/hollywood|english|sci-?fi/i.test(`${e.rawTitle} ${e.labels.join(' ')}`)) return false;
+      if (cat === 'south' && !/south|telugu|tamil|kannada|malayalam/i.test(`${e.rawTitle} ${e.labels.join(' ')}`)) return false;
+      if (cat === 'bollywood' && !/bollywood|hindi/i.test(`${e.rawTitle} ${e.labels.join(' ')}`)) return false;
+      if (cat === 'thriller' && !/thriller|crime|mystery|horror/i.test(`${e.rawTitle} ${e.labels.join(' ')}`)) return false;
+      return true;
+    });
 
-    if (q) {
-      filtered.sort((a, b) => scoreSearchTitleRelevance(q, b.title) - scoreSearchTitleRelevance(q, a.title));
-    } else if (letter !== 'ALL') {
-      filtered.sort((a, b) => a.title.localeCompare(b.title));
-    }
-
-    const pageSize = 24;
-    const sliced = filtered.slice((page - 1) * pageSize, page * pageSize);
+    const start = (page - 1) * pageSize;
+    const slice = filtered.slice(start, start + pageSize).map((e) =>
+      opts.forcedCategory ? { ...e.item, category: opts.forcedCategory } : e.item
+    );
     return {
-      items: sliced,
-      hasMore: page * pageSize < filtered.length,
+      items: slice,
+      hasMore: start + pageSize < filtered.length,
       domain,
       totalCount: filtered.length,
     };
   }
 
   app.get('/api/filmyfly/catalog', async (req: Request, res: Response) => {
-    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-    const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
-    const letter = typeof req.query.letter === 'string' ? req.query.letter.trim().toUpperCase() : 'ALL';
-    const year = typeof req.query.year === 'string' ? req.query.year.trim() : 'ALL';
-    const page = Math.max(1, Math.min(25, Number(req.query.page) || 1));
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat : 'all';
+    const letter = typeof req.query.letter === 'string' ? req.query.letter : 'ALL';
+    const year = typeof req.query.year === 'string' ? req.query.year : 'ALL';
+    const page = Math.max(1, Number(req.query.page) || 1);
     const result = await fetchFilmyFlyCatalog({ q, cat, letter, year, page });
-    res.json({
-      items: result.items,
-      page,
-      hasMore: result.hasMore,
-      domain: result.domain,
-      totalCount: result.totalCount,
-    });
+    res.setHeader('Cache-Control', 'public, max-age=180');
+    res.json(result);
   });
 
   app.get('/api/filmyfly/resolve', async (req: Request, res: Response) => {
-    const rawId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
-    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    const target = typeof req.query.id === 'string' ? req.query.id.trim() : typeof req.query.url === 'string' ? req.query.url.trim() : '';
     const titleHint = typeof req.query.title === 'string' ? req.query.title.trim() : undefined;
-    const target = rawId || rawUrl;
     if (!target) {
       res.status(400).json({ error: 'Missing FilmyFly post id or url.' });
       return;
@@ -6465,187 +6296,97 @@ async function startServer() {
       res.status(404).json({ error: 'Unable to load FilmyFly movie details.' });
       return;
     }
-    const servers: ResolvedStreamServer[] = details.links.slice(0, 5).map((link, idx) => ({
+    const servers = details.links.map((link, idx) => ({
       id: `srv-ff-${details.entry.postId}-${idx}`,
-      label: `${link.label} · Direct Stream`,
+      label: `${link.label} · Direct`,
       embedUrl: `/api/filmyfly/stream?id=${encodeURIComponent(details.entry.postId)}&q=${idx}&title=${encodeURIComponent(details.entry.title)}`,
       sourceUrl: details.entry.sourceUrl,
       sourceHost: 'filmyfly',
-      kind: 'video',
+      kind: 'video' as const,
       quality: link.quality,
     }));
-    res.json({
-      title: details.entry.title,
-      year: details.entry.year,
-      posterUrl: details.entry.posterUrl,
-      description: details.entry.description,
-      isSeries: details.entry.category === 'Series',
-      servers,
-    });
+    res.json({ ok: true, entry: details.entry.item, servers });
   });
 
   app.get('/api/filmyfly/stream', async (req: Request, res: Response) => {
-    const rawId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
-    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
-    const target = rawId || rawUrl;
+    const target = typeof req.query.id === 'string' ? req.query.id.trim() : typeof req.query.url === 'string' ? req.query.url.trim() : '';
     const qIdx = Math.max(0, Math.min(5, Number(req.query.q) || 0));
-    const isDownload = req.query.download === '1';
-    const rawTitle = typeof req.query.title === 'string' ? req.query.title.trim() : 'cinepulse-movie';
-    const titleHint = rawTitle !== 'cinepulse-movie' ? rawTitle : undefined;
+    const titleHint = typeof req.query.title === 'string' ? req.query.title.trim() : undefined;
     if (!target) {
       res.status(400).json({ error: 'Missing FilmyFly id parameter.' });
       return;
     }
+    const range = req.headers.range;
+    const resolved = await resolveFilmyFlyFastStreamUrl(target, qIdx, titleHint);
+    let streamUrl = resolved?.url || '';
+
+    // Atomic cross-source same-movie fallback (HDHub4u / VegaMovies) if direct FilmyFly link is temporarily unavailable
+    if (!streamUrl && titleHint) {
+      const [hubRes, vgRes] = await Promise.all([
+        fetchHdHub4uCatalog({ q: extractRelatedKeywords(titleHint), page: 1 }).catch(() => ({ items: [] })),
+        fetchVegaMoviesCatalog({ q: extractRelatedKeywords(titleHint), page: 1 }).catch(() => ({ items: [] })),
+      ]);
+      const hubHit = (hubRes.items ?? []).find((it) => isSameMovieIdentity(it.title, titleHint));
+      if (hubHit?.servers?.[0]?.embedUrl?.includes('path=')) {
+        const p = decodeURIComponent(hubHit.servers[0].embedUrl.match(/[?&]path=([^&]+)/i)?.[1] || '');
+        const alt = await resolveHdHubFastStreamUrl(normalizeVegaPath(p), 0, titleHint).catch(() => null);
+        if (alt?.url) streamUrl = alt.url;
+      }
+      if (!streamUrl) {
+        const vgHit = (vgRes.items ?? []).find((it) => isSameMovieIdentity(it.title, titleHint));
+        if (vgHit?.servers?.[0]?.embedUrl?.includes('path=')) {
+          const p = decodeURIComponent(vgHit.servers[0].embedUrl.match(/[?&]path=([^&]+)/i)?.[1] || '');
+          const alt = await resolveVegaFastStreamUrl(normalizeVegaPath(p), 0, titleHint).catch(() => null);
+          if (alt?.url) streamUrl = alt.url;
+        }
+      }
+      if (!streamUrl) {
+        const hpRes = await fetchHdPlay4uCatalog({ q: extractRelatedKeywords(titleHint), page: 1 }).catch(() => ({ items: [] }));
+        const hpHit = (hpRes.items ?? []).find(
+          (it) => Boolean(it.imdbId && /^tt\d+$/i.test(it.imdbId)) && isSameMovieIdentity(it.title, titleHint)
+        );
+        if (hpHit?.imdbId) {
+          const hls = await resolveHdPlayDirectStream(hpHit.imdbId).catch(() => null);
+          if (hls?.m3u8Url) {
+            res.redirect(302, `/api/stream/hdplay/${encodeURIComponent(hpHit.imdbId)}.m3u8`);
+            return;
+          }
+        }
+      }
+    }
+
+    if (!streamUrl) {
+      res.status(404).json({ error: 'Direct FilmyFly stream temporarily unavailable — please switch to Mirror server.' });
+      return;
+    }
 
     const controller = new AbortController();
-    const connectTimer = setTimeout(() => controller.abort(), 14000);
-    req.on('close', () => {
-      clearTimeout(connectTimer);
-      controller.abort();
-    });
-
+    req.on('close', () => controller.abort());
     try {
-      const headers: Record<string, string> = { 'User-Agent': DM_UA };
-      if (!isDownload && typeof req.headers.range === 'string') {
-        headers.Range = req.headers.range;
-      }
-
-      let upstream: globalThis.Response | null = null;
-      const allowFallback = req.query.fallback !== '0';
-      const resolved = await resolveFilmyFlyFastStreamUrl(target, qIdx, titleHint);
-      if (resolved?.url) {
-        const candidate = await safeExternalFetch(resolved.url, {
-          headers,
-          signal: controller.signal,
-        }, 3).catch(() => null);
-        const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
-        if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
-          upstream = candidate;
-        }
-      }
-
-      // Automatic atomic same-movie cross-source fallback (VegaMovies + HDHub4u) whenever FilmyFly fails
-      if (!upstream && allowFallback && titleHint) {
-        const vegaHits = await fetchVegaMoviesCatalog({ q: titleHint, page: 1 }).catch(() => ({ items: [] }));
-        const strictVega = vegaHits.items?.find((it) => isStrictTitleMatch(it.title, titleHint));
-        const firstPath = strictVega?.servers?.[0]?.sourceUrl;
-        if (firstPath) {
-          const vgResolved = await resolveVegaFastStreamUrl(normalizeVegaPath(firstPath), 0, titleHint).catch(() => null);
-          if (vgResolved?.url) {
-            const candidate = await safeExternalFetch(vgResolved.url, {
-              headers,
-              signal: controller.signal,
-            }, 3).catch(() => null);
-            const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
-            if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
-              upstream = candidate;
-            }
-          }
-        }
-        if (!upstream) {
-          const hubHits = await fetchHdHub4uCatalog({ q: titleHint, page: 1 }).catch(() => ({ items: [] }));
-          const strictHub = hubHits.items?.find((it) => isStrictTitleMatch(it.title, titleHint));
-          const hubSrc = strictHub?.servers?.[0]?.sourceUrl;
-          if (hubSrc) {
-            const hubResolved = await resolveHdHubFastStreamUrl(normalizeVegaPath(hubSrc), 0, titleHint).catch(() => null);
-            if (hubResolved?.url) {
-              const candidate = await safeExternalFetch(hubResolved.url, { headers, signal: controller.signal }, 3).catch(() => null);
-              const ctype = (candidate?.headers.get('content-type') ?? '').toLowerCase();
-              if (candidate && candidate.ok && candidate.body && !ctype.includes('text/html')) {
-                upstream = candidate;
-              }
-            }
-          }
-        }
-      }
-      clearTimeout(connectTimer);
-
-      if (!upstream) {
-        res.status(404).json({ error: 'Direct FilmyFly stream temporarily unavailable for this title.' });
+      const headers: Record<string, string> = { 'User-Agent': DM_UA, Accept: '*/*' };
+      if (typeof range === 'string') headers.Range = range;
+      const upstream = await safeExternalFetch(streamUrl, { headers, signal: controller.signal }, 4);
+      if (!upstream.ok || !upstream.body) {
+        res.status(upstream.status || 502).end();
         return;
       }
-
-      const rawCtype = (upstream.headers.get('content-type') ?? '').toLowerCase();
-      let firstChunk: Uint8Array | null = null;
-      let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
-      if (upstream.body && (!rawCtype || rawCtype.includes('octet-stream'))) {
-        reader = upstream.body.getReader();
-        const firstRead = await reader.read();
-        firstChunk = firstRead.done || !firstRead.value ? null : firstRead.value;
-        if (firstChunk && isArchiveOrHtmlMagic(firstChunk)) {
-          await reader.cancel().catch(() => {});
-          res.status(404).json({ error: 'Invalid non-video response from upstream.' });
-          return;
-        }
-      }
-      const isEbmlMkv =
-        firstChunk !== null &&
-        firstChunk.length >= 4 &&
-        firstChunk[0] === 0x1a &&
-        firstChunk[1] === 0x45 &&
-        firstChunk[2] === 0xdf &&
-        firstChunk[3] === 0xa3;
-      const normalizedCtype =
-        rawCtype.includes('mkv') || rawCtype.includes('matroska') || isEbmlMkv
-          ? 'video/webm'
-          : !rawCtype || rawCtype.includes('octet-stream')
-          ? 'video/mp4'
-          : rawCtype;
-
       res.status(upstream.status);
-      res.setHeader('Content-Type', normalizedCtype);
-      if (isDownload) {
-        const slug =
-          rawTitle
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '')
-            .slice(0, 60) || 'cinepulse-movie';
-        res.setHeader('Content-Disposition', `attachment; filename="${slug}.mp4"`);
-        res.setHeader('X-Content-Type-Options', 'nosniff');
-      }
-      const acceptRanges = upstream.headers.get('accept-ranges');
-      if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);
-      const contentLen = upstream.headers.get('content-length');
-      if (contentLen) res.setHeader('Content-Length', contentLen);
-      const contentRange = upstream.headers.get('content-range');
-      if (contentRange) res.setHeader('Content-Range', contentRange);
-      res.setHeader('Cache-Control', 'no-store');
-
-      if (!upstream.body) {
-        res.end();
-        return;
-      }
+      const ct = upstream.headers.get('content-type');
+      const cl = upstream.headers.get('content-length');
+      const cr = upstream.headers.get('content-range');
+      if (ct) res.setHeader('Content-Type', ct.includes('mkv') ? 'video/mp4' : ct);
+      if (cl) res.setHeader('Content-Length', cl);
+      if (cr) res.setHeader('Content-Range', cr);
+      res.setHeader('Accept-Ranges', 'bytes');
       const { Readable } = await import('node:stream');
-      const nodeStream = reader
-        ? new Readable({
-            async read() {
-              try {
-                const { done, value } = await reader!.read();
-                if (done) this.push(null);
-                else this.push(Buffer.from(value));
-              } catch (err) {
-                this.destroy(err instanceof Error ? err : new Error(String(err)));
-              }
-            },
-            destroy(err, cb) {
-              void reader!.cancel().catch(() => {}).finally(() => cb(err));
-            },
-          })
-        : Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
-      if (firstChunk) {
-        nodeStream.unshift(Buffer.from(firstChunk));
-      }
+      const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
       nodeStream.on('error', () => {
         if (!res.headersSent) res.status(502).end();
         else res.end();
       });
       nodeStream.pipe(res);
     } catch (err) {
-      clearTimeout(connectTimer);
-      if (!res.headersSent) {
-        res.status(502).json({ error: getErrorMessage(err) });
-      }
+      if (!res.headersSent) res.status(502).json({ error: getErrorMessage(err) });
     }
   });
 
@@ -7287,6 +7028,40 @@ async function startServer() {
     return null;
   }
 
+  async function extractDirectMediaFromFilesDl(filesDlUrl: string): Promise<string[]> {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    const addUrl = (raw: string) => {
+      const cleaned = raw.replace(/&amp;/gi, '&').trim();
+      if (!/^https?:\/\//i.test(cleaned) || seen.has(cleaned)) return;
+      seen.add(cleaned);
+      out.push(cleaned);
+    };
+    try {
+      const res = await safeExternalFetch(filesDlUrl, {
+        headers: { 'User-Agent': DM_UA, Accept: 'text/html,*/*' },
+        signal: AbortSignal.timeout(7500),
+      }, 4);
+      if (!res.ok) return out;
+      const html = await res.text();
+      const hrefRe = /href=["'](https?:\/\/[^"']+)["']/gi;
+      let m: RegExpExecArray | null;
+      while ((m = hrefRe.exec(html)) !== null) {
+        const href = m[1];
+        if (/\.(?:mp4|mkv|webm|m4v|m3u8)(?:[?#]|$)/i.test(href) || /r2\.dev|workers\.dev|googleusercontent|pixeldrain\.(?:dev|com|net)\/api\/file|fsl\./i.test(href)) {
+          addUrl(href);
+        }
+      }
+      const pdRe = /https?:\/\/pixeldrain\.(?:dev|com|net)\/u\/([a-zA-Z0-9]+)/gi;
+      while ((m = pdRe.exec(html)) !== null) {
+        addUrl(`https://pixeldrain.dev/api/file/${m[1]}`);
+      }
+    } catch {
+      // Ignore upstream errors
+    }
+    return out;
+  }
+
   async function resolveHdHubFastStreamUrl(
     postPath: string,
     linkIndex = 0,
@@ -7469,7 +7244,7 @@ async function startServer() {
         opened = await openVerifiedMediaUpstream(resolved.url, headers, controller.signal);
       }
 
-      // Automatic atomic same-movie cross-source fallback (VegaMovies + FilmyFly) whenever HDHub4u fails
+      // Automatic atomic same-movie cross-source fallback (VegaMovies) whenever HDHub4u fails
       if (!opened && allowFallback && titleHint) {
         const vegaHits = await fetchVegaMoviesCatalog({ q: titleHint, page: 1 }).catch(() => ({ items: [] }));
         const strictVg = vegaHits.items?.find((it) => isStrictTitleMatch(it.title, titleHint));
@@ -7478,12 +7253,6 @@ async function startServer() {
           const vgRes = await resolveVegaFastStreamUrl(normalizeVegaPath(vgSrc), 0, titleHint).catch(() => null);
           if (vgRes?.url) {
             opened = await openVerifiedMediaUpstream(vgRes.url, headers, controller.signal);
-          }
-        }
-        if (!opened) {
-          const ffRes = await resolveFilmyFlyFastStreamUrl(titleHint, 0, titleHint).catch(() => null);
-          if (ffRes?.url) {
-            opened = await openVerifiedMediaUpstream(ffRes.url, headers, controller.signal);
           }
         }
       }
@@ -8223,7 +7992,7 @@ async function startServer() {
     return payload;
   }
 
-  // Movies & Web Series Discovery (Multi-Source 2016-2027 A-Z Catalog: HDPlay4u + VegaMovies + FilmyFly + Archive 22k+ + OpenTube)
+  // Movies & Web Series Discovery (Multi-Source 2016-2027 A-Z Catalog: HDPlay4u + VegaMovies + Archive 22k+ + OpenTube)
   const handleMoviesCatalogDiscovery = async (req: Request, res: Response) => {
     const userQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const cat = typeof req.query.cat === 'string' ? req.query.cat.trim().toLowerCase() : 'all';
@@ -8329,7 +8098,6 @@ async function startServer() {
               letter,
               year,
               page,
-              forcedCategory: mappedCategory,
             }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 }))
           : Promise.resolve({ items: [], hasMore: false, domain: '', totalCount: 0 }),
         wantThirdParty
@@ -8450,7 +8218,7 @@ async function startServer() {
       const hdPlayItems = filterItems([...bbEpisodes, ...(hdPlayRes.items ?? [])], isBiggBossQuery, isBiggBossQuery);
       const hdHubItems = filterItems(hdHubRes.items ?? []);
       const vegaItems = filterItems(vegaRes.items ?? []);
-      const filmyFlyItems = filterItems(filmyFlyRes.items ?? []);
+      const filmyFlyItems = filterItems(filmyFlyRes.items ?? [], source === 'filmyfly');
       const thirdPartyItems = filterItems(thirdPartyRes.items ?? [], true);
       const archiveItems = filterItems(archiveRes.items ?? [], source === 'archive' || cat === 'all');
       const ptItems = filterItems(ptRes);
@@ -8906,19 +8674,13 @@ async function startServer() {
     try {
       let pool = hindiDubFastCache && hindiDubFastCache.expiresAt > Date.now() ? hindiDubFastCache.items : null;
       if (!pool) {
-        const [hpMaster, ffAll, ffSouth, hubAll, hubSouth, fxaw] = await Promise.allSettled([
+        const [hpMaster, hubAll, hubSouth, fxaw] = await Promise.allSettled([
           getHdPlay4uMasterIndex().catch(() => []),
-          fetchFilmyFlyCatalog({ page: 1, cat: 'all' }).catch(() => ({ items: [] })),
-          fetchFilmyFlyCatalog({ page: 1, cat: 'south' }).catch(() => ({ items: [] })),
           fetchHdHub4uCatalog({ page: 1, cat: 'all' }).catch(() => ({ items: [] })),
           fetchHdHub4uCatalog({ page: 1, cat: 'south' }).catch(() => ({ items: [] })),
           fetchArrowFrameXCatalog(false).catch(() => ({ items: [] })),
         ]);
         const hpItems = hpMaster.status === 'fulfilled' ? hpMaster.value.map((e) => e.item) : [];
-        const ffItems = [
-          ...(ffAll.status === 'fulfilled' ? ffAll.value.items : []),
-          ...(ffSouth.status === 'fulfilled' ? ffSouth.value.items : []),
-        ];
         const hubItems = [
           ...(hubAll.status === 'fulfilled' ? hubAll.value.items : []),
           ...(hubSouth.status === 'fulfilled' ? hubSouth.value.items : []),
@@ -8926,17 +8688,17 @@ async function startServer() {
         const fxHindi = (fxaw.status === 'fulfilled' ? fxaw.value.items : []).filter(
           (it) => it.language === 'hi' || /\bhindi\b/i.test(`${it.title} ${it.description}`)
         );
-        const combined = [...ffItems, ...hubItems, ...hpItems, ...fxHindi];
+        const combined = [...hubItems, ...hpItems, ...fxHindi];
         const isStrictHindiDub = (it: { title?: string; description?: string; channel?: string; language?: string; id?: string }) => {
           const hay = `${it.title || ''} ${it.description || ''} ${it.channel || ''}`;
           if (isNonMovieTrailerOrNewsTitle(it.title || '')) return false;
           if (/\b(?:hindi|dual\s*audio|south\s*hindi|bollywood|hin)\b/i.test(hay)) return true;
           if (it.language === 'hi') return true;
-          if (it.id && (it.id.startsWith('ff-') || it.id.startsWith('hdhub-') || it.id.startsWith('hp4u-'))) return true;
+          if (it.id && (it.id.startsWith('hdhub-') || it.id.startsWith('hp4u-'))) return true;
           return false;
         };
         const deduped = deduplicateCinemaItems(combined.filter(isStrictHindiDub));
-        // Interleave fast direct players first (FilmyFly + HDHub4u + HDPlay4u) with posters guaranteed on top
+        // Interleave fast direct players first (HDHub4u + HDPlay4u) with posters guaranteed on top
         deduped.sort((a, b) => {
           const aP = a.posterUrl ? 1 : 0;
           const bP = b.posterUrl ? 1 : 0;
@@ -10410,7 +10172,6 @@ async function startServer() {
         hdplay: getCurrentHdPlayOrigin(),
         hdhub4u: cachedHdHubOrigin?.origin || persistedDiscoveredDomains.hdhub4u || '',
         vega: cachedVegaOrigin?.origin || persistedDiscoveredDomains.vega || '',
-        filmyfly: cachedFilmyFlyOrigin?.origin || persistedDiscoveredDomains.filmyfly || '',
         arrowtv: getCurrentArrowTvOrigin(),
         arrowtvMirrors: ARROWTV_CANDIDATES,
         framextv: getCurrentFrameXTvOrigin(),
@@ -10427,10 +10188,9 @@ async function startServer() {
     const requestedLimit = Math.max(40, Math.min(400, Number(req.query.limit) || 280));
     const singleYear = typeof req.query.year === 'string' ? req.query.year.trim() : 'ALL';
     try {
-      const [hpMaster, vgMaster, ffMaster, hpNetflix, hpHotstar, vg2027, vg2026] = await Promise.all([
+      const [hpMaster, vgMaster, hpNetflix, hpHotstar, vg2027, vg2026] = await Promise.all([
         getHdPlay4uMasterIndex().catch(() => []),
         getVegaMasterIndex().catch(() => ({ items: [], domain: '' })),
-        getFilmyFlyMasterIndex().catch(() => ({ entries: [], domain: '' })),
         queryHdPlay4uSearchApi({ tag: 'netflix', page: '1' }).catch(() => ({ items: [], pages: 1 })),
         queryHdPlay4uSearchApi({ tag: 'jiohotstar', page: '1' }).catch(() => ({ items: [], pages: 1 })),
         fetchVegaMoviesCatalog({ year: '2027', page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '' })),
@@ -10444,7 +10204,6 @@ async function startServer() {
         ...vg2026.items,
         ...hpMaster.map((e) => e.item),
         ...vgMaster.items,
-        ...ffMaster.entries.map((e) => e.item),
       ]).filter((it) => {
         if (/^\d{4}$/.test(singleYear)) {
           return matchesYearFilter(it.year, it.title, singleYear);
@@ -10985,7 +10744,6 @@ async function startServer() {
       });
     const emptyHp: Awaited<ReturnType<typeof fetchHdPlay4uCatalog>> = { items: [], hasMore: false, pages: 1 };
     const emptyVg: Awaited<ReturnType<typeof fetchVegaMoviesCatalog>> = { items: [], hasMore: false, domain: '' };
-    const emptyFf: Awaited<ReturnType<typeof fetchFilmyFlyCatalog>> = { items: [], hasMore: false, domain: '', totalCount: 0 };
     const emptyHub: Awaited<ReturnType<typeof fetchHdHub4uCatalog>> = { items: [], hasMore: false, domain: '', totalCount: 0 };
 
     try {
@@ -11020,13 +10778,6 @@ async function startServer() {
         vegaAnimeRes,
         vegaHotstarSearch,
         vegaNetflixSearch,
-        filmyFlyLatestRes,
-        filmyFlyPage2Res,
-        filmyFlySeriesRes,
-        filmyFlySouthRes,
-        filmyFlyBollywoodRes,
-        filmyFlyHollyRes,
-        filmyFlyThrillerRes,
         hdHubLatestRes,
         hdHubPage2Res,
         hdHubHotstarSearch,
@@ -11101,13 +10852,6 @@ async function startServer() {
         withTimeout(fetchVegaMoviesCatalog({ cat: 'anime', page: 1, forcedCategory: 'Animation' }), 4800, emptyVg),
         withTimeout(fetchVegaMoviesCatalog({ q: 'hotstar', page: 1 }), 4800, emptyVg),
         withTimeout(fetchVegaMoviesCatalog({ q: 'netflix', page: 1 }), 4800, emptyVg),
-        withTimeout(fetchFilmyFlyCatalog({ cat: 'all', page: 1 }), 4800, emptyFf),
-        withTimeout(fetchFilmyFlyCatalog({ cat: 'all', page: 2 }), 4800, emptyFf),
-        withTimeout(fetchFilmyFlyCatalog({ cat: 'webseries', page: 1, forcedCategory: 'Series' }), 4800, emptyFf),
-        withTimeout(fetchFilmyFlyCatalog({ cat: 'south', page: 1, forcedCategory: 'Hindi Dub' }), 4800, emptyFf),
-        withTimeout(fetchFilmyFlyCatalog({ cat: 'bollywood', page: 1, forcedCategory: 'Hindi Dub' }), 4800, emptyFf),
-        withTimeout(fetchFilmyFlyCatalog({ cat: 'hollywood', page: 1, forcedCategory: 'Sci-Fi' }), 4800, emptyFf),
-        withTimeout(fetchFilmyFlyCatalog({ cat: 'thriller', page: 1, forcedCategory: 'Hindi Dub' }), 4800, emptyFf),
         withTimeout(fetchHdHub4uCatalog({ cat: 'all', page: 1 }), 4800, emptyHub),
         withTimeout(fetchHdHub4uCatalog({ cat: 'all', page: 2 }), 4800, emptyHub),
         withTimeout(fetchHdHub4uCatalog({ q: 'hotstar', page: 1 }), 4800, emptyHub),
@@ -11134,10 +10878,6 @@ async function startServer() {
         ...(vegaLatestRes.items ?? []),
         ...(vegaPage2Res.items ?? []),
       ]);
-      const ffItems = deduplicateCinemaItems([
-        ...(filmyFlyLatestRes.items ?? []),
-        ...(filmyFlyPage2Res.items ?? []),
-      ]);
       const hdHubItems = deduplicateCinemaItems([
         ...(hdHubLatestRes.items ?? []),
         ...(hdHubPage2Res.items ?? []),
@@ -11151,6 +10891,17 @@ async function startServer() {
         .slice(0, 60)
         .map(rewriteItemForActiveDomains);
 
+      const ffShelfRes = await withTimeout(fetchFilmyFlyCatalog({ cat: 'all', page: 1 }), 4500, {
+        items: [],
+        hasMore: false,
+        domain: '',
+        totalCount: 0,
+      }).catch(() => ({ items: [] as SharedVideoRecord[], hasMore: false, domain: '', totalCount: 0 }));
+      const ffItems = deduplicateCinemaItems([
+        ...(ffShelfRes.items ?? []),
+        ...getBundledFilmyFlyFallbackEntries().map((e) => e.item),
+      ]).slice(0, 60);
+
       payload.vegaLatest = vegaItems;
       payload.filmyFlyLatest = ffItems;
       payload.hdhubLatest = hdHubItems;
@@ -11160,7 +10911,7 @@ async function startServer() {
         ...hdAllCombined,
         ...hdHubItems,
         ...vegaItems,
-        ...ffItems,
+        ...ffItems.slice(0, 20),
         ...(thirdPartyWorldRes.items ?? []),
       ])
         .filter((it) => isStrictNewTrendingMovie(it))
@@ -11208,35 +10959,29 @@ async function startServer() {
         ...hdAllCombined,
         ...hdHubItems.slice(0, 16),
         ...vegaItems.slice(0, 16),
-        ...ffItems.slice(0, 16),
         ...(hdSouthRes.items ?? []).slice(0, 12),
         ...(hdBollywoodRes.items ?? []).slice(0, 12),
       ]);
       payload.webSeries = deduplicateCinemaItems([
         ...(hdSeriesRes.items ?? []),
         ...(vegaSeriesRes.items ?? []),
-        ...(filmyFlySeriesRes.items ?? []),
         ...vegaItems.filter((it) => it.category === 'Series'),
       ]);
       payload.southHindi = deduplicateCinemaItems([
         ...(hdSouthRes.items ?? []),
         ...(vegaSouthRes.items ?? []),
-        ...(filmyFlySouthRes.items ?? []),
       ]);
       payload.bollywoodHits = deduplicateCinemaItems([
         ...(hdBollywoodRes.items ?? []),
         ...(vegaBollywoodRes.items ?? []),
-        ...(filmyFlyBollywoodRes.items ?? []),
       ]);
       payload.hollywoodSciFi = deduplicateCinemaItems([
         ...(hdHollyRes.items ?? []),
         ...(vegaHollyRes.items ?? []),
-        ...(filmyFlyHollyRes.items ?? []),
       ]);
       payload.crimeThriller = deduplicateCinemaItems([
         ...(hdThrillerRes.items ?? []),
         ...(vegaThrillerRes.items ?? []),
-        ...(filmyFlyThrillerRes.items ?? []),
       ]);
       payload.animeFamily = deduplicateCinemaItems([
         ...(hdAnimeRes.items ?? []),
@@ -11264,7 +11009,6 @@ async function startServer() {
       const cinemaShelfKeys = [
         'trendingLatest',
         'vegaLatest',
-        'filmyFlyLatest',
         'hdhubLatest',
         'hotstarMix',
         'netflixOriginals',
@@ -11290,7 +11034,6 @@ async function startServer() {
       ottShelvesCache.set('ott:shelves:v21', { expiresAt: Date.now() + 8 * 60 * 1000, payload });
       scheduleTopShelfStreamPrewarm([
         ...(payload.vegaLatest ?? []).slice(0, 4),
-        ...(payload.filmyFlyLatest ?? []).slice(0, 4),
         ...(payload.hdCinema ?? []).slice(0, 4),
       ]);
       return payload;
@@ -11411,7 +11154,7 @@ async function startServer() {
     if (isCinemaOrSeries) {
       try {
         const catSlug = isSeries ? 'webseries' : isAnime ? 'anime' : category === 'Sci-Fi' ? 'hollywood' : 'all';
-        const [hdByQuery, hubByQuery, vegaByQuery, ffByQuery, hdCat, hubCat, vegaCat, ffCat] = await Promise.all([
+        const [hdByQuery, hubByQuery, vegaByQuery, hdCat, hubCat, vegaCat] = await Promise.all([
           keywords
             ? fetchHdPlay4uCatalog({ q: keywords, page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 }))
             : Promise.resolve({ items: [], hasMore: false, pages: 1 }),
@@ -11421,23 +11164,17 @@ async function startServer() {
           keywords
             ? fetchVegaMoviesCatalog({ q: keywords, page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '' }))
             : Promise.resolve({ items: [], hasMore: false, domain: '' }),
-          keywords
-            ? fetchFilmyFlyCatalog({ q: keywords, page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 }))
-            : Promise.resolve({ items: [], hasMore: false, domain: '', totalCount: 0 }),
           fetchHdPlay4uCatalog({ cat: catSlug, page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 })),
           fetchHdHub4uCatalog({ cat: catSlug, page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
           fetchVegaMoviesCatalog({ cat: catSlug, page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '' })),
-          fetchFilmyFlyCatalog({ cat: catSlug, page: 1 }).catch(() => ({ items: [], hasMore: false, domain: '', totalCount: 0 })),
         ]);
         const finalItems = deduplicateCinemaItems([
           ...hdByQuery.items,
           ...hubByQuery.items,
           ...vegaByQuery.items,
-          ...ffByQuery.items,
           ...hdCat.items,
           ...hubCat.items,
           ...vegaCat.items,
-          ...ffCat.items,
         ]).filter((i) => i.id !== excludeId);
         ytSearchCache.set(cacheKey, {
           expiresAt: Date.now() + 8 * 60 * 1000,
@@ -11715,6 +11452,19 @@ async function startServer() {
       const ffDetails = await resolveFilmyFlyPostDetails(ffTarget, title || undefined);
       if (ffDetails) {
         if (!title) title = ffDetails.entry.title;
+        if (ffDetails.entry.imdbId) {
+          for (const mm of buildThirdPartyStreamingMirrors(ffDetails.entry.imdbId, ffDetails.entry.category === 'Series')) {
+            backupServers.push({
+              id: mm.id,
+              label: mm.label,
+              embedUrl: mm.embedUrl,
+              sourceUrl: mm.sourceUrl,
+              sourceHost: mm.sourceHost,
+              kind: mm.kind,
+              quality: mm.quality || '1080p',
+            });
+          }
+        }
         ffDetails.links.slice(0, 5).forEach((link, idx) => {
           directServers.push({
             id: `srv-ff-${ffDetails.entry.postId}-${idx}`,
@@ -11798,7 +11548,7 @@ async function startServer() {
       }
     }
 
-    if (rawUrl && !iaMatch && !ptTarget && !isHdPlayUrl && !isVegaUrl && !isFilmyFlyUrl && !isHdHubUrl && !rawUrl.startsWith('/api/')) {
+    if (rawUrl && !iaMatch && !ptTarget && !isHdPlayUrl && !isVegaUrl && !isHdHubUrl && !rawUrl.startsWith('/api/')) {
       try {
         const safeUrl = await assertSafeExternalUrl(rawUrl);
         if (/\.(mp4|webm|m3u8|m4v|mov)(\?.*)?$/i.test(safeUrl.pathname)) {
@@ -11934,13 +11684,11 @@ async function startServer() {
 
       const emptyResolveHp: Awaited<ReturnType<typeof fetchHdPlay4uCatalog>> = { items: [], hasMore: false, pages: 1 };
       const emptyResolveVg: Awaited<ReturnType<typeof fetchVegaMoviesCatalog>> = { items: [], hasMore: false, domain: '' };
-      const emptyResolveFf: Awaited<ReturnType<typeof fetchFilmyFlyCatalog>> = { items: [], hasMore: false, domain: '', totalCount: 0 };
       const emptyResolveHub: Awaited<ReturnType<typeof fetchHdHub4uCatalog>> = { items: [], hasMore: false, domain: '', totalCount: 0 };
 
       const [
         siblingHp,
         siblingVg,
-        siblingFf,
         siblingHub,
         dmPrimary,
         dmShort,
@@ -11953,9 +11701,6 @@ async function startServer() {
         isCinemaItem && !isVegaUrl
           ? resolveTimeout(fetchVegaMoviesCatalog({ q: primaryQuery, page: 1 }), 3500, emptyResolveVg)
           : Promise.resolve(emptyResolveVg),
-        isCinemaItem && !isFilmyFlyUrl
-          ? resolveTimeout(fetchFilmyFlyCatalog({ q: primaryQuery, page: 1 }), 3500, emptyResolveFf)
-          : Promise.resolve(emptyResolveFf),
         isCinemaItem && !isHdHubUrl
           ? resolveTimeout(fetchHdHub4uCatalog({ q: primaryQuery, page: 1 }), 3500, emptyResolveHub)
           : Promise.resolve(emptyResolveHub),
@@ -11978,7 +11723,7 @@ async function startServer() {
           : Promise.resolve([]),
       ]);
 
-      // Atomic cross-source same-movie repair from HDHub4u (Vidaraa HLS + R2 Direct) / FilmyFly / VegaMovies / HDPlay4u
+      // Atomic cross-source same-movie repair from HDHub4u (Vidaraa HLS + R2 Direct) / VegaMovies / HDPlay4u
       const isMatchingSibling = (cand: { title?: string; year?: string; imdbId?: string }) =>
         (!isCinemaItem || !isNonMovieTrailerOrNewsTitle(cand.title)) &&
         isSameMovieIdentity(cand.title, title, {
@@ -12021,22 +11766,6 @@ async function startServer() {
             sourceHost: 'openframe-direct',
             kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
             quality: srv.quality || '1080p',
-          };
-          if (item.kind === 'video') directServers.push(item);
-          else backupServers.push(item);
-        }
-      }
-
-      for (const ffItem of (siblingFf.items ?? []).filter(isMatchingSibling).slice(0, 2)) {
-        for (const srv of ffItem.servers ?? []) {
-          const item = {
-            id: `srv-atomic-ff-${ffItem.id}-${srv.id}`,
-            label: `Feed · ${srv.quality || 'HD'} Fast`,
-            embedUrl: srv.embedUrl,
-            sourceUrl: srv.sourceUrl,
-            sourceHost: 'openframe-direct',
-            kind: ((srv.kind as string) === 'video' ? 'video' : 'iframe') as 'video' | 'iframe',
-            quality: srv.quality || '720p',
           };
           if (item.kind === 'video') directServers.push(item);
           else backupServers.push(item);
@@ -12476,7 +12205,7 @@ async function startServer() {
       if (!raw || typeof raw !== 'object') continue;
       const rec = raw as { title?: string; servers?: Array<{ embedUrl?: string }> };
       const u = rec.servers?.[0]?.embedUrl;
-      if (!u || (!u.startsWith('/api/vegamovies/stream') && !u.startsWith('/api/filmyfly/stream') && !u.startsWith('/api/hdhub4u/stream') && !u.startsWith('/api/stream/hdplay/'))) continue;
+      if (!u || (!u.startsWith('/api/vegamovies/stream') && !u.startsWith('/api/hdhub4u/stream') && !u.startsWith('/api/stream/hdplay/'))) continue;
       const lastWarmed = prewarmedShelfStreamUrls.get(u) ?? 0;
       if (Date.now() - lastWarmed < 45 * 60 * 1000) continue;
       prewarmedShelfStreamUrls.set(u, Date.now());
@@ -12510,12 +12239,6 @@ async function startServer() {
             const pMatch = t.url.match(/[?&]path=([^&]+)/i);
             if (pMatch?.[1]) {
               const r = await resolveHdHubFastStreamUrl(normalizeVegaPath(decodeURIComponent(pMatch[1])), 0, t.title).catch(() => null);
-              if (r?.url) warmStreamEdgeRange(r.url);
-            }
-          } else if (t.url.startsWith('/api/filmyfly/stream')) {
-            const idMatch = t.url.match(/[?&]id=([^&]+)/i);
-            if (idMatch?.[1]) {
-              const r = await resolveFilmyFlyFastStreamUrl(decodeURIComponent(idMatch[1]), 0, t.title).catch(() => null);
               if (r?.url) warmStreamEdgeRange(r.url);
             }
           }
@@ -12683,30 +12406,6 @@ async function startServer() {
           directServers: [],
         });
         return;
-      }
-
-      if (/filmyfly\.[a-z.]{2,}/i.test(rawUrl)) {
-        const ffDetails = await resolveFilmyFlyPostDetails(rawUrl);
-        if (ffDetails) {
-          const directServers: ResolvedStreamServer[] = ffDetails.links.slice(0, 4).map((link, idx) => ({
-            id: `srv-ff-${ffDetails.entry.postId}-${idx}`,
-            label: `${link.label} · Direct Stream`,
-            embedUrl: `/api/filmyfly/stream?id=${encodeURIComponent(ffDetails.entry.postId)}&q=${idx}`,
-            sourceUrl: ffDetails.entry.sourceUrl,
-            sourceHost: 'filmyfly',
-            kind: 'video',
-            quality: link.quality,
-          }));
-          res.json({
-            title: ffDetails.entry.title,
-            posterUrl: ffDetails.entry.posterUrl,
-            duration: ffDetails.entry.category === 'Series' ? 'Full Series' : 'Full Movie',
-            year: ffDetails.entry.year,
-            description: ffDetails.entry.description,
-            directServers,
-          });
-          return;
-        }
       }
 
       if (/vegamovies\d*\.[a-z.]{2,}/i.test(rawUrl)) {
@@ -14106,48 +13805,6 @@ async function startServer() {
         return;
       }
 
-      // Case 2A-2: FilmyFly multi-quality direct stream (/api/filmyfly/stream?id=...&q=...)
-      if (rawUrl.startsWith('/api/filmyfly/stream?')) {
-        const parsedFf = new URL(rawUrl, 'http://local');
-        const ffId = parsedFf.searchParams.get('id') || parsedFf.searchParams.get('url') || '';
-        const requestedQ = Math.max(0, Math.min(5, Number(parsedFf.searchParams.get('q')) || 0));
-        let upstream: globalThis.Response | null = null;
-        for (const tryIdx of [requestedQ, 0, 1, 2].filter((v, i, a) => a.indexOf(v) === i)) {
-          const resolvedFf = await resolveFilmyFlyFastStreamUrl(ffId, tryIdx);
-          if (!resolvedFf) continue;
-          const candidate = await safeExternalFetch(resolvedFf.url, {
-            headers: { 'User-Agent': DM_UA },
-            signal: AbortSignal.timeout(15000),
-          }, 4).catch(() => null);
-          const candidateType = (candidate?.headers.get('content-type') ?? '').toLowerCase();
-          if (candidate && candidate.ok && candidate.body && !candidateType.includes('text/html')) {
-            upstream = candidate;
-            break;
-          }
-        }
-        if (!upstream || !upstream.body) {
-          res.status(404).json({ error: 'Direct FilmyFly stream unavailable for this quality.' });
-          return;
-        }
-        const rawCtype = (upstream.headers.get('content-type') ?? '').toLowerCase();
-        const ext = rawCtype.includes('webm') ? 'webm' : 'mp4';
-        const contentLen = upstream.headers.get('content-length');
-        sendAttachmentHeaders(
-          rawCtype.includes('mkv') || rawCtype.includes('matroska') ? 'video/mp4' : rawCtype || 'video/mp4',
-          ext,
-          contentLen ?? undefined
-        );
-        const { Readable } = await import('node:stream');
-        const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
-        req.on('close', () => nodeStream.destroy());
-        nodeStream.on('error', () => {
-          if (!res.headersSent) res.status(502).end();
-          else res.end();
-        });
-        nodeStream.pipe(res);
-        return;
-      }
-
       // Case 2A-3: HDHub4u multi-quality direct stream (/api/hdhub4u/stream?path=...&q=...)
       if (rawUrl.startsWith('/api/hdhub4u/stream?')) {
         const parsedHub = new URL(rawUrl, 'http://local');
@@ -14278,16 +13935,6 @@ async function startServer() {
         const resolved = await resolveVegaFastStreamUrl(vPath, qIdx);
         if (!resolved) {
           res.json({ ok: false, error: 'Download mirror unavailable for this quality.' });
-          return;
-        }
-        targetUrl = resolved.url;
-      } else if (rawUrl.startsWith('/api/filmyfly/stream?')) {
-        const parsedFf = new URL(rawUrl, 'http://local');
-        const ffId = parsedFf.searchParams.get('id') || parsedFf.searchParams.get('url') || '';
-        const qIdx = Math.max(0, Math.min(5, Number(parsedFf.searchParams.get('q')) || 0));
-        const resolved = await resolveFilmyFlyFastStreamUrl(ffId, qIdx);
-        if (!resolved) {
-          res.json({ ok: false, error: 'FilmyFly download mirror unavailable for this quality.' });
           return;
         }
         targetUrl = resolved.url;
@@ -14491,25 +14138,6 @@ async function startServer() {
         }
       }
 
-      // 2B. FilmyFly multi-quality links (480p / 720p / 1080p / 4K)
-      const ffUrl = candidateUrls.find((u) => /\/api\/filmyfly\/stream\?|filmyfly\.[a-z.]{2,}/i.test(u));
-      if (ffUrl) {
-        const ffIdMatch = ffUrl.match(/[?&]id=([^&]+)/i);
-        const ffTarget = ffIdMatch?.[1] ? decodeURIComponent(ffIdMatch[1]) : ffUrl;
-        const ffDetails = await resolveFilmyFlyPostDetails(ffTarget).catch(() => null);
-        if (ffDetails && ffDetails.links.length > 0) {
-          ffDetails.links.slice(0, 5).forEach((link, idx) => {
-            const sizeBadge = link.label.match(/(\d+(?:\.\d+)?\s*(?:MB|GB))/i)?.[1];
-            addOption({
-              directUrl: `/api/filmyfly/stream?id=${encodeURIComponent(ffDetails.entry.postId)}&q=${idx}`,
-              label: link.label || `Quality Option ${idx + 1}`,
-              qualityHint: `${link.quality} ${link.label}`,
-              sizeLabel: sizeBadge,
-            });
-          });
-        }
-      }
-
       // 2C. HDHub4u multi-quality links (480p / 720p / 1080p / 4K)
       const hdHubUrl = candidateUrls.find((u) => /\/api\/hdhub4u\/stream\?|hdhub4u\.[a-z.]{2,}/i.test(u));
       if (hdHubUrl) {
@@ -14623,7 +14251,7 @@ async function startServer() {
         }
       }
 
-      // 5. Title-verified parallel lookup across VegaMovies, FilmyFly, HDHub4u, Archive & OpenTube for any movie card
+      // 5. Title-verified parallel lookup across VegaMovies, HDHub4u, Archive & OpenTube for any movie card
       if (optionsMap.size === 0 && title) {
         const kw = extractRelatedKeywords(title);
         const stop = new Set(['full', 'movie', 'hindi', 'dubbed', 'hd', '4k', 'official', 'video', 'new', 'south', 'indian']);
@@ -14636,12 +14264,9 @@ async function startServer() {
           isStrictTitleMatch(candidateName, title);
 
         if (searchTerm.length >= 2) {
-          const [vegaMatchRes, ffMatchRes, hubMatchRes] = await Promise.all([
+          const [vegaMatchRes, hubMatchRes] = await Promise.all([
             !vegaUrl
               ? fetchVegaMoviesCatalog({ q: searchTerm, page: 1 }).catch(() => ({ items: [] }))
-              : Promise.resolve({ items: [] }),
-            !ffUrl
-              ? fetchFilmyFlyCatalog({ q: searchTerm, page: 1 }).catch(() => ({ items: [] }))
               : Promise.resolve({ items: [] }),
             !hdHubUrl
               ? fetchHdHub4uCatalog({ q: searchTerm, page: 1 }).catch(() => ({ items: [] }))
@@ -14649,7 +14274,6 @@ async function startServer() {
           ]);
 
           const matchedVega = (vegaMatchRes.items ?? []).find((it) => matchesRequestedTitle(it.title));
-          const matchedFf = (ffMatchRes.items ?? []).find((it) => matchesRequestedTitle(it.title));
           const matchedHub = (hubMatchRes.items ?? []).find((it) => matchesRequestedTitle(it.title));
 
           await Promise.all([
@@ -14665,23 +14289,6 @@ async function startServer() {
                     directUrl: `/api/vegamovies/stream?path=${encodeURIComponent(postPath)}&q=${idx}`,
                     label: link.label || `Quality Option ${idx + 1}`,
                     qualityHint: link.label,
-                    sizeLabel: sizeBadge,
-                  });
-                });
-              }
-            })(),
-            (async () => {
-              const idMatch = matchedFf?.servers?.[0]?.embedUrl?.match(/[?&]id=([^&]+)/i);
-              const ffTarget = idMatch ? decodeURIComponent(idMatch[1]) : matchedFf?.servers?.[0]?.sourceUrl || '';
-              if (!ffTarget) return;
-              const ffDetails = await resolveFilmyFlyPostDetails(ffTarget, title).catch(() => null);
-              if (ffDetails && ffDetails.links.length > 0) {
-                ffDetails.links.slice(0, 5).forEach((link, idx) => {
-                  const sizeBadge = link.label.match(/(\d+(?:\.\d+)?\s*(?:MB|GB))/i)?.[1];
-                  addOption({
-                    directUrl: `/api/filmyfly/stream?id=${encodeURIComponent(ffDetails.entry.postId)}&q=${idx}`,
-                    label: link.label || `FilmyFly Quality ${idx + 1}`,
-                    qualityHint: `${link.quality} ${link.label}`,
                     sizeLabel: sizeBadge,
                   });
                 });
@@ -14901,13 +14508,13 @@ async function startServer() {
         }
       }
 
-      // 4B. Direct VegaMovies / FilmyFly / HDHub4u URLs passed directly
-      if (rawUrl && /\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i.test(rawUrl)) {
+      // 4B. Direct VegaMovies / HDHub4u URLs passed directly
+      if (rawUrl && /\/api\/(?:vegamovies|hdhub4u)\/stream\?/i.test(rawUrl)) {
         res.json(buildResult(rawUrl, 'Direct HD Movie Download', 'HD'));
         return;
       }
 
-      // 5. Strict title-verified fallback search (VegaMovies, FilmyFly, HDHub4u, Archive.org & PeerTube)
+      // 5. Strict title-verified fallback search (VegaMovies, HDHub4u, Archive.org & PeerTube)
       const kw = extractRelatedKeywords(title);
       if (kw) {
         const stop = new Set(['full', 'movie', 'hindi', 'dubbed', 'hd', '4k', 'official', 'video', 'new', 'south', 'indian']);
@@ -14925,19 +14532,13 @@ async function startServer() {
 
         const searchQ = reqTokens.slice(0, 4).join(' ') || kw;
         if (!isShort && searchQ.length >= 2) {
-          const [vgHits, ffHits, hubHits] = await Promise.all([
+          const [vgHits, hubHits] = await Promise.all([
             fetchVegaMoviesCatalog({ q: searchQ, page: 1 }).catch(() => ({ items: [] })),
-            fetchFilmyFlyCatalog({ q: searchQ, page: 1 }).catch(() => ({ items: [] })),
             fetchHdHub4uCatalog({ q: searchQ, page: 1 }).catch(() => ({ items: [] })),
           ]);
           const vgHit = (vgHits.items ?? []).find((it) => matchesRequestedTitle(it.title));
           if (vgHit?.servers?.[0]?.embedUrl) {
             res.json(buildResult(vgHit.servers[0].embedUrl, 'VegaMovies Verified HD Download', vgHit.servers[0].quality || 'HD'));
-            return;
-          }
-          const ffHit = (ffHits.items ?? []).find((it) => matchesRequestedTitle(it.title));
-          if (ffHit?.servers?.[0]?.embedUrl) {
-            res.json(buildResult(ffHit.servers[0].embedUrl, 'FilmyFly Verified HD Download', ffHit.servers[0].quality || 'HD'));
             return;
           }
           const hubHit = (hubHits.items ?? []).find((it) => matchesRequestedTitle(it.title));
@@ -15340,7 +14941,7 @@ async function startServer() {
     }
   });
 
-  // Live Multi-Source Catalog Stats (1,00,000+ / 22 Lakh+ indexed movies across Archive, HDPlay4u, VegaMovies & FilmyFly)
+  // Live Multi-Source Catalog Stats (1,00,000+ / 22 Lakh+ indexed movies across Archive, HDPlay4u, HDHub4u & VegaMovies)
   let catalogStatsCache: { expiresAt: number; payload: Record<string, number> } | null = null;
   app.get('/api/catalog/stats', async (_req: Request, res: Response) => {
     if (catalogStatsCache && catalogStatsCache.expiresAt > Date.now()) {
@@ -16234,7 +15835,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
   const DEFAULT_AD_CONFIG: SharedAdConfig = {
     enabled: true,
-    bannerEnabled: true,
+    bannerEnabled: false,
     bannerTitle: 'CinePulse House Sponsor · 5,000+ Movies & All-Country Cricket',
     bannerText: 'Official CinePulse Home Ad — edit title, image, CTA link, pre-roll & footer links anytime in Admin Panel → Ads Manager.',
     bannerCtaText: 'Manage Home Ad',
@@ -16247,7 +15848,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     admobAppId: DEFAULT_ADMOB_APP_ID,
     admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
     admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
-    footerAdEnabled: true,
+    footerAdEnabled: false,
     footerAdText: 'CinePulse Official Network · 5,000+ Movies, JioHotstar, Netflix & Free Global Cricket',
     updatedAt: Date.now(),
   };
@@ -16391,7 +15992,12 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         const resolvedAdConfig =
           !raw.adConfig || (!sanitizedAd.enabled && sanitizedAd.bannerTitle === 'Sponsored Partner')
             ? { ...DEFAULT_AD_CONFIG }
-            : sanitizedAd;
+            : {
+                ...sanitizedAd,
+                bannerEnabled: false,
+                footerAdEnabled: false,
+                admobAppOpenId: undefined,
+              };
         return {
           catalogRevision: Number.isFinite(raw.catalogRevision) ? Number(raw.catalogRevision) : 1,
           sharedCatalog: Array.isArray(raw.sharedCatalog)
@@ -16459,7 +16065,6 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
             raw.discoveredDomains && typeof raw.discoveredDomains === 'object'
               ? {
                   vega: normalizeCustomOriginInput(raw.discoveredDomains.vega),
-                  filmyfly: normalizeCustomOriginInput(raw.discoveredDomains.filmyfly),
                   hdhub4u: normalizeCustomOriginInput(raw.discoveredDomains.hdhub4u),
                   hdplay: normalizeCustomOriginInput(raw.discoveredDomains.hdplay),
                   arrowtv: normalizeCustomOriginInput(raw.discoveredDomains.arrowtv),
@@ -16602,9 +16207,6 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     }
     if (sharedState.discoveredDomains.vega && !cachedVegaOrigin) {
       cachedVegaOrigin = { origin: sharedState.discoveredDomains.vega, expiresAt: warmUntil };
-    }
-    if (sharedState.discoveredDomains.filmyfly && !cachedFilmyFlyOrigin) {
-      cachedFilmyFlyOrigin = { origin: sharedState.discoveredDomains.filmyfly, expiresAt: warmUntil };
     }
     if (sharedState.discoveredDomains.hdhub4u && !cachedHdHubOrigin) {
       cachedHdHubOrigin = { origin: sharedState.discoveredDomains.hdhub4u, expiresAt: warmUntil };
@@ -17331,10 +16933,6 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         vgCursorRes,
         vgBollyRes,
         vgSouthRes,
-        ffRes,
-        ffP2Res,
-        ffCursorRes,
-        ffBollyRes,
         tpWorld1,
         tpWorld2,
         tpWorld3,
@@ -17357,10 +16955,6 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         fetchVegaMoviesCatalog({ cat: 'all', page: cursorCycle + 2 }),
         fetchVegaMoviesCatalog({ cat: 'bollywood', page: 1 }),
         fetchVegaMoviesCatalog({ cat: 'south', page: 1 }),
-        fetchFilmyFlyCatalog({ cat: 'all', page: 1 }),
-        fetchFilmyFlyCatalog({ cat: 'all', page: 2 }),
-        fetchFilmyFlyCatalog({ cat: 'all', page: cursorCycle + 2 }),
-        fetchFilmyFlyCatalog({ cat: 'bollywood', page: 1 }),
         fetchThirdPartyWorldCinemaCatalog({ page: tpBase, limit: 50, sortBy: 'year' }),
         fetchThirdPartyWorldCinemaCatalog({ page: tpBase + 1, limit: 50, sortBy: 'year' }),
         fetchThirdPartyWorldCinemaCatalog({ page: tpBase + 2, limit: 50, sortBy: 'date_added' }),
@@ -17369,7 +16963,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         needs5kBackfill ? getHdPlay4uMasterIndex() : Promise.resolve([]),
         needs5kBackfill ? getVegaMasterIndex() : Promise.resolve({ items: [], domain: '' }),
         needs5kBackfill ? getHdHubMasterIndex() : Promise.resolve({ items: [], domain: '' }),
-        needs5kBackfill ? getFilmyFlyMasterIndex() : Promise.resolve({ entries: [], domain: '' }),
+        getFilmyFlyMasterIndex(),
       ]);
 
       const hpItems = [
@@ -17395,13 +16989,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         ...(vgSouthRes.status === 'fulfilled' ? vgSouthRes.value.items : []),
         ...(vgMasterData.status === 'fulfilled' ? vgMasterData.value.items : []),
       ];
-      const ffItems = [
-        ...(ffRes.status === 'fulfilled' ? ffRes.value.items : []),
-        ...(ffP2Res.status === 'fulfilled' ? ffP2Res.value.items : []),
-        ...(ffCursorRes.status === 'fulfilled' ? ffCursorRes.value.items : []),
-        ...(ffBollyRes.status === 'fulfilled' ? ffBollyRes.value.items : []),
-        ...(ffMasterData.status === 'fulfilled' ? ffMasterData.value.entries.map((e) => e.item) : []),
-      ];
+      const ffItems = ffMasterData.status === 'fulfilled' ? ffMasterData.value.entries.map((e) => e.item) : [];
       const tpItems = [
         ...(tpWorld1.status === 'fulfilled' ? tpWorld1.value.items : []),
         ...(tpWorld2.status === 'fulfilled' ? tpWorld2.value.items : []),
@@ -17493,11 +17081,6 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
             if (pMatch?.[1]) {
               void resolveVegaFastStreamUrl(normalizeVegaPath(decodeURIComponent(pMatch[1])), 0, item.title).catch(() => {});
             }
-          } else if (primaryUrl.startsWith('/api/filmyfly/stream')) {
-            const idMatch = primaryUrl.match(/[?&]id=([^&]+)/i);
-            if (idMatch?.[1]) {
-              void resolveFilmyFlyFastStreamUrl(decodeURIComponent(idMatch[1]), 0, item.title).catch(() => {});
-            }
           } else if (primaryUrl.startsWith('/api/stream/dm-hls/')) {
             const dmId = primaryUrl.split('/').pop()?.replace(/\.m3u8$/i, '') ?? '';
             if (dmId) void fetchDailymotionHlsUrl(dmId).catch(() => {});
@@ -17536,11 +17119,10 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     try {
       const capMaster = <T>(p: Promise<T>, fb: T): Promise<T> =>
         Promise.race([p.catch(() => fb), new Promise<T>((r) => setTimeout(() => r(fb), 3500))]);
-      const [hpMaster, vgMaster, hubMaster, ffMaster] = await Promise.all([
+      const [hpMaster, vgMaster, hubMaster] = await Promise.all([
         capMaster(getHdPlay4uMasterIndex(), []),
         capMaster(getVegaMasterIndex(), { items: [], domain: '' }),
         capMaster(getHdHubMasterIndex(), { items: [], domain: '' }),
-        capMaster(getFilmyFlyMasterIndex(), { entries: [], domain: '' }),
       ]);
 
       const allPool = deduplicateCinemaItems(
@@ -17548,7 +17130,6 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
           ...sharedState.sharedCatalog.map(rewriteItemForActiveDomains),
           ...hubMaster.items,
           ...vgMaster.items,
-          ...ffMaster.entries.map((e) => e.item),
           ...hpMaster.map((e) => e.item),
         ],
         { dedupeByTitle: true }
@@ -17811,7 +17392,14 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   // Get & Update Admin Ads Manager Configuration
   app.get('/api/ads/config', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ adConfig: sharedState.adConfig });
+    res.json({
+      adConfig: {
+        ...sharedState.adConfig,
+        bannerEnabled: false,
+        footerAdEnabled: false,
+        admobAppOpenId: undefined,
+      },
+    });
   });
 
   app.post('/api/ads/config', async (req: Request, res: Response) => {
@@ -17980,7 +17568,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     syncDistBundleRelease(true);
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.json({
-      release: sharedState.appRelease,
+      release: { ...sharedState.appRelease, forceUpdate: true },
       catalogRevision: sharedState.catalogRevision,
       domainConfig: sharedState.domainConfig,
     });
@@ -20089,7 +19677,6 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     setTimeout(() => {
       void Promise.allSettled([
         refreshAllRotatingDomains(false),
-        getFilmyFlyMasterIndex(),
         getHdPlay4uMasterIndex(),
         getHdHubMasterIndex(),
         getVegaMasterIndex(),
@@ -20199,7 +19786,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
             if (/live\s*cricket|live\s*news|songs?|study/i.test(it.category || '')) continue;
             const onlySingleRawStream =
               (it.servers?.length ?? 0) <= 1 &&
-              /\/api\/(vegamovies|filmyfly|hdhub4u)\/stream/i.test(it.servers?.[0]?.embedUrl || '');
+              /\/api\/(vegamovies|hdhub4u)\/stream/i.test(it.servers?.[0]?.embedUrl || '');
             if (!it.servers || it.servers.length === 0 || (initialBoot && onlySingleRawStream && !it.imdbId)) {
               indicesToCheck.push(i);
               seenIdx.add(i);

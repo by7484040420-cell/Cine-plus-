@@ -302,18 +302,6 @@ export function parseEmbedInput(rawInput: string): ParsedEmbedResult | ParsedEmb
     };
   }
 
-  // FilmyFly rotating domains (filmyfly.gifts, filmyfly.*, etc.)
-  if (/^(?:[a-z0-9-]+\.)?filmyfly\.[a-z.]{2,}$/i.test(host)) {
-    return {
-      ok: true,
-      embedUrl: `/api/filmyfly/stream?url=${encodeURIComponent(parsed.toString())}`,
-      sourceUrl: parsed.toString(),
-      sourceHost: 'filmyfly',
-      providerLabel: 'FilmyFly Direct HD Stream',
-      kind: 'video',
-    };
-  }
-
   // HDHub4u rotating domains (new18.hdhub4u.cl, hdhub4u.*, etc.)
   if (/^(?:[a-z0-9-]+\.)*hdhub4u\.[a-z.]{2,}$/i.test(host)) {
     const cleanPath = `${parsed.pathname}${parsed.search}` || '/';
@@ -323,6 +311,18 @@ export function parseEmbedInput(rawInput: string): ParsedEmbedResult | ParsedEmb
       sourceUrl: parsed.toString(),
       sourceHost: 'hdhub4u',
       providerLabel: 'HDHub4u Direct HD Stream',
+      kind: 'video',
+    };
+  }
+
+  // FilmyFly rotating domains (filmyfly.gifts, filmyfly.*, etc.)
+  if (/^(?:[a-z0-9-]+\.)*filmyfly\.[a-z.]{2,}$/i.test(host)) {
+    return {
+      ok: true,
+      embedUrl: `/api/filmyfly/stream?url=${encodeURIComponent(parsed.toString())}`,
+      sourceUrl: parsed.toString(),
+      sourceHost: 'filmyfly',
+      providerLabel: 'FilmyFly Direct HD Stream',
       kind: 'video',
     };
   }
