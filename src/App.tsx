@@ -100,6 +100,11 @@ import {
   type DataSaverMode,
 } from './utils/appRuntime.ts';
 import {
+  DEFAULT_ADMOB_APP_ID,
+  DEFAULT_ADMOB_INTERSTITIAL_ID,
+  DEFAULT_VAST_PREROLL_URL,
+} from './utils/vastParser.ts';
+import {
   isHindiCinemaVideo,
   isLiveStreamItem,
   isStrictNewTrendingMovie,
@@ -603,6 +608,21 @@ export default function App() {
   const [otaStatusText, setOtaStatusText] = useState<string | null>(null);
   const [otaErrorText, setOtaErrorText] = useState<string | null>(null);
   const [liveSyncNotice, setLiveSyncNotice] = useState<string | null>(null);
+  const normalizeIncomingAdConfig = useCallback((incoming: AdConfig): AdConfig => {
+    const hasExplicitVastField = typeof incoming.preRollVastUrl === 'string';
+    const preRollVastUrl = hasExplicitVastField
+      ? incoming.preRollVastUrl?.trim() || undefined
+      : DEFAULT_VAST_PREROLL_URL;
+    return {
+      ...incoming,
+      enabled: incoming.enabled ?? true,
+      preRollEnabled: hasExplicitVastField ? incoming.preRollEnabled : true,
+      preRollVastUrl,
+      admobAppId: incoming.admobAppId?.trim() || DEFAULT_ADMOB_APP_ID,
+      admobInterstitialId: incoming.admobInterstitialId?.trim() || DEFAULT_ADMOB_INTERSTITIAL_ID,
+    };
+  }, []);
+
   const [adConfig, setAdConfig] = useState<AdConfig | null>(() => ({
     enabled: true,
     bannerEnabled: true,
@@ -610,9 +630,12 @@ export default function App() {
     bannerText: 'Stream 2025–2027 new movie launches, JioHotstar & Netflix hubs, and live cricket free.',
     bannerCtaText: 'Explore Trending',
     bannerLinkUrl: '#trending',
-    preRollEnabled: false,
-    preRollTitle: 'CinePulse Spotlight',
+    preRollEnabled: true,
+    preRollTitle: 'CinePulse Video Ad',
+    preRollVastUrl: DEFAULT_VAST_PREROLL_URL,
     preRollSkipSec: 5,
+    admobAppId: DEFAULT_ADMOB_APP_ID,
+    admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
     footerAdEnabled: true,
     footerAdText: 'CinePulse Official · Own Ads Active (Edit in Admin Panel)',
     footerAdLinkUrl: '#admin-ads',
@@ -695,7 +718,7 @@ export default function App() {
         setLatestRelease(sanitizeAppReleaseInfo(data.appRelease));
       }
       if (data.adConfig) {
-        setAdConfig(data.adConfig);
+        setAdConfig(normalizeIncomingAdConfig(data.adConfig));
       }
       if (data.domainConfig) {
         setDomainConfig(data.domainConfig);
@@ -707,13 +730,13 @@ export default function App() {
     } catch {
       // Ignore offline/network timeout during background sync
     }
-  }, [mergeSharedCatalogItems]);
+  }, [mergeSharedCatalogItems, normalizeIncomingAdConfig]);
 
   const handleSystemSyncEvent = useCallback(
     (evt: SystemSyncEvent) => {
       if (evt.type === 'init_sync') {
         if (evt.appRelease) setLatestRelease(sanitizeAppReleaseInfo(evt.appRelease));
-        if (evt.adConfig) setAdConfig(evt.adConfig);
+        if (evt.adConfig) setAdConfig(normalizeIncomingAdConfig(evt.adConfig));
         if (evt.domainConfig) {
           setDomainConfig(evt.domainConfig);
           if (evt.domainConfig.customAppDomain) {
@@ -757,7 +780,7 @@ export default function App() {
           setUpdateBannerDismissed(false);
         }
       } else if (evt.type === 'ads_update') {
-        setAdConfig(evt.adConfig);
+        setAdConfig(normalizeIncomingAdConfig(evt.adConfig));
       } else if (evt.type === 'domain_update') {
         setDomainConfig(evt.domainConfig);
         setSharedCustomDomain(evt.domainConfig.customAppDomain || '');
@@ -766,7 +789,7 @@ export default function App() {
         }
       }
     },
-    [mergeSharedCatalogItems, syncSharedFromServer]
+    [mergeSharedCatalogItems, normalizeIncomingAdConfig, syncSharedFromServer]
   );
 
   const social = useSocialNetwork(handleReelEvent, handleSystemSyncEvent);

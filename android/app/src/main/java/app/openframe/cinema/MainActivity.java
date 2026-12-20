@@ -110,7 +110,7 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, DmCacheEntry> dmHlsCache = new HashMap<>();
 
     // Built-in In-App OTA Bundle Updater (Updates UI/Features/TV/Code inside APK with ZERO reinstall)
-    private static final int BUNDLED_APP_BUILD_NUMBER = 245;
+    private static final int BUNDLED_APP_BUILD_NUMBER = 247;
     private static final String OTA_PREFS_NAME = "CinePulseOtaPrefs";
     private static final String OTA_KEY_BUILD = "ota_build_number";
     private static final String OTA_KEY_VERSION = "ota_version";
@@ -225,6 +225,20 @@ public class MainActivity extends BridgeActivity {
             lowerUrl.contains("/vast.xml") ||
             lowerUrl.contains("/popunder") ||
             lowerUrl.contains("ad_break");
+    }
+
+    private static boolean isAllowedOwnVastUrl(Uri uri) {
+        if (uri == null) return false;
+        String host = uri.getHost();
+        if (host == null) return false;
+        String lowerHost = host.toLowerCase(Locale.ROOT);
+        String lowerUrl = uri.toString().toLowerCase(Locale.ROOT);
+        if (lowerHost.equals("pubads.g.doubleclick.net") &&
+            (lowerUrl.contains("/gampad/ads") || lowerUrl.contains("/pagead/interaction"))) {
+            return true;
+        }
+        return lowerHost.equals("securepubads.g.doubleclick.net") &&
+            lowerUrl.contains("/pcs/view");
     }
 
     private static WebResourceResponse emptyBlockedResponse(Uri uri) {
@@ -1857,7 +1871,7 @@ public class MainActivity extends BridgeActivity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri url = request != null ? request.getUrl() : null;
-                if (isBlockedAdUrl(url)) {
+                if (isBlockedAdUrl(url) && !isAllowedOwnVastUrl(url)) {
                     return emptyBlockedResponse(url);
                 }
                 return super.shouldInterceptRequest(view, request);

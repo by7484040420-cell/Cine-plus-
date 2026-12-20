@@ -1260,8 +1260,8 @@ export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.246';
-export const OPENFRAME_BUILD_NUMBER = 246;
+export const OPENFRAME_APP_VERSION = '3.3.247';
+export const OPENFRAME_BUILD_NUMBER = 247;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 

@@ -123,9 +123,12 @@ export interface AdConfig {
   bannerCtaText: string;
   preRollEnabled: boolean;
   preRollTitle: string;
+  preRollVastUrl?: string;
   preRollMediaUrl?: string;
   preRollLinkUrl?: string;
   preRollSkipSec: number;
+  admobAppId?: string;
+  admobInterstitialId?: string;
   footerAdEnabled: boolean;
   footerAdText: string;
   footerAdLinkUrl?: string;

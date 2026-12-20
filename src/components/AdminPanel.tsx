@@ -32,6 +32,11 @@ import type {
 } from '../types/video.ts';
 import { isValidHttpsUrl, parseEmbedInput } from '../utils/embedParser.ts';
 import {
+  DEFAULT_ADMOB_APP_ID,
+  DEFAULT_ADMOB_INTERSTITIAL_ID,
+  DEFAULT_VAST_PREROLL_URL,
+} from '../utils/vastParser.ts';
+import {
   OPENFRAME_APP_VERSION,
   apiUrl,
   getBackendOrigin,
@@ -109,9 +114,12 @@ const DEFAULT_AD_CONFIG: AdConfig = {
   bannerText: 'Stream 2025–2027 new movie launches, JioHotstar & Netflix hubs, and live cricket free.',
   bannerCtaText: 'Explore Trending',
   bannerLinkUrl: '#trending',
-  preRollEnabled: false,
-  preRollTitle: 'CinePulse Spotlight',
+  preRollEnabled: true,
+  preRollTitle: 'CinePulse Video Ad',
+  preRollVastUrl: DEFAULT_VAST_PREROLL_URL,
   preRollSkipSec: 5,
+  admobAppId: DEFAULT_ADMOB_APP_ID,
+  admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
   footerAdEnabled: true,
   footerAdText: 'CinePulse Official · Own Ads Active (Edit in Admin Panel)',
   footerAdLinkUrl: '#admin-ads',
@@ -2128,11 +2136,36 @@ export function AdminPanel({
                 />
                 <input
                   type="url"
+                  value={adDraft.preRollVastUrl ?? ''}
+                  onChange={(e) => setAdDraft((prev) => ({ ...prev, preRollVastUrl: e.target.value }))}
+                  placeholder="VAST Skippable Video Ad Tag URL (Google DoubleClick / Ad Manager HTTPS)"
+                  className="w-full min-h-[40px] rounded-xl border border-amber-500/40 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-amber-400 focus:outline-none"
+                />
+                <input
+                  type="url"
                   value={adDraft.preRollMediaUrl ?? ''}
                   onChange={(e) => setAdDraft((prev) => ({ ...prev, preRollMediaUrl: e.target.value }))}
-                  placeholder="Pre-Roll MP4 Video or Poster Image URL (HTTPS)"
+                  placeholder="Fallback Pre-Roll MP4 Video or Poster Image URL (HTTPS, optional)"
                   className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-rose-500 focus:outline-none"
                 />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={adDraft.admobAppId ?? ''}
+                    onChange={(e) => setAdDraft((prev) => ({ ...prev, admobAppId: e.target.value }))}
+                    placeholder="AdMob App ID (ca-app-pub-...~...)"
+                    className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={adDraft.admobInterstitialId ?? ''}
+                    onChange={(e) =>
+                      setAdDraft((prev) => ({ ...prev, admobInterstitialId: e.target.value }))
+                    }
+                    placeholder="AdMob Interstitial Unit ID (ca-app-pub-.../...)"
+                    className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
+                  />
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <input
                     type="url"
