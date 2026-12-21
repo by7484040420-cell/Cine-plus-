@@ -15756,6 +15756,7 @@ async function startServer() {
       directUrl: string;
       proxyDownloadUrl: string;
       filename: string;
+      isExternalMirror?: boolean;
     }
 
     const formatBytes = (rawBytes: unknown): string | undefined => {
@@ -15804,6 +15805,7 @@ async function startServer() {
       qualityHint: string;
       format?: string;
       sizeLabel?: string;
+      isExternalMirror?: boolean;
     }) => {
       const url = opts.directUrl.trim();
       if (!url || optionsMap.has(url)) return;
@@ -15818,10 +15820,13 @@ async function startServer() {
         format: (opts.format || ext).toUpperCase(),
         sizeLabel: opts.sizeLabel,
         directUrl: url,
-        proxyDownloadUrl: `/api/media/download?url=${encodeURIComponent(url)}&title=${encodeURIComponent(
-          `${title || 'cinepulse-video'}-${qSlug}`
-        )}`,
+        proxyDownloadUrl: opts.isExternalMirror
+          ? url
+          : `/api/media/download?url=${encodeURIComponent(url)}&title=${encodeURIComponent(
+              `${title || 'cinepulse-video'}-${qSlug}`
+            )}`,
         filename: `${cleanSlug}-${qSlug}.${ext}`,
+        ...(opts.isExternalMirror ? { isExternalMirror: true } : {}),
       });
     };
 
@@ -15919,6 +15924,33 @@ async function startServer() {
               });
             });
           }
+        }
+      }
+
+      // 2D. FilmyFly multi-quality direct/download links (480p / 720p / 1080p)
+      const ffUrl = candidateUrls.find((u) => /\/api\/filmyfly\/stream\?|filmyfly\.[a-z.]{2,}/i.test(u));
+      if (ffUrl) {
+        let ffTarget = ffUrl;
+        if (ffUrl.startsWith('/api/filmyfly/stream?')) {
+          const parsed = new URL(ffUrl, 'http://local');
+          ffTarget = parsed.searchParams.get('id') || ffUrl;
+        }
+        const ffDetails = await resolveFilmyFlyPostDetails(ffTarget, title || undefined).catch(() => null);
+        if (ffDetails && ffDetails.links.length > 0) {
+          ffDetails.links.slice(0, 6).forEach((link, idx) => {
+            const sizeBadge = link.label.match(/(\d+(?:\.\d+)?\s*(?:MB|GB))/i)?.[1];
+            const isDirectStream = /\.(mp4|mkv|webm)(\?|$)/i.test(link.url) || /pixeldrain|fast-dl|filesdl|hubcloud/i.test(link.url);
+            addOption({
+              directUrl: isDirectStream
+                ? `/api/filmyfly/stream?id=${encodeURIComponent(ffDetails.entry.postId)}&q=${idx}&title=${encodeURIComponent(ffDetails.entry.title)}`
+                : link.url,
+              label: link.label || `Hindi Download · ${link.quality || 'HD'}`,
+              qualityHint: `${link.quality} ${link.label}`,
+              sizeLabel: sizeBadge,
+              format: /\.mkv(\?|$)/i.test(link.url) ? 'MKV' : isDirectStream ? 'MP4' : 'LINK',
+              isExternalMirror: !isDirectStream,
+            });
+          });
         }
       }
 
@@ -16022,17 +16054,21 @@ async function startServer() {
           isStrictTitleMatch(candidateName, title);
 
         if (searchTerm.length >= 2) {
-          const [vegaMatchRes, hubMatchRes] = await Promise.all([
+          const [vegaMatchRes, hubMatchRes, ffMatchRes] = await Promise.all([
             !vegaUrl
               ? fetchVegaMoviesCatalog({ q: searchTerm, page: 1 }).catch(() => ({ items: [] }))
               : Promise.resolve({ items: [] }),
             !hdHubUrl
               ? fetchHdHub4uCatalog({ q: searchTerm, page: 1 }).catch(() => ({ items: [] }))
               : Promise.resolve({ items: [] }),
+            !ffUrl
+              ? fetchFilmyFlyCatalog({ q: searchTerm, page: 1 }).catch(() => ({ items: [] }))
+              : Promise.resolve({ items: [] }),
           ]);
 
           const matchedVega = (vegaMatchRes.items ?? []).find((it) => matchesRequestedTitle(it.title));
           const matchedHub = (hubMatchRes.items ?? []).find((it) => matchesRequestedTitle(it.title));
+          const matchedFf = (ffMatchRes.items ?? []).find((it) => matchesRequestedTitle(it.title));
 
           await Promise.all([
             (async () => {
@@ -16065,6 +16101,28 @@ async function startServer() {
                     label: link.label || `HDHub4u Quality ${idx + 1}`,
                     qualityHint: `${link.quality} ${link.label}`,
                     sizeLabel: sizeBadge,
+                  });
+                });
+              }
+            })(),
+            (async () => {
+              const ffIdMatch = matchedFf?.servers?.[0]?.embedUrl?.match(/[?&]id=([^&]+)/i);
+              const ffId = ffIdMatch ? decodeURIComponent(ffIdMatch[1]) : matchedFf?.servers?.[0]?.sourceUrl || '';
+              if (!ffId) return;
+              const ffDetails = await resolveFilmyFlyPostDetails(ffId, title || undefined).catch(() => null);
+              if (ffDetails && ffDetails.links.length > 0) {
+                ffDetails.links.slice(0, 5).forEach((link, idx) => {
+                  const sizeBadge = link.label.match(/(\d+(?:\.\d+)?\s*(?:MB|GB))/i)?.[1];
+                  const isDirectStream = /\.(mp4|mkv|webm)(\?|$)/i.test(link.url) || /pixeldrain|fast-dl|filesdl|hubcloud/i.test(link.url);
+                  addOption({
+                    directUrl: isDirectStream
+                      ? `/api/filmyfly/stream?id=${encodeURIComponent(ffDetails.entry.postId)}&q=${idx}&title=${encodeURIComponent(ffDetails.entry.title)}`
+                      : link.url,
+                    label: link.label || `FilmyFly ${link.quality || 'HD'}`,
+                    qualityHint: `${link.quality} ${link.label}`,
+                    sizeLabel: sizeBadge,
+                    format: /\.mkv(\?|$)/i.test(link.url) ? 'MKV' : isDirectStream ? 'MP4' : 'LINK',
+                    isExternalMirror: !isDirectStream,
                   });
                 });
               }
@@ -16132,26 +16190,90 @@ async function startServer() {
         }
       }
 
+      // 6. Guaranteed download links for EVERY movie (when direct MP4 isn't exposed yet)
+      if (optionsMap.size === 0) {
+        const imdbHit = candidateUrls
+          .map((u) => u.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase())
+          .find(Boolean);
+        const tmdbHit = candidateUrls
+          .map((u) => u.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1])
+          .find(Boolean);
+        const sourcePage = candidateUrls.find((u) => /^https?:\/\//i.test(u) && !/imdb\.com/i.test(u));
+        const cleanQuery = encodeURIComponent(
+          (title || 'hindi movie')
+            .replace(/\b(full\s*movie|hindi\s*dub(?:bed)?|hd|4k|1080p|720p|480p|dual\s*audio)\b/gi, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim() || title || 'movie'
+        );
+        const isTv = category.toLowerCase() === 'series';
+
+        if (imdbHit) {
+          addOption({
+            directUrl: `https://dl.vidsrc.vip/${isTv ? 'tv' : 'movie'}/${imdbHit}`,
+            label: 'Fast Mirror · 1080p Full HD Download',
+            qualityHint: '1080p Full HD',
+            format: 'MIRROR',
+            isExternalMirror: true,
+          });
+          addOption({
+            directUrl: `https://autoembed.me/${isTv ? 'tv' : 'movie'}/imdb/${imdbHit}`,
+            label: 'HD Mirror · 720p HD Stream & Save',
+            qualityHint: '720p HD',
+            format: 'MIRROR',
+            isExternalMirror: true,
+          });
+        } else if (tmdbHit) {
+          addOption({
+            directUrl: `https://dl.vidsrc.vip/${isTv ? 'tv' : 'movie'}/${tmdbHit}`,
+            label: 'Fast Mirror · 1080p Full HD Download',
+            qualityHint: '1080p Full HD',
+            format: 'MIRROR',
+            isExternalMirror: true,
+          });
+          addOption({
+            directUrl: `https://autoembed.me/${isTv ? 'tv' : 'movie'}/tmdb/${tmdbHit}`,
+            label: 'HD Mirror · 720p HD Stream & Save',
+            qualityHint: '720p HD',
+            format: 'MIRROR',
+            isExternalMirror: true,
+          });
+        }
+        if (sourcePage) {
+          addOption({
+            directUrl: sourcePage,
+            label: 'Source Mirror · 480p / 720p / 1080p',
+            qualityHint: '480p SD',
+            format: 'LINK',
+            isExternalMirror: true,
+          });
+        }
+        // Always include reliable Hindi movie search download portals so no title is ever empty
+        addOption({
+          directUrl: `https://filmyfly.vet/site-search.html?to-search=${cleanQuery}`,
+          label: 'Hindi Movie Download · 480p / 720p / 1080p',
+          qualityHint: '720p HD',
+          format: 'LINK',
+          isExternalMirror: true,
+        });
+        addOption({
+          directUrl: `https://archive.org/search?query=${cleanQuery}+hindi&and%5B%5D=mediatype%3A%22movies%22`,
+          label: 'Open Archive · 360p / 480p Saver MP4',
+          qualityHint: '360p Saver',
+          format: 'MP4',
+          isExternalMirror: true,
+        });
+      }
+
       const sortedOptions = Array.from(optionsMap.values()).sort(
         (a, b) => b.resolutionRank - a.resolutionRank
       );
 
-      if (sortedOptions.length > 0) {
-        res.json({
-          downloadable: true,
-          title: title || 'CinePulse Video',
-          options: sortedOptions,
-        });
-        return;
-      }
-
       res.json({
-        downloadable: false,
+        downloadable: sortedOptions.length > 0,
         title: title || 'CinePulse Video',
-        options: [],
-        reason:
-          'This stream is playback-only (no direct MP4/4K file published by host). Try Archive Cinema or OpenTube movies for multi-quality 480p / 720p HD / 1080p / 4K MP4 downloads.',
+        options: sortedOptions,
       });
+      return;
     } catch (err) {
       res.status(400).json({ downloadable: false, options: [], reason: getErrorMessage(err) });
     }
@@ -21458,6 +21580,60 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     if (triggerBrainScanFn) void triggerBrainScanFn(true).catch(() => {});
     brainState.lastTrendingSyncAt = now;
     res.json({ ok: true, started: true, catalogSize: sharedState.sharedCatalog.length });
+  });
+
+  // Fast mirror health probe to skip "Media not found" / 404 iframe players automatically
+  const mirrorProbeCache = new Map<string, { expiresAt: number; payload: { ok: boolean; dead: boolean; status: number; reason?: string } }>();
+  const DEAD_MIRROR_BODY_RE =
+    /(media not found|this title isn['’]?t available|movie not found|video not found|file not found|no video found|content not available|content has been removed|has been deleted|not available yet|error\s*404|404\s*not\s*found|page not found)/i;
+
+  app.get('/api/stream/probe-mirror', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+      res.json({ ok: true, dead: false, status: 200 });
+      return;
+    }
+    const now = Date.now();
+    const cached = mirrorProbeCache.get(rawUrl);
+    if (cached && cached.expiresAt > now) {
+      res.json({ ...cached.payload, cached: true });
+      return;
+    }
+    try {
+      const target = await assertSafeExternalUrl(rawUrl);
+      const probeRes = await safeExternalFetch(
+        target.toString(),
+        {
+          headers: {
+            'User-Agent': DM_UA,
+            Accept: 'text/html,application/xhtml+xml,*/*',
+          },
+          signal: AbortSignal.timeout(2800),
+        },
+        3
+      );
+      let dead = probeRes.status === 404 || probeRes.status === 410 || probeRes.status >= 500;
+      let reason: string | undefined = dead ? `HTTP ${probeRes.status}` : undefined;
+      if (!dead && probeRes.ok) {
+        const ct = (probeRes.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('text/html')) {
+          const text = (await probeRes.text()).slice(0, 12000);
+          if (DEAD_MIRROR_BODY_RE.test(text)) {
+            dead = true;
+            reason = 'media_not_found';
+          }
+        }
+      }
+      const payload = { ok: !dead, dead, status: probeRes.status, ...(reason ? { reason } : {}) };
+      mirrorProbeCache.set(rawUrl, {
+        expiresAt: now + (dead ? 10 * 60 * 1000 : 4 * 60 * 1000),
+        payload,
+      });
+      res.json(payload);
+    } catch {
+      // Network timeout/block on server shouldn't falsely kill mirrors that work in user's browser
+      res.json({ ok: true, dead: false, status: 0, reason: 'probe_skipped' });
+    }
   });
 
   if (process.env.NODE_ENV !== 'production') {

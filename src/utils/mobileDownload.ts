@@ -77,6 +77,7 @@ export interface DownloadQualityOption {
   directUrl: string;
   proxyDownloadUrl: string;
   filename: string;
+  isExternalMirror?: boolean;
 }
 
 export interface DownloadQualityOptionsResponse {

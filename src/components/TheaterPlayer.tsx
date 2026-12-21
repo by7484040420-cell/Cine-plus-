@@ -32,6 +32,7 @@ import {
   SlidersHorizontal,
   Star,
   Subtitles,
+  Sun,
   Users,
   Volume2,
   VolumeX,
@@ -320,6 +321,24 @@ export function TheaterPlayer({
   const [videoDurationSec, setVideoDurationSec] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [ytControlsVisible, setYtControlsVisible] = useState(true);
+  // MX Player style gestures: Brightness (left swipe), Volume (right swipe), ±10s double-tap/click
+  const [playerBrightness, setPlayerBrightness] = useState<number>(1);
+  const [gestureHud, setGestureHud] = useState<{ kind: 'brightness' | 'volume'; percent: number } | null>(null);
+  const [doubleTapBadge, setDoubleTapBadge] = useState<{ side: 'left' | 'right'; sec: number; nonce: number } | null>(null);
+  const touchGestureRef = useRef<{
+    startX: number;
+    startY: number;
+    side: 'left' | 'right';
+    startValue: number;
+    width: number;
+    height: number;
+    moved: boolean;
+  } | null>(null);
+  const lastTapRef = useRef<{ time: number; side: 'left' | 'right' } | null>(null);
+  const singleTapTimerRef = useRef<number | null>(null);
+  const gestureHudTimerRef = useRef<number | null>(null);
+  const doubleTapTimerRef = useRef<number | null>(null);
+  const probedMirrorUrlsRef = useRef<Set<string>>(new Set());
   const ytHideTimerRef = useRef<number | null>(null);
 
   const revealYtControls = useCallback(() => {
@@ -395,7 +414,7 @@ export function TheaterPlayer({
   const [preferredQualityHeight, setPreferredQualityHeight] = useState<string>(() => {
     try {
       const saved = localStorage.getItem('cp_locked_quality');
-      if (saved && /^(auto|360|480|720|1080)$/.test(saved)) return saved;
+      if (saved && /^(auto|144|240|360|480|720|1080)$/.test(saved)) return saved;
     } catch {}
     return '480';
   });
@@ -571,14 +590,21 @@ export function TheaterPlayer({
           const hindiSafe = unique.filter((s) => isHindiSafeServer(s));
           return hindiSafe.length > 0 ? hindiSafe : unique;
         })();
-    // Prioritize direct HLS/MP4 servers first for movies/VOD so instant playback starts without slow iframe redirects
+    // Prioritize direct HLS/MP4 servers first, then explicitly Hindi-tagged/Indian cinema sources above generic mirrors
+    const isHindiPreferredServer = (srv: EmbedServer): boolean =>
+      /\b(hindi|hin|hinglish|filmyfly|hdhub|vega|archive)\b/i.test(
+        `${srv.label || ''} ${srv.sourceHost || ''} ${srv.embedUrl || ''}`
+      );
     return safeUnique.sort((a, b) => {
       const aDirect = a.kind === 'video' ? 0 : 1;
       const bDirect = b.kind === 'video' ? 0 : 1;
       if (aDirect !== bDirect) return aDirect - bDirect;
       const aHls = isHlsStreamUrl(a.embedUrl) ? 0 : 1;
       const bHls = isHlsStreamUrl(b.embedUrl) ? 0 : 1;
-      return aHls - bHls;
+      if (aHls !== bHls) return aHls - bHls;
+      const aHi = isHindiPreferredServer(a) ? 0 : 1;
+      const bHi = isHindiPreferredServer(b) ? 0 : 1;
+      return aHi - bHi;
     });
   }, [video.servers, video.imdbId, resolvedServers, isLiveSportsMatch, isFallbackTvServer]);
 
@@ -761,7 +787,7 @@ export function TheaterPlayer({
     // Preserve user's locked quality preference across movies (never force auto-upscale!)
     const prefQ = preferredQualityRef.current;
     setHlsLevels([]);
-    setSelectedHlsLevel(prefQ === 'auto' ? -3 : -1);
+    setSelectedHlsLevel(prefQ === 'auto' ? -3 : prefQ === '144' || prefQ === '240' ? -2 : -1);
     setActiveHlsLevel(-1);
     setHlsAudioTracks([]);
     setSelectedHlsAudioTrack(-1);
@@ -1899,7 +1925,7 @@ export function TheaterPlayer({
       setFallbackNotice(
         isLiveSportsMatch
           ? 'Switched to exact match feed.'
-          : `Switched automatically to working HD feed (${nextServer.quality || 'HD'}).`
+          : `Trying backup Hindi feed (${nextServer.quality || 'HD'})...`
       );
       window.setTimeout(() => setPlaybackPhase('LOADING'), 0);
     } else if (isLiveSportsMatch) {
@@ -2405,24 +2431,98 @@ export function TheaterPlayer({
 
   const currentQualityButtonLabel = useMemo(() => {
     if (isActiveDirectHls && hlsLevels.length > 0) {
+      if (selectedHlsLevel === -2) return '240p Lite';
       if (selectedHlsLevel === -1) {
         const capped = hlsLevels.find((l) => l.height > 0 && l.height <= 480) ?? hlsLevels[hlsLevels.length - 1];
-        return capped ? `${capped.height ? `${capped.height}p` : 'SD'} Locked` : '480p Locked';
+        return capped ? `${capped.height ? `${capped.height}p` : 'SD'}` : '480p';
       }
       if (selectedHlsLevel === -3) {
         const activeLvl = hlsLevels.find((l) => l.index === activeHlsLevel);
-        return activeLvl ? `Auto (${activeLvl.height ? `${activeLvl.height}p` : '≤480p'})` : 'Auto (≤480p)';
+        return activeLvl ? `Auto (${activeLvl.height ? `${activeLvl.height}p` : '≤480p'})` : 'Auto';
       }
       const picked = hlsLevels.find((l) => l.index === selectedHlsLevel);
-      return picked ? `${picked.height ? `${picked.height}p` : picked.label} Locked` : 'Locked';
+      return picked ? `${picked.height ? `${picked.height}p` : picked.label}` : 'HD';
     }
     if (activeServer?.kind === 'video') {
+      if (preferredQualityHeight && preferredQualityHeight !== 'auto') {
+        return `${preferredQualityHeight}p`;
+      }
       return qualityAutoMode
         ? `Auto (${activeServer.quality || '≤480p'})`
         : activeServer.quality || 'SD';
     }
-    return 'Auto';
-  }, [isActiveDirectHls, hlsLevels, selectedHlsLevel, activeHlsLevel, activeServer, qualityAutoMode]);
+    return preferredQualityHeight && preferredQualityHeight !== 'auto'
+      ? `${preferredQualityHeight}p`
+      : 'Auto';
+  }, [isActiveDirectHls, hlsLevels, selectedHlsLevel, activeHlsLevel, activeServer, qualityAutoMode, preferredQualityHeight]);
+
+  // Persist user's chosen quality across movies
+  useEffect(() => {
+    try {
+      localStorage.setItem('cp_locked_quality', preferredQualityHeight);
+    } catch {}
+  }, [preferredQualityHeight]);
+
+  // Clean up MX Player gesture timers on unmount
+  useEffect(() => {
+    return () => {
+      if (singleTapTimerRef.current !== null) window.clearTimeout(singleTapTimerRef.current);
+      if (gestureHudTimerRef.current !== null) window.clearTimeout(gestureHudTimerRef.current);
+      if (doubleTapTimerRef.current !== null) window.clearTimeout(doubleTapTimerRef.current);
+    };
+  }, []);
+
+  // Automatically probe active movie iframe mirrors so "Media not found" / 404 embeds are skipped silently!
+  useEffect(() => {
+    if (isLiveSportsMatch || !activeServer || activeServer.kind !== 'iframe') return;
+    const rawUrl = (activeServer.embedUrl || '').trim();
+    if (!/^https?:\/\//i.test(rawUrl)) return;
+    if (probedMirrorUrlsRef.current.has(rawUrl)) return;
+    probedMirrorUrlsRef.current.add(rawUrl);
+
+    let cancelled = false;
+    fetch(apiUrl(`/api/stream/probe-mirror?url=${encodeURIComponent(rawUrl)}`), {
+      signal: AbortSignal.timeout(4500),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { ok?: boolean; dead?: boolean; reason?: string } | null) => {
+        if (cancelled || !data || !data.dead) return;
+        if (activeServer.embedUrl === rawUrl) {
+          setFallbackNotice('Skipped unavailable mirror — switching to working Hindi HD feed...');
+          handleVideoElementError();
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeServer, isLiveSportsMatch, handleVideoElementError]);
+
+  const showGestureHud = useCallback((kind: 'brightness' | 'volume', percent: number) => {
+    setGestureHud({ kind, percent: Math.round(percent) });
+    if (gestureHudTimerRef.current !== null) window.clearTimeout(gestureHudTimerRef.current);
+    gestureHudTimerRef.current = window.setTimeout(() => {
+      setGestureHud(null);
+      gestureHudTimerRef.current = null;
+    }, 950);
+  }, []);
+
+  const triggerDoubleTapSeek = useCallback((side: 'left' | 'right') => {
+    const el = videoElRef.current;
+    if (!el) return;
+    const delta = side === 'left' ? -10 : 10;
+    const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : el.currentTime + 10;
+    el.currentTime = Math.max(0, Math.min(dur, el.currentTime + delta));
+    setCurrentTimeSec(el.currentTime);
+    setDoubleTapBadge({ side, sec: 10, nonce: Date.now() });
+    if (doubleTapTimerRef.current !== null) window.clearTimeout(doubleTapTimerRef.current);
+    doubleTapTimerRef.current = window.setTimeout(() => {
+      setDoubleTapBadge(null);
+      doubleTapTimerRef.current = null;
+    }, 650);
+    revealYtControls();
+  }, [revealYtControls]);
 
   return (
     <section
@@ -2823,6 +2923,9 @@ export function TheaterPlayer({
                 }
               }}
               onSeeked={stopSpeech}
+              style={{
+                filter: playerBrightness !== 1 ? `brightness(${playerBrightness.toFixed(2)})` : undefined,
+              }}
               className={`h-full w-full ${fillCover ? 'object-cover' : 'object-contain'}`}
             />
 
@@ -2867,25 +2970,161 @@ export function TheaterPlayer({
               </button>
             )}
 
-            {/* Center Tap Overlay for quick Pause / Play + Controls reveal */}
+            {/* MX Player Gesture Surface: Left swipe = Brightness, Right swipe = Volume, Double-tap/click = ±10s */}
             {!systemPipActive && !isAnyAdVisible && (
               <div
-                onClick={() => {
+                onTouchStart={(e) => {
+                  const t = e.touches[0];
+                  if (!t) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const relX = t.clientX - rect.left;
+                  const side: 'left' | 'right' = relX < rect.width / 2 ? 'left' : 'right';
                   const el = videoElRef.current;
-                  if (!ytControlsVisible) {
-                    revealYtControls();
+                  touchGestureRef.current = {
+                    startX: t.clientX,
+                    startY: t.clientY,
+                    side,
+                    startValue: side === 'left' ? playerBrightness : (el && !el.muted ? el.volume : 0),
+                    width: rect.width || 1,
+                    height: rect.height || 1,
+                    moved: false,
+                  };
+                }}
+                onTouchMove={(e) => {
+                  const g = touchGestureRef.current;
+                  const t = e.touches[0];
+                  if (!g || !t) return;
+                  const dy = g.startY - t.clientY;
+                  const dx = Math.abs(t.clientX - g.startX);
+                  if (!g.moved && (Math.abs(dy) < 12 || dx > Math.abs(dy) * 1.15)) return;
+                  g.moved = true;
+                  const deltaRatio = dy / Math.max(120, g.height * 0.72);
+                  if (g.side === 'left') {
+                    const nextB = Math.max(0.25, Math.min(1.5, g.startValue + deltaRatio * 1.25));
+                    setPlayerBrightness(nextB);
+                    showGestureHud('brightness', ((nextB - 0.25) / 1.25) * 100);
+                  } else {
+                    const el = videoElRef.current;
+                    const nextV = Math.max(0, Math.min(1, g.startValue + deltaRatio));
+                    if (el) {
+                      el.volume = nextV;
+                      el.muted = nextV <= 0.01;
+                      setIsMuted(el.muted);
+                    }
+                    showGestureHud('volume', nextV * 100);
+                  }
+                }}
+                onTouchEnd={(e) => {
+                  const g = touchGestureRef.current;
+                  touchGestureRef.current = null;
+                  if (!g || g.moved) return;
+                  const now = Date.now();
+                  const prev = lastTapRef.current;
+                  if (prev && prev.side === g.side && now - prev.time < 290) {
+                    e.preventDefault();
+                    lastTapRef.current = null;
+                    if (singleTapTimerRef.current !== null) {
+                      window.clearTimeout(singleTapTimerRef.current);
+                      singleTapTimerRef.current = null;
+                    }
+                    triggerDoubleTapSeek(g.side);
                     return;
                   }
-                  if (el) {
-                    if (el.paused) void el.play().catch(() => {});
-                    else el.pause();
+                  lastTapRef.current = { time: now, side: g.side };
+                  if (singleTapTimerRef.current !== null) window.clearTimeout(singleTapTimerRef.current);
+                  singleTapTimerRef.current = window.setTimeout(() => {
+                    singleTapTimerRef.current = null;
+                    const el = videoElRef.current;
+                    if (!ytControlsVisible) {
+                      revealYtControls();
+                      return;
+                    }
+                    if (el) {
+                      if (el.paused) void el.play().catch(() => {});
+                      else el.pause();
+                    }
+                    revealYtControls();
+                  }, 240);
+                }}
+                onClick={(e) => {
+                  // Ignore synthetic click immediately after touch gesture
+                  if ((e.nativeEvent as PointerEvent)?.pointerType === 'touch') return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const side: 'left' | 'right' = e.clientX - rect.left < rect.width / 2 ? 'left' : 'right';
+                  if (e.detail >= 2) {
+                    if (singleTapTimerRef.current !== null) {
+                      window.clearTimeout(singleTapTimerRef.current);
+                      singleTapTimerRef.current = null;
+                    }
+                    triggerDoubleTapSeek(side);
+                    return;
                   }
-                  revealYtControls();
+                  if (singleTapTimerRef.current !== null) window.clearTimeout(singleTapTimerRef.current);
+                  singleTapTimerRef.current = window.setTimeout(() => {
+                    singleTapTimerRef.current = null;
+                    const el = videoElRef.current;
+                    if (!ytControlsVisible) {
+                      revealYtControls();
+                      return;
+                    }
+                    if (el) {
+                      if (el.paused) void el.play().catch(() => {});
+                      else el.pause();
+                    }
+                    revealYtControls();
+                  }, 210);
                 }}
                 onMouseMove={revealYtControls}
-                className="absolute inset-0 z-10 cursor-pointer"
+                className="absolute inset-0 z-10 cursor-pointer touch-none"
                 aria-hidden="true"
               />
+            )}
+
+            {/* MX Player Swipe HUD (Brightness / Volume) */}
+            {gestureHud && (
+              <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+                <div className="flex flex-col items-center gap-2 rounded-2xl border border-white/15 bg-black/80 px-5 py-3.5 text-white backdrop-blur-md shadow-2xl">
+                  {gestureHud.kind === 'brightness' ? (
+                    <Sun className="h-6 w-6 text-amber-400" aria-hidden="true" />
+                  ) : gestureHud.percent <= 0 ? (
+                    <VolumeX className="h-6 w-6 text-rose-400" aria-hidden="true" />
+                  ) : (
+                    <Volume2 className="h-6 w-6 text-emerald-400" aria-hidden="true" />
+                  )}
+                  <div className="h-1.5 w-28 overflow-hidden rounded-full bg-white/20">
+                    <div
+                      className={`h-full transition-[width] duration-75 ${
+                        gestureHud.kind === 'brightness' ? 'bg-amber-400' : 'bg-emerald-400'
+                      }`}
+                      style={{ width: `${Math.max(0, Math.min(100, gestureHud.percent))}%` }}
+                    />
+                  </div>
+                  <span className="font-mono-tabular text-xs font-bold">
+                    {gestureHud.kind === 'brightness' ? 'Brightness' : 'Volume'} {gestureHud.percent}%
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* MX Player Double-Tap Seek Ripple Badge (-10s / +10s) */}
+            {doubleTapBadge && (
+              <div
+                key={doubleTapBadge.nonce}
+                className={`pointer-events-none absolute inset-y-0 z-30 flex w-1/3 items-center justify-center ${
+                  doubleTapBadge.side === 'left' ? 'left-0' : 'right-0'
+                }`}
+              >
+                <div className="flex flex-col items-center gap-1 rounded-full bg-black/70 px-5 py-3 text-white backdrop-blur-sm border border-white/15 shadow-xl animate-pulse">
+                  {doubleTapBadge.side === 'left' ? (
+                    <RotateCcw className="h-6 w-6 text-rose-400" aria-hidden="true" />
+                  ) : (
+                    <RotateCw className="h-6 w-6 text-rose-400" aria-hidden="true" />
+                  )}
+                  <span className="font-mono-tabular text-xs font-bold">
+                    {doubleTapBadge.side === 'left' ? `-${doubleTapBadge.sec}s` : `+${doubleTapBadge.sec}s`}
+                  </span>
+                </div>
+              </div>
             )}
 
             {/* YouTube-Style Bottom Control Bar with White Buffer Bar & Quality Picker */}
@@ -3067,94 +3306,146 @@ export function TheaterPlayer({
                             </div>
                           )}
 
-                          {(hlsLevels.length > 1 || directVideoServers.length > 1) && (
-                            <div className="relative">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setQualityMenuOpen((o) => !o);
-                                  setAudioMenuOpen(false);
-                                  revealYtControls();
-                                }}
-                                aria-label="Select video quality"
-                                title="Change Video Quality"
-                                className="inline-flex h-7 items-center gap-1 rounded-md bg-white/15 px-2 text-[11px] font-semibold text-white hover:bg-white/25 whitespace-nowrap"
-                              >
-                                <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                                <span>{currentQualityButtonLabel.replace(/\s*Locked/i, '')}</span>
-                              </button>
+                          <div className="relative">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setQualityMenuOpen((o) => !o);
+                                setAudioMenuOpen(false);
+                                revealYtControls();
+                              }}
+                              aria-label="Select video quality"
+                              title="Change Video Quality (144p to 1080p Full HD)"
+                              className="inline-flex h-7 items-center gap-1 rounded-md bg-white/15 px-2 text-[11px] font-semibold text-white hover:bg-white/25 whitespace-nowrap"
+                            >
+                              <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                              <span>{currentQualityButtonLabel.replace(/\s*Locked/i, '')}</span>
+                            </button>
 
-                              {qualityMenuOpen && (
-                                <div className="absolute bottom-9 right-0 w-48 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md z-40 space-y-0.5 max-h-64 overflow-y-auto">
-                                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                                    Quality
-                                  </div>
-                                  {isActiveDirectHls && hlsLevels.length > 0 ? (
-                                    <>
+                            {qualityMenuOpen && (
+                              <div className="absolute bottom-9 right-0 w-52 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md z-40 space-y-0.5 max-h-64 overflow-y-auto">
+                                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                                  Quality (Low → Full HD)
+                                </div>
+                                {isActiveDirectHls && hlsLevels.length > 0 ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setPreferredQualityHeight('auto');
+                                        setQualityAutoMode(true);
+                                        setSelectedHlsLevel(-3);
+                                        setQualityMenuOpen(false);
+                                        revealYtControls();
+                                      }}
+                                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                        selectedHlsLevel === -3
+                                          ? 'bg-rose-600/30 text-rose-200'
+                                          : 'text-zinc-200 hover:bg-white/10'
+                                      }`}
+                                    >
+                                      <span>Auto (Data Saver)</span>
+                                      {selectedHlsLevel === -3 && <Check className="h-3.5 w-3.5" />}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setPreferredQualityHeight('240');
+                                        setQualityAutoMode(false);
+                                        setSelectedHlsLevel(-2);
+                                        setQualityMenuOpen(false);
+                                        revealYtControls();
+                                      }}
+                                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                        selectedHlsLevel === -2
+                                          ? 'bg-rose-600/30 text-rose-200'
+                                          : 'text-zinc-200 hover:bg-white/10'
+                                      }`}
+                                    >
+                                      <span>Lowest (144p / 240p Lite)</span>
+                                      {selectedHlsLevel === -2 && <Check className="h-3.5 w-3.5" />}
+                                    </button>
+                                    {hlsLevels.map((lvl) => (
                                       <button
+                                        key={lvl.index}
                                         type="button"
                                         onClick={() => {
-                                          setPreferredQualityHeight('auto');
-                                          setQualityAutoMode(true);
-                                          setSelectedHlsLevel(-3);
+                                          setPreferredQualityHeight(lvl.height ? String(lvl.height) : 'auto');
+                                          setQualityAutoMode(false);
+                                          setSelectedHlsLevel(lvl.index);
                                           setQualityMenuOpen(false);
                                           revealYtControls();
                                         }}
                                         className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
-                                          selectedHlsLevel === -3
+                                          selectedHlsLevel === lvl.index
                                             ? 'bg-rose-600/30 text-rose-200'
                                             : 'text-zinc-200 hover:bg-white/10'
                                         }`}
                                       >
-                                        <span>Auto (Data Saver)</span>
-                                        {selectedHlsLevel === -3 && <Check className="h-3.5 w-3.5" />}
+                                        <span className="truncate">{lvl.label}</span>
+                                        {selectedHlsLevel === lvl.index && <Check className="h-3.5 w-3.5 shrink-0" />}
                                       </button>
-                                      {hlsLevels.map((lvl) => (
-                                        <button
-                                          key={lvl.index}
-                                          type="button"
-                                          onClick={() => {
-                                            setPreferredQualityHeight(lvl.height ? String(lvl.height) : 'auto');
-                                            setQualityAutoMode(false);
-                                            setSelectedHlsLevel(lvl.index);
-                                            setQualityMenuOpen(false);
-                                            revealYtControls();
-                                          }}
-                                          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
-                                            selectedHlsLevel === lvl.index
-                                              ? 'bg-rose-600/30 text-rose-200'
-                                              : 'text-zinc-200 hover:bg-white/10'
-                                          }`}
-                                        >
-                                          <span>{lvl.height ? `${lvl.height}p` : lvl.label}</span>
-                                          {selectedHlsLevel === lvl.index && <Check className="h-3.5 w-3.5" />}
-                                        </button>
-                                      ))}
-                                    </>
-                                  ) : (
-                                    directVideoServers.map((srv) => (
+                                    ))}
+                                  </>
+                                ) : directVideoServers.length > 1 ? (
+                                  directVideoServers.map((srv) => (
+                                    <button
+                                      key={srv.id}
+                                      type="button"
+                                      onClick={() => {
+                                        handleSelectServerWithResume(srv, false);
+                                        setQualityMenuOpen(false);
+                                      }}
+                                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                        activeServer?.id === srv.id
+                                          ? 'bg-rose-600/30 text-rose-200'
+                                          : 'text-zinc-200 hover:bg-white/10'
+                                      }`}
+                                    >
+                                      <span className="truncate">{srv.quality || srv.label}</span>
+                                      {activeServer?.id === srv.id && <Check className="h-3.5 w-3.5 shrink-0" />}
+                                    </button>
+                                  ))
+                                ) : (
+                                  (['auto', '240', '360', '480', '720', '1080'] as const).map((tier) => {
+                                    const label =
+                                      tier === 'auto'
+                                        ? 'Auto (Data Saver)'
+                                        : tier === '240'
+                                        ? '240p Lite'
+                                        : tier === '360'
+                                        ? '360p Saver'
+                                        : tier === '480'
+                                        ? '480p SD'
+                                        : tier === '720'
+                                        ? '720p HD'
+                                        : '1080p Full HD';
+                                    return (
                                       <button
-                                        key={srv.id}
+                                        key={tier}
                                         type="button"
                                         onClick={() => {
-                                          handleSelectServerWithResume(srv, false);
+                                          setPreferredQualityHeight(tier);
+                                          setQualityAutoMode(tier === 'auto');
+                                          setSelectedHlsLevel(tier === 'auto' ? -3 : tier === '240' ? -2 : -1);
                                           setQualityMenuOpen(false);
+                                          revealYtControls();
                                         }}
                                         className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
-                                          activeServer?.id === srv.id
+                                          preferredQualityHeight === tier
                                             ? 'bg-rose-600/30 text-rose-200'
                                             : 'text-zinc-200 hover:bg-white/10'
                                         }`}
                                       >
-                                        <span className="truncate">{srv.quality || srv.label}</span>
-                                        {activeServer?.id === srv.id && <Check className="h-3.5 w-3.5 shrink-0" />}
+                                        <span>{label}</span>
+                                        {preferredQualityHeight === tier && <Check className="h-3.5 w-3.5" />}
                                       </button>
-                                    ))
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          )}
+                                    );
+                                  })
+                                )}
+                              </div>
+                            )}
+                          </div>
 
                           <button
                             type="button"

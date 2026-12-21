@@ -46,12 +46,12 @@ export function isSlowNetworkConnection(dataSaver = false): boolean {
 }
 
 export function getInitialAbrEstimateBps(dataSaver = false): number {
-  if (typeof navigator === 'undefined') return 95_000;
+  if (typeof navigator === 'undefined') return 75_000;
   const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
-  if (dataSaver || conn?.saveData) return 85_000;
-  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 80_000;
-  if (conn?.effectiveType === '3g') return 95_000;
-  return 110_000;
+  if (dataSaver || conn?.saveData) return 60_000;
+  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 55_000;
+  if (conn?.effectiveType === '3g') return 75_000;
+  return 95_000;
 }
 
 function formatHlsLevelLabel(
@@ -68,6 +68,8 @@ function formatHlsLevelLabel(
   if (height >= 720) return `720p HD${codecSuffix}`;
   if (height >= 480) return `480p SD${codecSuffix}`;
   if (height >= 360) return `360p Saver${codecSuffix}`;
+  if (height >= 240) return `240p Lite${codecSuffix}`;
+  if (height >= 144) return `144p Ultra-Saver${codecSuffix}`;
   if (height > 0) return `${height}p${codecSuffix}`;
   if (bitrate > 0) return `${Math.round(bitrate / 1000)} kbps${codecSuffix}`;
   return `Level ${index + 1}${codecSuffix}`;
@@ -306,26 +308,26 @@ export function useHlsVideo(
         abrEwmaDefaultEstimate: getInitialAbrEstimateBps(initialDataSaver),
         abrEwmaFastLive: 2.5,
         abrEwmaSlowLive: 7.0,
-        abrBandWidthFactor: initialDataSaver ? 0.65 : slowNet ? 0.72 : 0.8,
-        abrBandWidthUpFactor: initialDataSaver ? 0.4 : slowNet ? 0.45 : 0.55,
+        abrBandWidthFactor: initialDataSaver ? 0.5 : slowNet ? 0.55 : 0.72,
+        abrBandWidthUpFactor: initialDataSaver ? 0.3 : slowNet ? 0.35 : 0.5,
         abrMaxWithRealBitrate: true,
-        maxBufferLength: initialDataSaver ? 30 : 75,
-        maxMaxBufferLength: initialDataSaver ? 90 : slowNet ? 120 : 180,
+        maxBufferLength: initialDataSaver ? 35 : slowNet ? 45 : 75,
+        maxMaxBufferLength: initialDataSaver ? 100 : slowNet ? 140 : 180,
         maxBufferSize: initialDataSaver ? 45 * 1000 * 1000 : 120 * 1000 * 1000,
         backBufferLength: initialDataSaver ? 20 : 45,
         maxBufferHole: 1.5,
-        nudgeMaxRetry: 5,
+        nudgeMaxRetry: 6,
         nudgeOffset: 0.25,
         lowLatencyMode: false,
-        manifestLoadingTimeOut: 12000,
-        manifestLoadingMaxRetry: 4,
-        manifestLoadingRetryDelay: 500,
-        levelLoadingTimeOut: 12000,
-        levelLoadingMaxRetry: 4,
-        levelLoadingRetryDelay: 500,
-        fragLoadingTimeOut: 20000,
-        fragLoadingMaxRetry: 4,
-        fragLoadingRetryDelay: 500,
+        manifestLoadingTimeOut: 14000,
+        manifestLoadingMaxRetry: 5,
+        manifestLoadingRetryDelay: 400,
+        levelLoadingTimeOut: 14000,
+        levelLoadingMaxRetry: 5,
+        levelLoadingRetryDelay: 400,
+        fragLoadingTimeOut: 22000,
+        fragLoadingMaxRetry: 6,
+        fragLoadingRetryDelay: 350,
       });
       hlsRef.current = hls;
 
@@ -412,18 +414,30 @@ export function useHlsVideo(
           hls.currentLevel = curSelectedLevel;
           hls.nextLevel = curSelectedLevel;
           hls.loadLevel = curSelectedLevel;
+        } else if (curSelectedLevel === -2) {
+          // Force lowest available resolution (144p/240p/360p) for very weak networks
+          const lowestIdx = findPreferredCappedLevel(rawLevels, 240);
+          hls.autoLevelCapping = lowestIdx;
+          hls.currentLevel = lowestIdx;
+          hls.nextLevel = lowestIdx;
+          hls.loadLevel = lowestIdx;
         } else if (curSelectedLevel === -3) {
-          // Auto mode strictly capped at <=480p (or data-saver cap) — NEVER auto-increases to 720p/1080p
-          const capIdx = dataSaverRef.current ? pickDataSaverCapLevel(rawLevels, caps) : cap480Idx;
+          // Auto mode strictly capped at <=480p (or data-saver cap) — smooth like YouTube on slow net
+          const capIdx = dataSaverRef.current || isSlowNetworkConnection(false)
+            ? pickDataSaverCapLevel(rawLevels, caps)
+            : cap480Idx;
           hls.autoLevelCapping = capIdx;
           hls.currentLevel = -1;
           hls.nextLevel = -1;
         } else {
-          // Default (-1): Locked strictly at <=480p (or lowest available) until user manually chooses higher quality
-          hls.autoLevelCapping = cap480Idx;
-          hls.currentLevel = cap480Idx;
-          hls.nextLevel = cap480Idx;
-          hls.loadLevel = cap480Idx;
+          // Default (-1): Locked strictly at <=480p (or lowest on very slow net) until user manually chooses higher quality
+          const startCap = isSlowNetworkConnection(dataSaverRef.current)
+            ? findPreferredCappedLevel(rawLevels, 360)
+            : cap480Idx;
+          hls.autoLevelCapping = startCap;
+          hls.currentLevel = startCap;
+          hls.nextLevel = startCap;
+          hls.loadLevel = startCap;
         }
         enforceHindiOrSelectedAudio(data.audioTracks as Array<{ name?: string; lang?: string; default?: boolean; id?: number }>);
         const rawSubs = hls.subtitleTracks ?? [];
@@ -586,21 +600,32 @@ export function useHlsVideo(
     const rawLevels = hls.levels ?? [];
     if (rawLevels.length === 0) return;
     const cap480Idx = findPreferredCappedLevel(rawLevels, 480);
-    if (selectedLevel === -3) {
-      // Auto mode strictly capped at <=480p (or data-saver cap) — NEVER auto-jumps to 720p/1080p!
+    if (selectedLevel === -2) {
+      const lowestIdx = findPreferredCappedLevel(rawLevels, 240);
+      hls.autoLevelCapping = lowestIdx;
+      hls.currentLevel = lowestIdx;
+      hls.nextLevel = lowestIdx;
+      hls.loadLevel = lowestIdx;
+    } else if (selectedLevel === -3) {
+      // Auto mode strictly capped at <=480p (or data-saver cap) — smooth like YouTube on slow net
       const caps = getBrowserCodecCapabilities();
-      const capIdx = dataSaver ? pickDataSaverCapLevel(rawLevels, caps) : cap480Idx;
+      const capIdx = dataSaver || isSlowNetworkConnection(false)
+        ? pickDataSaverCapLevel(rawLevels, caps)
+        : cap480Idx;
       hls.autoLevelCapping = capIdx;
       hls.currentLevel = -1;
       hls.nextLevel = -1;
     } else if (selectedLevel < 0) {
-      // Locked <=480p default
-      hls.autoLevelCapping = cap480Idx;
-      hls.currentLevel = cap480Idx;
-      hls.nextLevel = cap480Idx;
-      hls.loadLevel = cap480Idx;
+      // Locked <=480p default (360p on slow net)
+      const startCap = isSlowNetworkConnection(dataSaver)
+        ? findPreferredCappedLevel(rawLevels, 360)
+        : cap480Idx;
+      hls.autoLevelCapping = startCap;
+      hls.currentLevel = startCap;
+      hls.nextLevel = startCap;
+      hls.loadLevel = startCap;
     } else if (selectedLevel < rawLevels.length) {
-      // Strict manual lock to exact chosen resolution (360p/480p/720p/1080p)
+      // Strict manual lock to exact chosen resolution (144p/240p/360p/480p/720p/1080p)
       hls.autoLevelCapping = selectedLevel;
       hls.currentLevel = selectedLevel;
       hls.nextLevel = selectedLevel;

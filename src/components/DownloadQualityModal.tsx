@@ -270,34 +270,48 @@ export function DownloadQualityModal({
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            disabled={Boolean(activeOptionId)}
-                            onClick={() => void handleDownloadChoice(opt, 'phone')}
-                            className="cp-btn-primary inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
-                          >
-                            {isBusy ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                            ) : (
+                          {opt.isExternalMirror ? (
+                            <a
+                              href={opt.directUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="cp-btn-primary inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap"
+                            >
                               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
-                            <span>Download</span>
-                          </button>
+                              <span>Download Link</span>
+                            </a>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={Boolean(activeOptionId)}
+                                onClick={() => void handleDownloadChoice(opt, 'phone')}
+                                className="cp-btn-primary inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
+                              >
+                                {isBusy ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                                <span>Download</span>
+                              </button>
 
-                          <button
-                            type="button"
-                            disabled={Boolean(activeOptionId)}
-                            onClick={() => void handleDownloadChoice(opt, 'offline')}
-                            title="Save inside CinePulse Offline Vault"
-                            className="cp-btn-glass inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-200 disabled:opacity-50 whitespace-nowrap"
-                          >
-                            {offlineSaved ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                            ) : (
-                              <HardDriveDownload className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-                            )}
-                            <span>Offline</span>
-                          </button>
+                              <button
+                                type="button"
+                                disabled={Boolean(activeOptionId)}
+                                onClick={() => void handleDownloadChoice(opt, 'offline')}
+                                title="Save inside CinePulse Offline Vault"
+                                className="cp-btn-glass inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-200 disabled:opacity-50 whitespace-nowrap"
+                              >
+                                {offlineSaved ? (
+                                  <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                                ) : (
+                                  <HardDriveDownload className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+                                )}
+                                <span>Offline</span>
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
                     );

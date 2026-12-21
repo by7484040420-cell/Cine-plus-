@@ -140,15 +140,12 @@ export function isHindiCinemaVideo(item: {
     item.id.startsWith('auto-')
   ) {
     if (
-      /\b(dual\s*audio|multi\s*audio|hin|hindi|bollywood|south|bhojpuri|dubbed)\b/i.test(hay) ||
+      /\b(hindi|hin|hinglish|bollywood|bhojpuri|hindi\s*(?:dub|dubbed|audio|clean|line)|dual\s*audio\s*hindi|hindi\s*[-–/&,]\s*(?:tamil|telugu|malayalam|kannada|english|eng|kor|korean|chi|chinese|jap|japanese|spa|spanish))\b|हिन्दी|हिंदी/i.test(hay) ||
       hasHindi
     ) {
       return true;
     }
-    // Keep Hindi cinema catalog entries unless clearly foreign-only without Hindi metadata
-    if (cat === 'Hindi Dub') {
-      return true;
-    }
+    // Reject non-Hindi items even if loosely tagged Dual/Multi/South without Hindi
     return false;
   }
 
@@ -157,7 +154,11 @@ export function isHindiCinemaVideo(item: {
   }
 
   if (cat === 'Hindi Dub') {
-    return true;
+    // Reject titles explicitly labeled as English/foreign-only without Hindi metadata
+    if (/\b(?:english|eng|tamil|telugu|malayalam|kannada|korean|japanese|chinese|spanish|french)\b/i.test(title) && !hasHindi) {
+      return false;
+    }
+    return hasHindi || /\b(bollywood|bhojpuri|india|indian|south\s*dub)\b/i.test(hay);
   }
 
   return hasHindi;
