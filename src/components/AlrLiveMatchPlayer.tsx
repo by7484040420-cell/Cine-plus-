@@ -221,12 +221,22 @@ export function AlrLiveMatchPlayer({
         } catch {}
       } else if (hls) {
         try {
+          const lvls = hls.levels || [];
           if (mode === 'auto') {
+            let capIdx = lvls.length > 0 ? 0 : -1;
+            let bestH = -1;
+            lvls.forEach((l, i) => {
+              const h = l.height || 0;
+              if (h > 0 && h <= (saver ? 360 : 480) && h >= bestH) {
+                bestH = h;
+                capIdx = i;
+              }
+            });
+            hls.autoLevelCapping = capIdx;
             hls.currentLevel = -1;
-            hls.autoLevelCapping = saver ? 1 : -1;
+            hls.nextLevel = -1;
           } else {
             const targetH = Number(mode);
-            const lvls = hls.levels || [];
             if (lvls.length > 0 && targetH > 0) {
               let bestIdx = 0;
               let bestDiff = Infinity;
@@ -237,7 +247,10 @@ export function AlrLiveMatchPlayer({
                   bestIdx = i;
                 }
               });
+              hls.autoLevelCapping = bestIdx;
               hls.currentLevel = bestIdx;
+              hls.nextLevel = bestIdx;
+              hls.loadLevel = bestIdx;
               setActiveHeight(lvls[bestIdx]?.height || targetH);
             }
           }

@@ -19,18 +19,24 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
+  Pause,
   PictureInPicture2,
+  Play,
   RefreshCw,
   RotateCcw,
   RotateCw,
   Server,
   Share2,
   ShieldCheck,
+  SkipForward,
   SlidersHorizontal,
   Star,
+  Subtitles,
   Users,
   Volume2,
   VolumeX,
+  Wifi,
+  WifiOff,
   X,
 } from 'lucide-react';
 import type { AdConfig, CastMember, EmbedServer, VideoItem } from '../types/video.ts';
@@ -91,6 +97,7 @@ import {
   useHlsVideo,
   type HlsAudioTrackInfo,
   type HlsQualityLevel,
+  type HlsSubtitleTrackInfo,
 } from '../utils/useHlsVideo.ts';
 import { isSameMovieIdentity, normalizeMovieSearchTitle } from '../utils/titleMatch.ts';
 import { deduplicateCinemaItems, getCanonicalMovieTitleKey } from '../utils/movieDedupe.ts';
@@ -324,15 +331,37 @@ export function TheaterPlayer({
   const shouldShowPreRoll = canShowVastOverlay;
   const isAnyAdVisible = nativeAdShowing || (shouldShowPreRoll && !preRollDismissed && Boolean(adConfig));
 
-  // Adaptive & Manual Quality State (HLS + Multi-Quality MP4) + Hindi Audio Track Lock
+  // Explicit Playback State Machine: IDLE -> LOADING -> READY -> PLAYING -> SOURCE_FAILED -> NEXT_AUTHORIZED_SOURCE -> LOADING | ERROR
+  type PlaybackPhase = 'IDLE' | 'LOADING' | 'READY' | 'PLAYING' | 'SOURCE_FAILED' | 'NEXT_AUTHORIZED_SOURCE' | 'ERROR';
+  const [playbackPhase, setPlaybackPhase] = useState<PlaybackPhase>('IDLE');
+  const [isVideoPaused, setIsVideoPaused] = useState<boolean>(false);
+  const [networkState, setNetworkState] = useState<'online' | 'slow' | 'offline'>(() => {
+    if (typeof navigator === 'undefined') return 'online';
+    if (!navigator.onLine) return 'offline';
+    return isSlowNetworkConnection(false) ? 'slow' : 'online';
+  });
+
+  // Adaptive & Manual Quality State (HLS + Multi-Quality MP4) + Hindi Audio Track Lock + Subtitle Tracks
   const [hlsLevels, setHlsLevels] = useState<HlsQualityLevel[]>([]);
   const [selectedHlsLevel, setSelectedHlsLevel] = useState<number>(-1);
   const [activeHlsLevel, setActiveHlsLevel] = useState<number>(-1);
+  const [preferredQualityHeight, setPreferredQualityHeight] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('cp_locked_quality');
+      if (saved && /^(auto|360|480|720|1080)$/.test(saved)) return saved;
+    } catch {}
+    return '480';
+  });
+  const preferredQualityRef = useRef<string>(preferredQualityHeight);
+  preferredQualityRef.current = preferredQualityHeight;
   const [hlsAudioTracks, setHlsAudioTracks] = useState<HlsAudioTrackInfo[]>([]);
   const [selectedHlsAudioTrack, setSelectedHlsAudioTrack] = useState<number>(-1);
   const [activeHlsAudioTrack, setActiveHlsAudioTrack] = useState<number>(-1);
+  const [hlsSubtitleTracks, setHlsSubtitleTracks] = useState<HlsSubtitleTrackInfo[]>([]);
+  const [selectedHlsSubtitleTrack, setSelectedHlsSubtitleTrack] = useState<number>(-1);
+  const [subtitleMenuOpen, setSubtitleMenuOpen] = useState<boolean>(false);
   const [audioMenuOpen, setAudioMenuOpen] = useState<boolean>(false);
-  const [qualityAutoMode, setQualityAutoMode] = useState<boolean>(true);
+  const [qualityAutoMode, setQualityAutoMode] = useState<boolean>(false);
   const [isBuffering, setIsBuffering] = useState<boolean>(false);
   const [qualityMenuOpen, setQualityMenuOpen] = useState<boolean>(false);
 
@@ -509,27 +538,64 @@ export function TheaterPlayer({
     [inferServerQualityRank]
   );
 
+  // Stable refs so movie initialization effect NEVER resets mid-playback when dataSaver / ad callbacks change
+  const initDataSaverRef = useRef(dataSaver);
+  initDataSaverRef.current = dataSaver;
+  const initIsLiveSportsRef = useRef(isLiveSportsMatch);
+  initIsLiveSportsRef.current = isLiveSportsMatch;
+  const initIsFallbackTvRef = useRef(isFallbackTvServer);
+  initIsFallbackTvRef.current = isFallbackTvServer;
+  const initScoreDirectRef = useRef(scoreDirectServerForSaver);
+  initScoreDirectRef.current = scoreDirectServerForSaver;
+  const initStopSpeechRef = useRef(stopSpeech);
+  initStopSpeechRef.current = stopSpeech;
+  const initCanShowAdRef = useRef(canShowScheduledAd);
+  initCanShowAdRef.current = canShowScheduledAd;
+  const initCanShowVastRef = useRef(canShowVastOverlay);
+  initCanShowVastRef.current = canShowVastOverlay;
+
+  // Live network status listener for status indicator badge
+  useEffect(() => {
+    const updateNet = () => {
+      if (typeof navigator === 'undefined') return;
+      if (!navigator.onLine) {
+        setNetworkState('offline');
+        return;
+      }
+      setNetworkState(isSlowNetworkConnection(false) ? 'slow' : 'online');
+    };
+    updateNet();
+    window.addEventListener('online', updateNet);
+    window.addEventListener('offline', updateNet);
+    const conn = (navigator as Navigator & { connection?: EventTarget }).connection;
+    conn?.addEventListener?.('change', updateNet);
+    return () => {
+      window.removeEventListener('online', updateNet);
+      window.removeEventListener('offline', updateNet);
+      conn?.removeEventListener?.('change', updateNet);
+    };
+  }, []);
+
   useEffect(() => {
     const initialServers = videoServersRef.current;
-    const slowNet = isSlowNetworkConnection(dataSaver);
+    const slowNet = isSlowNetworkConnection(initDataSaverRef.current);
     const inSandbox = isRunningInSandboxedIframe();
     const directCandidates = initialServers.filter((s) => s.kind === 'video');
     const requestedServer = initialServerId
       ? initialServers.find((s) => s.id === initialServerId)
       : undefined;
     let initialPick = requestedServer ?? initialServers[0];
-    if (!requestedServer && isLiveSportsMatch) {
-      // Strictly pick the exact match stream (AllrounderLive Mini-Browser or verified exact-match HLS) — NEVER a random 24x7 TV channel!
+    if (!requestedServer && initIsLiveSportsRef.current) {
       const exactPick =
         initialServers.find(
-          (s) => !isFallbackTvServer(s) && s.verified && s.isExactMatch && s.kind === 'video'
+          (s) => !initIsFallbackTvRef.current(s) && s.verified && s.isExactMatch && s.kind === 'video'
         ) ??
         initialServers.find(
           (s) =>
-            !isFallbackTvServer(s) &&
+            !initIsFallbackTvRef.current(s) &&
             (s.isExactMatch || /\/api\/sports\/embed\?.*slug=/i.test(s.embedUrl))
         ) ??
-        initialServers.find((s) => !isFallbackTvServer(s)) ??
+        initialServers.find((s) => !initIsFallbackTvRef.current(s)) ??
         initialServers[0];
       if (exactPick) initialPick = exactPick;
     } else if (!requestedServer) {
@@ -541,7 +607,7 @@ export function TheaterPlayer({
       if (reliableDirect.length > 0) {
         initialPick =
           [...reliableDirect].sort(
-            (a, b) => scoreDirectServerForSaver(a, slowNet) - scoreDirectServerForSaver(b, slowNet)
+            (a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet)
           )[0] ?? reliableDirect[0];
       } else if (vidRiftPick) {
         initialPick = vidRiftPick;
@@ -550,7 +616,7 @@ export function TheaterPlayer({
       } else if (directCandidates.length > 0) {
         initialPick =
           [...directCandidates].sort(
-            (a, b) => scoreDirectServerForSaver(a, slowNet) - scoreDirectServerForSaver(b, slowNet)
+            (a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet)
           )[0] ?? directCandidates[0];
       } else if (inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
         const nonSandboxPick = initialServers.find(
@@ -579,14 +645,21 @@ export function TheaterPlayer({
     setShowAllServers(false);
     setShowServerDrawer(false);
 
+    // Preserve user's locked quality preference across movies (never force auto-upscale!)
+    const prefQ = preferredQualityRef.current;
     setHlsLevels([]);
-    setSelectedHlsLevel(-1);
+    setSelectedHlsLevel(prefQ === 'auto' ? -3 : -1);
     setActiveHlsLevel(-1);
     setHlsAudioTracks([]);
     setSelectedHlsAudioTrack(-1);
     setActiveHlsAudioTrack(-1);
+    setHlsSubtitleTracks([]);
+    setSelectedHlsSubtitleTrack(-1);
+    setSubtitleMenuOpen(false);
     setAudioMenuOpen(false);
-    setQualityAutoMode(true);
+    setQualityAutoMode(prefQ === 'auto');
+    setPlaybackPhase(initialPick ? 'LOADING' : 'ERROR');
+    setIsVideoPaused(false);
     setIsBuffering(initialPick?.kind === 'video');
     setQualityMenuOpen(false);
     pendingResumeSecRef.current = null;
@@ -616,29 +689,26 @@ export function TheaterPlayer({
     setTranslatedCache({});
     setDubError(null);
     setCurrentTimeSec(0);
-    stopSpeech();
+    initStopSpeechRef.current();
 
     setMidRollRound(0);
     adCountdownValRef.current = null;
     setAdCountdownSec(null);
-    if (canShowScheduledAd() && canShowVastOverlay) {
+    if (initCanShowAdRef.current() && initCanShowVastRef.current) {
       lastAdAttemptAtRef.current = Date.now();
       setPreRollDismissed(false);
     } else {
-      // Never pop up full-screen AdMob Interstitial ads over movie playback;
-      // Rewarded "Watch Ad · Ad-Free" remains available separately.
       setPreRollDismissed(true);
     }
 
-    // Immediately prewarm & resolve the movie behind the ad so playback starts automatically on ad close
-    prewarmStreamForVideo(video.servers);
+    // Immediately prewarm & resolve movie metadata/sources behind playback
+    prewarmStreamForVideo(videoServersRef.current);
 
     let revokedUrl: string | null = null;
     let cancelledBlob = false;
     setOfflineBlobUrl(null);
     void getOfflinePlaybackBlobUrl(video.id).then((blobUrl) => {
       if (!blobUrl) return;
-      // Never yank an already-playing online stream mid-movie and restart from 0:00
       const playingEl = videoElRef.current;
       if (cancelledBlob || (playingEl && (playingEl.currentTime > 1.5 || playingEl.readyState >= 2))) {
         URL.revokeObjectURL(blobUrl);
@@ -651,20 +721,7 @@ export function TheaterPlayer({
       cancelledBlob = true;
       if (revokedUrl) URL.revokeObjectURL(revokedUrl);
     };
-  }, [
-    video.id,
-    initialServerId,
-    dataSaver,
-    isLiveSportsMatch,
-    isFallbackTvServer,
-    scoreDirectServerForSaver,
-    stopSpeech,
-    nativeAdmobActive,
-    canShowVastOverlay,
-    canShowScheduledAd,
-    recordAdShown,
-    adConfig?.preRollSkipSec,
-  ]);
+  }, [video.id, initialServerId]);
 
   // Countdown for earned Rewarded Video Ad-Free pass
   useEffect(() => {
@@ -1041,7 +1098,7 @@ export function TheaterPlayer({
     async (server: EmbedServer, forceFindMirrors = false) => {
       const targetVideoId = video.id;
       const targetVideoTitle = video.title;
-      const saverFlag = isSlowNetworkConnection(dataSaver);
+      const saverFlag = isSlowNetworkConnection(initDataSaverRef.current);
       const caps = getBrowserCodecCapabilities();
       const extractedImdb =
         video.imdbId ||
@@ -1249,8 +1306,11 @@ export function TheaterPlayer({
             return true;
           });
           const bestNonYtBackup =
-            nonSandboxBackups.find((b) => /embed\.vidrift\.net/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ??
             nonSandboxBackups.find((b) => /streams\.theneozen\.com/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /embed\.vidrift\.net/i.test(b.embedUrl)) ??
             nonSandboxBackups[0];
           const bestBackup =
             bestNonYtBackup ??
@@ -1265,8 +1325,10 @@ export function TheaterPlayer({
               lastKnownPlaybackSecRef.current || 0
             );
             if (savedSec > 2) pendingResumeSecRef.current = savedSec;
+            setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
             setSelectedServerId(nextPick.id);
             setEmbedBlocked(false);
+            window.setTimeout(() => setPlaybackPhase('LOADING'), 0);
             if (forceFindMirrors || bestDirect) {
               setFallbackNotice(
                 bestDirect
@@ -1277,6 +1339,7 @@ export function TheaterPlayer({
           } else {
             const recovered = await tryHdPlayClientFallback(true);
             if (!recovered && (data.embedAllowed === false || (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)))) {
+              setPlaybackPhase('ERROR');
               setEmbedBlocked(true);
               setFallbackNotice('Primary stream unavailable; paste a Direct MP4 / M3U8 link or retry Auto-Fix.');
             }
@@ -1284,14 +1347,17 @@ export function TheaterPlayer({
         }
       } catch {
         // When backend URL is unreachable (e.g. standalone APK offline from cloud server), run exact-match fallback lookup
-        await tryHdPlayClientFallback(forceFindMirrors);
+        const recovered = await tryHdPlayClientFallback(forceFindMirrors);
+        if (!recovered && forceFindMirrors) {
+          setPlaybackPhase('ERROR');
+        }
       } finally {
         if (activeVideoIdRef.current === targetVideoId) {
           setResolvingMirror(false);
         }
       }
     },
-    [video.id, video.title, video.category, video.imdbId, video.posterUrl, video.year, dataSaver, scoreDirectServerForSaver, onRepairMovieItem]
+    [video.id, video.title, video.category, video.imdbId, video.posterUrl, video.year, scoreDirectServerForSaver, onRepairMovieItem]
   );
 
   useEffect(() => {
@@ -1696,6 +1762,7 @@ export function TheaterPlayer({
         allServers.find((s, idx) => isPlayableCandidate(s, idx) && s.kind === 'iframe') ??
         allServers.find((s, idx) => isPlayableCandidate(s, idx));
     if (nextServer) {
+      setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
       setProxyFallbackUrl(null);
       setEmbedBlocked(false);
       setSelectedServerId(nextServer.id);
@@ -1704,10 +1771,13 @@ export function TheaterPlayer({
           ? 'Switched to exact match feed.'
           : `Switched automatically to working HD feed (${nextServer.quality || 'HD'}).`
       );
+      window.setTimeout(() => setPlaybackPhase('LOADING'), 0);
     } else if (isLiveSportsMatch) {
+      setPlaybackPhase('ERROR');
       setEmbedBlocked(true);
       setFallbackNotice('Exact match stream blocked on this network — switch Language or tap Retry.');
     } else if (!autoResolveAttemptedRef.current.has(video.id)) {
+      setPlaybackPhase('SOURCE_FAILED');
       autoResolveAttemptedRef.current.add(video.id);
       setFallbackNotice('Backup mirrors exhausted — searching live working HD stream...');
       void runStreamResolver(activeServer, true);
@@ -1727,6 +1797,7 @@ export function TheaterPlayer({
           quality: '1080p',
         };
         if (!autoBlockedIdsRef.current.has(emergencyVidRift.embedUrl)) {
+          setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
           setResolvedServers((prev) =>
             prev.some((s) => s.embedUrl === emergencyVidRift.embedUrl) ? prev : [...prev, emergencyVidRift]
           );
@@ -1736,8 +1807,9 @@ export function TheaterPlayer({
           return;
         }
       }
+      setPlaybackPhase('ERROR');
       setEmbedBlocked(true);
-      setFallbackNotice('Stream unavailable right now — tap Auto-Fix or choose another Feed.');
+      setFallbackNotice('All authorized sources failed right now — tap Retry or Auto-Fix.');
     }
   }, [activeServer, proxyFallbackUrl, allServers, runStreamResolver, isLiveSportsMatch, isFallbackTvServer, video.id, video.category]);
 
@@ -2102,16 +2174,38 @@ export function TheaterPlayer({
     videoElRef,
     activeDirectSrc,
     activeServer?.kind === 'video',
-    (fatalTimeSec) => handleVideoElementError(fatalTimeSec),
+    (fatalTimeSec) => {
+      setPlaybackPhase('SOURCE_FAILED');
+      handleVideoElementError(fatalTimeSec);
+    },
     {
       dataSaver: effectivePlayerSaver,
       selectedLevel: selectedHlsLevel,
       selectedAudioTrack: selectedHlsAudioTrack,
+      selectedSubtitleTrack: selectedHlsSubtitleTrack,
       startPosition: pendingResumeSecRef.current ?? lastKnownPlaybackSecRef.current,
-      onLevelsLoaded: (levels) => setHlsLevels(levels),
+      onLevelsLoaded: (levels) => {
+        setHlsLevels(levels);
+        const prefQ = preferredQualityRef.current;
+        if (prefQ === 'auto') {
+          setSelectedHlsLevel(-3);
+          return;
+        }
+        const targetH = Number(prefQ);
+        if (targetH > 0 && levels.length > 0) {
+          const exact = levels.find((l) => l.height === targetH);
+          if (exact) {
+            setSelectedHlsLevel(exact.index);
+          } else {
+            const leq = levels.filter((l) => l.height > 0 && l.height <= targetH);
+            setSelectedHlsLevel(leq.length > 0 ? leq[0].index : levels[levels.length - 1].index);
+          }
+        }
+      },
       onActiveLevelChanged: (lvl) => setActiveHlsLevel(lvl),
       onAudioTracksLoaded: (tracks) => setHlsAudioTracks(tracks),
       onActiveAudioTrackChanged: (idx) => setActiveHlsAudioTrack(idx),
+      onSubtitleTracksLoaded: (tracks) => setHlsSubtitleTracks(tracks),
     }
   );
 
@@ -2181,20 +2275,20 @@ export function TheaterPlayer({
   const currentQualityButtonLabel = useMemo(() => {
     if (isActiveDirectHls && hlsLevels.length > 0) {
       if (selectedHlsLevel === -1) {
-        const lowestLvl = hlsLevels[hlsLevels.length - 1];
-        return lowestLvl ? `Fast (${lowestLvl.height ? `${lowestLvl.height}p` : 'Low'})` : 'Fast (Low)';
+        const capped = hlsLevels.find((l) => l.height > 0 && l.height <= 480) ?? hlsLevels[hlsLevels.length - 1];
+        return capped ? `${capped.height ? `${capped.height}p` : 'SD'} Locked` : '480p Locked';
       }
       if (selectedHlsLevel === -3) {
         const activeLvl = hlsLevels.find((l) => l.index === activeHlsLevel);
-        return activeLvl ? `Auto (${activeLvl.height ? `${activeLvl.height}p` : activeLvl.label})` : 'Auto (HD)';
+        return activeLvl ? `Auto (${activeLvl.height ? `${activeLvl.height}p` : '≤480p'})` : 'Auto (≤480p)';
       }
       const picked = hlsLevels.find((l) => l.index === selectedHlsLevel);
-      return picked?.label ?? 'Manual';
+      return picked ? `${picked.height ? `${picked.height}p` : picked.label} Locked` : 'Locked';
     }
     if (activeServer?.kind === 'video') {
       return qualityAutoMode
-        ? `Auto (${activeServer.quality || 'HD'})`
-        : activeServer.quality || 'HD';
+        ? `Auto (${activeServer.quality || '≤480p'})`
+        : activeServer.quality || 'SD';
     }
     return 'Auto';
   }, [isActiveDirectHls, hlsLevels, selectedHlsLevel, activeHlsLevel, activeServer, qualityAutoMode]);
@@ -2442,8 +2536,10 @@ export function TheaterPlayer({
                   tryPlayUnmuted(el);
                 }
               }}
+              onLoadStart={() => setPlaybackPhase('LOADING')}
               onCanPlay={() => {
                 setIsBuffering(false);
+                setPlaybackPhase('READY');
                 const el = videoElRef.current;
                 if (el) {
                   const resumeTarget = pendingResumeSecRef.current;
@@ -2469,8 +2565,11 @@ export function TheaterPlayer({
                   loadWatchdogRef.current = null;
                 }
               }}
+              onPlay={() => setIsVideoPaused(false)}
               onPlaying={() => {
                 setIsBuffering(false);
+                setIsVideoPaused(false);
+                setPlaybackPhase('PLAYING');
                 const el = videoElRef.current;
                 if (el && !el.muted) {
                   setNeedsSoundTap(false);
@@ -2547,7 +2646,10 @@ export function TheaterPlayer({
               }}
               onTimeUpdate={handleVideoTimeUpdate}
               onError={() => handleVideoElementError()}
-              onPause={() => window.speechSynthesis?.cancel()}
+              onPause={() => {
+                setIsVideoPaused(true);
+                window.speechSynthesis?.cancel();
+              }}
               onEnded={() => {
                 window.speechSynthesis?.cancel();
                 const el = videoElRef.current;
@@ -2698,32 +2800,18 @@ export function TheaterPlayer({
                       {qualityMenuOpen && (
                         <div className="absolute right-0 mt-1.5 w-60 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md z-40 space-y-1">
                           <div className="flex items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                            <span>Video Quality</span>
-                            <span className="text-emerald-400">
-                              {effectivePlayerSaver ? 'AV1/VP9 Saver' : 'Adaptive'}
-                            </span>
+                            <span>Video Quality (Locked)</span>
+                            <span className="text-emerald-400">No Auto-Jump</span>
                           </div>
                           {isActiveDirectHls && hlsLevels.length > 0 ? (
                             <>
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setSelectedHlsLevel(-1);
-                                  setQualityAutoMode(true);
-                                  setQualityMenuOpen(false);
-                                }}
-                                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
-                                  selectedHlsLevel === -1
-                                    ? 'bg-rose-600 text-white'
-                                    : 'text-zinc-200 hover:bg-zinc-800'
-                                }`}
-                              >
-                                <span>Fast Start (Lowest · Instant)</span>
-                                {selectedHlsLevel === -1 && <Check className="h-3.5 w-3.5" />}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
+                                  setPreferredQualityHeight('auto');
+                                  try {
+                                    localStorage.setItem('cp_locked_quality', 'auto');
+                                  } catch {}
                                   setSelectedHlsLevel(-3);
                                   setQualityAutoMode(true);
                                   setQualityMenuOpen(false);
@@ -2734,7 +2822,7 @@ export function TheaterPlayer({
                                     : 'text-zinc-200 hover:bg-zinc-800'
                                 }`}
                               >
-                                <span>Auto (HD Adaptive)</span>
+                                <span>Auto (Capped ≤480p)</span>
                                 {selectedHlsLevel === -3 && <Check className="h-3.5 w-3.5" />}
                               </button>
                               {hlsLevels.map((lvl) => (
@@ -2742,6 +2830,13 @@ export function TheaterPlayer({
                                   key={`hls-q-${lvl.index}`}
                                   type="button"
                                   onClick={() => {
+                                    if (lvl.height > 0 && [360, 480, 720, 1080].includes(lvl.height)) {
+                                      const hStr = String(lvl.height);
+                                      setPreferredQualityHeight(hStr);
+                                      try {
+                                        localStorage.setItem('cp_locked_quality', hStr);
+                                      } catch {}
+                                    }
                                     setSelectedHlsLevel(lvl.index);
                                     setQualityAutoMode(false);
                                     setQualityMenuOpen(false);
@@ -2823,10 +2918,13 @@ export function TheaterPlayer({
                         if (nextSlow) {
                           const lowest = hlsLevels[hlsLevels.length - 1];
                           if (lowest) setSelectedHlsLevel(lowest.index);
+                          setQualityAutoMode(false);
                         } else {
-                          setSelectedHlsLevel(-3);
+                          // Never auto-jump to 720p/1080p when turning Slow-Net OFF — cap at <=480p
+                          const cap480 = hlsLevels.find((l) => l.height > 0 && l.height <= 480) ?? hlsLevels[hlsLevels.length - 1];
+                          if (cap480) setSelectedHlsLevel(cap480.index);
+                          setQualityAutoMode(false);
                         }
-                        setQualityAutoMode(!nextSlow);
                         return;
                       }
                       if (nextSlow && directVideoServers.length > 1) {
@@ -2834,18 +2932,92 @@ export function TheaterPlayer({
                           (a, b) => inferServerQualityRank(a) - inferServerQualityRank(b)
                         )[0];
                         if (lowest && lowest.id !== activeServer?.id) {
-                          handleSelectServerWithResume(lowest, true);
+                          handleSelectServerWithResume(lowest, false);
                         }
                       }
                     }}
-                    title="Force 360p/480p Fast Buffering for slow mobile networks"
+                    title="Force lowest quality (360p/480p) without auto-upscaling"
                     className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       localSlowNet
                         ? 'border-emerald-400 bg-emerald-600 text-white'
                         : 'border-white/20 bg-black/80 text-zinc-200 hover:bg-zinc-800'
                     }`}
                   >
-                    <span>{localSlowNet ? '⚡ Slow-Net ON' : '⚡ Slow-Net'}</span>
+                    {networkState === 'offline' ? (
+                      <WifiOff className="h-3.5 w-3.5 text-rose-400 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Wifi className={`h-3.5 w-3.5 shrink-0 ${networkState === 'slow' ? 'text-amber-300' : 'text-emerald-400'}`} aria-hidden="true" />
+                    )}
+                    <span>{networkState === 'offline' ? 'Offline' : localSlowNet ? 'Slow-Net ON' : 'Slow-Net'}</span>
+                  </button>
+
+                  {isActiveDirectHls && hlsSubtitleTracks.length > 0 && (
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSubtitleMenuOpen((o) => !o);
+                          setQualityMenuOpen(false);
+                          setAudioMenuOpen(false);
+                        }}
+                        aria-label="Select subtitles"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 whitespace-nowrap shrink-0"
+                      >
+                        <Subtitles className="h-3.5 w-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+                        <span>{selectedHlsSubtitleTrack >= 0 ? 'CC ON' : 'CC'}</span>
+                      </button>
+                      {subtitleMenuOpen && (
+                        <div className="absolute right-0 mt-1.5 w-44 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md z-40 space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedHlsSubtitleTrack(-1);
+                              setSubtitleMenuOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                              selectedHlsSubtitleTrack === -1 ? 'bg-rose-600 text-white' : 'text-zinc-200 hover:bg-zinc-800'
+                            }`}
+                          >
+                            <span>Off</span>
+                            {selectedHlsSubtitleTrack === -1 && <Check className="h-3.5 w-3.5" />}
+                          </button>
+                          {hlsSubtitleTracks.map((sub) => (
+                            <button
+                              key={`sub-${sub.index}`}
+                              type="button"
+                              onClick={() => {
+                                setSelectedHlsSubtitleTrack(sub.index);
+                                setSubtitleMenuOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${
+                                selectedHlsSubtitleTrack === sub.index ? 'bg-rose-600 text-white' : 'text-zinc-200 hover:bg-zinc-800'
+                              }`}
+                            >
+                              <span className="truncate">{sub.label}</span>
+                              {selectedHlsSubtitleTrack === sub.index && <Check className="h-3.5 w-3.5" />}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const el = videoElRef.current;
+                      if (!el) return;
+                      if (el.paused) void el.play().catch(() => {});
+                      else el.pause();
+                    }}
+                    aria-label={isVideoPaused ? 'Play video' : 'Pause video'}
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-100 hover:bg-zinc-800 whitespace-nowrap shrink-0"
+                  >
+                    {isVideoPaused ? (
+                      <Play className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
+                    ) : (
+                      <Pause className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
+                    )}
                   </button>
 
                   <button
@@ -2867,6 +3039,19 @@ export function TheaterPlayer({
                     <span>10s</span>
                     <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   </button>
+
+                  {onPlayVideo && relatedItems.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onPlayVideo(relatedItems[0])}
+                      aria-label={video.category === 'Series' ? 'Next episode' : 'Play next movie'}
+                      title={video.category === 'Series' ? 'Next Episode' : 'Play Next'}
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 whitespace-nowrap shrink-0"
+                    >
+                      <SkipForward className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="hidden sm:inline">{video.category === 'Series' ? 'Next Ep' : 'Next'}</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -3016,15 +3201,18 @@ export function TheaterPlayer({
             }
             onAutoBlocked={() => {
               if (!activeServer || autoBlockedIdsRef.current.has(activeServer.id)) return;
+              setPlaybackPhase('SOURCE_FAILED');
               autoBlockedIdsRef.current.add(activeServer.id);
               autoBlockedIdsRef.current.add(activeServer.embedUrl);
               if (autoHopCountRef.current >= Math.min(4, Math.max(2, allServers.length - 1))) {
                 if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
                   autoResolveAttemptedRef.current.add(video.id);
+                  setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
                   setFallbackNotice('Searching backup mirrors automatically...');
                   void runStreamResolver(activeServer, true);
                   return;
                 }
+                setPlaybackPhase('ERROR');
                 setEmbedBlocked(true);
                 setFallbackNotice('Stream blocked — tap Auto-Fix or choose another Feed.');
                 return;
@@ -3058,8 +3246,10 @@ export function TheaterPlayer({
                   )
                 : readyDirect ?? readyNonYt;
               if (readyPick) {
+                setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
                 setSelectedServerId(readyPick.id);
                 setEmbedBlocked(false);
+                window.setTimeout(() => setPlaybackPhase('LOADING'), 0);
                 setFallbackNotice(
                   isLiveSportsMatch
                     ? 'Switched to verified exact-match stream.'
@@ -3071,10 +3261,12 @@ export function TheaterPlayer({
               }
               if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
                 autoResolveAttemptedRef.current.add(video.id);
+                setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
                 setFallbackNotice('Searching live working mirror automatically...');
                 void runStreamResolver(activeServer, true);
                 return;
               }
+              setPlaybackPhase('ERROR');
               setEmbedBlocked(true);
               setFallbackNotice('Stream unavailable right now — tap Auto-Fix to search exact-match feeds.');
             }}
@@ -3306,12 +3498,31 @@ export function TheaterPlayer({
 
             {activeServer && (
               <span
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-900/90 px-2.5 py-1 text-[11px] font-medium text-zinc-300 whitespace-nowrap"
+                className={`hidden sm:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap ${
+                  playbackPhase === 'ERROR'
+                    ? 'border-rose-500/40 bg-rose-950/50 text-rose-200'
+                    : playbackPhase === 'SOURCE_FAILED' || playbackPhase === 'NEXT_AUTHORIZED_SOURCE'
+                    ? 'border-amber-500/40 bg-amber-950/50 text-amber-200'
+                    : 'border-white/10 bg-zinc-900/90 text-zinc-300'
+                }`}
                 title="Currently active playback source"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    playbackPhase === 'ERROR'
+                      ? 'bg-rose-400'
+                      : playbackPhase === 'SOURCE_FAILED' || playbackPhase === 'NEXT_AUTHORIZED_SOURCE'
+                      ? 'bg-amber-400 animate-pulse'
+                      : 'bg-emerald-400'
+                  }`}
+                  aria-hidden="true"
+                />
                 <span>
-                  {activeServer.kind === 'video'
+                  {playbackPhase === 'ERROR'
+                    ? 'Source unavailable · Tap Auto-Fix'
+                    : playbackPhase === 'SOURCE_FAILED' || playbackPhase === 'NEXT_AUTHORIZED_SOURCE'
+                    ? 'Switching to backup…'
+                    : activeServer.kind === 'video'
                     ? isActiveDirectHls
                       ? `Direct HLS${activeServer.quality ? ` · ${activeServer.quality}` : ''}`
                       : `Direct MP4${activeServer.quality ? ` · ${activeServer.quality}` : ''}`

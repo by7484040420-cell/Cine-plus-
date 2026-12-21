@@ -7448,20 +7448,20 @@ async function startServer() {
     if (isSeries) {
       return [
         {
-          id: `srv-tp-hn-${cleanId}`,
-          label: 'HNEmbed · Multi-Audio Fast HD',
-          embedUrl: `https://hnembed.cc/embed/tv/${cleanId}`,
-          sourceUrl: `https://hnembed.cc/embed/tv/${cleanId}`,
-          sourceHost: 'hnembed.cc',
+          id: `srv-tp-vidprime-${cleanId}`,
+          label: 'VidPrime · Direct Series HD',
+          embedUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
+          sourceUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
+          sourceHost: 'vidprime.top',
           kind: 'iframe',
           quality: '1080p',
         },
         {
-          id: `srv-tp-vidprime-${cleanId}`,
-          label: 'VidPrime · Direct Series HD',
-          embedUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
-          sourceUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
-          sourceHost: 'vidprime.top',
+          id: `srv-tp-autoembed-${cleanId}`,
+          label: 'AutoEmbed · Verified Series HD',
+          embedUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
+          sourceUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
+          sourceHost: 'autoembed.me',
           kind: 'iframe',
           quality: '1080p',
         },
@@ -7485,7 +7485,7 @@ async function startServer() {
         },
         {
           id: `srv-tp-vidsrc-${cleanId}`,
-          label: 'VidSrc · Fast Series HD',
+          label: 'VidSrc · Backup Series HD',
           embedUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
           sourceUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
           sourceHost: 'vidsrc.to',
@@ -7494,7 +7494,7 @@ async function startServer() {
         },
         {
           id: `srv-tp-vidsrcsh-${cleanId}`,
-          label: 'VidSrcSH · Verified Series HD',
+          label: 'VidSrcSH · Backup Series HD',
           embedUrl: `https://vidsrc.sh/embed/tv?imdb=${cleanId}`,
           sourceUrl: `https://vidsrc.sh/embed/tv?imdb=${cleanId}`,
           sourceHost: 'vidsrc.sh',
@@ -7503,7 +7503,7 @@ async function startServer() {
         },
         {
           id: `srv-tp-vidfast-${cleanId}`,
-          label: 'VidFast · HD Series',
+          label: 'VidFast · Backup Series',
           embedUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
           sourceUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
           sourceHost: 'vidfast.vc',
@@ -7511,11 +7511,11 @@ async function startServer() {
           quality: '1080p',
         },
         {
-          id: `srv-tp-autoembed-${cleanId}`,
-          label: 'AutoEmbed · Backup Series HD',
-          embedUrl: `https://autoembed.me/tv/imdb/${cleanId}/1/1`,
-          sourceUrl: `https://autoembed.me/tv/imdb/${cleanId}/1/1`,
-          sourceHost: 'autoembed.me',
+          id: `srv-tp-hn-${cleanId}`,
+          label: 'HNEmbed · Multi-Audio Backup',
+          embedUrl: `https://hnembed.cc/embed/tv/${cleanId}`,
+          sourceUrl: `https://hnembed.cc/embed/tv/${cleanId}`,
+          sourceHost: 'hnembed.cc',
           kind: 'iframe',
           quality: '1080p',
         },
@@ -7523,8 +7523,26 @@ async function startServer() {
     }
     return [
       {
+        id: `srv-tp-vidprime-${cleanId}`,
+        label: 'VidPrime · Fast HD Player',
+        embedUrl: `https://vidprime.top/embed/movie/${cleanId}`,
+        sourceUrl: `https://vidprime.top/embed/movie/${cleanId}`,
+        sourceHost: 'vidprime.top',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tp-autoembed-${cleanId}`,
+        label: 'AutoEmbed · Verified HD',
+        embedUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
+        sourceUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
+        sourceHost: 'autoembed.me',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
         id: `srv-tp-framextv-${cleanId}`,
-        label: 'FrameXTV · Fast HD Player',
+        label: 'FrameXTV · Backup HD Player',
         embedUrl: `${fxOrigin}/embed/movie/${cleanId}`,
         sourceUrl: `${fxOrigin}/embed/movie/${cleanId}`,
         sourceHost: new URL(fxOrigin).hostname,
@@ -7541,26 +7559,8 @@ async function startServer() {
         quality: '1080p',
       },
       {
-        id: `srv-tp-hn-${cleanId}`,
-        label: 'HNEmbed · Multi-Audio Fast HD',
-        embedUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
-        sourceUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
-        sourceHost: 'hnembed.cc',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-vidprime-${cleanId}`,
-        label: 'VidPrime · Direct HD',
-        embedUrl: `https://vidprime.top/movie/${cleanId}`,
-        sourceUrl: `https://vidprime.top/movie/${cleanId}`,
-        sourceHost: 'vidprime.top',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
         id: `srv-tp-vidsrc-${cleanId}`,
-        label: 'VidSrc · Fast Mirror HD',
+        label: 'VidSrc · Backup Mirror HD',
         embedUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
         sourceUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
         sourceHost: 'vidsrc.to',
@@ -7569,7 +7569,7 @@ async function startServer() {
       },
       {
         id: `srv-tp-vidsrcsh-${cleanId}`,
-        label: 'VidSrcSH · Verified Mirror HD',
+        label: 'VidSrcSH · Backup Mirror HD',
         embedUrl: `https://vidsrc.sh/embed/movie?imdb=${cleanId}`,
         sourceUrl: `https://vidsrc.sh/embed/movie?imdb=${cleanId}`,
         sourceHost: 'vidsrc.sh',
@@ -7578,7 +7578,7 @@ async function startServer() {
       },
       {
         id: `srv-tp-vidfast-${cleanId}`,
-        label: 'VidFast · HD Stream',
+        label: 'VidFast · Backup Stream',
         embedUrl: `https://vidfast.vc/movie/${cleanId}`,
         sourceUrl: `https://vidfast.vc/movie/${cleanId}`,
         sourceHost: 'vidfast.vc',
@@ -7586,11 +7586,11 @@ async function startServer() {
         quality: '1080p',
       },
       {
-        id: `srv-tp-autoembed-${cleanId}`,
-        label: 'AutoEmbed · Backup HD',
-        embedUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
-        sourceUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
-        sourceHost: 'autoembed.me',
+        id: `srv-tp-hn-${cleanId}`,
+        label: 'HNEmbed · Multi-Audio Backup',
+        embedUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
+        sourceUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
+        sourceHost: 'hnembed.cc',
         kind: 'iframe',
         quality: '1080p',
       },
@@ -7604,11 +7604,20 @@ async function startServer() {
     if (isSeries) {
       return [
         {
-          id: `srv-tmdb-vidrift-${cleanId}`,
-          label: 'VidRift · Fast Series HD',
-          embedUrl: `https://embed.vidrift.net/embed/tv/${cleanId}/1/1`,
-          sourceUrl: `https://embed.vidrift.net/embed/tv/${cleanId}/1/1`,
-          sourceHost: 'embed.vidrift.net',
+          id: `srv-tmdb-vidprime-${cleanId}`,
+          label: 'VidPrime · Direct Series HD',
+          embedUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
+          sourceUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
+          sourceHost: 'vidprime.top',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
+          id: `srv-tmdb-autoembed-${cleanId}`,
+          label: 'AutoEmbed · Verified Series HD',
+          embedUrl: `https://autoembed.me/tv/tmdb/${cleanId}-1-1`,
+          sourceUrl: `https://autoembed.me/tv/tmdb/${cleanId}-1-1`,
+          sourceHost: 'autoembed.me',
           kind: 'iframe',
           quality: '1080p',
         },
@@ -7622,8 +7631,17 @@ async function startServer() {
           quality: '1080p',
         },
         {
+          id: `srv-tmdb-vidrift-${cleanId}`,
+          label: 'VidRift · Backup Series HD',
+          embedUrl: `https://embed.vidrift.net/embed/tv/${cleanId}/1/1`,
+          sourceUrl: `https://embed.vidrift.net/embed/tv/${cleanId}/1/1`,
+          sourceHost: 'embed.vidrift.net',
+          kind: 'iframe',
+          quality: '1080p',
+        },
+        {
           id: `srv-tmdb-vidsrc-${cleanId}`,
-          label: 'VidSrc · Fast Series HD',
+          label: 'VidSrc · Backup Series HD',
           embedUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
           sourceUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
           sourceHost: 'vidsrc.to',
@@ -7632,7 +7650,7 @@ async function startServer() {
         },
         {
           id: `srv-tmdb-vidsrcsh-${cleanId}`,
-          label: 'VidSrcSH · Verified Series HD',
+          label: 'VidSrcSH · Backup Series HD',
           embedUrl: `https://vidsrc.sh/embed/tv?tmdb=${cleanId}`,
           sourceUrl: `https://vidsrc.sh/embed/tv?tmdb=${cleanId}`,
           sourceHost: 'vidsrc.sh',
@@ -7640,26 +7658,8 @@ async function startServer() {
           quality: '1080p',
         },
         {
-          id: `srv-tmdb-hn-${cleanId}`,
-          label: 'HNEmbed · Multi-Audio HD',
-          embedUrl: `https://hnembed.cc/embed/tv/${cleanId}/1/1`,
-          sourceUrl: `https://hnembed.cc/embed/tv/${cleanId}/1/1`,
-          sourceHost: 'hnembed.cc',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tmdb-vidprime-${cleanId}`,
-          label: 'VidPrime · Direct Series HD',
-          embedUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
-          sourceUrl: `https://vidprime.top/tv/${cleanId}/1-1`,
-          sourceHost: 'vidprime.top',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
           id: `srv-tmdb-vidfast-${cleanId}`,
-          label: 'VidFast · HD Series',
+          label: 'VidFast · Backup Series',
           embedUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
           sourceUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
           sourceHost: 'vidfast.vc',
@@ -7667,11 +7667,11 @@ async function startServer() {
           quality: '1080p',
         },
         {
-          id: `srv-tmdb-autoembed-${cleanId}`,
-          label: 'AutoEmbed · Backup Series HD',
-          embedUrl: `https://autoembed.me/tv/tmdb/${cleanId}-1-1`,
-          sourceUrl: `https://autoembed.me/tv/tmdb/${cleanId}-1-1`,
-          sourceHost: 'autoembed.me',
+          id: `srv-tmdb-hn-${cleanId}`,
+          label: 'HNEmbed · Multi-Audio Backup',
+          embedUrl: `https://hnembed.cc/embed/tv/${cleanId}/1/1`,
+          sourceUrl: `https://hnembed.cc/embed/tv/${cleanId}/1/1`,
+          sourceHost: 'hnembed.cc',
           kind: 'iframe',
           quality: '1080p',
         },
@@ -7679,17 +7679,26 @@ async function startServer() {
     }
     return [
       {
-        id: `srv-tmdb-vidrift-${cleanId}`,
-        label: 'VidRift · Fast HD Player',
-        embedUrl: `https://embed.vidrift.net/embed/movie/${cleanId}`,
-        sourceUrl: `https://embed.vidrift.net/embed/movie/${cleanId}`,
-        sourceHost: 'embed.vidrift.net',
+        id: `srv-tmdb-vidprime-${cleanId}`,
+        label: 'VidPrime · Fast HD Player',
+        embedUrl: `https://vidprime.top/embed/movie/${cleanId}`,
+        sourceUrl: `https://vidprime.top/embed/movie/${cleanId}`,
+        sourceHost: 'vidprime.top',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
+        id: `srv-tmdb-autoembed-${cleanId}`,
+        label: 'AutoEmbed · Verified HD',
+        embedUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
+        sourceUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
+        sourceHost: 'autoembed.me',
         kind: 'iframe',
         quality: '1080p',
       },
       {
         id: `srv-tmdb-framextv-${cleanId}`,
-        label: 'FrameXTV · Fast HD Player',
+        label: 'FrameXTV · Backup HD Player',
         embedUrl: `${fxOrigin}/embed/movie/${cleanId}`,
         sourceUrl: `${fxOrigin}/embed/movie/${cleanId}`,
         sourceHost: new URL(fxOrigin).hostname,
@@ -7697,8 +7706,17 @@ async function startServer() {
         quality: '1080p',
       },
       {
+        id: `srv-tmdb-vidrift-${cleanId}`,
+        label: 'VidRift · Backup HD Player',
+        embedUrl: `https://embed.vidrift.net/embed/movie/${cleanId}`,
+        sourceUrl: `https://embed.vidrift.net/embed/movie/${cleanId}`,
+        sourceHost: 'embed.vidrift.net',
+        kind: 'iframe',
+        quality: '1080p',
+      },
+      {
         id: `srv-tmdb-vidsrc-${cleanId}`,
-        label: 'VidSrc · Fast Mirror HD',
+        label: 'VidSrc · Backup Mirror HD',
         embedUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
         sourceUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
         sourceHost: 'vidsrc.to',
@@ -7707,7 +7725,7 @@ async function startServer() {
       },
       {
         id: `srv-tmdb-vidsrcsh-${cleanId}`,
-        label: 'VidSrcSH · Verified Mirror HD',
+        label: 'VidSrcSH · Backup Mirror HD',
         embedUrl: `https://vidsrc.sh/embed/movie?tmdb=${cleanId}`,
         sourceUrl: `https://vidsrc.sh/embed/movie?tmdb=${cleanId}`,
         sourceHost: 'vidsrc.sh',
@@ -7716,7 +7734,7 @@ async function startServer() {
       },
       {
         id: `srv-tmdb-hn-${cleanId}`,
-        label: 'HNEmbed · Multi-Audio Fast HD',
+        label: 'HNEmbed · Multi-Audio Backup',
         embedUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
         sourceUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
         sourceHost: 'hnembed.cc',
@@ -7724,17 +7742,8 @@ async function startServer() {
         quality: '1080p',
       },
       {
-        id: `srv-tmdb-vidprime-${cleanId}`,
-        label: 'VidPrime · Direct HD',
-        embedUrl: `https://vidprime.top/movie/${cleanId}`,
-        sourceUrl: `https://vidprime.top/movie/${cleanId}`,
-        sourceHost: 'vidprime.top',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
         id: `srv-tmdb-vidfast-${cleanId}`,
-        label: 'VidFast · HD Stream',
+        label: 'VidFast · Backup Stream',
         embedUrl: `https://vidfast.vc/movie/${cleanId}`,
         sourceUrl: `https://vidfast.vc/movie/${cleanId}`,
         sourceHost: 'vidfast.vc',
@@ -8911,7 +8920,7 @@ async function startServer() {
           const saved = sharedById.get(it.id);
           if (saved && Array.isArray(saved.servers) && saved.servers.length > 0) {
             const firstSaved = saved.servers[0]?.embedUrl || '';
-            if (/(?:embed\.vidrift\.net|streams\.theneozen\.com|archive\.org\/download|stream\/hdplay|stream\/dm-hls|stream\/vidaraa)/i.test(firstSaved)) {
+            if (/(?:vidprime\.top|autoembed\.me|framextv\.app|embed\.vidrift\.net|streams\.theneozen\.com|archive\.org\/download|stream\/hdplay|stream\/dm-hls|stream\/vidaraa)/i.test(firstSaved)) {
               return { ...it, servers: saved.servers };
             }
           }
@@ -12519,10 +12528,13 @@ async function startServer() {
         ? decodeURIComponent(rawUrl.match(/[?&]path=([^&]+)/i)?.[1] ?? '')
         : normalizeVegaPath(rawUrl);
       if (postPath) {
-        const vegaDetails = await resolveVegaPostDetails(postPath, {
-          skipHdPlayProbe: false,
-          titleHint: title || undefined,
-        });
+        const vegaDetails = await Promise.race([
+          resolveVegaPostDetails(postPath, {
+            skipHdPlayProbe: false,
+            titleHint: title || undefined,
+          }).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2800)),
+        ]);
         if (vegaDetails) {
           if (!title) title = vegaDetails.title;
           let hdPlayEmbed = vegaDetails.hdPlayEmbed;
@@ -12586,7 +12598,10 @@ async function startServer() {
     if (isFilmyFlyUrl) {
       const ffIdMatch = rawUrl.match(/[?&]id=([^&]+)/i);
       const ffTarget = ffIdMatch?.[1] ? decodeURIComponent(ffIdMatch[1]) : rawUrl;
-      const ffDetails = await resolveFilmyFlyPostDetails(ffTarget, title || undefined);
+      const ffDetails = await Promise.race([
+        resolveFilmyFlyPostDetails(ffTarget, title || undefined).catch(() => null),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2800)),
+      ]);
       if (ffDetails) {
         if (!title) title = ffDetails.entry.title;
         if (ffDetails.entry.imdbId) {
@@ -12623,10 +12638,13 @@ async function startServer() {
         ? normalizeVegaPath(decodeURIComponent(rawUrl.match(/[?&]path=([^&]+)/i)?.[1] ?? ''))
         : normalizeVegaPath(rawUrl);
       if (postPath && postPath !== '/') {
-        const hubDetails = await resolveHdHubPostDetails(postPath, {
-          skipHdPlayProbe: false,
-          titleHint: title || undefined,
-        });
+        const hubDetails = await Promise.race([
+          resolveHdHubPostDetails(postPath, {
+            skipHdPlayProbe: false,
+            titleHint: title || undefined,
+          }).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2800)),
+        ]);
         if (hubDetails) {
           if (!title) title = hubDetails.title;
           if (hubDetails.hdPlayEmbed) {
@@ -13260,15 +13278,16 @@ async function startServer() {
     const hindiSafeDirect = verifiedRawDirect.filter((s) => isHindiSafeServer(s));
     const backupHostRank = (u: string): number => {
       const l = u.toLowerCase();
-      if (l.includes('embed.vidrift.net')) return 0;
-      if (l.includes('streams.theneozen.com')) return 1;
-      if (l.includes('dailymotion.com') || /\/videos\/embed\//.test(l)) return 2;
-      if (l.includes('arrowtv.')) return 3;
-      if (l.includes('vidprime.top')) return 4;
-      if (l.includes('vidsrc.to')) return 5;
-      if (l.includes('hnembed.cc')) return 6;
-      if (l.includes('framextv.app')) return 7;
-      return 8;
+      if (l.includes('vidprime.top')) return 0;
+      if (l.includes('autoembed.me')) return 1;
+      if (l.includes('framextv.app')) return 2;
+      if (l.includes('streams.theneozen.com')) return 3;
+      if (l.includes('embed.vidrift.net')) return 4;
+      if (l.includes('dailymotion.com') || /\/videos\/embed\//.test(l)) return 5;
+      if (l.includes('arrowtv.')) return 6;
+      if (l.includes('vidsrc.to')) return 7;
+      if (l.includes('hnembed.cc')) return 8;
+      return 9;
     };
     const sortedRawBackup = [...rawBackup].sort(
       (a, b) => backupHostRank(a.embedUrl) - backupHostRank(b.embedUrl)
@@ -13289,10 +13308,10 @@ async function startServer() {
         return a.rank - b.rank;
       })
       .map((r) => r.srv);
-    // Keep trusted sandbox-safe VidRift/NeoZen mirrors available even when container egress intermittently times out
+    // Keep trusted non-blocking mirrors available even when container egress intermittently times out
     const resilientTrusted = sortedRawBackup.filter(
       (s) =>
-        /(?:embed\.vidrift\.net|streams\.theneozen\.com)/i.test(s.embedUrl) &&
+        /(?:vidprime\.top|autoembed\.me|framextv\.app|streams\.theneozen\.com|embed\.vidrift\.net)/i.test(s.embedUrl) &&
         !checkedBackups.some((c) => c.embedUrl === s.embedUrl)
     );
     const mergedCheckedBackups = [...checkedBackups, ...resilientTrusted].sort(

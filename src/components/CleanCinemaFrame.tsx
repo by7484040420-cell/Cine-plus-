@@ -286,10 +286,10 @@ export function CleanCinemaFrame({
               <AlertTriangle className="h-9 w-9 text-amber-400" aria-hidden="true" />
               <p className="text-sm font-semibold text-white max-w-md">
                 {isSandboxBlockedFrame
-                  ? 'This video host blocks embedding inside a sandboxed frame. Choose another verified source below.'
+                  ? 'This provider blocks playback inside a sandboxed frame. Trying the next authorized source — or choose another source below.'
                   : isLegacyYoutube
-                  ? 'Direct embedded playback is unavailable for this host. Tap below to search a verified playback source.'
-                  : 'This stream is unavailable right now. Tap Retry or search for a verified backup source for the same movie.'}
+                  ? 'Direct embedded playback is unavailable for this host. Tap below to search an authorized backup source.'
+                  : 'This source is unavailable right now. Tap Retry or switch to another authorized source for this movie.'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {!isLegacyYoutube && !isSandboxBlockedFrame && !isSelfOrInvalid && (

@@ -173,7 +173,7 @@ export function isRunningInSandboxedIframe(): boolean {
 }
 
 export function isKnownSandboxBlockingEmbed(rawUrl: string): boolean {
-  return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in)|vidprime\.top|framextv\.app|autoembed\.me|arrowtv\.net|2embed\.|hdplay4u\.)/i.test(
+  return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in)|arrowtv\.net|2embed\.|hdplay4u\.)/i.test(
     rawUrl || ''
   );
 }
@@ -210,22 +210,22 @@ export function buildVerifiedMovieMirrors(
   const srcUrl = `https://www.imdb.com/title/${cleanImdb}/`;
   return [
     {
-      id: `srv-hne-${cleanImdb}`,
+      id: `srv-vpr-${cleanImdb}`,
       label: 'Feed 1 · Fast HD',
       embedUrl: isSeries
-        ? `https://hnembed.cc/embed/tv/${cleanImdb}/${season}/${episode}`
-        : `https://hnembed.cc/embed/movie/${cleanImdb}`,
+        ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vidprime.top/embed/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
       sourceHost: 'stream-1',
       kind: 'iframe',
       quality: '1080p',
     },
     {
-      id: `srv-vpr-${cleanImdb}`,
-      label: 'Feed 2 · Direct HD',
+      id: `srv-ae-${cleanImdb}`,
+      label: 'Feed 2 · Mirror HD',
       embedUrl: isSeries
-        ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}`
-        : `https://vidprime.top/embed/movie/${cleanImdb}`,
+        ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}`
+        : `https://autoembed.me/movie/imdb/${cleanImdb}`,
       sourceUrl: srcUrl,
       sourceHost: 'stream-2',
       kind: 'iframe',
@@ -233,7 +233,7 @@ export function buildVerifiedMovieMirrors(
     },
     {
       id: `srv-ftv-${cleanImdb}`,
-      label: 'Feed 3 · HD',
+      label: 'Feed 3 · Backup HD',
       embedUrl: isSeries
         ? `https://framextv.app/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://framextv.app/embed/movie/${cleanImdb}`,
@@ -244,7 +244,7 @@ export function buildVerifiedMovieMirrors(
     },
     {
       id: `srv-vsto-${cleanImdb}`,
-      label: 'Feed 4 · Backup HD',
+      label: 'Mirror 4 · Backup',
       embedUrl: isSeries
         ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://vidsrc.to/embed/movie/${cleanImdb}`,
@@ -254,11 +254,11 @@ export function buildVerifiedMovieMirrors(
       quality: '1080p',
     },
     {
-      id: `srv-ae-${cleanImdb}`,
-      label: 'Feed 5 · Mirror HD',
+      id: `srv-hne-${cleanImdb}`,
+      label: 'Mirror 5 · Backup',
       embedUrl: isSeries
-        ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}`
-        : `https://autoembed.me/movie/imdb/${cleanImdb}`,
+        ? `https://hnembed.cc/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://hnembed.cc/embed/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
       sourceHost: 'stream-5',
       kind: 'iframe',

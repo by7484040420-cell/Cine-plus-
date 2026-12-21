@@ -164,6 +164,38 @@ function formatAudioTrackLabel(track: { name?: string; lang?: string }, idx: num
   return `Audio ${idx + 1}`;
 }
 
+export interface HlsSubtitleTrackInfo {
+  index: number;
+  name: string;
+  lang: string;
+  label: string;
+}
+
+export function findPreferredCappedLevel(
+  levels: Array<{ height?: number; bitrate?: number }>,
+  maxHeight = 480
+): number {
+  if (!levels || levels.length === 0) return -1;
+  let bestIdx = -1;
+  let bestHeight = -1;
+  let lowestIdx = 0;
+  let lowestScore = Number.POSITIVE_INFINITY;
+  levels.forEach((lvl, idx) => {
+    const h = Number(lvl.height) || 0;
+    const br = Number(lvl.bitrate) || 0;
+    const score = h > 0 ? h * 10_000 + br : br || idx + 1;
+    if (score < lowestScore) {
+      lowestScore = score;
+      lowestIdx = idx;
+    }
+    if (h > 0 && h <= maxHeight && h >= bestHeight) {
+      bestHeight = h;
+      bestIdx = idx;
+    }
+  });
+  return bestIdx >= 0 ? bestIdx : lowestIdx;
+}
+
 export function useHlsVideo(
   videoRef: RefObject<HTMLVideoElement | null>,
   streamUrl: string,
@@ -173,11 +205,13 @@ export function useHlsVideo(
     dataSaver?: boolean;
     selectedLevel?: number;
     selectedAudioTrack?: number;
+    selectedSubtitleTrack?: number;
     startPosition?: number;
     onLevelsLoaded?: (levels: HlsQualityLevel[]) => void;
     onActiveLevelChanged?: (levelIndex: number) => void;
     onAudioTracksLoaded?: (tracks: HlsAudioTrackInfo[]) => void;
     onActiveAudioTrackChanged?: (trackIndex: number) => void;
+    onSubtitleTracksLoaded?: (tracks: HlsSubtitleTrackInfo[]) => void;
   }
 ) {
   const hlsRef = useRef<Hls | null>(null);
@@ -186,11 +220,16 @@ export function useHlsVideo(
   const onActiveLevelRef = useRef(options?.onActiveLevelChanged);
   const onAudioTracksRef = useRef(options?.onAudioTracksLoaded);
   const onActiveAudioTrackRef = useRef(options?.onActiveAudioTrackChanged);
+  const onSubtitleTracksRef = useRef(options?.onSubtitleTracksLoaded);
+  const selectedLevelRef = useRef<number>(options?.selectedLevel ?? -1);
   const selectedAudioTrackRef = useRef<number>(options?.selectedAudioTrack ?? -1);
+  const selectedSubtitleTrackRef = useRef<number>(options?.selectedSubtitleTrack ?? -1);
+  const dataSaverRef = useRef<boolean>(Boolean(options?.dataSaver));
   const startPositionRef = useRef<number>(options?.startPosition ?? -1);
   const dataSaver = Boolean(options?.dataSaver);
   const selectedLevel = options?.selectedLevel ?? -1;
   const selectedAudioTrack = options?.selectedAudioTrack ?? -1;
+  const selectedSubtitleTrack = options?.selectedSubtitleTrack ?? -1;
 
   useEffect(() => {
     onFatalRef.current = onFatalHlsError;
@@ -213,8 +252,24 @@ export function useHlsVideo(
   }, [options?.onActiveAudioTrackChanged]);
 
   useEffect(() => {
+    onSubtitleTracksRef.current = options?.onSubtitleTracksLoaded;
+  }, [options?.onSubtitleTracksLoaded]);
+
+  useEffect(() => {
+    selectedLevelRef.current = selectedLevel;
+  }, [selectedLevel]);
+
+  useEffect(() => {
     selectedAudioTrackRef.current = selectedAudioTrack;
   }, [selectedAudioTrack]);
+
+  useEffect(() => {
+    selectedSubtitleTrackRef.current = selectedSubtitleTrack;
+  }, [selectedSubtitleTrack]);
+
+  useEffect(() => {
+    dataSaverRef.current = dataSaver;
+  }, [dataSaver]);
 
   useEffect(() => {
     startPositionRef.current = options?.startPosition ?? -1;
@@ -226,6 +281,7 @@ export function useHlsVideo(
       hlsRef.current = null;
       onLevelsRef.current?.([]);
       onAudioTracksRef.current?.([]);
+      onSubtitleTracksRef.current?.([]);
       return;
     }
 
@@ -235,7 +291,8 @@ export function useHlsVideo(
       let mediaRetries = 0;
       let lastKnownTimeSec = 0;
       let swappedCodecOnce = false;
-      const slowNet = isSlowNetworkConnection(dataSaver);
+      const initialDataSaver = dataSaverRef.current;
+      const slowNet = isSlowNetworkConnection(initialDataSaver);
       const caps = getBrowserCodecCapabilities();
       const initialStart = startPositionRef.current > 2 ? startPositionRef.current : -1;
 
@@ -243,17 +300,17 @@ export function useHlsVideo(
         enableWorker: !isNativeCapacitorApp(),
         capLevelToPlayerSize: true,
         startPosition: initialStart,
-        // Fast start with healthy buffer sizes so mobile networks don't stall/restart mid-movie
+        // Fast start capped at <=480p — never auto-jumps to 720p/1080p unless the user explicitly selects it
         startLevel: 0,
         startFragPrefetch: true,
-        abrEwmaDefaultEstimate: getInitialAbrEstimateBps(dataSaver),
+        abrEwmaDefaultEstimate: getInitialAbrEstimateBps(initialDataSaver),
         abrEwmaFastLive: 2.5,
         abrEwmaSlowLive: 7.0,
-        abrBandWidthFactor: dataSaver ? 0.65 : slowNet ? 0.72 : 0.8,
-        abrBandWidthUpFactor: dataSaver ? 0.45 : slowNet ? 0.5 : 0.65,
+        abrBandWidthFactor: initialDataSaver ? 0.65 : slowNet ? 0.72 : 0.8,
+        abrBandWidthUpFactor: initialDataSaver ? 0.4 : slowNet ? 0.45 : 0.55,
         abrMaxWithRealBitrate: true,
-        maxBufferLength: dataSaver ? 8 : 16,
-        maxMaxBufferLength: dataSaver ? 20 : slowNet ? 24 : 36,
+        maxBufferLength: initialDataSaver ? 8 : 16,
+        maxMaxBufferLength: initialDataSaver ? 20 : slowNet ? 24 : 36,
         backBufferLength: dataSaver ? 8 : 15,
         maxBufferHole: 1.5,
         nudgeMaxRetry: 5,
@@ -346,22 +403,56 @@ export function useHlsVideo(
           })
           .sort((a, b) => (b.height - a.height) || (b.bitrate - a.bitrate));
         onLevelsRef.current?.(parsedLevels);
-        const lowestIdx = parsedLevels.length > 0 ? parsedLevels[parsedLevels.length - 1].index : 0;
-        if (selectedLevel >= 0) {
-          hls.autoLevelCapping = -1;
-          hls.currentLevel = selectedLevel;
-          hls.nextLevel = selectedLevel;
-        } else if (selectedLevel === -3) {
-          hls.autoLevelCapping = dataSaver ? pickDataSaverCapLevel(rawLevels, caps) : -1;
+        const cap480Idx = findPreferredCappedLevel(rawLevels, 480);
+        const curSelectedLevel = selectedLevelRef.current;
+        if (curSelectedLevel >= 0 && curSelectedLevel < rawLevels.length) {
+          // Strict manual resolution lock — never upscales or changes automatically
+          hls.autoLevelCapping = curSelectedLevel;
+          hls.currentLevel = curSelectedLevel;
+          hls.nextLevel = curSelectedLevel;
+          hls.loadLevel = curSelectedLevel;
+        } else if (curSelectedLevel === -3) {
+          // Auto mode strictly capped at <=480p (or data-saver cap) — NEVER auto-increases to 720p/1080p
+          const capIdx = dataSaverRef.current ? pickDataSaverCapLevel(rawLevels, caps) : cap480Idx;
+          hls.autoLevelCapping = capIdx;
           hls.currentLevel = -1;
           hls.nextLevel = -1;
         } else {
-          // Default (-1): Instant Fast Start locked at lowest quality until user manually raises quality
-          hls.currentLevel = lowestIdx;
-          hls.nextLevel = lowestIdx;
-          hls.autoLevelCapping = lowestIdx;
+          // Default (-1): Locked strictly at <=480p (or lowest available) until user manually chooses higher quality
+          hls.autoLevelCapping = cap480Idx;
+          hls.currentLevel = cap480Idx;
+          hls.nextLevel = cap480Idx;
+          hls.loadLevel = cap480Idx;
         }
         enforceHindiOrSelectedAudio(data.audioTracks as Array<{ name?: string; lang?: string; default?: boolean; id?: number }>);
+        const rawSubs = hls.subtitleTracks ?? [];
+        if (rawSubs.length > 0) {
+          onSubtitleTracksRef.current?.(
+            rawSubs.map((t, idx) => ({
+              index: idx,
+              name: (t.name || '').trim(),
+              lang: (t.lang || '').trim(),
+              label: (t.name || t.lang || `Subtitle ${idx + 1}`).trim(),
+            }))
+          );
+          if (selectedSubtitleTrackRef.current >= -1) {
+            hls.subtitleTrack = selectedSubtitleTrackRef.current;
+          }
+        } else {
+          onSubtitleTracksRef.current?.([]);
+        }
+      });
+
+      hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_event, data) => {
+        const rawSubs = (data.subtitleTracks ?? []) as Array<{ name?: string; lang?: string }>;
+        onSubtitleTracksRef.current?.(
+          rawSubs.map((t, idx) => ({
+            index: idx,
+            name: (t.name || '').trim(),
+            lang: (t.lang || '').trim(),
+            label: (t.name || t.lang || `Subtitle ${idx + 1}`).trim(),
+          }))
+        );
       });
 
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, (_event, data) => {
@@ -446,54 +537,86 @@ export function useHlsVideo(
 
       return () => {
         el.removeEventListener('timeupdate', trackPlaybackPos);
-        hls.destroy();
+        try {
+          hls.stopLoad();
+          hls.detachMedia();
+          hls.destroy();
+        } catch {}
         hlsRef.current = null;
+        // Full cleanup of previous <video> instance so no ghost audio or memory leak persists across movie switches
+        try {
+          el.pause();
+          el.removeAttribute('src');
+          el.load();
+        } catch {}
       };
     }
 
     // Native HLS fallback (iOS Safari)
     onLevelsRef.current?.([]);
     onAudioTracksRef.current?.([]);
+    onSubtitleTracksRef.current?.([]);
     if (el.canPlayType('application/vnd.apple.mpegurl')) {
       el.src = streamUrl;
       el.load();
-      return;
+      return () => {
+        try {
+          el.pause();
+          el.removeAttribute('src');
+          el.load();
+        } catch {}
+      };
     }
 
     el.src = streamUrl;
-  }, [videoRef, streamUrl, enabled, dataSaver]);
+    return () => {
+      try {
+        el.pause();
+        el.removeAttribute('src');
+        el.load();
+      } catch {}
+    };
+  }, [videoRef, streamUrl, enabled]);
 
-  // Live manual/auto quality switch without restarting playback
+  // Live manual/capped quality switch WITHOUT destroying/reloading the stream or losing position
   useEffect(() => {
     const hls = hlsRef.current;
     if (!hls) return;
     const rawLevels = hls.levels ?? [];
-    let lowestIdx = 0;
-    let lowestScore = Number.POSITIVE_INFINITY;
-    rawLevels.forEach((lvl, idx) => {
-      const h = Number(lvl.height) || 0;
-      const br = Number(lvl.bitrate) || 0;
-      const score = h > 0 ? h * 10_000 + br : br || idx + 1;
-      if (score < lowestScore) {
-        lowestScore = score;
-        lowestIdx = idx;
-      }
-    });
+    if (rawLevels.length === 0) return;
+    const cap480Idx = findPreferredCappedLevel(rawLevels, 480);
     if (selectedLevel === -3) {
+      // Auto mode strictly capped at <=480p (or data-saver cap) — NEVER auto-jumps to 720p/1080p!
       const caps = getBrowserCodecCapabilities();
-      hls.autoLevelCapping = dataSaver ? pickDataSaverCapLevel(rawLevels, caps) : -1;
+      const capIdx = dataSaver ? pickDataSaverCapLevel(rawLevels, caps) : cap480Idx;
+      hls.autoLevelCapping = capIdx;
       hls.currentLevel = -1;
       hls.nextLevel = -1;
     } else if (selectedLevel < 0) {
-      hls.autoLevelCapping = lowestIdx;
-      hls.currentLevel = lowestIdx;
-      hls.nextLevel = lowestIdx;
-    } else {
-      hls.autoLevelCapping = -1;
+      // Locked <=480p default
+      hls.autoLevelCapping = cap480Idx;
+      hls.currentLevel = cap480Idx;
+      hls.nextLevel = cap480Idx;
+      hls.loadLevel = cap480Idx;
+    } else if (selectedLevel < rawLevels.length) {
+      // Strict manual lock to exact chosen resolution (360p/480p/720p/1080p)
+      hls.autoLevelCapping = selectedLevel;
       hls.currentLevel = selectedLevel;
       hls.nextLevel = selectedLevel;
+      hls.loadLevel = selectedLevel;
     }
   }, [selectedLevel, dataSaver]);
+
+  // Live subtitle track switch without restarting playback
+  useEffect(() => {
+    const hls = hlsRef.current;
+    if (!hls) return;
+    const tracks = hls.subtitleTracks ?? [];
+    if (tracks.length === 0 && selectedSubtitleTrack !== -1) return;
+    try {
+      hls.subtitleTrack = selectedSubtitleTrack;
+    } catch {}
+  }, [selectedSubtitleTrack]);
 
   // Live manual/auto Hindi audio track switch without restarting playback
   useEffect(() => {
