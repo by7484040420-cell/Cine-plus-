@@ -648,8 +648,18 @@ export function TheaterPlayer({
       const reliableDirect = directCandidates.filter(
         (s) => !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)
       );
+      const isDeadHost = (u: string) =>
+        /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.(?:pro|vc|in|me)|rozgarlelo\.modiplay\.xyz)/i.test(u || '');
       const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
       const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
+      const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
+      const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
+      const safeCleanIframePick = initialServers.find(
+        (s) =>
+          s.kind === 'iframe' &&
+          !isDeadHost(s.embedUrl) &&
+          (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl))
+      );
       if (reliableDirect.length > 0) {
         initialPick =
           [...reliableDirect].sort(
@@ -659,14 +669,20 @@ export function TheaterPlayer({
         initialPick = vidRiftPick;
       } else if (neoZenPick) {
         initialPick = neoZenPick;
+      } else if (autoEmbedPick) {
+        initialPick = autoEmbedPick;
       } else if (directCandidates.length > 0) {
         initialPick =
           [...directCandidates].sort(
             (a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet)
           )[0] ?? directCandidates[0];
+      } else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) {
+        initialPick = vidPrimePick;
+      } else if (safeCleanIframePick) {
+        initialPick = safeCleanIframePick;
       } else if (inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
         const nonSandboxPick = initialServers.find(
-          (s) => s.kind === 'video' || !isKnownSandboxBlockingEmbed(s.embedUrl)
+          (s) => s.kind === 'video' || (!isDeadHost(s.embedUrl) && !isKnownSandboxBlockingEmbed(s.embedUrl))
         );
         if (nonSandboxPick) initialPick = nonSandboxPick;
       }

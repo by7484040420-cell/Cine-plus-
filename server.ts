@@ -13277,11 +13277,11 @@ async function startServer() {
     const hindiSafeDirect = verifiedRawDirect.filter((s) => isHindiSafeServer(s));
     const backupHostRank = (u: string): number => {
       const l = u.toLowerCase();
-      if (l.includes('vidprime.top')) return 0;
-      if (l.includes('autoembed.me')) return 1;
-      if (l.includes('framextv.app')) return 2;
-      if (l.includes('streams.theneozen.com')) return 3;
-      if (l.includes('embed.vidrift.net')) return 4;
+      if (l.includes('autoembed.me')) return 0;
+      if (l.includes('embed.vidrift.net')) return 1;
+      if (l.includes('streams.theneozen.com')) return 2;
+      if (l.includes('vidprime.top')) return 3;
+      if (l.includes('framextv.app')) return 4;
       if (l.includes('dailymotion.com') || /\/videos\/embed\//.test(l)) return 5;
       if (l.includes('arrowtv.')) return 6;
       if (l.includes('vidsrc.to')) return 7;
@@ -17274,9 +17274,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   const DEFAULT_APP_RELEASE: SharedAppRelease = {
     version: '3.3.245',
     buildNumber: 245,
-    title: 'CinePulse Live Server URL Fix',
+    title: 'CinePulse Update',
     notes:
-      'Switched Android APK and OTA workflows from the inactive preview URL to live https://cine-plus.ai.studio so catalog, posters, Watch Party, and streams match the website.',
+      'Faster movie playback, improved streaming reliability, and bug fixes for CinePulse.',
     githubRepo: 'by7484040420-cell/Cine-plus-',
     githubBranch: 'main',
     otaManifestUrl:

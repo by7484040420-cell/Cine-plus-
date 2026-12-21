@@ -27,7 +27,35 @@ export function sanitizeOtaManifestUrl(rawUrl?: string): string | undefined {
   return trimmed;
 }
 
-export function sanitizeAppReleaseInfo<T extends { otaManifestUrl?: string; githubRepo?: string; notes?: string }>(
+export function sanitizePublicUpdateText(raw: string | undefined, fallback: string): string {
+  const text = (raw || '').trim();
+  if (!text) return fallback;
+  if (/(?:github|githubusercontent|by\d{6,}|7484040420|ota-dist|\.ai\.studio|workflow|commit|branch|repo)/i.test(text)) {
+    return fallback;
+  }
+  const cleaned = text
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/\bgithub\b/gi, 'CinePulse')
+    .replace(/by7484040420[-a-z0-9_/]*/gi, '')
+    .replace(/7484040420/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return cleaned.length >= 8 ? cleaned : fallback;
+}
+
+export function sanitizePublicUpdateTitle(raw: string | undefined): string {
+  const text = (raw || '').trim();
+  if (!text || /(?:github|by\d{6,}|7484040420|ota|manifest|workflow|repo|url|server|ai\.studio)/i.test(text)) {
+    return 'CinePulse Update';
+  }
+  const cleaned = text
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return cleaned || 'CinePulse Update';
+}
+
+export function sanitizeAppReleaseInfo<T extends { otaManifestUrl?: string; githubRepo?: string; notes?: string; title?: string }>(
   release: T
 ): T {
   const next = { ...release };
@@ -40,6 +68,12 @@ export function sanitizeAppReleaseInfo<T extends { otaManifestUrl?: string; gith
   if (typeof next.notes === 'string' && next.notes.includes('by7484040420-cell/Ai')) {
     next.notes = next.notes.replace(/by7484040420-cell\/Ai/g, 'by7484040420-cell/Cine-plus-');
   }
+  // Keep display title & notes strictly CinePulse white-labeled (zero GitHub / phone number / URL leaks)
+  next.title = sanitizePublicUpdateTitle(next.title);
+  next.notes = sanitizePublicUpdateText(
+    next.notes,
+    'A new CinePulse update is ready with faster streaming, bug fixes, and improved stability.'
+  );
   return next;
 }
 
@@ -172,13 +206,15 @@ export function isRunningInSandboxedIframe(): boolean {
   }
 }
 
-export function isKnownSandboxBlockingEmbed(_rawUrl: string): boolean {
-  // Movie/TV iframes now run without a blocking sandbox attribute in CleanCinemaFrame.
-  return false;
+export function isKnownSandboxBlockingEmbed(rawUrl: string): boolean {
+  // Only used when the outer window itself is framed/sandboxed so we skip hosts that render a sandbox error page.
+  return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in|cc|pm)|vidlink\.pro|2embed\.|hdplay4u\.)/i.test(
+    rawUrl || ''
+  );
 }
 
 const DEAD_EMBED_HOST_RE =
-  /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.pro|vidfast\.vc)/i;
+  /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.pro|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i;
 
 function extractImdbAndSeriesInfo(rawUrl: string, fallbackImdbId?: string): {
   imdbId: string;
@@ -1066,7 +1102,7 @@ export function hasNativeAdmobEngine(): boolean {
 export function getNativeAdmobStatus(): string {
   try {
     const bridge = getNativeBridge();
-    if (!bridge?.hasAdmobEngine?.()) return 'Install new GitHub APK (v3.3.249+) for live AdMob SDK';
+    if (!bridge?.hasAdmobEngine?.()) return 'Update CinePulse to the latest version for live ads';
     return bridge.getAdmobStatus?.() || 'AdMob SDK installed';
   } catch {
     return 'Status unavailable';

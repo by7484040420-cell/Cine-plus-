@@ -89,6 +89,8 @@ import {
   prewarmStreamForVideo,
   readApiCache,
   sanitizeAppReleaseInfo,
+  sanitizePublicUpdateText,
+  sanitizePublicUpdateTitle,
   setAppliedDistHash,
   setNativePlaybackActiveForPip,
   setSavedBackendOrigin,
@@ -1027,7 +1029,7 @@ export default function App() {
     );
     const buildAhead = Boolean(latestRelease && latestRelease.buildNumber > seenBuildNumber);
     if (!swUpdateReady && !buildAhead && !distChanged) return;
-    if (isUserBusyInMedia && !buildAhead) return;
+    // Mandatory update stays enforced whenever a new CinePulse version is ready
 
     const targetBuild = latestRelease?.buildNumber ?? seenBuildNumber;
     const targetHash = latestRelease?.distHash ?? '';
@@ -4890,7 +4892,7 @@ export default function App() {
                     }}
                     className="w-full rounded-xl border border-emerald-500/40 bg-emerald-950/35 px-3 py-2 text-left text-xs text-emerald-100 hover:bg-emerald-950/60"
                   >
-                    Update ready: v{latestRelease.version} — Tap to apply
+                    CinePulse update ready: v{latestRelease.version}
                   </button>
                 )}
 
@@ -5113,57 +5115,6 @@ export default function App() {
             : 'w-full max-w-full space-y-5 px-1.5 sm:px-3 pt-2 md:pt-3 overflow-x-clip'
         }
       >
-        {(swUpdateReady ||
-          (latestRelease &&
-            !updateBannerDismissed &&
-            latestRelease.buildNumber > seenBuildNumber)) && (
-          <div
-            role="status"
-            className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-rose-500/50 bg-gradient-to-r from-rose-950/75 via-zinc-900 to-zinc-950 px-4 py-3.5 text-xs shadow-lg"
-          >
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5 rounded-xl bg-rose-600 p-2 text-white shrink-0">
-                <Rocket className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div className="space-y-0.5">
-                <p className="font-semibold text-white text-sm">
-                  {latestRelease?.title || 'New App Update Ready'}{' '}
-                  <span className="ml-1 rounded bg-rose-600/25 px-1.5 py-0.5 font-mono-tabular text-[11px] text-rose-300">
-                    v{latestRelease?.version ?? 'Latest'}
-                  </span>
-                </p>
-                <p className="text-zinc-300 leading-relaxed">
-                  {latestRelease?.notes ||
-                    'New TV shows, movies, and latest app features are ready.'}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {latestRelease?.apkUrl && (
-                <a
-                  href={latestRelease.apkUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="cp-btn-emerald inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Download APK</span>
-                </a>
-              )}
-              <button
-                type="button"
-                disabled={otaUpdating}
-                onClick={() => void handleApplyAppUpdate()}
-                className="cp-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs font-semibold disabled:opacity-60"
-              >
-                <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{otaUpdating ? `Updating ${otaProgressPct}%` : 'Update Now'}</span>
-              </button>
-            </div>
-          </div>
-        )}
-
         {liveSyncNotice && (
           <div
             role="status"
@@ -8135,8 +8086,9 @@ export default function App() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Mandatory App Update Required"
-            className="fixed inset-0 z-[300] flex items-center justify-center bg-[#050507]/98 p-5 backdrop-blur-2xl"
+            aria-label="CinePulse Update Required"
+            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#050507] p-5 select-none touch-none"
           >
             <div className="w-full max-w-md rounded-3xl border border-rose-500/60 bg-zinc-950 p-6 sm:p-8 shadow-[0_28px_90px_-12px_rgba(225,29,72,0.65)] space-y-5 text-center">
               <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-rose-500/50 bg-zinc-900 shadow-lg shadow-rose-900/40">
@@ -8144,39 +8096,50 @@ export default function App() {
               </div>
 
               <div className="space-y-2">
-                <p className="font-mono-tabular text-xs font-bold tracking-wider text-rose-400">
-                  MANDATORY UPDATE REQUIRED · v{latestRelease?.version || 'Latest'}
+                <p className="font-mono-tabular text-xs font-bold uppercase tracking-wider text-rose-400">
+                  CinePulse Update · v{latestRelease?.version || 'Latest'}
                 </p>
                 <h2 className="font-display text-2xl font-bold text-white leading-tight [text-wrap:balance]">
-                  {latestRelease?.title || 'New CinePulse Update Ready'}
+                  {sanitizePublicUpdateTitle(latestRelease?.title)}
                 </h2>
                 <p className="text-sm text-zinc-300 leading-relaxed">
-                  {latestRelease?.notes ||
-                    'Update is required to continue using CinePulse. All movies, live channels, and fixes are inside this update.'}
+                  {sanitizePublicUpdateText(
+                    latestRelease?.notes,
+                    'A new version of CinePulse is required to continue. All movies, live channels, and performance improvements are included.'
+                  )}
                 </p>
               </div>
 
-              {otaUpdating && (
-                <div className="space-y-2 text-left">
-                  <div className="flex items-center justify-between text-xs font-mono-tabular text-zinc-300">
-                    <span>{otaStatusText || 'Installing fast update...'}</span>
-                    <span>{otaProgressPct}%</span>
-                  </div>
-                  <div className="h-3 w-full overflow-hidden rounded-full bg-zinc-800">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 transition-all duration-150"
-                      style={{ width: `${Math.max(10, otaProgressPct)}%` }}
-                    />
-                  </div>
+              <div className="space-y-2 text-left">
+                <div className="flex items-center justify-between text-xs font-mono-tabular text-zinc-300">
+                  <span>
+                    {otaUpdating
+                      ? otaStatusText && !/(?:github|by\d{6,}|7484040420|http)/i.test(otaStatusText)
+                        ? otaStatusText
+                        : 'Updating CinePulse...'
+                      : otaErrorText
+                      ? 'Waiting for internet connection...'
+                      : 'Ready to install CinePulse update'}
+                  </span>
+                  <span>{otaUpdating ? `${otaProgressPct}%` : '0%'}</span>
                 </div>
-              )}
+                <div className="h-3 w-full overflow-hidden rounded-full bg-zinc-800">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 transition-all duration-200"
+                    style={{ width: `${otaUpdating ? Math.max(12, otaProgressPct) : 6}%` }}
+                  />
+                </div>
+              </div>
 
               {otaErrorText && (
                 <p
                   role="alert"
                   className="rounded-xl border border-rose-500/40 bg-rose-950/45 px-3.5 py-2.5 text-xs text-rose-200"
                 >
-                  {otaErrorText}
+                  {sanitizePublicUpdateText(
+                    otaErrorText,
+                    'Update could not finish. Please check your internet connection and tap Update Now.'
+                  )}
                 </p>
               )}
 
@@ -8185,7 +8148,7 @@ export default function App() {
                   type="button"
                   disabled={otaUpdating}
                   onClick={() => void handleApplyAppUpdate()}
-                  className="cp-btn-primary inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold disabled:opacity-60"
+                  className="cp-btn-primary inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold disabled:opacity-70"
                 >
                   {otaUpdating ? (
                     <Loader2 className="h-4.5 w-4.5 animate-spin" aria-hidden="true" />
@@ -8194,33 +8157,21 @@ export default function App() {
                   )}
                   <span>
                     {otaUpdating
-                      ? `Updating Fast (${otaProgressPct}%)...`
+                      ? `Updating CinePulse (${otaProgressPct}%)...`
                       : otaErrorText
-                      ? 'Retry Update Now'
-                      : 'Update Now to Continue'}
+                      ? 'Retry CinePulse Update'
+                      : 'Update CinePulse Now'}
                   </span>
                 </button>
-
-                {latestRelease?.apkUrl && (
-                  <a
-                    href={latestRelease.apkUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 hover:text-white"
-                  >
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    <span>Download Full APK Package</span>
-                  </a>
-                )}
               </div>
               <p className="text-[11px] text-zinc-500">
-                App cannot be used until this update is installed.
+                Please keep CinePulse open until the update finishes completely.
               </p>
             </div>
           </div>
         )}
 
-      <DownloadQualityModal
+            <DownloadQualityModal
         video={downloadModalVideo}
         onClose={() => setDownloadModalVideo(null)}
         onOfflineVaultChanged={() => setOfflineFiles(listOfflineCopies())}

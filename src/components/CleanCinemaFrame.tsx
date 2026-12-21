@@ -172,7 +172,7 @@ export function CleanCinemaFrame({
   }, [onAutoBlocked]);
 
   const isLegacyYoutube = isYoutubeUrl(embedUrl);
-  const isSandboxBlockedFrame = false;
+  const isSandboxBlockedFrame = !isLegacyYoutube && isRunningInSandboxedIframe() && isKnownSandboxBlockingEmbed(embedUrl);
 
   useEffect(() => {
     closeNativeYoutubePlayer();
@@ -280,13 +280,11 @@ export function CleanCinemaFrame({
             </>
           ) : (
             <>
-              <AlertTriangle className="h-9 w-9 text-amber-400" aria-hidden="true" />
+              {isSandboxBlockedFrame ? <Loader2 className="h-9 w-9 animate-spin text-rose-500" aria-hidden="true" /> : <AlertTriangle className="h-9 w-9 text-amber-400" aria-hidden="true" />}
               <p className="text-sm font-semibold text-white max-w-md">
-                {isSandboxBlockedFrame
-                  ? 'This provider blocks playback inside a sandboxed frame. Trying the next authorized source — or choose another source below.'
-                  : isLegacyYoutube
-                  ? 'Direct embedded playback is unavailable for this host. Tap below to search an authorized backup source.'
-                  : 'This source is unavailable right now. Tap Retry or switch to another authorized source for this movie.'}
+                {isSandboxBlockedFrame || resolvingMirror
+                  ? 'Connecting to CinePulse HD stream...'
+                  : 'This stream is busy right now. Switching to another HD feed or tap Retry.'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {!isLegacyYoutube && !isSandboxBlockedFrame && !isSelfOrInvalid && (
