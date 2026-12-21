@@ -20,6 +20,8 @@ import {
 interface VastPreRollPlayerProps {
   adConfig: AdConfig;
   videoKey: string;
+  adIndex?: number;
+  adTotal?: number;
   onComplete: (adDisplayed: boolean) => void;
 }
 
@@ -122,7 +124,8 @@ function formatAdTimer(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRollPlayerProps) {
+export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1, onComplete }: VastPreRollPlayerProps) {
+  const podLabel = adTotal > 1 ? `Ad ${Math.min(adIndex, adTotal)} of ${adTotal}` : "Ad";
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const imaHostRef = useRef<HTMLDivElement | null>(null);
   const imaContainerRef = useRef<HTMLDivElement | null>(null);
@@ -508,7 +511,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
       >
         <div className="flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/90 px-4 py-2 text-xs font-medium text-zinc-200">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" aria-hidden="true" />
-          <span>{isTestAd ? 'Loading test ad...' : 'Starting ad...'}</span>
+          <span>{adTotal > 1 ? `Loading ${podLabel}...` : isTestAd ? 'Loading test ad...' : 'Starting ad...'}</span>
         </div>
       </div>
     );
@@ -589,7 +592,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
         <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
           <div className="inline-flex items-center gap-2 rounded-md bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
             <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-950">
-              {isTestAd ? 'Test Ad' : 'Ad'}
+              {adTotal > 1 ? (isTestAd ? `Test ${podLabel}` : podLabel) : isTestAd ? 'Test Ad' : 'Ad'}
             </span>
             <span className="font-mono-tabular text-zinc-200">{formatAdTimer(remainingSec)}</span>
           </div>
@@ -637,7 +640,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
               onClick={handleSkip}
               className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-white/35 bg-black/85 px-4 text-xs font-bold text-white shadow-lg backdrop-blur-md transition hover:bg-zinc-900 active:scale-95 sm:text-sm"
             >
-              <span>Skip Ad</span>
+              <span>{adIndex < adTotal ? `Skip (${adTotal - adIndex} left)` : "Skip Ad"}</span>
               <SkipForward className="h-4 w-4 fill-white" aria-hidden="true" />
             </button>
           ) : (
@@ -687,7 +690,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, onComplete }: VastPreRol
 
       <div className="relative z-10 flex items-center justify-between gap-2">
         <span className="rounded bg-amber-400 px-2 py-0.5 text-[11px] font-bold uppercase text-zinc-950">
-          {isTestAd ? 'Test Ad' : 'Ad'}
+          {adTotal > 1 ? (isTestAd ? `Test ${podLabel}` : podLabel) : isTestAd ? 'Test Ad' : 'Ad'}
         </span>
       </div>
 
