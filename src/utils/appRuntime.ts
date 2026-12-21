@@ -172,10 +172,9 @@ export function isRunningInSandboxedIframe(): boolean {
   }
 }
 
-export function isKnownSandboxBlockingEmbed(rawUrl: string): boolean {
-  return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in)|arrowtv\.net|2embed\.|hdplay4u\.)/i.test(
-    rawUrl || ''
-  );
+export function isKnownSandboxBlockingEmbed(_rawUrl: string): boolean {
+  // Movie/TV iframes now run without a blocking sandbox attribute in CleanCinemaFrame.
+  return false;
 }
 
 const DEAD_EMBED_HOST_RE =
@@ -580,7 +579,7 @@ export async function searchArchiveHindiDirectFallback(
       (d) => {
         if (!d.identifier || !d.title) return false;
         if (isNonMovieTrailerOrNewsTitle(d.title)) return false;
-        if (/youtube-|mirrortube|trailer|gameplay/i.test(d.identifier)) return false;
+        if (/youtube-|mirrortube|trailer|gameplay|jukebox|ost|song|music|soundtrack|shemaroo/i.test(d.identifier)) return false;
         if (!isStrictTitleMatch(d.title, query)) return false;
         const langText = Array.isArray(d.language) ? d.language.join(' ') : String(d.language || '');
         const descText = Array.isArray(d.description) ? d.description.join(' ') : String(d.description || '');
@@ -601,13 +600,20 @@ export async function searchArchiveHindiDirectFallback(
         });
         if (!filesRes.ok) continue;
         const filesJson = (await filesRes.json()) as {
-          result?: Array<{ name?: string; size?: string; height?: string; format?: string }>;
+          result?: Array<{ name?: string; size?: string; height?: string; format?: string; length?: string | number }>;
         };
         const mediaFiles = (filesJson.result ?? []).filter(
           (f) => typeof f.name === 'string' && /\.(mp4|webm|m4v)$/i.test(f.name) && !/trailer|teaser|sample|promo/i.test(f.name)
         );
         if (mediaFiles.length === 0) continue;
-        const featureFiles = mediaFiles.filter((f) => !Number(f.size) || Number(f.size) >= 35 * 1024 * 1024);
+        const featureFiles = mediaFiles.filter((f) => {
+          const fname = String(f.name || '').toLowerCase();
+          if (/\b(song|ost|jukebox|audio|music|trailer|teaser|clip|scene|promo|shemaroo)\b/i.test(fname)) return false;
+          const lenSec = Number((f as { length?: string | number }).length);
+          if (Number.isFinite(lenSec) && lenSec > 0 && lenSec < 1800) return false;
+          const sz = Number(f.size);
+          return !sz || sz >= 120 * 1024 * 1024;
+        });
         if (featureFiles.length === 0) continue;
         const ranked = featureFiles
           .map((f) => {

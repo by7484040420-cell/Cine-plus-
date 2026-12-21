@@ -67,6 +67,7 @@ import {
   isNativeSystemPipSupported,
   isRunningInSandboxedIframe,
   prewarmStreamForVideo,
+  showNativeAdmobInterstitial,
   showNativeAdmobRewardedWithResult,
   resolveMediaUrl,
   sanitizeEmbedServers,
@@ -269,7 +270,7 @@ export function TheaterPlayer({
   const AD_FREE_STORAGE_KEY = 'cp_ad_free_until';
   const AD_HISTORY_STORAGE_KEY = 'cp_ad_history_ts';
   const AD_WINDOW_MS = 30 * 60 * 1000;
-  const AD_MIN_GAP_MS = 15 * 60 * 1000;
+  const AD_MIN_GAP_MS = 12 * 60 * 1000;
   const MAX_ADS_PER_WINDOW = 2;
 
   const readRecentAdTimestamps = useCallback((): number[] => {
@@ -694,8 +695,9 @@ export function TheaterPlayer({
     setMidRollRound(0);
     adCountdownValRef.current = null;
     setAdCountdownSec(null);
-    if (initCanShowAdRef.current() && initCanShowVastRef.current) {
+    if (initCanShowVastRef.current && !initIsLiveSportsRef.current) {
       lastAdAttemptAtRef.current = Date.now();
+      lastAdmobTriggerKeyRef.current = '';
       setPreRollDismissed(false);
     } else {
       setPreRollDismissed(true);
@@ -1115,7 +1117,7 @@ export function TheaterPlayer({
         if (activeVideoIdRef.current !== targetVideoId) return false;
         const matchedHpItems = (directHp.items ?? []).filter(
           (hp) =>
-            !isNonMovieTrailerOrNewsTitle(hp.title) &&
+            !isNonMovieTrailerOrNewsTitle(hp.title) && !/\b(song|ost|jukebox|shemaroo|lyrical|audio\s*song|video\s*song)\b/i.test(hp.title || "") &&
             isSameMovieIdentity(hp.title, targetVideoTitle, {
               targetYear: video.year,
               candidateYear: hp.year,
@@ -1170,7 +1172,7 @@ export function TheaterPlayer({
         if (forceFindMirrors) params.set('findMirrors', '1');
 
         const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`), {
-          signal: AbortSignal.timeout(15000),
+          signal: AbortSignal.timeout(8500),
         });
         if (activeVideoIdRef.current !== targetVideoId) return;
         if (!res.ok) {
@@ -2488,6 +2490,28 @@ export function TheaterPlayer({
                 el.playbackRate = playbackSpeed;
                 el.muted = false;
                 const curDur = Number.isFinite(el.duration) ? el.duration : 0;
+                const isFullMovieCat =
+                  !isLiveSportsMatch &&
+                  !/song|reel|news|cricket|tv show|study|trailer|short/i.test(video.category || '');
+                const declaredDurMin = (() => {
+                  const d = String(video.duration || '');
+                  const hm = d.match(/(\d+)\s*h/i);
+                  const mm = d.match(/(\d+)\s*m/i);
+                  if (hm || mm) return Number(hm?.[1] || 0) * 60 + Number(mm?.[1] || 0);
+                  const clk = d.match(/^(\d{1,3}):(\d{2})$/);
+                  return clk ? Number(clk[1]) : 0;
+                })();
+                if (
+                  isFullMovieCat &&
+                  curDur > 0 &&
+                  curDur < 480 &&
+                  (declaredDurMin >= 45 ||
+                    /^(Hindi Dub|Sci-Fi|Action|Drama|Horror|Comedy|Thriller)$/i.test(video.category || ''))
+                ) {
+                  setFallbackNotice('Skipped short clip/song — switching to full movie feed...');
+                  handleVideoElementError(0);
+                  return;
+                }
                 const prevDur = lastDurationRef.current;
                 const durationMatches =
                   prevDur <= 0 || curDur <= 0 || Math.abs(curDur - prevDur) / Math.max(curDur, prevDur) < 0.55;
@@ -3283,11 +3307,19 @@ export function TheaterPlayer({
         {shouldShowPreRoll && !preRollDismissed && adConfig && (
           <VastPreRollPlayer
             adConfig={adConfig}
-            videoKey={`${video.id}:${selectedServerId}:m${midRollRound}`}
+            videoKey={`${video.id}:m${midRollRound}`}
             onComplete={(adDisplayed) => {
               setPreRollDismissed(true);
               if (adDisplayed) {
                 recordAdShown();
+              } else if (nativeAdmobActive && !isLiveSportsMatch) {
+                const triggerKey = `${video.id}:m${midRollRound}`;
+                if (lastAdmobTriggerKeyRef.current !== triggerKey) {
+                  lastAdmobTriggerKeyRef.current = triggerKey;
+                  void showNativeAdmobInterstitial().then((shown) => {
+                    if (shown) recordAdShown();
+                  });
+                }
               }
             }}
           />

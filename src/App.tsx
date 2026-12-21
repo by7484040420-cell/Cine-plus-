@@ -701,7 +701,7 @@ export default function App() {
     setActiveVideoId(null);
     setNotificationsOpen(false);
     setMoreCategoriesOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   const [lastReelEvent, setLastReelEvent] = useState<ReelUpdateEvent | null>(null);
@@ -1390,9 +1390,13 @@ export default function App() {
   const [frameXArrowItems, setFrameXArrowItems] = useState<VideoItem[]>(
     () => readApiCache<VideoItem[]>('fxaw-catalog-v1') ?? []
   );
-  const [hindiDubMovies, setHindiDubMovies] = useState<VideoItem[]>(
-    () => readApiCache<VideoItem[]>('hindidub-fast-v1') ?? []
-  );
+  const [hindiDubMovies, setHindiDubMovies] = useState<VideoItem[]>(() => {
+    const cached = readApiCache<VideoItem[]>('hindidub-fast-v1') ?? [];
+    const bundledHindi = BUNDLED_CINEMA_MOVIES.filter(
+      (v) => v.category === 'Hindi Dub' || /\bhindi\s*dub|dubbed|dual\s*audio/i.test(`${v.title} ${v.description}`)
+    ).slice(0, 60);
+    return deduplicateCinemaItems([...cached, ...bundledHindi]);
+  });
   const [trendingMovieGenre, setTrendingMovieGenre] = useState<'all' | '2026_2027' | 'south' | 'bollywood' | 'hollywood'>('all');
   const [movieYear, setMovieYear] = useState<string>('ALL');
   const [movieCategory, setMovieCategory] = useState<MovieCat>('all');
@@ -2928,18 +2932,16 @@ export default function App() {
         if (!res.ok) return;
         const data = (await res.json()) as { items?: VideoItem[] };
         if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
-          setHindiDubMovies(data.items);
+          setHindiDubMovies((prev) => deduplicateCinemaItems([...data.items!, ...prev]).slice(0, 120));
           writeApiCache('hindidub-fast-v1', data.items);
         }
       } catch {
         // Keep cached Hindi Dub items visible
       }
     };
-    void syncSharedFromServer();
-    void loadLiveSports();
-    void loadTrending5k(1, false);
+    // Critical above-the-fold feeds first; stagger heavier catalogs slightly for fast startup
     void loadHindiDubBoot();
-    void loadFrameXArrowBoot();
+    void loadLiveSports();
     const ottTimer = window.setTimeout(async () => {
       const ok = await loadOttShelves();
       if (!ok && !cancelled) {
@@ -2948,6 +2950,12 @@ export default function App() {
         }, 2000);
       }
     }, 0);
+    const secondaryBootTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      void syncSharedFromServer();
+      void loadTrending5k(1, false);
+      void loadFrameXArrowBoot();
+    }, 250);
     const sportsIntervalId = window.setInterval(() => {
       void loadLiveSports();
     }, 2 * 60 * 1000);
@@ -2971,6 +2979,7 @@ export default function App() {
     return () => {
       cancelled = true;
       window.clearTimeout(ottTimer);
+      window.clearTimeout(secondaryBootTimer);
       window.clearTimeout(p1Timer);
       window.clearTimeout(p2Timer);
       if (retryTimer) window.clearTimeout(retryTimer);
@@ -3247,8 +3256,10 @@ export default function App() {
 
   const watchlistSet = useMemo(() => new Set(watchlistIds), [watchlistIds]);
 
+  const trimmedSearchQuery = searchQuery.trim().toLowerCase();
   const searchHaystackMap = useMemo(() => {
     const map = new Map<string, string>();
+    if (!trimmedSearchQuery) return map;
     for (const item of partyCatalog) {
       map.set(
         item.id,
@@ -3256,11 +3267,11 @@ export default function App() {
       );
     }
     return map;
-  }, [partyCatalog]);
+  }, [partyCatalog, trimmedSearchQuery]);
 
   const filteredVideos = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return partyCatalog.filter((item) => {
+    const query = trimmedSearchQuery;
+    const matched = partyCatalog.filter((item) => {
       if (
         activeTab === 'library' &&
         librarySubTab === 'watchlist' &&
@@ -3280,7 +3291,21 @@ export default function App() {
       }
       return true;
     });
-  }, [partyCatalog, searchHaystackMap, activeTab, librarySubTab, watchlistSet, categoryFilter, searchQuery]);
+    const deduped = deduplicateCinemaItems(matched);
+    if (!query || /\b(song|gana|music|bhojpuri\s*song|dj)\b/i.test(query)) {
+      return deduped;
+    }
+    // Keep full movies ahead of short clips/songs when searching for a movie title
+    return [...deduped].sort((a, b) => {
+      const isShortSong = (v: VideoItem) => {
+        if (v.category === 'Hindi Songs' || v.category === 'Bhojpuri Songs') return 2;
+        const clk = String(v.duration || '').match(/^(\d{1,2}):(\d{2})$/);
+        if (clk && Number(clk[1]) < 15) return 1;
+        return 0;
+      };
+      return isShortSong(a) - isShortSong(b);
+    });
+  }, [partyCatalog, searchHaystackMap, activeTab, librarySubTab, watchlistSet, categoryFilter, trimmedSearchQuery]);
 
   const isWatchlistView = activeTab === 'library' && librarySubTab === 'watchlist';
   const showHotstarShelves =
@@ -5546,6 +5571,7 @@ export default function App() {
                   {/* Always-visible Full Category Quick Strip so every genre/section is 1 tap away */}
                   <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                     {[
+                      { label: 'Hindi Dubbed', action: () => { setFocusedExplorerView('none'); setMovieSource('hindidub'); setMovieCategory('all'); setMovieYear('ALL'); jumpToExplorer('movies'); void loadHindiMovies('all', '', 1, false, 'ALL', 'hindidub', 'ALL'); } },
                       { label: 'South Hindi', action: () => { setMovieCategory('south'); jumpToExplorer('movies'); void loadHindiMovies('south', '', 1, false); } },
                       { label: 'Bollywood', action: () => { setMovieCategory('bollywood'); jumpToExplorer('movies'); void loadHindiMovies('bollywood', '', 1, false); } },
                       { label: 'Action', action: () => { setMovieCategory('action'); jumpToExplorer('movies'); void loadHindiMovies('action', '', 1, false); } },
@@ -5576,6 +5602,17 @@ export default function App() {
                     <div className="rounded-2xl border border-white/[0.08] cp-card-surface p-3 space-y-3">
                       <div className="flex flex-wrap items-center gap-2">
                         {[
+                          {
+                            label: 'Hindi Dubbed Cinema',
+                            action: () => {
+                              setFocusedExplorerView('none');
+                              setMovieSource('hindidub');
+                              setMovieCategory('all');
+                              setMovieYear('ALL');
+                              jumpToExplorer('movies');
+                              void loadHindiMovies('all', '', 1, false, 'ALL', 'hindidub', 'ALL');
+                            },
+                          },
                           {
                             label: 'South Hindi',
                             action: () => {

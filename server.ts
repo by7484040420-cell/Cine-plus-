@@ -481,7 +481,7 @@ async function fetchDailymotionFallbackItems(
         d.channel !== 'games' &&
         (d.duration ?? 0) >= minSec &&
         !BLOCKED_ADULT_RE.test(d.title) &&
-        (!isMovieCat || !isNonMovieTrailerOrNewsTitle(d.title))
+        (!isMovieCat || (!isNonMovieTrailerOrNewsTitle(d.title) && !/\b(song|ost|jukebox|shemaroo|lyrical|video\s*song|audio\s*song|scene|clip)\b/i.test(d.title)))
     );
 
     let readyList = filtered;
@@ -12533,7 +12533,7 @@ async function startServer() {
             skipHdPlayProbe: false,
             titleHint: title || undefined,
           }).catch(() => null),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2800)),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 1900)),
         ]);
         if (vegaDetails) {
           if (!title) title = vegaDetails.title;
@@ -12781,8 +12781,7 @@ async function startServer() {
     const isNewsOrCricket = catLower.includes('news') || catLower.includes('cricket');
     const isCinemaItem = !isSong && !isTv && !isNewsOrCricket;
 
-    const isSandboxBlockedHost =
-      /(?:vidlink\.pro|vidfast\.|hnembed\.cc|vidsrc\.to|vidsrc\.sh|vidprime\.top|2embed\.|hdplay4u\.)/i.test(rawUrl);
+    const isSandboxBlockedHost = false;
 
     const shouldResolveMirrors =
       Boolean(cleanTitleKeywords) &&
@@ -12824,7 +12823,7 @@ async function startServer() {
             d.channel !== 'games' &&
             (d.duration ?? 0) >= dmSearchMinSec &&
             !BLOCKED_ADULT_RE.test(d.title) &&
-            (!isCinemaItem || !isNonMovieTrailerOrNewsTitle(d.title)) &&
+            (!isCinemaItem || (!isNonMovieTrailerOrNewsTitle(d.title) && !/\b(song|ost|jukebox|shemaroo|lyrical|video\s*song|audio\s*song|scene|clip)\b/i.test(d.title))) &&
             isSameMovieIdentity(d.title, title, {
               targetYear: yearHint,
               targetImdbId: imdbParam,
@@ -12867,7 +12866,7 @@ async function startServer() {
           fetch(
             `https://sepiasearch.org/api/v1/search/videos?search=${encodeURIComponent(
               primaryQuery
-            )}&count=6&nsfw=false&sort=-match${isSong ? '&durationMin=90' : '&durationMin=900'}`,
+            )}&count=6&nsfw=false&sort=-match${isSong ? '&durationMin=90' : isTv ? '&durationMin=900' : '&durationMin=2400'}`,
             { signal: AbortSignal.timeout(2400) }
           ).then((r) => (r.ok ? r.json() : { data: [] })),
           2600,
@@ -13047,7 +13046,7 @@ async function startServer() {
       for (const arc of archiveHits
         .filter(
           (a) =>
-            !isNonMovieTrailerOrNewsTitle(a.title) &&
+            !isNonMovieTrailerOrNewsTitle(a.title) && (!isCinemaItem || !/\b(song|ost|jukebox|shemaroo|lyrical|audio|album|music)\b/i.test(a.title || "")) &&
             isSameMovieIdentity(a.title, title, {
               targetYear: yearHint,
               candidateYear: a.year,
@@ -13102,7 +13101,7 @@ async function startServer() {
                 imdbId: directImdbMatch || undefined,
                 isSeries: isSeriesItem,
               }).catch(() => null),
-              new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
+              new Promise<null>((resolve) => setTimeout(() => resolve(null), 2200)),
             ])
           : Promise.resolve(null),
         directImdbMatch

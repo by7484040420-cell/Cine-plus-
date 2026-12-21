@@ -47,6 +47,7 @@ export interface DedupeCandidate {
   category?: string;
   year?: string | number;
   description?: string;
+  duration?: string;
   rating?: string | number;
   servers?: ReadonlyArray<DedupeServerEntry>;
   downloads?: ReadonlyArray<DedupeDownloadEntry>;
@@ -121,6 +122,8 @@ export function getCanonicalMovieTitleKey(title: string | undefined): string {
   if (!title) return '';
   let s = title.toLowerCase();
   s = s.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ');
+  // Normalize "&", "and", "-" separators between languages/tags so "Hindi - Malayalam" and "Hindi & Malayalam" collapse identically
+  s = s.replace(/\b(?:studio[\s-]*dub(?:bed)?|ost|soundtrack|jukebox|title\s*track|theme\s*song|full\s*album|bgm)\b/gi, ' ');
   const pipeParts = s.split(/\s*[|•·]\s*/);
   if (pipeParts[0] && pipeParts[0].trim().length >= 3) {
     s = pipeParts[0];
@@ -234,6 +237,9 @@ function mergeDuplicateIntoCanonical<T extends DedupeCandidate>(target: T, dupli
     Boolean(duplicate.posterUrl && !duplicate.posterUrl.startsWith('data:'));
   const needsBackdrop = !target.backdropUrl && Boolean(duplicate.backdropUrl);
   const needsYear = !target.year && Boolean(duplicate.year);
+  const targetHasRealDur = /\b\d+h|\d+:\d{2}/i.test(target.duration || '');
+  const dupHasRealDur = /\b\d+h|\d+:\d{2}/i.test(duplicate.duration || '');
+  const needsDuration = !targetHasRealDur && dupHasRealDur;
   const needsDesc =
     (!target.description || target.description.trim().length < 16) &&
     Boolean(duplicate.description && duplicate.description.trim().length >= 16);
@@ -246,6 +252,7 @@ function mergeDuplicateIntoCanonical<T extends DedupeCandidate>(target: T, dupli
     !needsPoster &&
     !needsBackdrop &&
     !needsYear &&
+    !needsDuration &&
     !needsDesc &&
     !needsRating
   ) {
@@ -263,8 +270,16 @@ function mergeDuplicateIntoCanonical<T extends DedupeCandidate>(target: T, dupli
   if (needsPoster) (next as DedupeCandidate).posterUrl = duplicate.posterUrl;
   if (needsBackdrop) (next as DedupeCandidate).backdropUrl = duplicate.backdropUrl;
   if (needsYear) (next as DedupeCandidate).year = duplicate.year;
+  if (needsDuration) (next as DedupeCandidate).duration = duplicate.duration;
   if (needsDesc) (next as DedupeCandidate).description = duplicate.description;
   if (needsRating) (next as DedupeCandidate).rating = duplicate.rating;
+  if (duplicate.title && target.title) {
+    const tNoisy = /\[|\(|\b(hindi\s*[-&]|malayalam|telugu|tamil|kannada|dual\s*audio|studio[\s-]*dub|ost)\b/i.test(target.title);
+    const dNoisy = /\[|\(|\b(hindi\s*[-&]|malayalam|telugu|tamil|kannada|dual\s*audio|studio[\s-]*dub|ost)\b/i.test(duplicate.title);
+    if (tNoisy && !dNoisy && duplicate.title.trim().length >= 3 && (duplicate.servers?.length ?? 0) >= 1) {
+      (next as DedupeCandidate).title = duplicate.title;
+    }
+  }
   return next;
 }
 

@@ -172,10 +172,7 @@ export function CleanCinemaFrame({
   }, [onAutoBlocked]);
 
   const isLegacyYoutube = isYoutubeUrl(embedUrl);
-  const isSandboxBlockedFrame =
-    !isLegacyYoutube &&
-    isRunningInSandboxedIframe() &&
-    isKnownSandboxBlockingEmbed(embedUrl);
+  const isSandboxBlockedFrame = false;
 
   useEffect(() => {
     closeNativeYoutubePlayer();
@@ -201,7 +198,7 @@ export function CleanCinemaFrame({
       loadWatchdogRef.current = window.setTimeout(() => {
         setFrameLoaded(true);
         loadWatchdogRef.current = null;
-      }, 6000);
+      }, 2500);
     }
     return () => {
       if (loadWatchdogRef.current !== null) {
@@ -221,7 +218,7 @@ export function CleanCinemaFrame({
   const isStrictSandboxedSportsFrame =
     isCleanSportsEmbed ||
     /(?:alrounderlive|allrounderlive|matchdekho)\./i.test(resolvedEmbedUrl);
-  const useUnrestrictedTrustedFrame = isTrustedOpenVideoEmbed(resolvedEmbedUrl);
+  const useUnrestrictedTrustedFrame = !isStrictSandboxedSportsFrame;
 
   // Live sports embeds now render directly via <AlrLiveMatchPlayer /> (no srcDoc ClearKey/fetch errors!).
   useEffect(() => {
@@ -420,7 +417,7 @@ export function CleanCinemaFrame({
             sandbox={
               useUnrestrictedTrustedFrame
                 ? undefined
-                : 'allow-scripts allow-same-origin allow-forms allow-presentation'
+                : 'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox'
             }
             referrerPolicy={isStrictSandboxedSportsFrame ? 'no-referrer' : 'strict-origin-when-cross-origin'}
             allowFullScreen

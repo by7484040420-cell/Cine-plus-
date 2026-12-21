@@ -48,7 +48,7 @@ export async function fetchClientDailymotionVideos(
           (d.duration ?? 0) >= minSeconds &&
           d.channel !== 'videogames' &&
           d.channel !== 'games' &&
-          (!isMovieOrSeries || !isNonMovieTrailerOrNewsTitle(d.title)) &&
+          (!isMovieOrSeries || (!isNonMovieTrailerOrNewsTitle(d.title) && !/\b(song|ost|jukebox|shemaroo|lyrical|video\s*song|audio\s*song|scene|clip)\b/i.test(d.title))) &&
           !(
             category === 'TV Shows' &&
             /\b(samsung|galaxy|carryminati|ai\s*video|short\s*film|promo|teaser|reaction|gossip)\b/i.test(

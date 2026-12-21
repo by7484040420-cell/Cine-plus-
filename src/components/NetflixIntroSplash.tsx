@@ -16,9 +16,9 @@ export function NetflixIntroSplash({ onFinish }: NetflixIntroSplashProps) {
 
     const fadeTimer = window.setTimeout(
       () => setFadingOut(true),
-      prefersReduced ? 280 : 1550
+      prefersReduced ? 150 : 420
     );
-    const doneTimer = window.setTimeout(onFinish, prefersReduced ? 450 : 1950);
+    const doneTimer = window.setTimeout(onFinish, prefersReduced ? 260 : 650);
 
     return () => {
       window.clearTimeout(fadeTimer);
