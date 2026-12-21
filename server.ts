@@ -10,7 +10,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { GoogleGenAI, LiveServerMessage, Modality, Type } from '@google/genai';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { deduplicateCinemaItems } from './src/utils/movieDedupe.ts';
+import { deduplicateCinemaItems, getCanonicalMovieTitleKey } from './src/utils/movieDedupe.ts';
 import { isHindiCinemaVideo, isHindiSafeServer, isNonMovieTrailerOrNewsTitle, isStrictNewTrendingMovie } from './src/utils/brandSanitizer.ts';
 import { isSameMovieIdentity, isStrictTitleMatch, normalizeMovieSearchTitle } from './src/utils/titleMatch.ts';
 import { detectStreamCodecTag } from './src/utils/codecCapabilities.ts';
@@ -11702,6 +11702,356 @@ async function startServer() {
     }
   });
 
+  // ---------------------------------------------------------------------------
+  // MultiMovies (m1.multimovies.bar) & VyseTV-ecosystem Cinemeta Integrations
+  // ---------------------------------------------------------------------------
+  const MULTIMOVIES_ORIGIN = 'https://m1.multimovies.bar';
+  const multiMoviesCatalogCache = new Map<string, { expiresAt: number; items: Record<string, unknown>[] }>();
+  const multiMoviesEmbedCache = new Map<
+    string,
+    {
+      expiresAt: number;
+      data: { imdbId?: string; tmdbId?: string; servers: ResolvedStreamServer[]; posterUrl?: string; backdropUrl?: string } | null;
+    }
+  >();
+
+  async function extractMultiMoviesEmbeds(
+    moviePath: string,
+    labelHint = ''
+  ): Promise<{ imdbId?: string; tmdbId?: string; servers: ResolvedStreamServer[]; posterUrl?: string; backdropUrl?: string } | null> {
+    const cleanPath = moviePath.startsWith('/') ? moviePath : `/${moviePath}`;
+    if (!/^\/(?:movie|series|tv)\/[a-z0-9-]+/i.test(cleanPath)) return null;
+    const cached = multiMoviesEmbedCache.get(cleanPath);
+    if (cached && cached.expiresAt > Date.now()) return cached.data;
+
+    try {
+      const pageRes = await safeExternalFetch(`${MULTIMOVIES_ORIGIN}${cleanPath}`, {
+        headers: {
+          'User-Agent': DM_UA,
+          Accept: 'text/html,application/xhtml+xml',
+          Referer: `${MULTIMOVIES_ORIGIN}/`,
+        },
+        signal: AbortSignal.timeout(5500),
+      });
+      if (!pageRes.ok) {
+        multiMoviesEmbedCache.set(cleanPath, { expiresAt: Date.now() + 2 * 60 * 1000, data: null });
+        return null;
+      }
+      const html = (await pageRes.text()).slice(0, 300000);
+      const imdbId = html.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
+      const tmdbId =
+        html.match(/embed\.vidrift\.net\/embed\/(?:movie|tv)\/(\d{2,10})/i)?.[1] ||
+        html.match(/tmdb\/(?:movie|tv)\?id=(\d{2,10})/i)?.[1];
+      const posterUrl = html.match(/https:\/\/image\.tmdb\.org\/t\/p\/w(?:342|500)\/[A-Za-z0-9_-]+\.jpg/i)?.[0];
+      const backdropUrl = html.match(/https:\/\/image\.tmdb\.org\/t\/p\/w(?:780|1280)\/[A-Za-z0-9_-]+\.jpg/i)?.[0];
+
+      const rawMatches = Array.from(
+        html.matchAll(
+          /https:\/\/(?:embed\.vidrift\.net|streams\.theneozen\.com|arrowtv\.[a-z]+|hnembed\.cc|vidprime\.top|vidsrc\.(?:to|sh|me)|autoembed\.me)\/[^"'\\\s<>)]+/gi
+        )
+      ).map((m) => m[0].replace(/&amp;/g, '&').replace(/[),;]+$/, ''));
+
+      const seen = new Set<string>();
+      const servers: ResolvedStreamServer[] = [];
+      for (const rawEmbed of rawMatches) {
+        if (seen.has(rawEmbed)) continue;
+        // Skip clearly broken/403 hosts
+        if (/rozgarlelo\.modiplay\.xyz|vidfast\.vc|nontongo\.win|vidlink\.pro/i.test(rawEmbed)) continue;
+        seen.add(rawEmbed);
+        let host = 'mirror-hd';
+        try {
+          host = new URL(rawEmbed).hostname.toLowerCase();
+        } catch {
+          continue;
+        }
+        const shortName = host.includes('vidrift')
+          ? 'VidRift'
+          : host.includes('theneozen')
+          ? 'NeoZen'
+          : host.includes('arrowtv')
+          ? 'ArrowTV'
+          : host.includes('hnembed')
+          ? 'HNEmbed'
+          : host.includes('vidprime')
+          ? 'VidPrime'
+          : 'Mirror';
+        servers.push({
+          id: `srv-mm-${shortName.toLowerCase()}-${servers.length + 1}-${crypto.createHash('md5').update(rawEmbed).digest('hex').slice(0, 6)}`,
+          label: `${shortName} · Verified HD${labelHint ? ` (${labelHint})` : ''}`,
+          embedUrl: rawEmbed,
+          sourceUrl: `${MULTIMOVIES_ORIGIN}${cleanPath}`,
+          sourceHost: host,
+          kind: 'iframe',
+          quality: '1080p',
+        });
+      }
+      const data = { imdbId, tmdbId, servers: servers.slice(0, 6), posterUrl, backdropUrl };
+      multiMoviesEmbedCache.set(cleanPath, { expiresAt: Date.now() + 25 * 60 * 1000, data });
+      return data;
+    } catch {
+      multiMoviesEmbedCache.set(cleanPath, { expiresAt: Date.now() + 2 * 60 * 1000, data: null });
+      return null;
+    }
+  }
+
+  async function resolveMultiMoviesEmbedsForTitle(opts: {
+    title: string;
+    year?: string;
+    imdbId?: string;
+    isSeries?: boolean;
+  }): Promise<{ imdbId?: string; tmdbId?: string; servers: ResolvedStreamServer[] } | null> {
+    const clean = normalizeMovieSearchTitle(opts.title).trim();
+    if (!clean || clean.length < 2) return null;
+    try {
+      const searchRes = await safeExternalFetch(
+        `${MULTIMOVIES_ORIGIN}/api/search?q=${encodeURIComponent(clean)}`,
+        {
+          headers: { 'User-Agent': DM_UA, Accept: 'application/json', Referer: `${MULTIMOVIES_ORIGIN}/` },
+          signal: AbortSignal.timeout(4500),
+        }
+      );
+      if (!searchRes.ok) return null;
+      const json = (await searchRes.json().catch(() => ({}))) as {
+        movies?: Array<{ id?: number; title?: string; type?: string; year?: number | string; url?: string }>;
+      };
+      const candidates = Array.isArray(json.movies) ? json.movies : [];
+      const exactHit = candidates.find((c) => {
+        if (!c?.url || !c?.title) return false;
+        if (opts.isSeries && c.type === 'movie') return false;
+        return isSameMovieIdentity(c.title, opts.title, {
+          targetYear: opts.year,
+          candidateYear: c.year,
+          targetImdbId: opts.imdbId,
+        });
+      });
+      if (!exactHit?.url) {
+        const slug = clean
+          .toLowerCase()
+          .replace(/[^a-z0-9\s-]/g, '')
+          .replace(/\s+/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, '');
+        if (!slug) return null;
+        const directSlugPath = `${opts.isSeries ? '/series/' : '/movie/'}${slug}`;
+        const directExtracted = await extractMultiMoviesEmbeds(directSlugPath);
+        if (!directExtracted || directExtracted.servers.length === 0) return null;
+        if (opts.imdbId && directExtracted.imdbId && directExtracted.imdbId !== opts.imdbId.toLowerCase()) {
+          return null;
+        }
+        return directExtracted;
+      }
+      const extracted = await extractMultiMoviesEmbeds(exactHit.url);
+      if (!extracted) return null;
+      if (opts.imdbId && extracted.imdbId && extracted.imdbId !== opts.imdbId.toLowerCase()) {
+        return null;
+      }
+      return extracted;
+    } catch {
+      return null;
+    }
+  }
+
+  async function fetchMultiMoviesCatalogItems(opts: {
+    page?: number;
+    type?: 'movie' | 'tv' | 'all';
+    q?: string;
+    limit?: number;
+  }): Promise<{ items: Record<string, unknown>[]; hasMore: boolean }> {
+    const page = Math.max(1, Math.floor(opts.page ?? 1));
+    const type = opts.type ?? 'all';
+    const q = (opts.q ?? '').trim();
+    const limit = Math.min(48, Math.max(6, Math.floor(opts.limit ?? 24)));
+    const cacheKey = `${type}|${q.toLowerCase()}|${page}|${limit}`;
+    const cached = multiMoviesCatalogCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { items: cached.items, hasMore: cached.items.length >= limit };
+    }
+
+    try {
+      let rawEntries: Array<{
+        id?: number;
+        type?: string;
+        slug?: string;
+        url?: string;
+        title?: string;
+        year?: number | string;
+        rating?: number | string;
+        quality?: string;
+        kind?: string;
+        poster?: string;
+        backdrop?: string;
+      }> = [];
+
+      if (q) {
+        const res = await safeExternalFetch(
+          `${MULTIMOVIES_ORIGIN}/api/search?q=${encodeURIComponent(q)}`,
+          {
+            headers: { 'User-Agent': DM_UA, Accept: 'application/json', Referer: `${MULTIMOVIES_ORIGIN}/` },
+            signal: AbortSignal.timeout(5500),
+          }
+        );
+        if (res.ok) {
+          const json = (await res.json().catch(() => ({}))) as { movies?: typeof rawEntries };
+          rawEntries = Array.isArray(json.movies) ? json.movies : [];
+        }
+      } else {
+        const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
+        if (type === 'movie' || type === 'tv') qs.set('type', type);
+        const res = await safeExternalFetch(`${MULTIMOVIES_ORIGIN}/api/catalog?${qs.toString()}`, {
+          headers: { 'User-Agent': DM_UA, Accept: 'application/json', Referer: `${MULTIMOVIES_ORIGIN}/` },
+          signal: AbortSignal.timeout(6000),
+        });
+        if (res.ok) {
+          const json = (await res.json().catch(() => ({}))) as { items?: typeof rawEntries };
+          rawEntries = Array.isArray(json.items) ? json.items : [];
+        }
+      }
+
+      const items = rawEntries
+        .filter((e) => e && e.id && e.title && e.url && !BLOCKED_ADULT_RE.test(e.title))
+        .map((e) => {
+          const isSeries = e.type === 'tv' || e.kind === 'Series' || /^\/(?:series|tv)\//i.test(e.url || '');
+          const cleanPoster =
+            typeof e.poster === 'string' && /^https?:\/\//i.test(e.poster)
+              ? e.poster.replace('/t/p/w185/', '/t/p/w342/')
+              : undefined;
+          const cleanBackdrop =
+            typeof e.backdrop === 'string' && /^https?:\/\//i.test(e.backdrop) ? e.backdrop : undefined;
+          const ratingNum = Number(e.rating);
+          return {
+            id: `mm-${e.id}`,
+            title: String(e.title).trim(),
+            year: e.year ? String(e.year) : '2026',
+            category: isSeries ? 'Series' : 'Hindi Dub',
+            duration: isSeries ? 'Full Series' : e.quality || '1080p HD',
+            channel: 'CinePulse Cinema',
+            description: `${String(e.title).trim()} (${e.year || '2026'}) — Verified HD stream with automatic backup mirrors.`,
+            rating: Number.isFinite(ratingNum) && ratingNum > 0 ? ratingNum.toFixed(1) : undefined,
+            posterUrl: cleanPoster,
+            backdropUrl: cleanBackdrop,
+            published: true,
+            servers: [
+              {
+                id: `srv-mm-src-${e.id}`,
+                label: 'Verified HD · Auto Mirror',
+                embedUrl: `/api/multimovies/resolve?path=${encodeURIComponent(e.url!)}&title=${encodeURIComponent(String(e.title))}&redirect=1`,
+                sourceUrl: `${MULTIMOVIES_ORIGIN}${e.url!.startsWith('/') ? e.url! : `/${e.url!}`}`,
+                sourceHost: 'm1.multimovies.bar',
+                kind: 'iframe',
+                quality: e.quality || '1080p',
+              },
+            ],
+          };
+        });
+
+      const deduped = deduplicateCinemaItems(items as Array<{ id: string; title?: string; posterUrl?: string; backdropUrl?: string; year?: string; description?: string; rating?: string; servers?: Array<{ id?: string; label?: string; embedUrl?: string; sourceUrl?: string; kind?: string; quality?: string }> }>);
+      multiMoviesCatalogCache.set(cacheKey, { expiresAt: Date.now() + 8 * 60 * 1000, items: deduped });
+      return { items: deduped, hasMore: rawEntries.length >= limit };
+    } catch {
+      return { items: [], hasMore: false };
+    }
+  }
+
+  app.get('/api/multimovies/catalog', async (req: Request, res: Response) => {
+    const page = Number(req.query.page) || 1;
+    const rawType = typeof req.query.type === 'string' ? req.query.type.trim().toLowerCase() : 'all';
+    const type: 'movie' | 'tv' | 'all' = rawType === 'movie' ? 'movie' : rawType === 'tv' || rawType === 'series' ? 'tv' : 'all';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const result = await fetchMultiMoviesCatalogItems({ page, type, q, limit: 24 });
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({ ok: true, source: 'multimovies', items: result.items, page, hasMore: result.hasMore });
+  });
+
+  app.get('/api/multimovies/resolve', async (req: Request, res: Response) => {
+    const rawPath = typeof req.query.path === 'string' ? req.query.path.trim() : '';
+    if (!rawPath || !/^\/?(?:movie|series|tv)\/[a-z0-9-]+/i.test(rawPath)) {
+      res.status(400).json({ ok: false, error: 'Invalid movie path.' });
+      return;
+    }
+    const extracted = await extractMultiMoviesEmbeds(rawPath);
+    if (!extracted || extracted.servers.length === 0) {
+      res.status(404).json({ ok: false, error: 'No playable embeds found for this title.' });
+      return;
+    }
+    if (req.query.redirect === '1') {
+      res.redirect(302, extracted.servers[0].embedUrl);
+      return;
+    }
+    res.json({ ok: true, ...extracted });
+  });
+
+  // Open VyseTV / Stremio Cinemeta Catalog Endpoint (verified IMDb IDs + metadata)
+  const cinemetaCache = new Map<string, { expiresAt: number; items: Record<string, unknown>[] }>();
+  app.get('/api/cinemeta/catalog', async (req: Request, res: Response) => {
+    const rawType = typeof req.query.type === 'string' && req.query.type.toLowerCase() === 'series' ? 'series' : 'movie';
+    const genre = typeof req.query.genre === 'string' ? req.query.genre.trim().slice(0, 40) : '';
+    const skip = Math.max(0, Math.floor(Number(req.query.skip) || 0));
+    const cacheKey = `${rawType}|${genre}|${skip}`;
+    const cached = cinemetaCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({ ok: true, items: cached.items, cached: true });
+      return;
+    }
+    try {
+      const pathPart = genre
+        ? `catalog/${rawType}/top/genre=${encodeURIComponent(genre)}${skip > 0 ? `&skip=${skip}` : ''}.json`
+        : `catalog/${rawType}/top${skip > 0 ? `/skip=${skip}` : ''}.json`;
+      const cmRes = await safeExternalFetch(`https://v3-cinemeta.strem.io/${pathPart}`, {
+        headers: { 'User-Agent': DM_UA, Accept: 'application/json' },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!cmRes.ok) {
+        res.status(502).json({ ok: false, items: [] });
+        return;
+      }
+      const data = (await cmRes.json().catch(() => ({}))) as {
+        metas?: Array<{
+          imdb_id?: string;
+          id?: string;
+          name?: string;
+          year?: string | number;
+          releaseInfo?: string;
+          poster?: string;
+          background?: string;
+          description?: string;
+          imdbRating?: string;
+          genres?: string[];
+          cast?: string[];
+        }>;
+      };
+      const metas = Array.isArray(data.metas) ? data.metas : [];
+      const items = metas
+        .filter((m) => m && (m.imdb_id || m.id) && m.name && !BLOCKED_ADULT_RE.test(m.name))
+        .slice(0, 30)
+        .map((m) => {
+          const imdbId = String(m.imdb_id || m.id || '').toLowerCase();
+          const yrMatch = String(m.year || m.releaseInfo || '').match(/\b(19\d{2}|20\d{2})\b/)?.[1];
+          return {
+            id: `cm-${imdbId}`,
+            imdbId: /^tt\d{6,10}$/.test(imdbId) ? imdbId : undefined,
+            title: String(m.name).trim(),
+            year: yrMatch || '2026',
+            category: rawType === 'series' ? 'Series' : 'Hindi Dub',
+            duration: rawType === 'series' ? 'Full Series' : 'HD Movie',
+            channel: 'CinePulse Verified',
+            description: (m.description || '').trim() || `${String(m.name).trim()} — Stream with verified multi-mirror playback.`,
+            rating: m.imdbRating || undefined,
+            posterUrl: typeof m.poster === 'string' && /^https?:\/\//i.test(m.poster) ? m.poster : undefined,
+            backdropUrl: typeof m.background === 'string' && /^https?:\/\//i.test(m.background) ? m.background : undefined,
+            cast: Array.isArray(m.cast) ? m.cast.slice(0, 6).join(', ') : undefined,
+            published: true,
+            servers: /^tt\d{6,10}$/.test(imdbId) ? buildThirdPartyStreamingMirrors(imdbId, rawType === 'series').filter((s) => !/vidfast\.vc/i.test(s.embedUrl)) : [],
+          };
+        })
+        .filter((it) => it.servers.length > 0);
+      cinemetaCache.set(cacheKey, { expiresAt: Date.now() + 15 * 60 * 1000, items });
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.json({ ok: true, source: 'cinemeta', items });
+    } catch {
+      res.status(502).json({ ok: false, items: [] });
+    }
+  });
+
   // YouTube-Style Category & Similarity Related Content API
   app.get('/api/related', async (req: Request, res: Response) => {
     const category = typeof req.query.category === 'string' ? req.query.category.trim() : 'Hindi Dub';
@@ -11780,12 +12130,25 @@ async function startServer() {
         : 'Superhit Hindi Dubbed Full Movie Official';
     }
 
-    const cacheKey = `related3:${outCategory}:${keywords.toLowerCase()}`;
+    const excludeTitleKey = getCanonicalMovieTitleKey(rawTitle);
+    const notCurrentItem = (i: { id?: string; title?: string; imdbId?: string }) => {
+      if (!i || !i.id || i.id === excludeId) return false;
+      if (rawTitle && i.title) {
+        const itemKey = getCanonicalMovieTitleKey(i.title);
+        if (excludeTitleKey && itemKey && itemKey === excludeTitleKey) return false;
+        if (isSameMovieIdentity(i.title, rawTitle)) return false;
+      }
+      return true;
+    };
+
+    const cacheKey = `related4:${outCategory}:${keywords.toLowerCase()}`;
     const cached = ytSearchCache.get(cacheKey);
     res.setHeader('Cache-Control', 'public, max-age=300');
     if (cached && cached.expiresAt > Date.now()) {
-      const filtered = (cached.payload.items as Array<{ id?: string }>).filter((i) => i.id !== excludeId);
-      res.json({ items: filtered, cached: true });
+      const filtered = deduplicateCinemaItems(
+        (cached.payload.items as Array<{ id: string; title?: string; imdbId?: string }>).filter(notCurrentItem)
+      );
+      res.json({ items: filtered.slice(0, 18), cached: true });
       return;
     }
 
@@ -11793,7 +12156,13 @@ async function startServer() {
     if (isCinemaOrSeries) {
       try {
         const catSlug = isSeries ? 'webseries' : isAnime ? 'anime' : category === 'Sci-Fi' ? 'hollywood' : 'all';
-        const [hdByQuery, hubByQuery, vegaByQuery, hdCat, hubCat, vegaCat] = await Promise.all([
+        const [mmCat, hdByQuery, hubByQuery, vegaByQuery, hdCat, hubCat, vegaCat] = await Promise.all([
+          fetchMultiMoviesCatalogItems({
+            page: 1,
+            type: isSeries ? 'tv' : 'movie',
+            q: keywords || '',
+            limit: 16,
+          }).catch(() => ({ items: [], hasMore: false })),
           keywords
             ? fetchHdPlay4uCatalog({ q: keywords, page: 1 }).catch(() => ({ items: [], hasMore: false, pages: 1 }))
             : Promise.resolve({ items: [], hasMore: false, pages: 1 }),
@@ -11811,10 +12180,11 @@ async function startServer() {
           ...hdByQuery.items,
           ...hubByQuery.items,
           ...vegaByQuery.items,
+          ...(mmCat.items as typeof hdCat.items),
           ...hdCat.items,
           ...hubCat.items,
           ...vegaCat.items,
-        ]).filter((i) => i.id !== excludeId);
+        ]).filter(notCurrentItem);
         ytSearchCache.set(cacheKey, {
           expiresAt: Date.now() + 8 * 60 * 1000,
           payload: { items: finalItems, page: 1, hasMore: false },
@@ -11903,7 +12273,7 @@ async function startServer() {
     const codecsParam = (opts.codecsParam || 'av1,vp9,h264').toLowerCase();
 
     const searchTitleClean = normalizeMovieSearchTitle(title).toLowerCase();
-    const resolveCacheKey = `${imdbParam}|${searchTitleClean}|${yearHint}|${category.toLowerCase()}|${saverMode ? 1 : 0}|${rawUrl.slice(0, 96)}`;
+    const resolveCacheKey = `v3|${imdbParam}|${searchTitleClean}|${yearHint}|${category.toLowerCase()}|${saverMode ? 1 : 0}|${rawUrl.slice(0, 96)}`;
     const cachedResolve = sameMovieResolveCache.get(resolveCacheKey);
     if (
       cachedResolve &&
@@ -12549,18 +12919,55 @@ async function startServer() {
       }
     }
 
-    // Attach verified 200 OK multi-website streaming mirrors + Direct HLS for EVERY IMDb & non-IMDb movie
+    // Attach verified MultiMovies (m1.multimovies.bar) + working multi-website streaming mirrors + PROBED Direct HLS
     const skipThirdPartyImdb = isSong || isNewsOrCricket || isTv || catLower.includes('study');
     if (!skipThirdPartyImdb && (forceMirrors || !embedAllowed || directServers.length === 0 || backupServers.length < 2)) {
       const directImdbMatch = imdbParam || rawUrl.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase();
       const lookupTitle = normalizeMovieSearchTitle(title) || title;
-      let resolvedImdb =
-        directImdbMatch || (lookupTitle ? await resolveImdbIdByTitle(lookupTitle, yearHint || undefined).catch(() => null) : null);
+      const isSeriesItem =
+        catLower === 'series' ||
+        /\/series\/|season\s*\d+|all\s*episodes/i.test(`${rawUrl} ${title}`);
+
+      // Resolve MultiMovies exact match + IMDb ID in parallel
+      const [mmResolved, imdbLookupResult] = await Promise.all([
+        lookupTitle
+          ? resolveMultiMoviesEmbedsForTitle({
+              title: lookupTitle,
+              year: yearHint || undefined,
+              imdbId: directImdbMatch || undefined,
+              isSeries: isSeriesItem,
+            }).catch(() => null)
+          : Promise.resolve(null),
+        directImdbMatch
+          ? Promise.resolve(directImdbMatch)
+          : lookupTitle
+          ? resolveImdbIdByTitle(lookupTitle, yearHint || undefined).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
+      let resolvedImdb = directImdbMatch || mmResolved?.imdbId || imdbLookupResult || null;
       if (!resolvedImdb && lookupTitle) {
         resolvedImdb = await resolveRedFlixImdbByTitle(lookupTitle).catch(() => null);
       }
+
+      // Attach verified MultiMovies embed servers (VidRift, NeoZen, ArrowTV, HNEmbed, etc.) FIRST
+      if (mmResolved && mmResolved.servers.length > 0) {
+        const existingEmbeds = new Set([
+          ...directServers.map((s) => s.embedUrl),
+          ...backupServers.map((s) => s.embedUrl),
+        ]);
+        for (const mmSrv of mmResolved.servers) {
+          if (!existingEmbeds.has(mmSrv.embedUrl)) {
+            existingEmbeds.add(mmSrv.embedUrl);
+            backupServers.unshift(mmSrv);
+          }
+        }
+      }
+
       if (!resolvedImdb && lookupTitle) {
-        const n27Hit = await resolveNet27TmdbByTitle(lookupTitle).catch(() => null);
+        const n27Hit = mmResolved?.tmdbId
+          ? { tmdbId: mmResolved.tmdbId, isSeries: isSeriesItem }
+          : await resolveNet27TmdbByTitle(lookupTitle).catch(() => null);
         if (n27Hit?.tmdbId) {
           const tmdbMirrors = buildTmdbStreamingMirrors(n27Hit.tmdbId, n27Hit.isSeries);
           const existingEmbeds = new Set([
@@ -12575,29 +12982,42 @@ async function startServer() {
           }
         }
       }
+
       if (resolvedImdb) {
-        const isSeriesItem =
-          catLower === 'series' ||
-          /\/series\/|season\s*\d+|all\s*episodes/i.test(`${rawUrl} ${title}`);
-        const hpHlsUrl = `/api/stream/hdplay/${encodeURIComponent(resolvedImdb)}.m3u8${
-          isSeriesItem ? `?s=1&ep=1${saverMode ? '&saver=1' : ''}` : saverMode ? '?saver=1' : ''
-        }`;
-        if (!directServers.some((s) => s.embedUrl === hpHlsUrl)) {
-          directServers.unshift({
-            id: `srv-hp4u-resolved-${resolvedImdb}`,
-            label: saverMode ? 'Feed 1 · Fast Low-MB' : 'Feed 1 · HD Direct',
-            embedUrl: hpHlsUrl,
-            sourceUrl: isSeriesItem
-              ? `${getCurrentHdPlayOrigin()}/series/${resolvedImdb}`
-              : `${getCurrentHdPlayOrigin()}/watch/${resolvedImdb}`,
-            sourceHost: 'openframe-direct',
-            kind: 'video',
-            quality: saverMode ? '480p' : '1080p',
-            codec: 'HLS',
-          });
+        // CRITICAL: Probe hdplay4u direct HLS BEFORE promoting it to directServers so dead 404 streams never break Feed 1!
+        const hpCheck = await Promise.race([
+          resolveHdPlayDirectStream(resolvedImdb, {
+            season: isSeriesItem ? 1 : undefined,
+            episode: isSeriesItem ? 1 : undefined,
+            expectedTitle: lookupTitle || undefined,
+          }).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
+        ]);
+
+        if (hpCheck && hpCheck.m3u8Url) {
+          const hpHlsUrl = `/api/stream/hdplay/${encodeURIComponent(resolvedImdb)}.m3u8${
+            isSeriesItem ? `?s=1&ep=1${saverMode ? '&saver=1' : ''}` : saverMode ? '?saver=1' : ''
+          }`;
+          if (!directServers.some((s) => s.embedUrl === hpHlsUrl)) {
+            directServers.unshift({
+              id: `srv-hp4u-resolved-${resolvedImdb}`,
+              label: saverMode ? 'Feed 1 · Fast Low-MB' : 'Feed 1 · HD Direct',
+              embedUrl: hpHlsUrl,
+              sourceUrl: isSeriesItem
+                ? `${getCurrentHdPlayOrigin()}/series/${resolvedImdb}`
+                : `${getCurrentHdPlayOrigin()}/watch/${resolvedImdb}`,
+              sourceHost: 'openframe-direct',
+              kind: 'video',
+              quality: saverMode ? '480p' : '1080p',
+              codec: 'HLS',
+            });
+          }
         }
+
         const tpMirrors = buildThirdPartyStreamingMirrors(resolvedImdb, isSeriesItem).filter(
-          (m) => !(isHdPlayUrl && !embedAllowed && /hdplay4u\./i.test(m.embedUrl))
+          (m) =>
+            !(isHdPlayUrl && !embedAllowed && /hdplay4u\./i.test(m.embedUrl)) &&
+            !/vidfast\.vc|nontongo\.win|vidlink\.pro/i.test(m.embedUrl)
         );
         const existingEmbeds = new Set([
           ...directServers.map((s) => s.embedUrl),
@@ -12663,23 +13083,24 @@ async function startServer() {
     const hindiSafeDirect = rawDirect.filter((s) => isHindiSafeServer(s));
     const rawBackup = dedupByEmbed(backupServers).filter((s) => isHindiSafeServer(s));
     const probeResults = await Promise.all(
-      rawBackup.slice(0, 8).map(async (srv) => {
+      rawBackup.slice(0, 10).map(async (srv) => {
         const lower = srv.embedUrl.toLowerCase();
-        const isKnownDead = /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc)/i.test(lower);
+        const isKnownDead = /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i.test(lower);
         const ok = isKnownDead ? false : await isEmbedUrlReachableAndEmbeddable(srv.embedUrl);
         const isSandboxRisky = /(?:2embed\.|hdplay4u\.|vidsrc\.pm|vidfast\.pro)/i.test(lower);
-        return { srv, ok, isSandboxRisky };
+        const isPreferredFast = /(?:embed\.vidrift\.net|arrowtv\.net|hnembed\.cc|streams\.theneozen\.com)/i.test(lower);
+        return { srv, ok, isSandboxRisky, isPreferredFast };
       })
     );
     const checkedBackups = [
-      ...probeResults.filter((r) => r.ok && !r.isSandboxRisky).map((r) => r.srv),
+      ...probeResults.filter((r) => r.ok && r.isPreferredFast && !r.isSandboxRisky).map((r) => r.srv),
+      ...probeResults.filter((r) => r.ok && !r.isPreferredFast && !r.isSandboxRisky).map((r) => r.srv),
       ...probeResults.filter((r) => r.ok && r.isSandboxRisky).map((r) => r.srv),
-      ...rawBackup.slice(8),
     ];
     const finalBackups =
       checkedBackups.length > 0
         ? checkedBackups
-        : rawBackup.filter((s) => !/(?:hdplay4u\.|nontongo\.win|vidlink\.pro)/i.test(s.embedUrl));
+        : rawBackup.filter((s) => !/(?:hdplay4u\.|nontongo\.win|vidlink\.pro|vidfast\.vc|framextv\.app)/i.test(s.embedUrl));
 
     const finalResult = {
       embedAllowed,
@@ -12840,6 +13261,86 @@ async function startServer() {
       });
     } catch (err) {
       res.status(502).json({ ok: false, error: getErrorMessage(err) });
+    }
+  });
+
+  // Smart Auto-Heal & Dedupe Brain: merges duplicate movies into one card (keeping all backup feeds)
+  // and verifies/repairs broken movie streams via MultiMovies + VegaMovies + IMDb exact-match mirrors.
+  app.post('/api/movies/verify-health', async (req: Request, res: Response) => {
+    try {
+      const beforeCount = sharedState.sharedCatalog.length;
+      const deduped = deduplicateCinemaItems(sharedState.sharedCatalog);
+      const mergedDuplicates = Math.max(0, beforeCount - deduped.length);
+      if (mergedDuplicates > 0) {
+        sharedState.sharedCatalog = deduped;
+      }
+
+      const maxCheck = Math.min(20, Math.max(1, Number((req.body as { limit?: number })?.limit) || 10));
+      let repairedCount = 0;
+      let checkedCount = 0;
+      let deadHiddenCount = 0;
+
+      for (let i = 0; i < sharedState.sharedCatalog.length && checkedCount < maxCheck; i++) {
+        const it = sharedState.sharedCatalog[i];
+        if (!it || it.published === false) continue;
+        const cat = (it.category || '').toLowerCase();
+        if (cat.includes('live') || cat.includes('cricket') || cat.includes('news') || cat.includes('song') || cat.includes('study')) {
+          continue;
+        }
+        checkedCount++;
+        const firstUrl = it.servers?.[0]?.embedUrl || '';
+        const hasWorkingServer = it.servers.some((s) =>
+          /(?:embed\.vidrift\.net|arrowtv\.net|hnembed\.cc|streams\.theneozen\.com|vegamovies\/stream|hdhub4u\/stream|archive\.org\/download)/i.test(s.embedUrl)
+        );
+        if (hasWorkingServer && it.servers.length >= 2) continue;
+
+        const resolved = await resolveSameMovieStreams({
+          rawUrl: firstUrl,
+          title: it.title,
+          category: it.category || 'Hindi Dub',
+          imdbId: it.imdbId,
+          year: it.year,
+          findMirrors: true,
+          saverMode: false,
+        }).catch(() => null);
+
+        if (resolved && (resolved.directServers.length > 0 || resolved.backupServers.length > 0)) {
+          const freshServers: SharedServerItem[] = [...resolved.directServers, ...resolved.backupServers]
+            .slice(0, 8)
+            .map((s) => ({
+              id: s.id,
+              label: s.label,
+              embedUrl: s.embedUrl,
+              sourceUrl: s.sourceUrl,
+              sourceHost: s.sourceHost,
+              kind: s.kind,
+              quality: s.quality,
+            }));
+          sharedState.sharedCatalog[i] = { ...it, servers: freshServers };
+          repairedCount++;
+        } else if (it.servers.length === 0) {
+          sharedState.sharedCatalog[i] = { ...it, published: false };
+          deadHiddenCount++;
+        }
+      }
+
+      if (mergedDuplicates > 0 || repairedCount > 0 || deadHiddenCount > 0) {
+        sharedState.catalogRevision += 1;
+        ottShelvesCache.clear();
+        saveSharedState();
+      }
+
+      res.json({
+        ok: true,
+        beforeCount,
+        afterCount: sharedState.sharedCatalog.length,
+        mergedDuplicates,
+        checkedCount,
+        repairedCount,
+        deadHiddenCount,
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: getErrorMessage(err) });
     }
   });
 
@@ -14154,7 +14655,16 @@ async function startServer() {
             };
             const hit =
               (imdbId ? sJson.d?.find((r) => r.id?.toLowerCase() === imdbId) : undefined) ??
-              sJson.d?.find((r) => typeof r.id === 'string' && /^tt\d{6,10}$/.test(r.id));
+              sJson.d?.find(
+                (r) =>
+                  typeof r.id === 'string' &&
+                  /^tt\d{6,10}$/.test(r.id) &&
+                  r.l &&
+                  isSameMovieIdentity(r.l, cleanTitle, {
+                    targetYear: rawYear,
+                    candidateYear: r.y,
+                  })
+              );
             if (hit) {
               if (!imdbId && hit.id && /^tt\d{6,10}$/.test(hit.id)) imdbId = hit.id.toLowerCase();
               if (hit.s) {

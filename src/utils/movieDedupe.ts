@@ -134,14 +134,17 @@ export function getCanonicalMovieTitleKey(title: string | undefined): string {
     .replace(/\bii\b/g, '2')
     .replace(/\biii\b/g, '3')
     .replace(/\biv\b/g, '4')
+    // Strip codec/channel numbers like dd2.0, dd5.1, ddp5.1, 2.0, 5.1, 7.1, 10bit BEFORE punctuation cleanup
+    .replace(/\b(?:ddp?|eac3|ac3|aac|dts|atmos)\s*\d(?:\.\d)?(?:\s*ch)?\b/gi, ' ')
+    .replace(/\b(?:2\.0|5\.1|7\.1|10bit|8bit|h\.?264|h\.?265|x\.?264|x\.?265)\b/gi, ' ')
     .replace(
-      /\b(full\s+movie|hindi\s+dubbed|dubbed\s+in\s+hindi|in\s+hindi|hindi\s+movie|hindi|dual\s*audio|multi\s*audio|english|telugu|tamil|malayalam|kannada|south\s+indian|south\s+movie|bollywood\s+movie|bhojpuri\s+movie|superhit|blockbuster|latest|new\s+movie|official|uncut|extended|remastered|hdrip|web-?dl|webrip|bluray|brrip|hdts|hdtc|hdcam|camrip|esubs?|x264|x265|hevc|hq|clean|v\d+|hd|4k|uhd|1080p|720p|480p|360p|watch\s+online|free\s+movie|action\s+movie|thriller\s+movie|comedy\s+movie|romance\s+movie|family\s+movie|19\d\d|20[0-2]\d)\b/gi,
+      /\b(full\s+movie|full\s+series|web\s*series|tv\s*show|all\s+episodes?|complete\s+season|complete|episodes?|ep\s*\d+|netflix\s+series|amazon\s+prime|prime\s+video|jio\s*hotstar|hotstar|disney\+?|zee5|sony\s*liv|sonyliv|mx\s*player|netflix|amzn|hindi\s+dub(?:bed)?|dubbed\s+in\s+hindi|in\s+hindi|hindi\s+movie|hindi|dual\s*audio|multi\s*audio|dual|multi|audio|line|voice|hin|eng|tam|tel|mal|kan|ben|mar|pun|english|telugu|tamil|malayalam|kannada|bengali|marathi|punjabi|bhojpuri|urdu|south\s+indian|south\s+movie|bollywood\s+movie|bhojpuri\s+movie|bollywood|hollywood|superhit|blockbuster|latest|new\s+movie|official|uncut|unrated|theatrical|extended|remastered|imax|ds4k|hdrip|web\s*-?\s*dl|webrip|web|dl|rip|bluray|blu-ray|brrip|hdts|hdtc|hqhdtc|hdcam|camrip|cam|tsrip|dvdrip|pre-?dvd|esubs?|msubs?|hc-?esub|hevc|av1|vp9|hdr10\+?|hdr|sdr|hq|org|original|raw|clean|v\d+|hd|fhd|uhd|4k|2160p|1080p|720p|480p|360p|240p|watch\s+online|free\s+movie|action\s+movie|thriller\s+movie|comedy\s+movie|romance\s+movie|family\s+movie|movie|series|19\d\d|20[0-3]\d)\b/gi,
       ' '
     );
   s = s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
   const words = s.split(' ').filter((w) => w.length > 0);
   if (words.length === 0) return '';
-  const core = words.slice(0, 5).join(' ');
+  const core = words.slice(0, 6).join(' ');
   return core.length >= 2 ? core : '';
 }
 
@@ -333,19 +336,23 @@ export function deduplicateCinemaItems<T extends DedupeCandidate>(
       continue;
     }
 
-    const isSeriesOrEpisode = /\b(ep(?:isode)?|season|s\d+e\d+|highlights|day\s*\d+|live)\b/i.test(
-      item.title || ''
+    const rawTitle = item.title || '';
+    const isSingleEpisodeOrLive = /\b(ep(?:isode)?\s*\d+|s\d+\s*e\d+|highlights|day\s*\d+|live)\b/i.test(
+      rawTitle
     );
-    const imdbKey = !isSeriesOrEpisode ? extractImdbIdFromCandidate(item) : null;
+    const seasonMatch = rawTitle.match(/\b(?:season\s*(\d{1,2})|s(\d{1,2})(?!\s*e\d))\b/i);
+    const seasonTag = seasonMatch ? `:s${Number(seasonMatch[1] || seasonMatch[2])}` : '';
+    const imdbKey = !isSingleEpisodeOrLive && !seasonTag ? extractImdbIdFromCandidate(item) : null;
     const mediaKey = getCanonicalMediaKey(item);
-    const posterKey = getCanonicalPosterKey(item.posterUrl);
-    const titleKey =
-      dedupeByTitle && !isSeriesOrEpisode ? getCanonicalMovieTitleKey(item.title) : '';
+    const posterKey = !isSingleEpisodeOrLive ? getCanonicalPosterKey(item.posterUrl) : null;
+    const baseTitleKey =
+      dedupeByTitle && !isSingleEpisodeOrLive ? getCanonicalMovieTitleKey(rawTitle) : '';
+    const titleKey = baseTitleKey ? `${baseTitleKey}${seasonTag}` : '';
 
     const matchIdx =
       (imdbKey ? byImdb.get(imdbKey) : undefined) ??
       byMediaKey.get(mediaKey) ??
-      (posterKey ? byPoster.get(posterKey) : undefined) ??
+      (posterKey && !seasonTag ? byPoster.get(posterKey) : undefined) ??
       (titleKey ? byTitle.get(titleKey) : undefined);
 
     if (matchIdx !== undefined) {

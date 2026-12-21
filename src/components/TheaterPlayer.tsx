@@ -93,6 +93,7 @@ import {
   type HlsQualityLevel,
 } from '../utils/useHlsVideo.ts';
 import { isSameMovieIdentity, normalizeMovieSearchTitle } from '../utils/titleMatch.ts';
+import { deduplicateCinemaItems, getCanonicalMovieTitleKey } from '../utils/movieDedupe.ts';
 import {
   detectStreamCodecTag,
   estimateHourlyMbLabel,
@@ -1474,8 +1475,28 @@ export function TheaterPlayer({
     };
   }, [video.id, video.category, video.title]);
 
-  // Combine local category/keyword similarity + live fetched related items
+  // Combine local category/keyword similarity + live fetched related items (strictly deduplicated, never showing current movie)
   const relatedItems = useMemo(() => {
+    const currentTitleKey = getCanonicalMovieTitleKey(video.title);
+    const currentImdb = (video.imdbId || '').trim().toLowerCase();
+    const isCurrentMovie = (item: VideoItem): boolean => {
+      if (item.id === video.id) return true;
+      if (currentImdb && item.imdbId && item.imdbId.trim().toLowerCase() === currentImdb) return true;
+      const itemTitleKey = getCanonicalMovieTitleKey(item.title);
+      if (currentTitleKey && itemTitleKey && itemTitleKey === currentTitleKey) return true;
+      if (
+        isSameMovieIdentity(item.title, video.title, {
+          targetYear: video.year,
+          candidateYear: item.year,
+          targetImdbId: currentImdb || undefined,
+          candidateImdbId: item.imdbId,
+        })
+      ) {
+        return true;
+      }
+      return false;
+    };
+
     const titleTokens = new Set(
       sanitizeDisplayTitle(video.title)
         .toLowerCase()
@@ -1488,7 +1509,7 @@ export function TheaterPlayer({
     const scoredLocal = relatedCatalog
       .filter(
         (item) =>
-          item.id !== video.id &&
+          !isCurrentMovie(item) &&
           item.published !== false &&
           isHindiCinemaVideo(item) &&
           !isNonMovieTrailerOrNewsTitle(item.title)
@@ -1513,13 +1534,9 @@ export function TheaterPlayer({
       .sort((a, b) => b.score - a.score)
       .map((entry) => entry.item);
 
-    const map = new Map<string, VideoItem>();
-    for (const item of scoredLocal) map.set(item.id, item);
-    for (const item of remoteRelated) {
-      if (item.id !== video.id && !map.has(item.id)) map.set(item.id, item);
-    }
-    return Array.from(map.values()).slice(0, 16);
-  }, [relatedCatalog, remoteRelated, video.id, video.category, video.title]);
+    const combined = [...scoredLocal, ...remoteRelated.filter((item) => !isCurrentMovie(item))];
+    return deduplicateCinemaItems(combined).slice(0, 16);
+  }, [relatedCatalog, remoteRelated, video.id, video.imdbId, video.category, video.title, video.year]);
 
   const handleAttachCustomDirectUrl = (e: FormEvent) => {
     e.preventDefault();
@@ -2248,7 +2265,7 @@ export function TheaterPlayer({
               ref={videoElRef}
               key={`${activeServer.id}-${proxyFallbackUrl ? 'proxy' : 'direct'}`}
               src={isActiveDirectHls ? undefined : activeDirectSrc}
-              poster={derivePrimaryPosterUrl(video, dataSaver) ?? getRealPosterResolveUrl(video)}
+              poster={video.backdropUrl || movieDetails?.backdropUrl || undefined}
               preload={isSlowNetworkConnection(dataSaver) ? 'metadata' : 'auto'}
               autoPlay
               controls={!systemPipActive}
@@ -2465,14 +2482,14 @@ export function TheaterPlayer({
 
             {/* Floating Pro Video Controls (auto-hides cleanly in Full Display after 3.4s or in OS PiP) */}
             {!systemPipActive && (!isFullDisplay || controlsVisible) && (
-              <div className="absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                <div className="pointer-events-auto flex items-center gap-2">
+              <div className="absolute inset-x-2 top-2 z-20 flex items-center justify-between gap-1.5 pointer-events-none">
+                <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
                   {isFullDisplay && (
                     <button
                       type="button"
                       onClick={exitFullDisplay}
                       aria-label="Back from full display"
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/20 bg-black/80 px-3 text-[11px] font-semibold text-white hover:bg-rose-600"
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2.5 text-[11px] font-semibold text-white hover:bg-rose-600 whitespace-nowrap"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Back</span>
@@ -2480,7 +2497,7 @@ export function TheaterPlayer({
                   )}
                 </div>
 
-                <div className="pointer-events-auto relative flex flex-wrap items-center justify-end gap-1.5">
+                <div className="pointer-events-auto relative flex flex-nowrap items-center justify-start sm:justify-end gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5">
                   {/* Hindi Audio Lock / Multi-Audio Track Switcher */}
                   {isActiveDirectHls && hlsAudioTracks.length > 0 && (
                     <div className="relative">
@@ -2709,7 +2726,7 @@ export function TheaterPlayer({
                       }
                     }}
                     title="Force 360p/480p Fast Buffering for slow mobile networks"
-                    className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       localSlowNet
                         ? 'border-emerald-400 bg-emerald-600 text-white'
                         : 'border-white/20 bg-black/80 text-zinc-200 hover:bg-zinc-800'
@@ -2722,9 +2739,9 @@ export function TheaterPlayer({
                     type="button"
                     onClick={() => handleSeekBy(-10)}
                     aria-label="Rewind 10 seconds"
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 whitespace-nowrap shrink-0"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>10s</span>
                   </button>
 
@@ -2732,17 +2749,17 @@ export function TheaterPlayer({
                     type="button"
                     onClick={() => handleSeekBy(10)}
                     aria-label="Forward 10 seconds"
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 whitespace-nowrap shrink-0"
                   >
                     <span>10s</span>
-                    <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   </button>
 
                   <button
                     type="button"
                     onClick={handleCycleSpeed}
                     aria-label="Change playback speed"
-                    className="inline-flex min-h-[34px] items-center rounded-lg border border-white/20 bg-black/80 px-2 font-mono-tabular text-[11px] font-semibold text-zinc-100 hover:bg-zinc-800"
+                    className="inline-flex min-h-[32px] items-center rounded-lg border border-white/20 bg-black/80 px-2 font-mono-tabular text-[11px] font-semibold text-zinc-100 hover:bg-zinc-800 whitespace-nowrap shrink-0"
                   >
                     {playbackSpeed}x
                   </button>
@@ -2760,31 +2777,31 @@ export function TheaterPlayer({
                   <button
                     type="button"
                     onClick={() => setFillCover((f) => !f)}
-                    className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
+                    className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                       fillCover
                         ? 'border-rose-500 bg-rose-600 text-white'
                         : 'border-white/20 bg-black/80 text-zinc-200 hover:bg-zinc-800'
                     }`}
                   >
-                    <Expand className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{fillCover ? 'Fit Original' : 'Fill Zoom'}</span>
+                    <Expand className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{fillCover ? 'Fit' : 'Zoom'}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={toggleFullDisplay}
-                    className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+                    className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       isFullDisplay
                         ? 'border-rose-500 bg-rose-600 text-white'
                         : 'border-white/20 bg-black/80 text-white hover:bg-rose-600'
                     }`}
                   >
                     {isFullDisplay ? (
-                      <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Minimize2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     ) : (
-                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Maximize2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     )}
-                    <span>{isFullDisplay ? 'Exit Full' : 'Full Display'}</span>
+                    <span>{isFullDisplay ? 'Exit' : 'Full'}</span>
                   </button>
                 </div>
               </div>
@@ -3445,8 +3462,8 @@ export function TheaterPlayer({
               : [];
           const detailsPoster =
             !detailsPosterFailed
-              ? movieDetails?.posterUrl ||
-                derivePrimaryPosterUrl(video, dataSaver) ||
+              ? derivePrimaryPosterUrl(video, dataSaver) ||
+                movieDetails?.posterUrl ||
                 getRealPosterResolveUrl(video)
               : undefined;
           const backdropThumb = movieDetails?.backdropUrl || video.backdropUrl;

@@ -585,7 +585,7 @@ export default function App() {
   const [librarySubTab, setLibrarySubTab] = useState<LibrarySubTab>('watchlist');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [visibleShelfCount, setVisibleShelfCount] = useState(8);
+  const [visibleShelfCount, setVisibleShelfCount] = useState(12);
   const shelfSentinelRef = useRef<HTMLDivElement | null>(null);
   const [moreCategoriesOpen, setMoreCategoriesOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -5541,6 +5541,34 @@ export default function App() {
                       </div>
                       <span className="text-[11px] sm:text-xs font-bold">More</span>
                     </button>
+                  </div>
+
+                  {/* Always-visible Full Category Quick Strip so every genre/section is 1 tap away */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    {[
+                      { label: 'South Hindi', action: () => { setMovieCategory('south'); jumpToExplorer('movies'); void loadHindiMovies('south', '', 1, false); } },
+                      { label: 'Bollywood', action: () => { setMovieCategory('bollywood'); jumpToExplorer('movies'); void loadHindiMovies('bollywood', '', 1, false); } },
+                      { label: 'Action', action: () => { setMovieCategory('action'); jumpToExplorer('movies'); void loadHindiMovies('action', '', 1, false); } },
+                      { label: 'Sci-Fi', action: () => { setMovieCategory('hollywood'); jumpToExplorer('movies'); void loadHindiMovies('hollywood', '', 1, false); } },
+                      { label: 'Crime & Thriller', action: () => { setMovieCategory('thriller'); jumpToExplorer('movies'); void loadHindiMovies('thriller', '', 1, false); } },
+                      { label: 'Comedy', action: () => { setMovieCategory('comedy'); jumpToExplorer('movies'); void loadHindiMovies('comedy', '', 1, false); } },
+                      { label: 'Horror', action: () => { setMovieCategory('horror'); jumpToExplorer('movies'); void loadHindiMovies('horror', '', 1, false); } },
+                      { label: 'Anime', action: () => handleSelectCategoryDock('Animation', 'movies', { movieCat: 'anime' }) },
+                      { label: 'Punjabi', action: () => { setMovieCategory('punjabi'); jumpToExplorer('movies'); void loadHindiMovies('punjabi', '', 1, false); } },
+                      { label: 'Bhojpuri', action: () => { setMovieCategory('bhojpuri_movies'); jumpToExplorer('movies'); void loadHindiMovies('bhojpuri_movies', '', 1, false); } },
+                      { label: 'World Live TV', action: () => jumpToExplorer('worldtv') },
+                      { label: 'Study Live', action: () => handleSelectCategoryDock('Study & Live', 'study') },
+                      { label: 'Classic HD', action: () => handleSelectCategoryDock('Classic', 'archive') },
+                    ].map((cat) => (
+                      <button
+                        key={`quick-cat-${cat.label}`}
+                        type="button"
+                        onClick={cat.action}
+                        className="cp-chip min-h-[32px] shrink-0 whitespace-nowrap rounded-xl px-3 py-1 text-[11px] font-semibold"
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
                   </div>
 
                   {/* Expandable More Genres & Tools Tray */}
