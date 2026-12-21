@@ -321,6 +321,8 @@ export function TheaterPlayer({
   const [videoDurationSec, setVideoDurationSec] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [ytControlsVisible, setYtControlsVisible] = useState(true);
+  const [reportMenuOpen, setReportMenuOpen] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
   // MX Player style gestures: Brightness (left swipe), Volume (right swipe), ±10s double-tap/click
   const [playerBrightness, setPlayerBrightness] = useState<number>(1);
   const [gestureHud, setGestureHud] = useState<{ kind: 'brightness' | 'volume'; percent: number } | null>(null);
@@ -997,15 +999,15 @@ export function TheaterPlayer({
     try {
       const res = await showNativeAdmobRewardedWithResult();
       if (res.earned) {
-        const until = Date.now() + 15 * 60 * 1000;
+        const until = Date.now() + 2 * 60 * 60 * 1000;
         setAdFreeUntil(until);
         try {
           localStorage.setItem(AD_FREE_STORAGE_KEY, String(until));
         } catch {}
         setPreRollDismissed(true);
-        setFallbackNotice('Reward unlocked: 15 minutes ad-free viewing active!');
+        setFallbackNotice('Reward unlocked: 2 hours ad-free viewing active!');
       } else if (res.shown) {
-        setFallbackNotice('Watch the full video ad to unlock 15 minutes ad-free viewing.');
+        setFallbackNotice('Watch the full video ad to unlock 2 hours ad-free viewing.');
       } else {
         setFallbackNotice('Rewarded video is loading — please try again in a few seconds.');
       }
@@ -1013,6 +1015,38 @@ export function TheaterPlayer({
       setRewardedBusy(false);
     }
   }, [rewardedBusy]);
+
+  const handleSubmitCrowdReport = useCallback(
+    async (reason: 'not_playing' | 'wrong_language' | 'wrong_movie') => {
+      if (reportBusy) return;
+      setReportBusy(true);
+      setReportMenuOpen(false);
+      try {
+        const res = await fetch(apiUrl('/api/movies/report'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ videoId: video.id, title: video.title, reason }),
+        });
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          hidden?: boolean;
+          message?: string;
+        } | null;
+        window.dispatchEvent(new CustomEvent('cp:crowd-report-updated'));
+        if (data?.hidden && !video.isUnavailable) {
+          onToggleUnavailable(video.id);
+        }
+        setFallbackNotice(
+          data?.message || 'Report received — Crowd-Shield is checking for a working Hindi mirror.'
+        );
+      } catch {
+        setFallbackNotice('Could not send report right now — please try again.');
+      } finally {
+        setReportBusy(false);
+      }
+    },
+    [reportBusy, video.id, video.title, video.isUnavailable, onToggleUnavailable]
+  );
 
   // Smart Match Stream Truth Verifier ("Mind") — automatically checks AllrounderLive live feeds for exact match streams
   const runLiveMatchVerifier = useCallback(
@@ -2647,20 +2681,25 @@ export function TheaterPlayer({
             </div>
           </div>
         ) : activeServer.kind === 'video' && embedBlocked ? (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-zinc-950 p-6 text-center">
+          <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-zinc-950 p-4 sm:p-6 text-center overflow-y-auto">
             {resolvingMirror ? (
               <>
                 <Loader2 className="h-9 w-9 animate-spin text-rose-500" aria-hidden="true" />
                 <p className="text-sm font-semibold text-white">
-                  Finding working HD mirror for the same movie...
+                  Finding working Hindi mirror for the same movie...
                 </p>
               </>
             ) : (
               <>
-                <AlertTriangle className="h-9 w-9 text-amber-400" aria-hidden="true" />
-                <p className="text-sm font-semibold text-white max-w-md">
-                  This direct feed is currently offline. Tap below to load a verified working player for this movie.
-                </p>
+                <AlertTriangle className="h-8 w-8 text-amber-400 shrink-0" aria-hidden="true" />
+                <div className="max-w-md space-y-1">
+                  <p className="text-sm font-semibold text-white">
+                    Abhi is movie ka working Hindi print available nahi hai
+                  </p>
+                  <p className="text-[11px] text-zinc-400">
+                    Hamara server naya link dhoondh raha hai — tab tak neeche di gayi working Hindi movies dekhein.
+                  </p>
+                </div>
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <button
                     type="button"
@@ -2670,30 +2709,65 @@ export function TheaterPlayer({
                       setEmbedBlocked(false);
                       void runStreamResolver(activeServer, true);
                     }}
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500 transition-colors"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 transition-colors"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Auto-Fix &amp; Play</span>
+                    <span>Auto-Fix</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSubmitCrowdReport('not_playing')}
+                    disabled={reportBusy}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-950/40 px-3.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/50 transition-colors"
+                  >
+                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Report Dead Link</span>
                   </button>
                   {allServers.some((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl)) && (
                     <button
                       type="button"
                       onClick={() => {
                         const alt =
-                          allServers.find((s) => s.id !== activeServer.id && /embed\.vidrift\.net/i.test(s.embedUrl)) ??
+                          allServers.find((s) => s.id !== activeServer.id && /autoembed\.me|embed\.vidrift\.net/i.test(s.embedUrl)) ??
                           allServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl));
                         if (alt) {
                           setEmbedBlocked(false);
                           setSelectedServerId(alt.id);
-                          setFallbackNotice(`Switched to ${alt.label}.`);
+                          setFallbackNotice(`Trying ${alt.label}...`);
                         }
                       }}
-                      className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/20 bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 transition-colors"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/20 bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 transition-colors"
                     >
-                      <span>Try Backup Feed</span>
+                      <span>Try Next Mirror</span>
                     </button>
                   )}
                 </div>
+                {relatedItems.length > 0 && onPlayVideo && (
+                  <div className="mt-1 grid w-full max-w-xl grid-cols-2 sm:grid-cols-4 gap-2 text-left">
+                    {relatedItems.slice(0, 4).map((alt) => (
+                      <button
+                        key={alt.id}
+                        type="button"
+                        onClick={() => onPlayVideo(alt)}
+                        className="group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-900 hover:border-rose-500/60 transition"
+                      >
+                        <div className="aspect-[16/10] w-full overflow-hidden bg-zinc-800">
+                          {alt.posterUrl && (
+                            <img
+                              src={alt.posterUrl}
+                              alt={sanitizeDisplayTitle(alt.title)}
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover group-hover:scale-105 transition-transform"
+                            />
+                          )}
+                        </div>
+                        <span className="truncate px-2 py-1.5 text-[10px] font-semibold text-zinc-100">
+                          {sanitizeDisplayTitle(alt.title)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -3917,7 +3991,7 @@ export function TheaterPlayer({
                 type="button"
                 disabled={rewardedBusy || isAdFreeActive}
                 onClick={() => void handleWatchRewardedForAdFree()}
-                title="Optional: watch one full video ad to unlock 15 minutes ad-free"
+                title="Watch 1 video ad to unlock 2 hours ad-free across CinePulse"
                 className="cp-btn-subtle inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-80"
               >
                 <Gift
@@ -3926,10 +4000,10 @@ export function TheaterPlayer({
                 />
                 <span>
                   {isAdFreeActive
-                    ? `Ad-Free ${Math.floor(adFreeRemainingSec / 60)}:${String(adFreeRemainingSec % 60).padStart(2, '0')}`
+                    ? `Ad-Free ${Math.floor(adFreeRemainingSec / 60)}m`
                     : rewardedBusy
                     ? 'Loading Ad…'
-                    : 'Watch Ad · Ad-Free'}
+                    : '1 Ad = 2 Hr Free'}
                 </span>
               </button>
             )}
@@ -4409,14 +4483,58 @@ export function TheaterPlayer({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => onToggleUnavailable(video.id)}
-              className="cp-btn-subtle inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0"
-            >
-              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{video.isUnavailable ? 'Restore' : 'Report'}</span>
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                disabled={reportBusy}
+                onClick={() => {
+                  if (video.isUnavailable) {
+                    void fetch(apiUrl('/api/movies/restore'), {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ videoId: video.id }),
+                    }).finally(() => {
+                      window.dispatchEvent(new CustomEvent('cp:crowd-report-updated'));
+                      onToggleUnavailable(video.id);
+                    });
+                    return;
+                  }
+                  setReportMenuOpen((o) => !o);
+                }}
+                className="cp-btn-subtle inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 disabled:opacity-60"
+              >
+                <AlertTriangle className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                <span>{video.isUnavailable ? 'Restore' : reportBusy ? 'Reporting…' : 'Report'}</span>
+              </button>
+              {reportMenuOpen && !video.isUnavailable && (
+                <div className="absolute bottom-12 right-0 z-40 w-48 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md space-y-1">
+                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                    Crowd-Shield Report
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleSubmitCrowdReport('not_playing')}
+                    className="flex w-full items-center rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-100 hover:bg-rose-600/25"
+                  >
+                    Not Playing / Dead Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSubmitCrowdReport('wrong_language')}
+                    className="flex w-full items-center rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-100 hover:bg-amber-600/25"
+                  >
+                    English / Wrong Audio
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSubmitCrowdReport('wrong_movie')}
+                    className="flex w-full items-center rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-100 hover:bg-white/10"
+                  >
+                    Wrong Movie / Clip
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

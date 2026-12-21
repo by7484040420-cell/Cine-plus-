@@ -143,6 +143,7 @@ import {
   type WatchHistoryEntry,
 } from './utils/watchHistory.ts';
 import { deduplicateCinemaItems } from './utils/movieDedupe.ts';
+import { computeFuzzySearchScore } from './utils/fuzzySearch.ts';
 import { parseEmbedInput } from './utils/embedParser.ts';
 
 function inferYearNum(yearStr: string | undefined, title: string): number {
@@ -613,6 +614,83 @@ export default function App() {
   const [offlineFiles, setOfflineFiles] = useState<OfflineSavedFile[]>(() => listOfflineCopies());
   const [downloadModalVideo, setDownloadModalVideo] = useState<VideoItem | null>(null);
   const [quickDownloadToast, setQuickDownloadToast] = useState<string | null>(null);
+  // Crowd-Shield hidden movie IDs (2+ user reports) + Verified-Only Home + Request Movie modal
+  const [crowdHiddenIds, setCrowdHiddenIds] = useState<Set<string>>(() => new Set());
+  const [verifiedOnlyHome, setVerifiedOnlyHome] = useState<boolean>(true);
+  const [requestModalOpen, setRequestModalOpen] = useState<boolean>(false);
+  const [requestTitle, setRequestTitle] = useState<string>('');
+  const [requestLang, setRequestLang] = useState<string>('Hindi');
+  const [requestSubmitting, setRequestSubmitting] = useState<boolean>(false);
+  const [requestFeedback, setRequestFeedback] = useState<string | null>(null);
+  const [recentRequests, setRecentRequests] = useState<
+    Array<{ id: string; title: string; language: string; status: string; votes: number }>
+  >([]);
+
+  const refreshCrowdShield = useCallback(() => {
+    void fetch(apiUrl('/api/movies/reports/summary'), { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { hiddenIds?: string[] } | null) => {
+        if (data && Array.isArray(data.hiddenIds)) {
+          setCrowdHiddenIds(new Set(data.hiddenIds));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refreshCrowdShield();
+    const onUpdated = () => refreshCrowdShield();
+    window.addEventListener('cp:crowd-report-updated', onUpdated);
+    return () => window.removeEventListener('cp:crowd-report-updated', onUpdated);
+  }, [refreshCrowdShield]);
+
+  const loadMovieRequests = useCallback(() => {
+    void fetch(apiUrl('/api/movies/requests'), { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { requests?: Array<{ id: string; title: string; language: string; status: string; votes: number }> } | null) => {
+        if (data && Array.isArray(data.requests)) {
+          setRecentRequests(data.requests);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSubmitMovieRequest = useCallback(async () => {
+    const clean = requestTitle.trim();
+    if (clean.length < 2 || requestSubmitting) return;
+    setRequestSubmitting(true);
+    setRequestFeedback(null);
+    try {
+      const res = await fetch(apiUrl('/api/movies/request'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: clean, language: requestLang }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        request?: { status?: string; votes?: number };
+        duplicate?: boolean;
+        error?: string;
+      } | null;
+      if (data?.ok) {
+        setRequestFeedback(
+          data.request?.status === 'found'
+            ? `"${clean}" मिल गई! Search me check karein.`
+            : data.duplicate
+            ? `Vote added! (${data.request?.votes ?? 2} users requested "${clean}")`
+            : `Request saved! "${clean}" (${requestLang}) ke liye Hindi print search start ho gaya hai.`
+        );
+        setRequestTitle('');
+        loadMovieRequests();
+      } else {
+        setRequestFeedback(data?.error || 'Request save nahi ho saki.');
+      }
+    } catch {
+      setRequestFeedback('Network error — please try again.');
+    } finally {
+      setRequestSubmitting(false);
+    }
+  }, [requestTitle, requestLang, requestSubmitting, loadMovieRequests]);
   const [latestRelease, setLatestRelease] = useState<AppReleaseInfo | null>(null);
   const [seenBuildNumber, setSeenBuildNumber] = useState<number>(() =>
     Math.max(getSeenAppBuild(), getInstalledBuildNumber())
@@ -3359,6 +3437,7 @@ export default function App() {
 
   const filteredVideos = useMemo(() => {
     const query = trimmedSearchQuery;
+    const scoreMap = new Map<string, number>();
     const matched = partyCatalog.filter((item) => {
       if (
         activeTab === 'library' &&
@@ -3370,30 +3449,46 @@ export default function App() {
       if (!isHindiCinemaVideo(item)) {
         return false;
       }
+      // Crowd-Shield: auto-hide dead/wrong-language movies reported 2+ times
+      if (verifiedOnlyHome && (item.isUnavailable || crowdHiddenIds.has(item.id))) {
+        return false;
+      }
       if (activeTab === 'browse' && categoryFilter !== 'All' && item.category !== categoryFilter) {
         return false;
       }
       if (query) {
         const hay = searchHaystackMap.get(item.id) ?? '';
-        return hay.includes(query);
+        const score = computeFuzzySearchScore(item.title, hay, query);
+        if (score <= 0) return false;
+        scoreMap.set(item.id, score);
       }
       return true;
     });
     const deduped = deduplicateCinemaItems(matched);
-    if (!query || /\b(song|gana|music|bhojpuri\s*song|dj)\b/i.test(query)) {
-      return deduped;
+    if (!query) {
+      if (!verifiedOnlyHome) return deduped;
+      // Prioritize direct HLS/MP4 movies first so click-to-play feels instant and popup-free
+      return [...deduped].sort((a, b) => {
+        const aDirect = a.servers?.some((s) => s.kind === 'video') ? 0 : 1;
+        const bDirect = b.servers?.some((s) => s.kind === 'video') ? 0 : 1;
+        return aDirect - bDirect;
+      });
     }
-    // Keep full movies ahead of short clips/songs when searching for a movie title
+    const songIntent = /\b(song|gana|music|bhojpuri\s*song|dj)\b/i.test(query);
     return [...deduped].sort((a, b) => {
-      const isShortSong = (v: VideoItem) => {
-        if (v.category === 'Hindi Songs' || v.category === 'Bhojpuri Songs') return 2;
-        const clk = String(v.duration || '').match(/^(\d{1,2}):(\d{2})$/);
-        if (clk && Number(clk[1]) < 15) return 1;
-        return 0;
-      };
-      return isShortSong(a) - isShortSong(b);
+      if (!songIntent) {
+        const isShortSong = (v: VideoItem) => {
+          if (v.category === 'Hindi Songs' || v.category === 'Bhojpuri Songs') return 2;
+          const clk = String(v.duration || '').match(/^(\d{1,2}):(\d{2})$/);
+          if (clk && Number(clk[1]) < 15) return 1;
+          return 0;
+        };
+        const sd = isShortSong(a) - isShortSong(b);
+        if (sd !== 0) return sd;
+      }
+      return (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0);
     });
-  }, [partyCatalog, searchHaystackMap, activeTab, librarySubTab, watchlistSet, categoryFilter, trimmedSearchQuery]);
+  }, [partyCatalog, searchHaystackMap, activeTab, librarySubTab, watchlistSet, categoryFilter, trimmedSearchQuery, verifiedOnlyHome, crowdHiddenIds]);
 
   const isWatchlistView = activeTab === 'library' && librarySubTab === 'watchlist';
   const showHotstarShelves =
@@ -5901,6 +5996,30 @@ export default function App() {
                           {hubLabel}
                         </button>
                       ))}
+                      <button
+                        type="button"
+                        onClick={() => setVerifiedOnlyHome((v) => !v)}
+                        title="Hide dead or reported links automatically"
+                        className={`min-h-[34px] rounded-xl border px-3 text-xs font-bold transition-all whitespace-nowrap ${
+                          verifiedOnlyHome
+                            ? 'border-emerald-500/60 bg-emerald-600/20 text-emerald-300'
+                            : 'border-white/[0.08] bg-zinc-900/90 text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {verifiedOnlyHome ? '✓ Verified Only' : 'Show All'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRequestTitle(searchQuery.trim());
+                          setRequestFeedback(null);
+                          setRequestModalOpen(true);
+                          loadMovieRequests();
+                        }}
+                        className="min-h-[34px] rounded-xl border border-rose-500/50 bg-rose-600/15 px-3 text-xs font-bold text-rose-300 hover:bg-rose-600/25 transition-all whitespace-nowrap"
+                      >
+                        + Request Movie
+                      </button>
                     </div>
                   </div>
 
@@ -6117,16 +6236,30 @@ export default function App() {
                       Discover Streams
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setCategoryFilter('All');
-                      }}
-                      className="min-h-[44px] rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-xs font-medium text-zinc-100 hover:bg-zinc-700"
-                    >
-                      Clear Filters
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setCategoryFilter('All');
+                        }}
+                        className="min-h-[44px] rounded-xl bg-zinc-800 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-700"
+                      >
+                        Clear Search
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRequestTitle(searchQuery.trim());
+                          setRequestFeedback(null);
+                          setRequestModalOpen(true);
+                          loadMovieRequests();
+                        }}
+                        className="min-h-[44px] rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500"
+                      >
+                        Request &ldquo;{searchQuery.trim() || 'Movie'}&rdquo;
+                      </button>
+                    </>
                   )}
                 </div>
               </section>
@@ -8308,6 +8441,105 @@ export default function App() {
 
       {showIntroSplash && !systemPipActive && (
         <NetflixIntroSplash onFinish={() => setShowIntroSplash(false)} />
+      )}
+
+      {requestModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Request a Hindi movie"
+          className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4 backdrop-blur-md"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setRequestModalOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-white/10 bg-zinc-950 p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-white">Request Hindi Movie</h2>
+                <p className="text-xs text-zinc-400">
+                  Jo movie nahi mil rahi uska naam daalo — hamara server search queue me daal dega.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRequestModalOpen(false)}
+                aria-label="Close request modal"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              <input
+                type="text"
+                value={requestTitle}
+                onChange={(e) => setRequestTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleSubmitMovieRequest();
+                }}
+                placeholder="Example: Pushpa 2 Hindi, Jawan, KGF..."
+                className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
+              />
+              <div className="flex items-center gap-2">
+                {(['Hindi', 'Hindi Dub', 'Web Series'] as const).map((langOpt) => (
+                  <button
+                    key={langOpt}
+                    type="button"
+                    onClick={() => setRequestLang(langOpt)}
+                    className={`min-h-[34px] flex-1 rounded-xl border px-2 text-xs font-semibold transition-colors ${
+                      requestLang === langOpt
+                        ? 'border-rose-500 bg-rose-600 text-white'
+                        : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
+                    }`}
+                  >
+                    {langOpt}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={requestSubmitting || requestTitle.trim().length < 2}
+                onClick={() => void handleSubmitMovieRequest()}
+                className="w-full min-h-[42px] rounded-xl bg-rose-600 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50"
+              >
+                {requestSubmitting ? 'Sending Request…' : 'Send Movie Request'}
+              </button>
+            </div>
+
+            {requestFeedback && (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-3.5 py-2.5 text-xs text-emerald-200">
+                {requestFeedback}
+              </div>
+            )}
+
+            {recentRequests.length > 0 && (
+              <div className="space-y-1.5 border-t border-white/10 pt-3 max-h-44 overflow-y-auto">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Recent Requests
+                </p>
+                {recentRequests.slice(0, 8).map((req) => (
+                  <div
+                    key={req.id}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-zinc-900/90 px-3 py-2 text-xs"
+                  >
+                    <span className="truncate font-medium text-zinc-100">{req.title}</span>
+                    <span
+                      className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                        req.status === 'found'
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-amber-500/20 text-amber-300'
+                      }`}
+                    >
+                      {req.status === 'found' ? 'Found!' : `Searching (${req.votes})`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {!systemPipActive && <OfflineIndicator />}

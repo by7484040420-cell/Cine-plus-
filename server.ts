@@ -21636,6 +21636,190 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     }
   });
 
+  // ---------------------------------------------------------------------------
+  // Crowd-Shield (2 reports = auto-hide & re-scan) + Movie Request Queue
+  // ---------------------------------------------------------------------------
+  interface CrowdReportEntry {
+    count: number;
+    reasons: string[];
+    title: string;
+    hidden: boolean;
+    updatedAt: number;
+  }
+  interface MovieRequestEntry {
+    id: string;
+    title: string;
+    language: string;
+    status: 'queued' | 'searching' | 'found';
+    votes: number;
+    createdAt: number;
+    updatedAt: number;
+  }
+  const CROWD_SHIELD_FILE = path.resolve(process.cwd(), 'data', 'crowd_shield.json');
+  const crowdReportsMap = new Map<string, CrowdReportEntry>();
+  let movieRequestsList: MovieRequestEntry[] = [];
+
+  try {
+    if (fs.existsSync(CROWD_SHIELD_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(CROWD_SHIELD_FILE, 'utf8')) as {
+        reports?: Record<string, CrowdReportEntry>;
+        requests?: MovieRequestEntry[];
+      };
+      if (parsed.reports && typeof parsed.reports === 'object') {
+        for (const [k, v] of Object.entries(parsed.reports)) {
+          if (v && typeof v.count === 'number') crowdReportsMap.set(k, v);
+        }
+      }
+      if (Array.isArray(parsed.requests)) {
+        movieRequestsList = parsed.requests.slice(0, 200);
+      }
+    }
+  } catch {
+    // Fresh Crowd-Shield state
+  }
+
+  const persistCrowdShield = () => {
+    try {
+      const dir = path.dirname(CROWD_SHIELD_FILE);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      const reportsObj: Record<string, CrowdReportEntry> = {};
+      for (const [k, v] of crowdReportsMap.entries()) reportsObj[k] = v;
+      fs.writeFileSync(
+        CROWD_SHIELD_FILE,
+        JSON.stringify({ reports: reportsObj, requests: movieRequestsList.slice(0, 200) }, null, 2),
+        'utf8'
+      );
+    } catch {
+      // Ignore write failures on read-only fs
+    }
+  };
+
+  app.get('/api/movies/reports/summary', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const hiddenIds: string[] = [];
+    const reportCounts: Record<string, number> = {};
+    for (const [id, entry] of crowdReportsMap.entries()) {
+      reportCounts[id] = entry.count;
+      if (entry.hidden) hiddenIds.push(id);
+    }
+    res.json({ ok: true, hiddenIds, reportCounts, totalHidden: hiddenIds.length });
+  });
+
+  app.post('/api/movies/report', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as { videoId?: string; title?: string; reason?: string };
+    const videoId = String(body.videoId || '').trim().slice(0, 120);
+    const title = String(body.title || '').trim().slice(0, 180);
+    const reason = String(body.reason || 'not_playing').trim().slice(0, 60);
+    if (!videoId) {
+      res.status(400).json({ ok: false, error: 'Missing videoId' });
+      return;
+    }
+    const prev = crowdReportsMap.get(videoId) ?? {
+      count: 0,
+      reasons: [],
+      title,
+      hidden: false,
+      updatedAt: 0,
+    };
+    const nextCount = prev.count + 1;
+    const nextReasons = Array.from(new Set([...prev.reasons, reason])).slice(-6);
+    const nextHidden = nextCount >= 2;
+    const updated: CrowdReportEntry = {
+      count: nextCount,
+      reasons: nextReasons,
+      title: title || prev.title,
+      hidden: nextHidden,
+      updatedAt: Date.now(),
+    };
+    crowdReportsMap.set(videoId, updated);
+    persistCrowdShield();
+    if (nextHidden) {
+      brainState.deadHiddenTotal = Array.from(crowdReportsMap.values()).filter((r) => r.hidden).length;
+      ottShelvesCache.clear();
+      if (triggerBrainScanFn) void triggerBrainScanFn(true).catch(() => {});
+    }
+    res.json({
+      ok: true,
+      videoId,
+      count: updated.count,
+      hidden: updated.hidden,
+      message: updated.hidden
+        ? 'Auto-hidden from Home (2+ reports) & sent for Hindi mirror repair.'
+        : 'Report received. One more report will auto-hide this title and trigger repair.',
+    });
+  });
+
+  app.post('/api/movies/restore', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as { videoId?: string };
+    const videoId = String(body.videoId || '').trim().slice(0, 120);
+    if (videoId) {
+      crowdReportsMap.delete(videoId);
+      persistCrowdShield();
+      brainState.deadHiddenTotal = Array.from(crowdReportsMap.values()).filter((r) => r.hidden).length;
+      ottShelvesCache.clear();
+    }
+    res.json({ ok: true });
+  });
+
+  app.get('/api/movies/requests', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      requests: [...movieRequestsList].sort((a, b) => b.votes - a.votes || b.updatedAt - a.updatedAt).slice(0, 40),
+    });
+  });
+
+  app.post('/api/movies/request', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as { title?: string; language?: string };
+    const rawTitle = String(body.title || '').trim().slice(0, 120);
+    const language = String(body.language || 'Hindi').trim().slice(0, 40) || 'Hindi';
+    if (rawTitle.length < 2) {
+      res.status(400).json({ ok: false, error: 'Please enter a valid movie name.' });
+      return;
+    }
+    const normKey = rawTitle.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const existing = movieRequestsList.find(
+      (r) => r.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === normKey
+    );
+    const now = Date.now();
+    // Check if movie already exists in live catalog
+    const alreadyInCatalog = sharedState.sharedCatalog.some((it) =>
+      String(it.title || '').toLowerCase().includes(normKey)
+    );
+    if (existing) {
+      existing.votes += 1;
+      existing.updatedAt = now;
+      if (alreadyInCatalog) existing.status = 'found';
+      persistCrowdShield();
+      res.json({ ok: true, request: existing, duplicate: true });
+      return;
+    }
+    const created: MovieRequestEntry = {
+      id: `req-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      title: rawTitle,
+      language,
+      status: alreadyInCatalog ? 'found' : 'searching',
+      votes: 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    movieRequestsList = [created, ...movieRequestsList].slice(0, 200);
+    persistCrowdShield();
+    // Kick background ingest & brain search for requested Hindi movie
+    if (!alreadyInCatalog) {
+      void fetchFilmyFlyCatalog({ q: rawTitle, page: 1 })
+        .then((resFf) => {
+          if (resFf.items && resFf.items.length > 0) {
+            created.status = 'found';
+            created.updatedAt = Date.now();
+            persistCrowdShield();
+          }
+        })
+        .catch(() => {});
+    }
+    res.json({ ok: true, request: created, duplicate: false });
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
