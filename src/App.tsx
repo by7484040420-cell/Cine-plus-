@@ -1009,15 +1009,27 @@ export default function App() {
       return;
     }
 
-    if (latestRelease) {
-      setSeenAppBuild(latestRelease.buildNumber);
-      setSeenBuildNumber(latestRelease.buildNumber);
-      if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
+    // Do NOT mark build as seen or hide the mandatory popup BEFORE the reload finishes!
+    // If reload fails or device is offline, popup stays locked on screen with Retry.
+    try {
+      await syncSharedFromServer();
+      await applyAppUpdateReload();
+      if (latestRelease) {
+        setSeenAppBuild(latestRelease.buildNumber);
+        setSeenBuildNumber(latestRelease.buildNumber);
+        if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
+      }
+      setSwUpdateReady(false);
+      setOtaUpdating(false);
+    } catch {
+      setOtaUpdating(false);
+      setOtaErrorText('Update could not complete. Please check your internet and tap Retry.');
     }
-    setSwUpdateReady(false);
-    await syncSharedFromServer();
-    await applyAppUpdateReload();
   }, [otaUpdating, latestRelease, syncSharedFromServer]);
+
+  const isMandatoryUpdateActive = Boolean(
+    swUpdateReady || (latestRelease && latestRelease.buildNumber > seenBuildNumber)
+  );
 
   const isUserBusyInMedia = Boolean(
     activeVideoId ||
@@ -1187,6 +1199,11 @@ export default function App() {
       __openframeCloseReelsSheet?: () => boolean;
     };
 
+    // Hard lock: never allow Android hardware Back / swipe Back to dismiss mandatory update popup
+    if (isMandatoryUpdateActiveRef.current) {
+      return true;
+    }
+
     if (playerFullDisplay || win.__openframeExitFullDisplay) {
       win.__openframeExitFullDisplay?.();
       setPlayerFullDisplay(false);
@@ -1256,32 +1273,66 @@ export default function App() {
     categoryFilter,
   ]);
 
+  const isMandatoryUpdateActiveRef = useRef(isMandatoryUpdateActive);
   const stepBackRef = useRef(handleStepBack);
   const canStepBackRef = useRef(canStepBack);
   useEffect(() => {
+    isMandatoryUpdateActiveRef.current = isMandatoryUpdateActive;
     stepBackRef.current = handleStepBack;
-    canStepBackRef.current = canStepBack;
-  }, [handleStepBack, canStepBack]);
+    canStepBackRef.current = canStepBack || isMandatoryUpdateActive;
+  }, [handleStepBack, canStepBack, isMandatoryUpdateActive]);
 
   useEffect(() => {
     const win = window as unknown as { __openframeHandleBack?: () => boolean };
-    win.__openframeHandleBack = () => stepBackRef.current();
+    win.__openframeHandleBack = () => {
+      if (isMandatoryUpdateActiveRef.current) return true;
+      return stepBackRef.current();
+    };
     return () => {
       delete win.__openframeHandleBack;
     };
   }, []);
 
+  // Lock body scroll, Escape key, browser history Back, and Android Capacitor backbutton during mandatory update
   useEffect(() => {
-    if (canStepBack) {
-      const state = window.history.state as { ofGuard?: boolean } | null;
-      if (!state?.ofGuard) {
+    if (!isMandatoryUpdateActive) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.history.pushState({ ofUpdateLock: true }, '');
+    const blockKeys = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'BrowserBack') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const blockBack = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener('keydown', blockKeys, true);
+    document.addEventListener('backbutton', blockBack, true);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', blockKeys, true);
+      document.removeEventListener('backbutton', blockBack, true);
+    };
+  }, [isMandatoryUpdateActive]);
+
+  useEffect(() => {
+    if (canStepBack || isMandatoryUpdateActive) {
+      const state = window.history.state as { ofGuard?: boolean; ofUpdateLock?: boolean } | null;
+      if (!state?.ofGuard && !state?.ofUpdateLock) {
         window.history.pushState({ ofGuard: true }, '');
       }
     }
-  }, [canStepBack]);
+  }, [canStepBack, isMandatoryUpdateActive]);
 
   useEffect(() => {
     const onPopState = () => {
+      if (isMandatoryUpdateActiveRef.current) {
+        window.history.pushState({ ofUpdateLock: true }, '');
+        return;
+      }
       const handled = stepBackRef.current();
       if (handled && canStepBackRef.current) {
         window.history.pushState({ ofGuard: true }, '');

@@ -193,12 +193,11 @@ export function CleanCinemaFrame({
     } else {
       setFrameErrored(false);
       setHasStarted(true);
-      // Wait up to 6s for iframe onLoad (covers slow networks / third-party subresources)
-      // before revealing the frame cleanly so there's neither a black flash nor a stuck spinner.
+      // Fast 1.5s reveal guard so embeds show immediately without a stuck spinner
       loadWatchdogRef.current = window.setTimeout(() => {
         setFrameLoaded(true);
         loadWatchdogRef.current = null;
-      }, 2500);
+      }, 1500);
     }
     return () => {
       if (loadWatchdogRef.current !== null) {

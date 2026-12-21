@@ -58,6 +58,7 @@ import {
 import {
   apiUrl,
   buildInviteUrl,
+  buildVerifiedMovieMirrors,
   closeNativeYoutubePlayer,
   enterNativeSystemPip,
   fetchDirectHdPlayFallback,
@@ -498,7 +499,45 @@ export function TheaterPlayer({
   }, []);
 
   const allServers = useMemo(() => {
-    const cleaned = sanitizeEmbedServers([...video.servers, ...resolvedServers], video.imdbId);
+    const baseList = [...video.servers, ...resolvedServers];
+    // Immediately synthesize full TBCPL-ecosystem backup mirrors in 0ms whenever an IMDb or TMDB ID is present
+    if (!isLiveSportsMatch && baseList.length < 4) {
+      const imdbCandidate =
+        (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) ? video.imdbId.trim().toLowerCase() : '') ||
+        baseList
+          .map((s) => `${s.embedUrl || ''} ${s.sourceUrl || ''}`.match(/\b(tt\d{6,10})\b/i)?.[1])
+          .find(Boolean)
+          ?.toLowerCase() ||
+        '';
+      const isSeriesItem = (video.category || '').toLowerCase() === 'series';
+      if (imdbCandidate) {
+        baseList.push(...buildVerifiedMovieMirrors(imdbCandidate, isSeriesItem));
+      } else {
+        const tmdbId =
+          video.id.match(/^n27-(\d{2,10})$/i)?.[1] ||
+          baseList
+            .map((s) =>
+              s.embedUrl?.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1]
+            )
+            .find(Boolean) ||
+          '';
+        if (tmdbId) {
+          const p = isSeriesItem ? 'tv' : 'movie';
+          const epPath = isSeriesItem ? '/1/1' : '';
+          const epDash = isSeriesItem ? '-1-1' : '';
+          baseList.push(
+            { id: `srv-syn-ae-${tmdbId}`, label: 'AutoEmbed · Fast HD', embedUrl: isSeriesItem ? `https://autoembed.me/tv/tmdb/${tmdbId}${epDash}` : `https://autoembed.me/movie/tmdb/${tmdbId}`, sourceUrl: `https://autoembed.me/${p}/tmdb/${tmdbId}`, sourceHost: 'autoembed.me', kind: 'iframe', quality: '1080p' },
+            { id: `srv-syn-vr-${tmdbId}`, label: 'VidRift · Verified HD', embedUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`, sourceHost: 'embed.vidrift.net', kind: 'iframe', quality: '1080p' },
+            { id: `srv-syn-rv-${tmdbId}`, label: 'RiveStream · Fast HD', embedUrl: isSeriesItem ? `https://rivestream.app/embed?type=tv&id=${tmdbId}&season=1&episode=1` : `https://rivestream.app/embed?type=movie&id=${tmdbId}`, sourceUrl: `https://rivestream.app/`, sourceHost: 'rivestream.app', kind: 'iframe', quality: '1080p' },
+            { id: `srv-syn-ma-${tmdbId}`, label: 'MoviesAPI · Fast HD', embedUrl: isSeriesItem ? `https://moviesapi.club/tv/${tmdbId}${epDash}` : `https://moviesapi.club/movie/${tmdbId}`, sourceUrl: `https://moviesapi.club/`, sourceHost: 'moviesapi.club', kind: 'iframe', quality: '1080p' },
+            { id: `srv-syn-es-${tmdbId}`, label: 'EmbedSU · Multi-Audio', embedUrl: `https://embed.su/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://embed.su/`, sourceHost: 'embed.su', kind: 'iframe', quality: '1080p' },
+            { id: `srv-syn-me-${tmdbId}`, label: 'MultiEmbed · HD Backup', embedUrl: isSeriesItem ? `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=1&e=1` : `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1`, sourceUrl: `https://multiembed.mov/`, sourceHost: 'multiembed.mov', kind: 'iframe', quality: '1080p' },
+            { id: `srv-syn-vp-${tmdbId}`, label: 'VidPrime · Backup HD', embedUrl: `https://vidprime.top/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://vidprime.top/`, sourceHost: 'vidprime.top', kind: 'iframe', quality: '1080p' }
+          );
+        }
+      }
+    }
+    const cleaned = sanitizeEmbedServers(baseList, video.imdbId);
     // Deduplicate by embedUrl keeping richer metadata (verified / isExactMatch / latencyMs)
     const byUrl = new Map<string, EmbedServer>();
     for (const s of cleaned) {
@@ -1805,7 +1844,8 @@ export function TheaterPlayer({
     }
     autoBlockedIdsRef.current.add(activeServer.id);
     autoBlockedIdsRef.current.add(activeServer.embedUrl);
-    const maxSilentHops = Math.min(4, Math.max(2, allServers.length - 1));
+    // Auto-hop across ALL available backup servers with zero manual clicks
+    const maxSilentHops = Math.max(allServers.length, 10);
     if (autoHopCountRef.current >= maxSilentHops) {
       if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
         autoResolveAttemptedRef.current.add(video.id);
@@ -2341,7 +2381,8 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    const watchdogMs = slow ? 18000 : isManagedDirect ? 12000 : 14000;
+    // Fast zero-click failover: hop immediately if a stream fails to begin within 4.2s–7s (never wait 1 minute!)
+    const watchdogMs = slow ? 7000 : isManagedDirect ? 4200 : 4800;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (
@@ -2734,7 +2775,7 @@ export function TheaterPlayer({
                     return;
                   }
                   if (isAnyAdVisible) return;
-                  if (autoHopCountRef.current >= Math.min(4, Math.max(2, allServers.length - 1))) return;
+                  if (autoHopCountRef.current >= Math.max(allServers.length, 10)) return;
                   const fasterAlternative =
                     directVideoServers.find(
                       (s) =>
@@ -2761,7 +2802,7 @@ export function TheaterPlayer({
                     autoResolveAttemptedRef.current.add(video.id);
                     void runStreamResolver(activeServer, true);
                   }
-                }, isActiveDirectHls ? 16000 : 14000);
+                }, isActiveDirectHls ? 6500 : 6000);
               }}
               onTimeUpdate={(e) => { handleVideoTimeUpdate(); syncBufferMetrics(e.currentTarget); }}
               onError={() => handleVideoElementError()}
@@ -3216,7 +3257,7 @@ export function TheaterPlayer({
               setPlaybackPhase('SOURCE_FAILED');
               autoBlockedIdsRef.current.add(activeServer.id);
               autoBlockedIdsRef.current.add(activeServer.embedUrl);
-              if (autoHopCountRef.current >= Math.min(4, Math.max(2, allServers.length - 1))) {
+              if (autoHopCountRef.current >= Math.max(allServers.length, 10)) {
                 if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
                   autoResolveAttemptedRef.current.add(video.id);
                   setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
