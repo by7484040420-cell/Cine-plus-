@@ -53,6 +53,7 @@ import { ReelsFeed } from './components/ReelsFeed.tsx';
 import { SearchBar } from './components/SearchBar.tsx';
 import { SocialConnectHub } from './components/SocialConnectHub.tsx';
 import { TheaterPlayer } from './components/TheaterPlayer.tsx';
+import { VastPreRollPlayer } from './components/VastPreRollPlayer.tsx';
 import { VideoCard } from './components/VideoCard.tsx';
 import { WatchPartyRoom } from './components/WatchPartyRoom.tsx';
 import { WhatsAppCallOverlay } from './components/WhatsAppCallOverlay.tsx';
@@ -98,6 +99,7 @@ import {
   setSavedDesktopMode,
   setSeenAppBuild,
   setSharedCustomDomain,
+  showNativeAdmobInterstitial,
   syncNativeAdmobAppOpenId,
   syncNativeAdmobInterstitialId,
   syncNativeAdmobRewardedId,
@@ -673,8 +675,16 @@ export default function App() {
   }));
   const [domainConfig, setDomainConfig] = useState<DomainConfig | null>(null);
 
+  const hasClickedMovieSessionRef = useRef(false);
+  const idleBrowsingSecondsRef = useRef(0);
+  const idleAdShownRoundsRef = useRef<Set<number>>(new Set());
+  const [idleAdState, setIdleAdState] = useState<{ open: boolean; round: number }>({
+    open: false,
+    round: 0,
+  });
+
   useEffect(() => {
-    // Do NOT trigger App Open Ads on launch — ads should only play when user clicks a movie.
+    // NEVER show App Open Ads on launch — ads only play on movie click OR after 2m/5m idle browsing if no movie clicked.
     syncNativeAdmobAppOpenId('');
     if (adConfig?.enabled && adConfig.admobInterstitialId) {
       syncNativeAdmobInterstitialId(adConfig.admobInterstitialId);
@@ -687,6 +697,31 @@ export default function App() {
     adConfig?.admobInterstitialId,
     adConfig?.admobRewardedId,
   ]);
+
+  // Idle browsing ad rule:
+  // If user has NOT clicked any movie yet, show an ad at 2 minutes (120s) and again at 5 minutes (300s).
+  // Once user clicks ANY movie, idle timers stop permanently and movie-click ads trigger regardless of timers.
+  useEffect(() => {
+    if (!adConfig?.enabled || !adConfig?.preRollEnabled) return;
+    const timer = window.setInterval(() => {
+      if (hasClickedMovieSessionRef.current) {
+        window.clearInterval(timer);
+        return;
+      }
+      if (document.hidden || idleAdState.open) return;
+      idleBrowsingSecondsRef.current += 1;
+      const secs = idleBrowsingSecondsRef.current;
+      if (secs >= 120 && !idleAdShownRoundsRef.current.has(1)) {
+        idleAdShownRoundsRef.current.add(1);
+        setIdleAdState({ open: true, round: 1 });
+      } else if (secs >= 300 && !idleAdShownRoundsRef.current.has(2)) {
+        idleAdShownRoundsRef.current.add(2);
+        setIdleAdState({ open: true, round: 2 });
+        window.clearInterval(timer);
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [adConfig?.enabled, adConfig?.preRollEnabled, idleAdState.open]);
   const [adminReqSection, setAdminReqSection] = useState<{
     section: AdminSection;
     nonce: number;
@@ -2977,7 +3012,7 @@ export default function App() {
       void loadTrending5k(1, false);
       void loadHindiDubBoot();
       void loadFrameXArrowBoot();
-    }, 5 * 60 * 1000);
+    }, 150 * 1000);
     return () => {
       cancelled = true;
       window.clearTimeout(ottTimer);
@@ -4599,6 +4634,9 @@ export default function App() {
 
   const handleSelectVideo = useCallback(
     (video: VideoItem, seekSec?: number, serverId?: string) => {
+      // Movie clicked: permanently stop 2m/5m idle browsing ads for this session; movie-click ads play regardless of timers.
+      hasClickedMovieSessionRef.current = true;
+      setIdleAdState((prev) => (prev.open ? { open: false, round: prev.round } : prev));
       prewarmStreamForVideo(video.servers);
       setMiniPlayer(null);
       activePlaybackRef.current = { videoId: video.id, serverId, timeSec: seekSec ?? 0 };
@@ -4615,7 +4653,7 @@ export default function App() {
       ) {
         setActiveTab('browse');
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     },
     []
   );
@@ -8170,6 +8208,31 @@ export default function App() {
             </div>
           </div>
         )}
+
+      {idleAdState.open && !activeVideoId && adConfig?.enabled && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Sponsored Ad"
+          className="fixed inset-0 z-[9980] flex items-center justify-center bg-black/95 p-3 sm:p-6"
+        >
+          <div className="relative w-full max-w-2xl aspect-video overflow-hidden rounded-2xl border border-zinc-800 bg-black shadow-2xl">
+            <VastPreRollPlayer
+              adConfig={adConfig}
+              videoKey={`idle-browse:r${idleAdState.round}`}
+              onComplete={(adDisplayed) => {
+                if (!adDisplayed && adConfig.admobInterstitialId) {
+                  void showNativeAdmobInterstitial().finally(() => {
+                    setIdleAdState((prev) => ({ open: false, round: prev.round }));
+                  });
+                  return;
+                }
+                setIdleAdState((prev) => ({ open: false, round: prev.round }));
+              }}
+            />
+          </div>
+        </div>
+      )}
 
             <DownloadQualityModal
         video={downloadModalVideo}

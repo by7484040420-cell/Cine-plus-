@@ -650,9 +650,13 @@ export function TheaterPlayer({
       );
       const isDeadHost = (u: string) =>
         /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.(?:pro|vc|in|me)|rozgarlelo\.modiplay\.xyz)/i.test(u || '');
+      const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
       const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
       const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
-      const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
+      const rivePick = initialServers.find((s) => /rivestream\.app/i.test(s.embedUrl));
+      const moviesApiPick = initialServers.find((s) => /moviesapi\.club/i.test(s.embedUrl));
+      const embedSuPick = initialServers.find((s) => /embed\.su/i.test(s.embedUrl));
+      const multiEmbedPick = initialServers.find((s) => /multiembed\.mov/i.test(s.embedUrl));
       const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
       const safeCleanIframePick = initialServers.find(
         (s) =>
@@ -665,12 +669,20 @@ export function TheaterPlayer({
           [...reliableDirect].sort(
             (a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet)
           )[0] ?? reliableDirect[0];
+      } else if (autoEmbedPick) {
+        initialPick = autoEmbedPick;
       } else if (vidRiftPick) {
         initialPick = vidRiftPick;
       } else if (neoZenPick) {
         initialPick = neoZenPick;
-      } else if (autoEmbedPick) {
-        initialPick = autoEmbedPick;
+      } else if (rivePick) {
+        initialPick = rivePick;
+      } else if (moviesApiPick) {
+        initialPick = moviesApiPick;
+      } else if (embedSuPick) {
+        initialPick = embedSuPick;
+      } else if (multiEmbedPick) {
+        initialPick = multiEmbedPick;
       } else if (directCandidates.length > 0) {
         initialPick =
           [...directCandidates].sort(
@@ -1375,11 +1387,15 @@ export function TheaterPlayer({
             return true;
           });
           const bestNonYtBackup =
-            nonSandboxBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ??
             nonSandboxBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ??
-            nonSandboxBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ??
-            nonSandboxBackups.find((b) => /streams\.theneozen\.com/i.test(b.embedUrl)) ??
             nonSandboxBackups.find((b) => /embed\.vidrift\.net/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /streams\.theneozen\.com/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /rivestream\.app/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /moviesapi\.club/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /embed\.su/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /multiembed\.mov/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ??
             nonSandboxBackups[0];
           const bestBackup =
             bestNonYtBackup ??
@@ -1820,8 +1836,13 @@ export function TheaterPlayer({
             !autoBlockedIdsRef.current.has(s.id) &&
             !autoBlockedIdsRef.current.has(s.embedUrl)
         )
-      : allServers.find((s, idx) => isPlayableCandidate(s, idx) && /embed\.vidrift\.net/i.test(s.embedUrl)) ??
+      : allServers.find((s, idx) => isPlayableCandidate(s, idx) && /autoembed\.me/i.test(s.embedUrl)) ??
+        allServers.find((s, idx) => isPlayableCandidate(s, idx) && /embed\.vidrift\.net/i.test(s.embedUrl)) ??
         allServers.find((s, idx) => isPlayableCandidate(s, idx) && /streams\.theneozen\.com/i.test(s.embedUrl)) ??
+        allServers.find((s, idx) => isPlayableCandidate(s, idx) && /rivestream\.app/i.test(s.embedUrl)) ??
+        allServers.find((s, idx) => isPlayableCandidate(s, idx) && /moviesapi\.club/i.test(s.embedUrl)) ??
+        allServers.find((s, idx) => isPlayableCandidate(s, idx) && /embed\.su/i.test(s.embedUrl)) ??
+        allServers.find((s, idx) => isPlayableCandidate(s, idx) && /multiembed\.mov/i.test(s.embedUrl)) ??
         allServers.find(
           (s, idx) =>
             isPlayableCandidate(s, idx) &&

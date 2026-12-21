@@ -245,68 +245,101 @@ export function buildVerifiedMovieMirrors(
   const srcUrl = `https://www.imdb.com/title/${cleanImdb}/`;
   return [
     {
-      id: `srv-vpr-${cleanImdb}`,
+      id: `srv-ae-${cleanImdb}`,
       label: 'Feed 1 · Fast HD',
       embedUrl: isSeries
-        ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}`
-        : `https://vidprime.top/embed/movie/${cleanImdb}`,
+        ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}`
+        : `https://autoembed.me/movie/imdb/${cleanImdb}`,
       sourceUrl: srcUrl,
       sourceHost: 'stream-1',
       kind: 'iframe',
       quality: '1080p',
     },
     {
-      id: `srv-ae-${cleanImdb}`,
-      label: 'Feed 2 · Mirror HD',
+      id: `srv-rive-${cleanImdb}`,
+      label: 'Feed 2 · RiveStream HD',
       embedUrl: isSeries
-        ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}`
-        : `https://autoembed.me/movie/imdb/${cleanImdb}`,
+        ? `https://rivestream.app/embed?type=tv&id=${cleanImdb}&season=${season}&episode=${episode}`
+        : `https://rivestream.app/embed?type=movie&id=${cleanImdb}`,
       sourceUrl: srcUrl,
       sourceHost: 'stream-2',
       kind: 'iframe',
       quality: '1080p',
     },
     {
-      id: `srv-ftv-${cleanImdb}`,
-      label: 'Feed 3 · Backup HD',
+      id: `srv-mapi-${cleanImdb}`,
+      label: 'Feed 3 · MoviesAPI HD',
       embedUrl: isSeries
-        ? `https://framextv.app/embed/tv/${cleanImdb}/${season}/${episode}`
-        : `https://framextv.app/embed/movie/${cleanImdb}`,
+        ? `https://moviesapi.club/tv/${cleanImdb}-${season}-${episode}`
+        : `https://moviesapi.club/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
       sourceHost: 'stream-3',
       kind: 'iframe',
       quality: '1080p',
     },
     {
-      id: `srv-vsto-${cleanImdb}`,
-      label: 'Mirror 4 · Backup',
+      id: `srv-esu-${cleanImdb}`,
+      label: 'Feed 4 · EmbedSU HD',
       embedUrl: isSeries
-        ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}`
-        : `https://vidsrc.to/embed/movie/${cleanImdb}`,
+        ? `https://embed.su/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://embed.su/embed/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
       sourceHost: 'stream-4',
       kind: 'iframe',
       quality: '1080p',
     },
     {
-      id: `srv-hne-${cleanImdb}`,
-      label: 'Mirror 5 · Backup',
+      id: `srv-me-${cleanImdb}`,
+      label: 'Feed 5 · MultiEmbed HD',
       embedUrl: isSeries
-        ? `https://hnembed.cc/embed/tv/${cleanImdb}/${season}/${episode}`
-        : `https://hnembed.cc/embed/movie/${cleanImdb}`,
+        ? `https://multiembed.mov/?video_id=${cleanImdb}&s=${season}&e=${episode}`
+        : `https://multiembed.mov/?video_id=${cleanImdb}`,
       sourceUrl: srcUrl,
       sourceHost: 'stream-5',
       kind: 'iframe',
       quality: '1080p',
     },
     {
+      id: `srv-vpr-${cleanImdb}`,
+      label: 'Feed 6 · Mirror HD',
+      embedUrl: isSeries
+        ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vidprime.top/embed/movie/${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'stream-6',
+      kind: 'iframe',
+      quality: '1080p',
+    },
+    {
+      id: `srv-ftv-${cleanImdb}`,
+      label: 'Feed 7 · Backup HD',
+      embedUrl: isSeries
+        ? `https://framextv.app/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://framextv.app/embed/movie/${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'stream-7',
+      kind: 'iframe',
+      quality: '1080p',
+    },
+    {
+      id: `srv-vsto-${cleanImdb}`,
+      label: 'Mirror 8 · Backup',
+      embedUrl: isSeries
+        ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vidsrc.to/embed/movie/${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'stream-8',
+      kind: 'iframe',
+      quality: '1080p',
+    },
+    {
       id: `srv-vssh-${cleanImdb}`,
-      label: 'Feed 6 · Verified HD',
+      label: 'Mirror 9 · Verified HD',
       embedUrl: isSeries
         ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}`
         : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'stream-6',
+      sourceHost: 'stream-9',
       kind: 'iframe',
       quality: '1080p',
     },

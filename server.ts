@@ -5793,6 +5793,12 @@ async function startServer() {
     'https://www.filmyfly.lat',
     'https://www.filmyfly.earth',
     'https://www.filmyfly.win',
+    'https://www.filmyfly.vet',
+    'https://www.filmyfly.cab',
+    'https://www.filmyfly.buzz',
+    'https://www.filmyfly.vip',
+    'https://www.filmyfly.wiki',
+    'https://www.filmyfly.app',
   ];
   let cachedFilmyFlyOrigin: { origin: string; expiresAt: number } | null = null;
   let filmyFlyOriginInflight: Promise<string> | null = null;
@@ -5837,23 +5843,37 @@ async function startServer() {
       );
       for (const candidate of candidates) {
         try {
+          const base = candidate.replace(/\/+$/, '');
           const probe = await safeExternalFetch(
-            `${candidate.replace(/\/+$/, '')}/feeds/posts/summary?alt=json&max-results=1`,
-            { headers: { 'User-Agent': DM_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(4500) },
+            `${base}/feeds/posts/summary?alt=json&max-results=1`,
+            { headers: { 'User-Agent': DM_UA, Accept: 'application/json,text/html' }, signal: AbortSignal.timeout(3500) },
             2
           );
           if (probe.ok) {
-            const origin = candidate.replace(/\/+$/, '');
-            cachedFilmyFlyOrigin = { origin, expiresAt: Date.now() + 20 * 60 * 1000 };
-            recordDiscoveredDomain('filmyfly', origin);
-            return origin;
+            cachedFilmyFlyOrigin = { origin: base, expiresAt: Date.now() + 15 * 60 * 1000 };
+            recordDiscoveredDomain('filmyfly', base);
+            return base;
+          }
+          // Some rotating FilmyFly clones use HTML pages instead of Blogger JSON
+          const htmlProbe = await safeExternalFetch(
+            base,
+            { headers: { 'User-Agent': DM_UA, Accept: 'text/html' }, signal: AbortSignal.timeout(3200) },
+            2
+          );
+          if (htmlProbe.ok) {
+            const sample = (await htmlProbe.text()).slice(0, 12000);
+            if (/filmyfly|movie|bollywood|south\s*hindi/i.test(sample)) {
+              cachedFilmyFlyOrigin = { origin: base, expiresAt: Date.now() + 10 * 60 * 1000 };
+              recordDiscoveredDomain('filmyfly', base);
+              return base;
+            }
           }
         } catch {
           // Try next FilmyFly domain mirror
         }
       }
       const fallback = cachedFilmyFlyOrigin?.origin || persistedDiscoveredDomains.filmyfly || 'https://www.filmyfly.gifts';
-      cachedFilmyFlyOrigin = { origin: fallback, expiresAt: Date.now() + 3 * 60 * 1000 };
+      cachedFilmyFlyOrigin = { origin: fallback, expiresAt: Date.now() + 60 * 1000 };
       return fallback;
     })();
 
@@ -6031,6 +6051,87 @@ async function startServer() {
         }
       }
 
+      // HTML listing fallback when Blogger JSON feed is unavailable or empty on a rotating mirror
+      if (entries.length === 0) {
+        try {
+          const htmlRes = await safeExternalFetch(
+            origin,
+            { headers: { 'User-Agent': DM_UA, Accept: 'text/html,*/*' }, signal: AbortSignal.timeout(5500) },
+            2
+          );
+          if (htmlRes.ok) {
+            const pageHtml = await htmlRes.text();
+            const cardRe = /<a\b[^>]*href=["']([^"']+\.html[^"']*)["'][^>]*>([\s\S]{1,700}?)<\/a>/gi;
+            let cm: RegExpExecArray | null;
+            while ((cm = cardRe.exec(pageHtml)) !== null && entries.length < 80) {
+              const rawHref = cm[1].replace(/&amp;/g, '&').trim();
+              const inner = cm[2] || '';
+              if (/dmca|contact|privacy|about|disclaimer|page-download/i.test(rawHref)) continue;
+              const absUrl = rawHref.startsWith('http') ? rawHref : `${origin}${rawHref.startsWith('/') ? '' : '/'}${rawHref}`;
+              const textTitle = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+              const altTitle = inner.match(/alt=["']([^"']{3,160})["']/i)?.[1]?.trim() || '';
+              const rawTitle = (textTitle.length >= 4 ? textTitle : altTitle).slice(0, 180);
+              if (!rawTitle || rawTitle.length < 3 || BLOCKED_ADULT_RE.test(rawTitle)) continue;
+              if (!/\b(20[12]\d|hindi|dubbed|movie|series|hd|480p|720p|1080p|web-?dl)\b/i.test(rawTitle)) continue;
+              const cleanTitle = cleanFilmyFlyTitle(rawTitle);
+              const slugKey = absUrl.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(-18) || String(entries.length);
+              const postId = `ff-html-${slugKey}`;
+              if (seenIds.has(postId)) continue;
+              seenIds.add(postId);
+              const imgMatch = inner.match(/src=["'](https?:\/\/[^"']+)["']/i);
+              const posterUrl = imgMatch?.[1];
+              const year = (rawTitle.match(/\b(20[12]\d|19\d\d)\b/) ?? [])[1] || '2026';
+              const qualityBadge = parseFilmyFlyQuality(rawTitle);
+              const isSeries = /series|season\s*\d+|s0?\d+/i.test(rawTitle);
+              const category = isSeries ? 'Series' : /hollywood|sci-?fi/i.test(rawTitle) ? 'Sci-Fi' : 'Hindi Dub';
+              const todayIso = new Date().toISOString().slice(0, 10);
+              entries.push({
+                postId,
+                title: cleanTitle,
+                rawTitle,
+                year,
+                category,
+                labels: ['FilmyFly', 'Latest'],
+                posterUrl,
+                sourceUrl: absUrl,
+                linkmakeUrls: [absUrl],
+                qualityBadge,
+                addedAt: todayIso,
+                description: `${cleanTitle} — Watch & download ${qualityBadge} fast direct stream inside CinePulse.`,
+                item: {
+                  id: postId,
+                  title: cleanTitle,
+                  year,
+                  category,
+                  duration: isSeries ? 'Full Series' : 'Full Movie',
+                  channel: `FilmyFly · ${qualityBadge}`,
+                  servers: [
+                    {
+                      id: `srv-${postId}`,
+                      label: `Server 1 · FilmyFly Direct (${qualityBadge})`,
+                      embedUrl: `/api/filmyfly/stream?id=${encodeURIComponent(postId)}&title=${encodeURIComponent(cleanTitle)}`,
+                      sourceUrl: absUrl,
+                      sourceHost: 'filmyfly',
+                      kind: 'video',
+                      quality: qualityBadge,
+                    },
+                  ],
+                  downloads: [],
+                  posterUrl,
+                  fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+                  description: `${cleanTitle} — Watch & download ${qualityBadge} fast direct stream inside CinePulse.`,
+                  addedAt: todayIso,
+                  published: true,
+                },
+              });
+            }
+          }
+        } catch {
+          // Ignore HTML scrape fallback error
+        }
+      }
+
+      const liveCount = entries.length;
       // Always merge bundled FilmyFly entries so every ff-* ID resolves cleanly even offline
       for (const fb of getBundledFilmyFlyFallbackEntries()) {
         if (!seenIds.has(fb.postId)) {
@@ -6039,7 +6140,12 @@ async function startServer() {
         }
       }
 
-      filmyFlyMasterCache = { expiresAt: Date.now() + 12 * 60 * 1000, entries, domain: origin };
+      // Use short TTL (60s) when falling back to stale snapshot so live updates resume quickly
+      filmyFlyMasterCache = {
+        expiresAt: Date.now() + (liveCount > 0 ? 5 * 60 * 1000 : 60 * 1000),
+        entries,
+        domain: origin,
+      };
       return { entries, domain: origin };
     })();
 
@@ -7394,18 +7500,83 @@ async function startServer() {
     }
   }
 
+  // --- CinePulse Smart Stream Brain: live per-host health & latency learner ---
+  type BrainHostStat = {
+    ok: number;
+    fail: number;
+    avgLatencyMs: number;
+    lastCheckedAt: number;
+    lastOkAt: number;
+    blocked: boolean;
+  };
+  const streamBrainHostStats = new Map<string, BrainHostStat>();
+  const brainState = {
+    running: false,
+    lastCycleAt: 0,
+    checkedTotal: 0,
+    repairedTotal: 0,
+    prewarmedTotal: 0,
+    lastTrendingSyncAt: 0,
+    deadHiddenTotal: 0,
+  };
+  const getBrainHostKey = (rawUrl: string): string => {
+    try {
+      return new URL(rawUrl).hostname.replace(/^www\./i, '').toLowerCase();
+    } catch {
+      return '';
+    }
+  };
+  const recordBrainHostResult = (rawUrl: string, ok: boolean, latencyMs: number, blocked = false): void => {
+    const host = getBrainHostKey(rawUrl);
+    if (!host) return;
+    const prev = streamBrainHostStats.get(host) ?? {
+      ok: 0,
+      fail: 0,
+      avgLatencyMs: latencyMs,
+      lastCheckedAt: 0,
+      lastOkAt: 0,
+      blocked: false,
+    };
+    const nextOk = prev.ok + (ok ? 1 : 0);
+    const nextFail = prev.fail + (ok ? 0 : 1);
+    const clampedLat = Math.max(50, Math.min(8000, Math.round(latencyMs || prev.avgLatencyMs || 900)));
+    streamBrainHostStats.set(host, {
+      ok: nextOk,
+      fail: nextFail,
+      avgLatencyMs: Math.round(prev.avgLatencyMs * 0.65 + clampedLat * 0.35),
+      lastCheckedAt: Date.now(),
+      lastOkAt: ok ? Date.now() : prev.lastOkAt,
+      blocked: blocked || (!ok && nextFail >= 4 && nextOk === 0),
+    });
+  };
+  const getBrainHostPenalty = (rawUrl: string): number => {
+    const host = getBrainHostKey(rawUrl);
+    if (!host) return 0;
+    const st = streamBrainHostStats.get(host);
+    if (!st) return 0;
+    const total = st.ok + st.fail;
+    if (total === 0) return 0;
+    const failRate = st.fail / total;
+    if (st.blocked || (total >= 3 && failRate >= 0.75)) return 50;
+    if (failRate >= 0.45) return 8;
+    if (st.ok >= 2 && st.avgLatencyMs < 700) return -1.5;
+    if (st.ok >= 1 && st.avgLatencyMs < 1400) return -0.5;
+    return 0;
+  };
+
   const embedProbeCache = new Map<string, { expiresAt: number; ok: boolean }>();
   async function isEmbedUrlReachableAndEmbeddable(url: string): Promise<boolean> {
     if (!url || !/^https?:\/\//i.test(url)) return true;
     const cached = embedProbeCache.get(url);
     if (cached && cached.expiresAt > Date.now()) return cached.ok;
+    const startedAt = Date.now();
     try {
       let resp = await safeExternalFetch(
         url,
         {
           method: 'HEAD',
           headers: { 'User-Agent': DM_UA },
-          signal: AbortSignal.timeout(4000),
+          signal: AbortSignal.timeout(1800),
         },
         2
       ).catch(() => null);
@@ -7415,27 +7586,32 @@ async function startServer() {
           {
             method: 'GET',
             headers: { 'User-Agent': DM_UA, Range: 'bytes=0-1023' },
-            signal: AbortSignal.timeout(4000),
+            signal: AbortSignal.timeout(1800),
           },
           2
         ).catch(() => null);
       }
+      const latencyMs = Date.now() - startedAt;
       if (!resp) {
-        embedProbeCache.set(url, { expiresAt: Date.now() + 20 * 1000, ok: false });
+        recordBrainHostResult(url, false, latencyMs, false);
+        embedProbeCache.set(url, { expiresAt: Date.now() + 30 * 1000, ok: false });
         return false;
       }
       const xfo = (resp.headers.get('x-frame-options') ?? '').toLowerCase();
       const csp = (resp.headers.get('content-security-policy') ?? '').toLowerCase();
       const faMatch = csp.match(/frame-ancestors\s+([^;]+)/i);
       const cspBlocked = Boolean(faMatch && !faMatch[1].includes('*'));
-      const ok = resp.status >= 200 && resp.status < 400 && !xfo.includes('deny') && !xfo.includes('sameorigin') && !cspBlocked;
+      const blocked = xfo.includes('deny') || xfo.includes('sameorigin') || cspBlocked;
+      const ok = resp.status >= 200 && resp.status < 400 && !blocked;
+      recordBrainHostResult(url, ok, latencyMs, blocked);
       embedProbeCache.set(url, {
-        expiresAt: Date.now() + (ok ? 15 * 60 * 1000 : 20 * 1000),
+        expiresAt: Date.now() + (ok ? 20 * 60 * 1000 : 45 * 1000),
         ok,
       });
       return ok;
     } catch {
-      embedProbeCache.set(url, { expiresAt: Date.now() + 20 * 1000, ok: false });
+      recordBrainHostResult(url, false, Date.now() - startedAt, false);
+      embedProbeCache.set(url, { expiresAt: Date.now() + 30 * 1000, ok: false });
       return false;
     }
   }
@@ -7445,321 +7621,366 @@ async function startServer() {
     if (!/^tt\d{6,10}$/.test(cleanId)) return [];
     const fxOrigin = getCurrentFrameXTvOrigin();
     const arrowOrigin = getCurrentArrowTvOrigin();
-    if (isSeries) {
-      return [
-        {
-          id: `srv-tp-vidprime-${cleanId}`,
-          label: 'VidPrime · Direct Series HD',
-          embedUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
-          sourceUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
-          sourceHost: 'vidprime.top',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-autoembed-${cleanId}`,
-          label: 'AutoEmbed · Verified Series HD',
-          embedUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
-          sourceUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
-          sourceHost: 'autoembed.me',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-framextv-${cleanId}`,
-          label: 'FrameXTV · Verified Series HD',
-          embedUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
-          sourceUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
-          sourceHost: new URL(fxOrigin).hostname,
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-arrowtv-${cleanId}`,
-          label: 'ArrowTV · Watch Series HD',
-          embedUrl: `${arrowOrigin}/watch/tv/${cleanId}/1/1`,
-          sourceUrl: `${arrowOrigin}/watch/tv/${cleanId}/1/1`,
-          sourceHost: new URL(arrowOrigin).hostname,
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-vidsrc-${cleanId}`,
-          label: 'VidSrc · Backup Series HD',
-          embedUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
-          sourceUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
-          sourceHost: 'vidsrc.to',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-vidsrcsh-${cleanId}`,
-          label: 'VidSrcSH · Backup Series HD',
-          embedUrl: `https://vidsrc.sh/embed/tv?imdb=${cleanId}`,
-          sourceUrl: `https://vidsrc.sh/embed/tv?imdb=${cleanId}`,
-          sourceHost: 'vidsrc.sh',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-vidfast-${cleanId}`,
-          label: 'VidFast · Backup Series',
-          embedUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
-          sourceUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
-          sourceHost: 'vidfast.vc',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tp-hn-${cleanId}`,
-          label: 'HNEmbed · Multi-Audio Backup',
-          embedUrl: `https://hnembed.cc/embed/tv/${cleanId}`,
-          sourceUrl: `https://hnembed.cc/embed/tv/${cleanId}`,
-          sourceHost: 'hnembed.cc',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-      ];
-    }
-    return [
-      {
-        id: `srv-tp-vidprime-${cleanId}`,
-        label: 'VidPrime · Fast HD Player',
-        embedUrl: `https://vidprime.top/embed/movie/${cleanId}`,
-        sourceUrl: `https://vidprime.top/embed/movie/${cleanId}`,
-        sourceHost: 'vidprime.top',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-autoembed-${cleanId}`,
-        label: 'AutoEmbed · Verified HD',
-        embedUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
-        sourceUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
-        sourceHost: 'autoembed.me',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-framextv-${cleanId}`,
-        label: 'FrameXTV · Backup HD Player',
-        embedUrl: `${fxOrigin}/embed/movie/${cleanId}`,
-        sourceUrl: `${fxOrigin}/embed/movie/${cleanId}`,
-        sourceHost: new URL(fxOrigin).hostname,
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-arrowtv-${cleanId}`,
-        label: 'ArrowTV · Watch HD Player',
-        embedUrl: `${arrowOrigin}/watch/movie/${cleanId}`,
-        sourceUrl: `${arrowOrigin}/watch/movie/${cleanId}`,
-        sourceHost: new URL(arrowOrigin).hostname,
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-vidsrc-${cleanId}`,
-        label: 'VidSrc · Backup Mirror HD',
-        embedUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
-        sourceUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
-        sourceHost: 'vidsrc.to',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-vidsrcsh-${cleanId}`,
-        label: 'VidSrcSH · Backup Mirror HD',
-        embedUrl: `https://vidsrc.sh/embed/movie?imdb=${cleanId}`,
-        sourceUrl: `https://vidsrc.sh/embed/movie?imdb=${cleanId}`,
-        sourceHost: 'vidsrc.sh',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-vidfast-${cleanId}`,
-        label: 'VidFast · Backup Stream',
-        embedUrl: `https://vidfast.vc/movie/${cleanId}`,
-        sourceUrl: `https://vidfast.vc/movie/${cleanId}`,
-        sourceHost: 'vidfast.vc',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tp-hn-${cleanId}`,
-        label: 'HNEmbed · Multi-Audio Backup',
-        embedUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
-        sourceUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
-        sourceHost: 'hnembed.cc',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-    ];
+    const list: ResolvedStreamServer[] = isSeries
+      ? [
+          {
+            id: `srv-tp-autoembed-${cleanId}`,
+            label: 'AutoEmbed · Verified Series HD',
+            embedUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
+            sourceUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
+            sourceHost: 'autoembed.me',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-rive-${cleanId}`,
+            label: 'RiveStream · Fast Series HD',
+            embedUrl: `https://rivestream.app/embed?type=tv&id=${cleanId}&season=1&episode=1`,
+            sourceUrl: `https://rivestream.app/embed?type=tv&id=${cleanId}&season=1&episode=1`,
+            sourceHost: 'rivestream.app',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-mapi-${cleanId}`,
+            label: 'MoviesAPI · Direct Series HD',
+            embedUrl: `https://moviesapi.club/tv/${cleanId}-1-1`,
+            sourceUrl: `https://moviesapi.club/tv/${cleanId}-1-1`,
+            sourceHost: 'moviesapi.club',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-embedsu-${cleanId}`,
+            label: 'EmbedSU · Multi-Audio Series',
+            embedUrl: `https://embed.su/embed/tv/${cleanId}/1/1`,
+            sourceUrl: `https://embed.su/embed/tv/${cleanId}/1/1`,
+            sourceHost: 'embed.su',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-multiembed-${cleanId}`,
+            label: 'MultiEmbed · Series HD',
+            embedUrl: `https://multiembed.mov/?video_id=${cleanId}&s=1&e=1`,
+            sourceUrl: `https://multiembed.mov/?video_id=${cleanId}&s=1&e=1`,
+            sourceHost: 'multiembed.mov',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-vidprime-${cleanId}`,
+            label: 'VidPrime · Direct Series HD',
+            embedUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
+            sourceUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
+            sourceHost: 'vidprime.top',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-framextv-${cleanId}`,
+            label: 'FrameXTV · Backup Series HD',
+            embedUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
+            sourceUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
+            sourceHost: new URL(fxOrigin).hostname,
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-arrowtv-${cleanId}`,
+            label: 'ArrowTV · Watch Series HD',
+            embedUrl: `${arrowOrigin}/watch/tv/${cleanId}/1/1`,
+            sourceUrl: `${arrowOrigin}/watch/tv/${cleanId}/1/1`,
+            sourceHost: new URL(arrowOrigin).hostname,
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-vidsrc-${cleanId}`,
+            label: 'VidSrc · Backup Series HD',
+            embedUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
+            sourceUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
+            sourceHost: 'vidsrc.to',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-vidsrcsh-${cleanId}`,
+            label: 'VidSrcSH · Backup Series HD',
+            embedUrl: `https://vidsrc.sh/embed/tv?imdb=${cleanId}`,
+            sourceUrl: `https://vidsrc.sh/embed/tv?imdb=${cleanId}`,
+            sourceHost: 'vidsrc.sh',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+        ]
+      : [
+          {
+            id: `srv-tp-autoembed-${cleanId}`,
+            label: 'AutoEmbed · Verified HD',
+            embedUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
+            sourceUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
+            sourceHost: 'autoembed.me',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-rive-${cleanId}`,
+            label: 'RiveStream · Fast HD',
+            embedUrl: `https://rivestream.app/embed?type=movie&id=${cleanId}`,
+            sourceUrl: `https://rivestream.app/embed?type=movie&id=${cleanId}`,
+            sourceHost: 'rivestream.app',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-mapi-${cleanId}`,
+            label: 'MoviesAPI · Fast HD',
+            embedUrl: `https://moviesapi.club/movie/${cleanId}`,
+            sourceUrl: `https://moviesapi.club/movie/${cleanId}`,
+            sourceHost: 'moviesapi.club',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-embedsu-${cleanId}`,
+            label: 'EmbedSU · Multi-Audio HD',
+            embedUrl: `https://embed.su/embed/movie/${cleanId}`,
+            sourceUrl: `https://embed.su/embed/movie/${cleanId}`,
+            sourceHost: 'embed.su',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-multiembed-${cleanId}`,
+            label: 'MultiEmbed · HD Backup',
+            embedUrl: `https://multiembed.mov/?video_id=${cleanId}`,
+            sourceUrl: `https://multiembed.mov/?video_id=${cleanId}`,
+            sourceHost: 'multiembed.mov',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-vidprime-${cleanId}`,
+            label: 'VidPrime · Fast HD Player',
+            embedUrl: `https://vidprime.top/embed/movie/${cleanId}`,
+            sourceUrl: `https://vidprime.top/embed/movie/${cleanId}`,
+            sourceHost: 'vidprime.top',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-framextv-${cleanId}`,
+            label: 'FrameXTV · Backup HD Player',
+            embedUrl: `${fxOrigin}/embed/movie/${cleanId}`,
+            sourceUrl: `${fxOrigin}/embed/movie/${cleanId}`,
+            sourceHost: new URL(fxOrigin).hostname,
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-arrowtv-${cleanId}`,
+            label: 'ArrowTV · Watch HD Player',
+            embedUrl: `${arrowOrigin}/watch/movie/${cleanId}`,
+            sourceUrl: `${arrowOrigin}/watch/movie/${cleanId}`,
+            sourceHost: new URL(arrowOrigin).hostname,
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-vidsrc-${cleanId}`,
+            label: 'VidSrc · Backup Mirror HD',
+            embedUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
+            sourceUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
+            sourceHost: 'vidsrc.to',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-vidsrcsh-${cleanId}`,
+            label: 'VidSrcSH · Backup Mirror HD',
+            embedUrl: `https://vidsrc.sh/embed/movie?imdb=${cleanId}`,
+            sourceUrl: `https://vidsrc.sh/embed/movie?imdb=${cleanId}`,
+            sourceHost: 'vidsrc.sh',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+        ];
+    return list.sort((a, b) => getBrainHostPenalty(a.embedUrl) - getBrainHostPenalty(b.embedUrl));
   }
 
   function buildTmdbStreamingMirrors(tmdbId: string, isSeries = false): ResolvedStreamServer[] {
     const cleanId = tmdbId.trim();
     if (!/^\d{2,10}$/.test(cleanId)) return [];
     const fxOrigin = getCurrentFrameXTvOrigin();
-    if (isSeries) {
-      return [
-        {
-          id: `srv-tmdb-vidprime-${cleanId}`,
-          label: 'VidPrime · Direct Series HD',
-          embedUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
-          sourceUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
-          sourceHost: 'vidprime.top',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tmdb-autoembed-${cleanId}`,
-          label: 'AutoEmbed · Verified Series HD',
-          embedUrl: `https://autoembed.me/tv/tmdb/${cleanId}-1-1`,
-          sourceUrl: `https://autoembed.me/tv/tmdb/${cleanId}-1-1`,
-          sourceHost: 'autoembed.me',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tmdb-framextv-${cleanId}`,
-          label: 'FrameXTV · Verified Series HD',
-          embedUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
-          sourceUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
-          sourceHost: new URL(fxOrigin).hostname,
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tmdb-vidrift-${cleanId}`,
-          label: 'VidRift · Backup Series HD',
-          embedUrl: `https://embed.vidrift.net/embed/tv/${cleanId}/1/1`,
-          sourceUrl: `https://embed.vidrift.net/embed/tv/${cleanId}/1/1`,
-          sourceHost: 'embed.vidrift.net',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tmdb-vidsrc-${cleanId}`,
-          label: 'VidSrc · Backup Series HD',
-          embedUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
-          sourceUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
-          sourceHost: 'vidsrc.to',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tmdb-vidsrcsh-${cleanId}`,
-          label: 'VidSrcSH · Backup Series HD',
-          embedUrl: `https://vidsrc.sh/embed/tv?tmdb=${cleanId}`,
-          sourceUrl: `https://vidsrc.sh/embed/tv?tmdb=${cleanId}`,
-          sourceHost: 'vidsrc.sh',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tmdb-vidfast-${cleanId}`,
-          label: 'VidFast · Backup Series',
-          embedUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
-          sourceUrl: `https://vidfast.vc/tv/${cleanId}/1/1`,
-          sourceHost: 'vidfast.vc',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-        {
-          id: `srv-tmdb-hn-${cleanId}`,
-          label: 'HNEmbed · Multi-Audio Backup',
-          embedUrl: `https://hnembed.cc/embed/tv/${cleanId}/1/1`,
-          sourceUrl: `https://hnembed.cc/embed/tv/${cleanId}/1/1`,
-          sourceHost: 'hnembed.cc',
-          kind: 'iframe',
-          quality: '1080p',
-        },
-      ];
-    }
-    return [
-      {
-        id: `srv-tmdb-vidprime-${cleanId}`,
-        label: 'VidPrime · Fast HD Player',
-        embedUrl: `https://vidprime.top/embed/movie/${cleanId}`,
-        sourceUrl: `https://vidprime.top/embed/movie/${cleanId}`,
-        sourceHost: 'vidprime.top',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tmdb-autoembed-${cleanId}`,
-        label: 'AutoEmbed · Verified HD',
-        embedUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
-        sourceUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
-        sourceHost: 'autoembed.me',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tmdb-framextv-${cleanId}`,
-        label: 'FrameXTV · Backup HD Player',
-        embedUrl: `${fxOrigin}/embed/movie/${cleanId}`,
-        sourceUrl: `${fxOrigin}/embed/movie/${cleanId}`,
-        sourceHost: new URL(fxOrigin).hostname,
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tmdb-vidrift-${cleanId}`,
-        label: 'VidRift · Backup HD Player',
-        embedUrl: `https://embed.vidrift.net/embed/movie/${cleanId}`,
-        sourceUrl: `https://embed.vidrift.net/embed/movie/${cleanId}`,
-        sourceHost: 'embed.vidrift.net',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tmdb-vidsrc-${cleanId}`,
-        label: 'VidSrc · Backup Mirror HD',
-        embedUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
-        sourceUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
-        sourceHost: 'vidsrc.to',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tmdb-vidsrcsh-${cleanId}`,
-        label: 'VidSrcSH · Backup Mirror HD',
-        embedUrl: `https://vidsrc.sh/embed/movie?tmdb=${cleanId}`,
-        sourceUrl: `https://vidsrc.sh/embed/movie?tmdb=${cleanId}`,
-        sourceHost: 'vidsrc.sh',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tmdb-hn-${cleanId}`,
-        label: 'HNEmbed · Multi-Audio Backup',
-        embedUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
-        sourceUrl: `https://hnembed.cc/embed/movie/${cleanId}`,
-        sourceHost: 'hnembed.cc',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tmdb-vidfast-${cleanId}`,
-        label: 'VidFast · Backup Stream',
-        embedUrl: `https://vidfast.vc/movie/${cleanId}`,
-        sourceUrl: `https://vidfast.vc/movie/${cleanId}`,
-        sourceHost: 'vidfast.vc',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-      {
-        id: `srv-tmdb-autoembed-${cleanId}`,
-        label: 'AutoEmbed · Backup HD',
-        embedUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
-        sourceUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
-        sourceHost: 'autoembed.me',
-        kind: 'iframe',
-        quality: '1080p',
-      },
-    ];
+    const list: ResolvedStreamServer[] = isSeries
+      ? [
+          {
+            id: `srv-tmdb-autoembed-${cleanId}`,
+            label: 'AutoEmbed · Verified Series HD',
+            embedUrl: `https://autoembed.me/tv/tmdb/${cleanId}-1-1`,
+            sourceUrl: `https://autoembed.me/tv/tmdb/${cleanId}-1-1`,
+            sourceHost: 'autoembed.me',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-vidrift-${cleanId}`,
+            label: 'VidRift · Fast Series HD',
+            embedUrl: `https://embed.vidrift.net/embed/tv/${cleanId}/1/1`,
+            sourceUrl: `https://embed.vidrift.net/embed/tv/${cleanId}/1/1`,
+            sourceHost: 'embed.vidrift.net',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-rive-${cleanId}`,
+            label: 'RiveStream · Fast Series HD',
+            embedUrl: `https://rivestream.app/embed?type=tv&id=${cleanId}&season=1&episode=1`,
+            sourceUrl: `https://rivestream.app/embed?type=tv&id=${cleanId}&season=1&episode=1`,
+            sourceHost: 'rivestream.app',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-mapi-${cleanId}`,
+            label: 'MoviesAPI · Series HD',
+            embedUrl: `https://moviesapi.club/tv/${cleanId}-1-1`,
+            sourceUrl: `https://moviesapi.club/tv/${cleanId}-1-1`,
+            sourceHost: 'moviesapi.club',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-embedsu-${cleanId}`,
+            label: 'EmbedSU · Multi-Audio Series',
+            embedUrl: `https://embed.su/embed/tv/${cleanId}/1/1`,
+            sourceUrl: `https://embed.su/embed/tv/${cleanId}/1/1`,
+            sourceHost: 'embed.su',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-multiembed-${cleanId}`,
+            label: 'MultiEmbed · Series HD',
+            embedUrl: `https://multiembed.mov/?video_id=${cleanId}&tmdb=1&s=1&e=1`,
+            sourceUrl: `https://multiembed.mov/?video_id=${cleanId}&tmdb=1&s=1&e=1`,
+            sourceHost: 'multiembed.mov',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-vidprime-${cleanId}`,
+            label: 'VidPrime · Direct Series HD',
+            embedUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
+            sourceUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
+            sourceHost: 'vidprime.top',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-framextv-${cleanId}`,
+            label: 'FrameXTV · Backup Series HD',
+            embedUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
+            sourceUrl: `${fxOrigin}/embed/tv/${cleanId}/1/1`,
+            sourceHost: new URL(fxOrigin).hostname,
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-vidsrc-${cleanId}`,
+            label: 'VidSrc · Backup Series HD',
+            embedUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
+            sourceUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
+            sourceHost: 'vidsrc.to',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+        ]
+      : [
+          {
+            id: `srv-tmdb-autoembed-${cleanId}`,
+            label: 'AutoEmbed · Verified HD',
+            embedUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
+            sourceUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
+            sourceHost: 'autoembed.me',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-vidrift-${cleanId}`,
+            label: 'VidRift · Fast HD Player',
+            embedUrl: `https://embed.vidrift.net/embed/movie/${cleanId}`,
+            sourceUrl: `https://embed.vidrift.net/embed/movie/${cleanId}`,
+            sourceHost: 'embed.vidrift.net',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-rive-${cleanId}`,
+            label: 'RiveStream · Fast HD',
+            embedUrl: `https://rivestream.app/embed?type=movie&id=${cleanId}`,
+            sourceUrl: `https://rivestream.app/embed?type=movie&id=${cleanId}`,
+            sourceHost: 'rivestream.app',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-mapi-${cleanId}`,
+            label: 'MoviesAPI · Fast HD',
+            embedUrl: `https://moviesapi.club/movie/${cleanId}`,
+            sourceUrl: `https://moviesapi.club/movie/${cleanId}`,
+            sourceHost: 'moviesapi.club',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-embedsu-${cleanId}`,
+            label: 'EmbedSU · Multi-Audio HD',
+            embedUrl: `https://embed.su/embed/movie/${cleanId}`,
+            sourceUrl: `https://embed.su/embed/movie/${cleanId}`,
+            sourceHost: 'embed.su',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-multiembed-${cleanId}`,
+            label: 'MultiEmbed · HD Backup',
+            embedUrl: `https://multiembed.mov/?video_id=${cleanId}&tmdb=1`,
+            sourceUrl: `https://multiembed.mov/?video_id=${cleanId}&tmdb=1`,
+            sourceHost: 'multiembed.mov',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-vidprime-${cleanId}`,
+            label: 'VidPrime · Fast HD Player',
+            embedUrl: `https://vidprime.top/embed/movie/${cleanId}`,
+            sourceUrl: `https://vidprime.top/embed/movie/${cleanId}`,
+            sourceHost: 'vidprime.top',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-framextv-${cleanId}`,
+            label: 'FrameXTV · Backup HD Player',
+            embedUrl: `${fxOrigin}/embed/movie/${cleanId}`,
+            sourceUrl: `${fxOrigin}/embed/movie/${cleanId}`,
+            sourceHost: new URL(fxOrigin).hostname,
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-vidsrc-${cleanId}`,
+            label: 'VidSrc · Backup Mirror HD',
+            embedUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
+            sourceUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
+            sourceHost: 'vidsrc.to',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+        ];
+    return list.sort((a, b) => getBrainHostPenalty(a.embedUrl) - getBrainHostPenalty(b.embedUrl));
   }
 
   // --- RedFlix HD Live Catalog & IMDb Resolver (https://redflix.biz/movies-hd) ---
@@ -11584,23 +11805,61 @@ async function startServer() {
         .slice(0, 60)
         .map(rewriteItemForActiveDomains);
 
-      const [ffShelfRes, rfShelfRes, n27ShelfRes] = await Promise.all([
+      const [ffShelfRes, rfShelfRes, n27ShelfRes, cmTopRes] = await Promise.all([
         withTimeout(fetchFilmyFlyCatalog({ cat: 'all', page: 1 }), 4500, {
           items: [],
           hasMore: false,
           domain: '',
           totalCount: 0,
         }).catch(() => ({ items: [] as SharedVideoRecord[], hasMore: false, domain: '', totalCount: 0 })),
-        withTimeout(fetchRedFlixCatalog({ page: 1, limit: 18 }), 5000, {
+        withTimeout(fetchRedFlixCatalog({ page: 1, limit: 18 }), 4500, {
           items: [],
           hasMore: false,
           totalCount: 0,
         }).catch(() => ({ items: [] as SharedVideoRecord[], hasMore: false, totalCount: 0 })),
-        withTimeout(fetchNet27Catalog({ lang: 'hi', page: 1 }), 5000, {
+        withTimeout(fetchNet27Catalog({ lang: 'hi', page: 1 }), 4500, {
           items: [],
           hasMore: false,
           totalCount: 0,
         }).catch(() => ({ items: [] as SharedVideoRecord[], hasMore: false, totalCount: 0 })),
+        withTimeout(
+          safeExternalFetch('https://v3-cinemeta.strem.io/catalog/movie/top.json', {
+            headers: { 'User-Agent': DM_UA, Accept: 'application/json' },
+            signal: AbortSignal.timeout(4000),
+          })
+            .then((r) => (r.ok ? r.json() : { metas: [] }))
+            .then((d: { metas?: Array<{ imdb_id?: string; id?: string; name?: string; year?: string | number; releaseInfo?: string; poster?: string; background?: string; description?: string; imdbRating?: string }> }) =>
+              (Array.isArray(d.metas) ? d.metas : [])
+                .filter((m) => m && (m.imdb_id || m.id) && m.name && !BLOCKED_ADULT_RE.test(m.name))
+                .slice(0, 24)
+                .map((m) => {
+                  const imdbId = String(m.imdb_id || m.id || '').toLowerCase();
+                  const yr = String(m.year || m.releaseInfo || '').match(/\b(202[4-7])\b/)?.[1] || '2026';
+                  return {
+                    id: `cm-${imdbId}`,
+                    imdbId: /^tt\d{6,10}$/.test(imdbId) ? imdbId : undefined,
+                    title: String(m.name).trim(),
+                    year: yr,
+                    category: 'Hindi Dub',
+                    duration: 'HD Movie',
+                    channel: 'CinePulse Trending',
+                    description: (m.description || '').trim() || `${String(m.name).trim()} — Verified multi-server HD stream.`,
+                    rating: m.imdbRating || undefined,
+                    posterUrl: typeof m.poster === 'string' && /^https?:\/\//i.test(m.poster) ? m.poster : undefined,
+                    backdropUrl: typeof m.background === 'string' && /^https?:\/\//i.test(m.background) ? m.background : undefined,
+                    fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
+                    addedAt: new Date().toISOString().slice(0, 10),
+                    published: true,
+                    servers: /^tt\d{6,10}$/.test(imdbId) ? buildThirdPartyStreamingMirrors(imdbId, false) : [],
+                    downloads: [],
+                  } as SharedVideoRecord;
+                })
+                .filter((it) => it.servers.length > 0)
+            )
+            .catch(() => [] as SharedVideoRecord[]),
+          4200,
+          [] as SharedVideoRecord[]
+        ),
       ]);
       const ffItems = deduplicateCinemaItems([
         ...(ffShelfRes.items ?? []),
@@ -11608,21 +11867,26 @@ async function startServer() {
       ]).slice(0, 60);
       const rfItems = rfShelfRes.items ?? [];
       const n27Items = n27ShelfRes.items ?? [];
+      const cmTrendingItems = cmTopRes ?? [];
 
       payload.vegaLatest = vegaItems;
       payload.filmyFlyLatest = ffItems;
       payload.redflixLatest = rfItems;
       payload.net27Latest = n27Items;
       payload.hdhubLatest = hdHubItems;
-      payload.thirdPartyWorld = thirdPartyWorldRes.items ?? [];
+      payload.thirdPartyWorld = deduplicateCinemaItems([
+        ...cmTrendingItems,
+        ...(thirdPartyWorldRes.items ?? []),
+      ]);
       payload.trendingLatest = deduplicateCinemaItems([
-        ...sharedNewTrending,
+        ...ffItems.slice(0, 24),
+        ...cmTrendingItems.slice(0, 20),
         ...rfItems.slice(0, 16),
         ...n27Items.slice(0, 16),
-        ...hdAllCombined,
         ...hdHubItems,
         ...vegaItems,
-        ...ffItems.slice(0, 20),
+        ...sharedNewTrending,
+        ...hdAllCombined,
         ...(thirdPartyWorldRes.items ?? []),
       ])
         .filter((it) => isStrictNewTrendingMovie(it))
@@ -11634,7 +11898,7 @@ async function startServer() {
           const db = String((b as { addedAt?: string }).addedAt ?? '');
           return db.localeCompare(da);
         })
-        .slice(0, 80);
+        .slice(0, 90);
 
       const hotstarShared = sharedState.sharedCatalog
         .filter((it) => /hotstar|jio\s*cinema/i.test(`${it.title} ${it.channel} ${it.description}`))
@@ -11742,10 +12006,11 @@ async function startServer() {
           );
         }
       }
-      ottShelvesCache.set('ott:shelves:v21', { expiresAt: Date.now() + 8 * 60 * 1000, payload });
+      ottShelvesCache.set('ott:shelves:v21', { expiresAt: Date.now() + 3 * 60 * 1000, payload });
       scheduleTopShelfStreamPrewarm([
-        ...(payload.vegaLatest ?? []).slice(0, 4),
-        ...(payload.hdCinema ?? []).slice(0, 4),
+        ...(payload.trendingLatest ?? []).slice(0, 6),
+        ...(payload.filmyFlyLatest ?? []).slice(0, 2),
+        ...(payload.vegaLatest ?? []).slice(0, 2),
       ]);
       return payload;
     } finally {
@@ -13277,22 +13542,28 @@ async function startServer() {
     const hindiSafeDirect = verifiedRawDirect.filter((s) => isHindiSafeServer(s));
     const backupHostRank = (u: string): number => {
       const l = u.toLowerCase();
-      if (l.includes('autoembed.me')) return 0;
-      if (l.includes('embed.vidrift.net')) return 1;
-      if (l.includes('streams.theneozen.com')) return 2;
-      if (l.includes('vidprime.top')) return 3;
-      if (l.includes('framextv.app')) return 4;
-      if (l.includes('dailymotion.com') || /\/videos\/embed\//.test(l)) return 5;
-      if (l.includes('arrowtv.')) return 6;
-      if (l.includes('vidsrc.to')) return 7;
-      if (l.includes('hnembed.cc')) return 8;
-      return 9;
+      let base = 10;
+      if (l.includes('autoembed.me')) base = 0;
+      else if (l.includes('embed.vidrift.net')) base = 1;
+      else if (l.includes('streams.theneozen.com')) base = 2;
+      else if (l.includes('rivestream.app')) base = 3;
+      else if (l.includes('moviesapi.club')) base = 4;
+      else if (l.includes('embed.su')) base = 5;
+      else if (l.includes('multiembed.mov')) base = 6;
+      else if (l.includes('vidprime.top')) base = 7;
+      else if (l.includes('framextv.app')) base = 8;
+      else if (l.includes('dailymotion.com') || /\/videos\/embed\//.test(l)) base = 9;
+      else if (l.includes('arrowtv.')) base = 10;
+      else if (l.includes('vidsrc.to')) base = 11;
+      else if (l.includes('vidsrc.sh')) base = 12;
+      else if (l.includes('hnembed.cc')) base = 13;
+      return base + getBrainHostPenalty(l);
     };
     const sortedRawBackup = [...rawBackup].sort(
       (a, b) => backupHostRank(a.embedUrl) - backupHostRank(b.embedUrl)
     );
     const probeResults = await Promise.all(
-      sortedRawBackup.slice(0, 10).map(async (srv) => {
+      sortedRawBackup.slice(0, 6).map(async (srv) => {
         const lower = srv.embedUrl.toLowerCase();
         const isKnownDead = /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i.test(lower);
         const ok = isKnownDead ? false : await isEmbedUrlReachableAndEmbeddable(srv.embedUrl);
@@ -13310,7 +13581,7 @@ async function startServer() {
     // Keep trusted non-blocking mirrors available even when container egress intermittently times out
     const resilientTrusted = sortedRawBackup.filter(
       (s) =>
-        /(?:vidprime\.top|autoembed\.me|framextv\.app|streams\.theneozen\.com|embed\.vidrift\.net)/i.test(s.embedUrl) &&
+        /(?:vidprime\.top|autoembed\.me|rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|framextv\.app|streams\.theneozen\.com|embed\.vidrift\.net)/i.test(s.embedUrl) &&
         !checkedBackups.some((c) => c.embedUrl === s.embedUrl)
     );
     const mergedCheckedBackups = [...checkedBackups, ...resilientTrusted].sort(
@@ -13328,12 +13599,13 @@ async function startServer() {
       directServers: hindiSafeDirect.length > 0 ? hindiSafeDirect : verifiedRawDirect,
       backupServers: finalBackups.length > 0 ? finalBackups : sortedRawBackup,
     };
-    if (sameMovieResolveCache.size >= 500) {
+    if (sameMovieResolveCache.size >= 1200) {
       const oldestKey = sameMovieResolveCache.keys().next().value;
       if (oldestKey) sameMovieResolveCache.delete(oldestKey);
     }
+    const warmTtl = finalResult.directServers.length > 0 || finalResult.backupServers.length >= 3 ? 20 * 60 * 1000 : 90 * 1000;
     sameMovieResolveCache.set(resolveCacheKey, {
-      expiresAt: Date.now() + (finalResult.directServers.length > 0 ? 5 * 60 * 1000 : 45 * 1000),
+      expiresAt: Date.now() + warmTtl,
       data: finalResult,
     });
     return finalResult;
@@ -13658,20 +13930,27 @@ async function startServer() {
   let shelfPrewarmRunning = false;
   function scheduleTopShelfStreamPrewarm(items: unknown[]): void {
     if (shelfPrewarmRunning || !Array.isArray(items) || items.length === 0) return;
-    const targets: Array<{ url: string; title: string }> = [];
+    const targets: Array<{ url: string; title: string; imdbId?: string; year?: string; category?: string }> = [];
     for (const raw of items) {
       if (!raw || typeof raw !== 'object') continue;
-      const rec = raw as { title?: string; servers?: Array<{ embedUrl?: string }> };
-      const u = rec.servers?.[0]?.embedUrl;
-      if (!u || (!u.startsWith('/api/vegamovies/stream') && !u.startsWith('/api/hdhub4u/stream') && !u.startsWith('/api/stream/hdplay/'))) continue;
-      const lastWarmed = prewarmedShelfStreamUrls.get(u) ?? 0;
-      if (Date.now() - lastWarmed < 45 * 60 * 1000) continue;
-      prewarmedShelfStreamUrls.set(u, Date.now());
-      targets.push({ url: u, title: rec.title || '' });
+      const rec = raw as {
+        title?: string;
+        imdbId?: string;
+        year?: string;
+        category?: string;
+        servers?: Array<{ embedUrl?: string }>;
+      };
+      const u = rec.servers?.[0]?.embedUrl || '';
+      const key = u || rec.imdbId || rec.title || '';
+      if (!key) continue;
+      const lastWarmed = prewarmedShelfStreamUrls.get(key) ?? 0;
+      if (Date.now() - lastWarmed < 20 * 60 * 1000) continue;
+      prewarmedShelfStreamUrls.set(key, Date.now());
+      targets.push({ url: u, title: rec.title || '', imdbId: rec.imdbId, year: rec.year, category: rec.category });
       if (targets.length >= 10) break;
     }
     if (targets.length === 0) return;
-    if (prewarmedShelfStreamUrls.size > 200) prewarmedShelfStreamUrls.clear();
+    if (prewarmedShelfStreamUrls.size > 400) prewarmedShelfStreamUrls.clear();
     shelfPrewarmRunning = true;
     void (async () => {
       try {
@@ -13700,7 +13979,19 @@ async function startServer() {
               if (r?.url) warmStreamEdgeRange(r.url);
             }
           }
-          await new Promise((r) => setTimeout(r, 300));
+          // Pre-resolve the verified mirror list in memory so clicking any top movie starts with zero wait
+          if (t.title) {
+            await resolveSameMovieStreams({
+              rawUrl: t.url,
+              title: t.title,
+              category: t.category || 'Hindi Dub',
+              imdbId: t.imdbId,
+              year: t.year,
+              findMirrors: true,
+              saverMode: false,
+            }).catch(() => null);
+          }
+          await new Promise((r) => setTimeout(r, 200));
         }
       } finally {
         shelfPrewarmRunning = false;
@@ -18602,15 +18893,17 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
     try {
       const capMaster = <T>(p: Promise<T>, fb: T): Promise<T> =>
-        Promise.race([p.catch(() => fb), new Promise<T>((r) => setTimeout(() => r(fb), 3500))]);
-      const [hpMaster, vgMaster, hubMaster] = await Promise.all([
+        Promise.race([p.catch(() => fb), new Promise<T>((r) => setTimeout(() => r(fb), 3200))]);
+      const [hpMaster, vgMaster, hubMaster, ffMaster] = await Promise.all([
         capMaster(getHdPlay4uMasterIndex(), []),
         capMaster(getVegaMasterIndex(), { items: [], domain: '' }),
         capMaster(getHdHubMasterIndex(), { items: [], domain: '' }),
+        capMaster(getFilmyFlyMasterIndex(), { entries: [], domain: '' }),
       ]);
 
       const allPool = deduplicateCinemaItems(
         [
+          ...ffMaster.entries.map((e) => e.item),
           ...sharedState.sharedCatalog.map(rewriteItemForActiveDomains),
           ...hubMaster.items,
           ...vgMaster.items,
@@ -21134,6 +21427,39 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     });
   });
 
+  let triggerBrainScanFn: ((initialBoot?: boolean) => Promise<void>) | null = null;
+
+  app.get('/api/brain/status', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const hostStats = Array.from(streamBrainHostStats.entries())
+      .map(([host, st]) => ({ host, ...st }))
+      .sort((a, b) => a.avgLatencyMs - b.avgLatencyMs)
+      .slice(0, 20);
+    res.json({
+      ok: true,
+      ...brainState,
+      warmResolveCacheSize: sameMovieResolveCache.size,
+      catalogSize: sharedState.sharedCatalog.length,
+      hostStats,
+    });
+  });
+
+  let lastBrainManualRefreshAt = 0;
+  app.post('/api/brain/refresh', (_req: Request, res: Response) => {
+    const now = Date.now();
+    if (now - lastBrainManualRefreshAt < 30_000) {
+      res.status(429).json({ ok: false, error: 'Refresh already ran recently; try again in a few seconds.' });
+      return;
+    }
+    lastBrainManualRefreshAt = now;
+    filmyFlyMasterCache = null;
+    ottShelvesCache.clear();
+    void runAutoMovieIngestCycle(true).catch(() => {});
+    if (triggerBrainScanFn) void triggerBrainScanFn(true).catch(() => {});
+    brainState.lastTrendingSyncAt = now;
+    res.json({ ok: true, started: true, catalogSize: sharedState.sharedCatalog.length });
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -21164,6 +21490,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         getHdPlay4uMasterIndex(),
         getHdHubMasterIndex(),
         getVegaMasterIndex(),
+        getFilmyFlyMasterIndex(),
+        fetchTbcplDirectory(false),
         buildOttShelvesPayload(),
       ]);
     }, 1200);
@@ -21258,26 +21586,31 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
           modified = true;
         }
 
-        // 2. Prioritize movies missing servers, single-server MKV/Vega entries, missing IMDb IDs, then rotating scan
+        // 2. Smart Stream Brain priority queue:
+        //    First repair missing/dead/single-server/vidfast items and top trending/newest movies,
+        //    then sweep rotating catalog items so playback starts instantly without waiting for clicks.
         const catalogLen = sharedState.sharedCatalog.length;
         if (catalogLen > 0) {
           const indicesToCheck: number[] = [];
           const seenIdx = new Set<number>();
+          const deadOrWeakRe = /(?:vidfast\.|nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz)/i;
 
-          for (let i = 0; i < catalogLen && indicesToCheck.length < 4; i++) {
+          // Priority A: missing servers, dead primary hosts, or missing IMDb IDs in top 120 newest movies
+          for (let i = 0; i < Math.min(catalogLen, 120) && indicesToCheck.length < 8; i++) {
             const it = sharedState.sharedCatalog[i];
-            if (!it) continue;
+            if (!it || it.published === false) continue;
             if (/live\s*cricket|live\s*news|songs?|study/i.test(it.category || '')) continue;
-            const onlySingleRawStream =
-              (it.servers?.length ?? 0) <= 1 &&
-              /\/api\/(vegamovies|hdhub4u)\/stream/i.test(it.servers?.[0]?.embedUrl || '');
-            if (!it.servers || it.servers.length === 0 || (initialBoot && onlySingleRawStream && !it.imdbId)) {
+            const firstUrl = it.servers?.[0]?.embedUrl || '';
+            const hasDeadPrimary = deadOrWeakRe.test(firstUrl);
+            const hasWeakCount = (it.servers?.length ?? 0) < 3;
+            if (!it.servers || it.servers.length === 0 || hasDeadPrimary || hasWeakCount || !it.imdbId) {
               indicesToCheck.push(i);
               seenIdx.add(i);
             }
           }
 
-          const batchTarget = initialBoot ? 14 : 10;
+          // Priority B: rotating sweep across entire catalog
+          const batchTarget = initialBoot ? 18 : 14;
           let scanned = 0;
           while (indicesToCheck.length < batchTarget && scanned < catalogLen) {
             const idx = healthCursor % catalogLen;
@@ -21285,18 +21618,19 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
             scanned += 1;
             if (seenIdx.has(idx)) continue;
             const it = sharedState.sharedCatalog[idx];
-            if (!it) continue;
+            if (!it || it.published === false) continue;
             if (/live\s*cricket|live\s*news|songs?|study/i.test(it.category || '')) continue;
             indicesToCheck.push(idx);
             seenIdx.add(idx);
           }
 
-          for (let k = 0; k < indicesToCheck.length; k += 2) {
-            const pair = indicesToCheck.slice(k, k + 2);
+          for (let k = 0; k < indicesToCheck.length; k += 3) {
+            const group = indicesToCheck.slice(k, k + 3);
             await Promise.allSettled(
-              pair.map(async (idx) => {
+              group.map(async (idx) => {
                 const item = sharedState.sharedCatalog[idx];
                 if (!item) return;
+                brainState.checkedTotal += 1;
                 let updated = item;
                 let itemChanged = false;
 
@@ -21313,15 +21647,18 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                 }
 
                 const primarySrv = updated.servers?.[0];
-                const primaryHealth = !primarySrv
+                const primaryUrl = primarySrv?.embedUrl || '';
+                const primaryDeadHost = deadOrWeakRe.test(primaryUrl);
+                const primaryHealth = !primarySrv || primaryDeadHost
                   ? 'dead'
                   : primarySrv.kind === 'video'
-                  ? await probeStreamHealth(primarySrv.embedUrl)
-                  : 'skip';
+                  ? await probeStreamHealth(primaryUrl)
+                  : (await isEmbedUrlReachableAndEmbeddable(primaryUrl)) ? 'ok' : 'dead';
 
                 const needsBackupAttach =
                   primaryHealth === 'dead' ||
-                  (primaryHealth === 'mkv_needs_backup' && (updated.servers?.length ?? 0) < 3);
+                  (primaryHealth === 'mkv_needs_backup' && (updated.servers?.length ?? 0) < 4) ||
+                  (updated.servers?.length ?? 0) < 3;
 
                 if (needsBackupAttach) {
                   const workerTmdbId =
@@ -21331,7 +21668,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                       .find(Boolean) ||
                     '';
                   const resolved = await resolveSameMovieStreams({
-                    rawUrl: primarySrv?.sourceUrl || primarySrv?.embedUrl || '',
+                    rawUrl: primarySrv?.sourceUrl || primaryUrl || '',
                     title: updated.title,
                     category: updated.category || 'Hindi Dub',
                     imdbId: updated.imdbId,
@@ -21344,12 +21681,13 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                   const directCandidates = (resolved?.directServers ?? []).filter(
                     (s) => !/blurt\.media|archive\.org\/download\/rattling/i.test(s.embedUrl || '')
                   );
-                  const backupCandidates = resolved?.backupServers ?? [];
+                  const backupCandidates = (resolved?.backupServers ?? []).filter(
+                    (s) => !deadOrWeakRe.test(s.embedUrl || '')
+                  );
 
-                  // Verify direct candidates so 404 HLS routes don't get stuck at #1
                   const verifiedWorkingDirect: typeof directCandidates = [];
-                  for (const cand of directCandidates.slice(0, 3)) {
-                    if (cand.embedUrl === primarySrv?.embedUrl) continue;
+                  for (const cand of directCandidates.slice(0, 2)) {
+                    if (cand.embedUrl === primaryUrl) continue;
                     const st = await probeStreamHealth(cand.embedUrl);
                     if (st === 'ok') {
                       verifiedWorkingDirect.push(cand);
@@ -21361,7 +21699,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                     ...backupCandidates,
                   ];
                   if (candidatePool.length > 0) {
-                    const existingList = updated.servers ?? [];
+                    const existingList = (updated.servers ?? []).filter((s) => !deadOrWeakRe.test(s.embedUrl || ''));
                     const existingUrls = new Set(existingList.map((s) => s.embedUrl));
                     const freshUnique = candidatePool
                       .filter((s) => s.embedUrl && !existingUrls.has(s.embedUrl))
@@ -21376,7 +21714,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                       }));
                     const mergedServers: SharedServerItem[] = (
                       primaryHealth === 'dead'
-                        ? [...freshUnique, ...existingList.filter((s) => s.embedUrl !== primarySrv?.embedUrl)]
+                        ? [...freshUnique, ...existingList.filter((s) => s.embedUrl !== primaryUrl)]
                         : verifiedWorkingDirect.length > 0
                         ? [
                             ...verifiedWorkingDirect.map((s) => ({
@@ -21395,14 +21733,17 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                           ]
                         : [...existingList, ...freshUnique]
                     ).slice(0, 12);
-                    const oldSig = existingList.map((s) => s.embedUrl).join('|');
+                    const oldSig = (updated.servers ?? []).map((s) => s.embedUrl).join('|');
                     const newSig = mergedServers.map((s) => s.embedUrl).join('|');
-                    if (newSig !== oldSig) {
+                    if (newSig !== oldSig && mergedServers.length > 0) {
                       updated = { ...updated, servers: mergedServers };
                       streamRepaired += 1;
+                      brainState.repairedTotal += 1;
                       itemChanged = true;
                     }
                   }
+                } else {
+                  brainState.prewarmedTotal += 1;
                 }
 
                 if (itemChanged) {
@@ -21411,36 +21752,45 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                 }
               })
             );
-            await new Promise((r) => setTimeout(r, 250));
+            await new Promise((r) => setTimeout(r, 150));
           }
         }
 
+        brainState.lastCycleAt = Date.now();
         if (modified) {
           sharedState.catalogRevision += 1;
           ottShelvesCache.clear();
           saveSharedState();
+          broadcastSocial({
+            type: 'catalog:revision',
+            catalogRevision: sharedState.catalogRevision,
+          });
           console.log(
-            `[CinePulse 24/7] Consolidated ${mergedCount} duplicates, repaired ${imdbRepaired} IMDb IDs, fixed ${streamRepaired} streams.`
+            `[CinePulse Smart Brain] Merged ${mergedCount} dups, repaired ${imdbRepaired} IMDb IDs, upgraded ${streamRepaired} movie streams.`
           );
         }
       } catch {
-        // Keep 24/7 loop resilient
+        // Keep Smart Brain loop resilient
       } finally {
         healthWorkerRunning = false;
+        brainState.running = false;
       }
     };
 
+    triggerBrainScanFn = runCatalogHealthAndDedupeCycle;
+
     setTimeout(() => {
       void runCatalogHealthAndDedupeCycle(true);
-    }, 4500);
+    }, 2500);
     setInterval(() => {
       void runCatalogHealthAndDedupeCycle(false);
-    }, 3 * 60 * 1000);
+    }, 90 * 1000);
 
     setTimeout(() => {
       if (!sharedState.autoIngest.enabled) return;
       void runAutoMovieIngestCycle(false)
         .then(() => {
+          brainState.lastTrendingSyncAt = Date.now();
           let ticks = 0;
           const backfillTimer = setInterval(() => {
             ticks += 1;
@@ -21452,7 +21802,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
           }, 9000);
         })
         .catch(() => {});
-    }, 3000);
+    }, 2000);
   });
 }
 
