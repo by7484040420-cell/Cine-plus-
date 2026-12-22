@@ -1,7 +1,10 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { performanceEngine } from '../utils/smartBrain/performanceEngine.ts';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  variant?: 'app' | 'player';
+  onRecover?: () => void;
 }
 
 interface ErrorBoundaryState {
@@ -23,11 +26,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    performanceEngine.recordRecoveredError();
     console.error('[CinePulse ErrorBoundary]', error, info.componentStack);
   }
 
   private handleRetry = () => {
     this.setState({ hasError: false, message: '' });
+    this.props.onRecover?.();
   };
 
   private handleReload = () => {
@@ -37,6 +42,26 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (!this.state.hasError) {
       return this.props.children;
+    }
+
+    if (this.props.variant === 'player') {
+      return (
+        <div className="rounded-none sm:rounded-2xl border-y sm:border border-rose-500/35 bg-zinc-950/95 p-6 text-center space-y-3 my-2">
+          <p className="text-sm font-bold text-white">Player recovered safely</p>
+          <p className="text-xs text-zinc-400 max-w-md mx-auto">
+            The video player hit an unexpected error, so CinePulse isolated it without closing the app.
+          </p>
+          <div className="flex items-center justify-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={this.handleRetry}
+              className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-rose-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 transition-colors"
+            >
+              Retry Player
+            </button>
+          </div>
+        </div>
+      );
     }
 
     return (

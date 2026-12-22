@@ -22144,6 +22144,227 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     });
   });
 
+  // ---------------------------------------------------------------------------
+  // CinePulse Smart Brain: Backup Source Metadata Registry & Privacy-Safe Learning
+  // Stores ONLY verified source metadata and aggregated counts (never movie files or PII).
+  // ---------------------------------------------------------------------------
+  interface BrainBackupRecord {
+    movieId: string;
+    providerId: string;
+    sourceHost: string;
+    embedUrl: string;
+    language: string;
+    quality: string;
+    format: 'hls' | 'dash' | 'mp4' | 'iframe' | 'youtube';
+    kind: 'video' | 'iframe';
+    lastVerifiedAt: number;
+    status: 'available' | 'slow' | 'unavailable' | 'unsupported' | 'auth_required';
+    expiresAt: number;
+  }
+  interface BrainProviderAggregate {
+    providerHost: string;
+    samples: number;
+    successes: number;
+    failures: number;
+    avgStartupMs: number | null;
+    failureCounts: Record<string, number>;
+    lastUpdatedAt: number;
+  }
+
+  const BRAIN_DATA_DIR = path.resolve(process.cwd(), '.data');
+  const BRAIN_REGISTRY_FILE = path.join(BRAIN_DATA_DIR, 'smart-brain-registry.json');
+  const BRAIN_STATS_FILE = path.join(BRAIN_DATA_DIR, 'smart-brain-stats.json');
+  const MAX_BRAIN_REGISTRY = 1500;
+  const MAX_BRAIN_HOSTS = 200;
+  const BACKUP_TTL_MS = 12 * 60 * 60 * 1000;
+
+  let brainBackupRegistry: BrainBackupRecord[] = [];
+  let brainProviderStats: Record<string, BrainProviderAggregate> = {};
+
+  try {
+    if (fs.existsSync(BRAIN_REGISTRY_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(BRAIN_REGISTRY_FILE, 'utf8'));
+      if (Array.isArray(parsed)) {
+        const now = Date.now();
+        brainBackupRegistry = parsed.filter(
+          (r): r is BrainBackupRecord =>
+            r &&
+            typeof r.movieId === 'string' &&
+            typeof r.embedUrl === 'string' &&
+            typeof r.expiresAt === 'number' &&
+            r.expiresAt > now
+        ).slice(0, MAX_BRAIN_REGISTRY);
+      }
+    }
+  } catch {}
+
+  try {
+    if (fs.existsSync(BRAIN_STATS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(BRAIN_STATS_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        brainProviderStats = parsed as Record<string, BrainProviderAggregate>;
+      }
+    }
+  } catch {}
+
+  const persistBrainRegistry = () => {
+    try {
+      fs.mkdirSync(BRAIN_DATA_DIR, { recursive: true });
+      fs.writeFileSync(BRAIN_REGISTRY_FILE, JSON.stringify(brainBackupRegistry.slice(0, MAX_BRAIN_REGISTRY)));
+    } catch {}
+  };
+
+  const persistBrainStats = () => {
+    try {
+      fs.mkdirSync(BRAIN_DATA_DIR, { recursive: true });
+      fs.writeFileSync(BRAIN_STATS_FILE, JSON.stringify(brainProviderStats));
+    } catch {}
+  };
+
+  app.get('/api/brain/backup-registry/:movieId', (req: Request, res: Response) => {
+    const movieId = String(req.params.movieId || '').trim().slice(0, 100);
+    if (!movieId) {
+      res.status(400).json({ error: 'Invalid movieId.' });
+      return;
+    }
+    const now = Date.now();
+    brainBackupRegistry = brainBackupRegistry.filter((r) => r.expiresAt > now);
+    const matches = brainBackupRegistry
+      .filter((r) => r.movieId === movieId)
+      .sort((a, b) => b.lastVerifiedAt - a.lastVerifiedAt);
+    res.json({ ok: true, movieId, sources: matches });
+  });
+
+  app.post('/api/brain/backup-registry', (req: Request, res: Response) => {
+    if (!checkRateLimit(`brain-reg:${getClientIp(req)}`, 40, 60_000)) {
+      res.status(429).json({ error: 'Rate limit exceeded.' });
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const movieId = typeof body.movieId === 'string' ? body.movieId.trim().slice(0, 100) : '';
+    const embedUrl = typeof body.embedUrl === 'string' ? body.embedUrl.trim().slice(0, 600) : '';
+    if (!movieId || !isSafePartyEmbedUrl(embedUrl)) {
+      res.status(400).json({ error: 'Valid movieId and authorized HTTP/HTTPS source URL required.' });
+      return;
+    }
+    let sourceHost = typeof body.sourceHost === 'string' ? body.sourceHost.trim().toLowerCase().slice(0, 80) : '';
+    if (!sourceHost && /^https?:\/\//i.test(embedUrl)) {
+      try {
+        sourceHost = new URL(embedUrl).hostname.toLowerCase();
+      } catch {}
+    }
+    const allowedFormats = new Set(['hls', 'dash', 'mp4', 'iframe', 'youtube']);
+    const allowedStatuses = new Set(['available', 'slow', 'unavailable', 'unsupported', 'auth_required']);
+    const rawFormat = typeof body.format === 'string' ? body.format.toLowerCase() : 'iframe';
+    const rawStatus = typeof body.status === 'string' ? body.status.toLowerCase() : 'available';
+    const now = Date.now();
+    const record: BrainBackupRecord = {
+      movieId,
+      providerId: typeof body.providerId === 'string' ? body.providerId.trim().slice(0, 60) : sourceHost || 'provider',
+      sourceHost: sourceHost || 'cinepulse-api',
+      embedUrl,
+      language: typeof body.language === 'string' ? body.language.trim().slice(0, 32) : 'Unknown',
+      quality: typeof body.quality === 'string' ? body.quality.trim().slice(0, 24) : 'Auto',
+      format: (allowedFormats.has(rawFormat) ? rawFormat : 'iframe') as BrainBackupRecord['format'],
+      kind: body.kind === 'video' ? 'video' : 'iframe',
+      lastVerifiedAt: now,
+      status: (allowedStatuses.has(rawStatus) ? rawStatus : 'available') as BrainBackupRecord['status'],
+      expiresAt: now + BACKUP_TTL_MS,
+    };
+
+    brainBackupRegistry = [
+      record,
+      ...brainBackupRegistry.filter((r) => !(r.movieId === movieId && r.embedUrl === embedUrl) && r.expiresAt > now),
+    ].slice(0, MAX_BRAIN_REGISTRY);
+    persistBrainRegistry();
+    res.json({ ok: true, record });
+  });
+
+  app.post('/api/brain/telemetry', (req: Request, res: Response) => {
+    if (!checkRateLimit(`brain-tel:${getClientIp(req)}`, 45, 60_000)) {
+      res.status(429).json({ error: 'Telemetry rate limit exceeded.' });
+      return;
+    }
+    const body = (req.body ?? {}) as { events?: unknown[] };
+    const rawEvents = Array.isArray(body.events) ? body.events.slice(0, 20) : [];
+    const now = Date.now();
+    let accepted = 0;
+
+    for (const item of rawEvents) {
+      if (!item || typeof item !== 'object') continue;
+      const ev = item as Record<string, unknown>;
+      const host = typeof ev.providerHost === 'string' ? ev.providerHost.trim().toLowerCase().replace(/[^a-z0-9.:-]/g, '').slice(0, 80) : '';
+      if (!host) continue;
+      const success = Boolean(ev.success);
+      const startupMs = typeof ev.startupMs === 'number' && Number.isFinite(ev.startupMs) && ev.startupMs > 0 && ev.startupMs < 60_000
+        ? Math.round(ev.startupMs)
+        : undefined;
+      const failureCat = typeof ev.failureCategory === 'string'
+        ? ev.failureCategory.replace(/[^a-z_]/g, '').slice(0, 32)
+        : '';
+
+      const existing = brainProviderStats[host] ?? {
+        providerHost: host,
+        samples: 0,
+        successes: 0,
+        failures: 0,
+        avgStartupMs: null,
+        failureCounts: {},
+        lastUpdatedAt: now,
+      };
+      existing.samples += 1;
+      if (success) existing.successes += 1;
+      else {
+        existing.failures += 1;
+        if (failureCat) {
+          existing.failureCounts[failureCat] = (existing.failureCounts[failureCat] ?? 0) + 1;
+        }
+      }
+      if (startupMs !== undefined) {
+        existing.avgStartupMs =
+          existing.avgStartupMs === null
+            ? startupMs
+            : Math.round(existing.avgStartupMs * 0.8 + startupMs * 0.2);
+      }
+      existing.lastUpdatedAt = now;
+      brainProviderStats[host] = existing;
+      accepted += 1;
+    }
+
+    // Cap host map size
+    const hostKeys = Object.keys(brainProviderStats);
+    if (hostKeys.length > MAX_BRAIN_HOSTS) {
+      hostKeys
+        .sort((a, b) => (brainProviderStats[a]?.lastUpdatedAt ?? 0) - (brainProviderStats[b]?.lastUpdatedAt ?? 0))
+        .slice(0, hostKeys.length - MAX_BRAIN_HOSTS)
+        .forEach((k) => delete brainProviderStats[k]);
+    }
+
+    if (accepted > 0) persistBrainStats();
+    res.json({ ok: true, accepted });
+  });
+
+  app.get('/api/brain/intelligence', (_req: Request, res: Response) => {
+    const now = Date.now();
+    brainBackupRegistry = brainBackupRegistry.filter((r) => r.expiresAt > now);
+    const providers = Object.values(brainProviderStats)
+      .map((p) => ({
+        ...p,
+        successRate: p.samples > 0 ? Number((p.successes / p.samples).toFixed(3)) : null,
+      }))
+      .sort((a, b) => b.samples - a.samples);
+    const totalSamples = providers.reduce((sum, p) => sum + p.samples, 0);
+    res.json({
+      ok: true,
+      totalSamples,
+      backupRegistryCount: brainBackupRegistry.length,
+      providers,
+      serverUptimeSec: Math.round(process.uptime()),
+      memoryRssMb: Math.round((process.memoryUsage().rss / (1024 * 1024)) * 10) / 10,
+      timestamp: now,
+    });
+  });
+
   // Android Digital Asset Links for verified HTTPS App Links
   // Requires ANDROID_APP_LINK_SHA256 (comma-separated SHA-256 cert fingerprints) in environment.
   app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
@@ -22355,6 +22576,20 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
+
+  // Sanitized global error handler — never expose internal stack traces to clients
+  app.use((err: unknown, req: Request, res: Response, _next: express.NextFunction) => {
+    const status =
+      err && typeof err === 'object' && 'status' in err && typeof (err as { status?: unknown }).status === 'number'
+        ? (err as { status: number }).status
+        : 500;
+    console.error('[CinePulse Server Error]', req.method, req.path, err instanceof Error ? err.message : 'Unknown error');
+    if (res.headersSent) return;
+    res.status(status >= 400 && status < 600 ? status : 500).json({
+      ok: false,
+      error: status >= 400 && status < 500 ? 'Invalid request.' : 'Internal server error. Please retry shortly.',
+    });
+  });
 
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);

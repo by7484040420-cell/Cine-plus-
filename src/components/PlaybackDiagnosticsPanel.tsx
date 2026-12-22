@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Clock,
   Flag,
+  Gauge,
   Lock,
   RefreshCw,
   ShieldAlert,
@@ -14,10 +15,18 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { SourceDiagnosticRecord, SourceHealthStatus } from '../types/video.ts';
+import {
+  DATA_BUDGET_PRESETS,
+  type DataBudgetPreset,
+  type PerformanceMetricsSnapshot,
+} from '../utils/smartBrain/index.ts';
 
 interface PlaybackDiagnosticsPanelProps {
   current: SourceDiagnosticRecord | null;
   history: SourceDiagnosticRecord[];
+  performanceSnapshot?: PerformanceMetricsSnapshot | null;
+  dataBudget?: DataBudgetPreset;
+  onDataBudgetChange?: (preset: DataBudgetPreset) => void;
   retryBusy?: boolean;
   reportBusy?: boolean;
   onRetry: () => void;
@@ -76,6 +85,9 @@ export function SourceStatusPill({ status }: { status: SourceHealthStatus }) {
 export function PlaybackDiagnosticsPanel({
   current,
   history,
+  performanceSnapshot,
+  dataBudget,
+  onDataBudgetChange,
   retryBusy = false,
   reportBusy = false,
   onRetry,
@@ -100,7 +112,7 @@ export function PlaybackDiagnosticsPanel({
           aria-expanded={expanded}
         >
           <Activity className="h-3.5 w-3.5 text-rose-400 shrink-0" aria-hidden="true" />
-          <span className="font-semibold">Playback Diagnostics</span>
+          <span className="font-semibold">Smart Brain Diagnostics</span>
           <SourceStatusPill status={current.status} />
           <ChevronDown
             className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${expanded ? 'rotate-180' : ''}`}
@@ -196,6 +208,62 @@ export function PlaybackDiagnosticsPanel({
               </p>
             </div>
           </div>
+
+          {onDataBudgetChange && dataBudget && (
+            <div className="border-t border-white/[0.06] pt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                <Gauge className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                <span>Data Budget Cap</span>
+              </span>
+              <select
+                value={dataBudget}
+                onChange={(e) => onDataBudgetChange(e.target.value as DataBudgetPreset)}
+                aria-label="Maximum hourly data budget"
+                className="rounded-lg border border-white/15 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-zinc-100 focus:border-rose-500 focus:outline-none"
+              >
+                {DATA_BUDGET_PRESETS.map((preset) => (
+                  <option key={preset.value} value={preset.value}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {performanceSnapshot && (
+            <div className="border-t border-white/[0.06] pt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-zinc-500">First Frame</p>
+                <p className="font-mono-tabular text-zinc-200">
+                  {performanceSnapshot.lastSelectionToFirstFrameMs !== null
+                    ? `${performanceSnapshot.lastSelectionToFirstFrameMs}ms`
+                    : 'Not measured'}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-zinc-500">Total Buffering</p>
+                <p className="font-mono-tabular text-zinc-200">
+                  {(performanceSnapshot.totalBufferingMs / 1000).toFixed(1)}s ({performanceSnapshot.bufferingEvents})
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-zinc-500">App Startup</p>
+                <p className="font-mono-tabular text-zinc-200">
+                  {performanceSnapshot.coldStartupMs !== null
+                    ? `${performanceSnapshot.coldStartupMs}ms`
+                    : 'Not measured'}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-zinc-500">JS Heap</p>
+                <p className="font-mono-tabular text-zinc-200">
+                  {performanceSnapshot.jsHeapUsedMb !== null
+                    ? `${performanceSnapshot.jsHeapUsedMb} MB`
+                    : 'Unavailable'}
+                </p>
+              </div>
+            </div>
+          )}
 
           {history.length > 0 && (
             <div className="border-t border-white/[0.06] pt-2.5">

@@ -42,6 +42,7 @@ import { CinemaCarouselShelf } from './components/CinemaCarouselShelf.tsx';
 import { DownloadQualityModal } from './components/DownloadQualityModal.tsx';
 import { FeedManagerModal } from './components/FeedManagerModal.tsx';
 import { FloatingMiniPlayer, type MiniPlayerSession } from './components/FloatingMiniPlayer.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { HeroSpotlight } from './components/HeroSpotlight.tsx';
 import { TbcplDirectoryHub } from './components/TbcplDirectoryHub.tsx';
 import { LiveDubStudio } from './components/LiveDubStudio.tsx';
@@ -57,6 +58,11 @@ import { VastPreRollPlayer } from './components/VastPreRollPlayer.tsx';
 import { VideoCard } from './components/VideoCard.tsx';
 import { WatchPartyRoom } from './components/WatchPartyRoom.tsx';
 import { WhatsAppCallOverlay } from './components/WhatsAppCallOverlay.tsx';
+import {
+  performanceEngine,
+  preconnectAuthorizedOrigin,
+  preloadPosterHint,
+} from './utils/smartBrain/index.ts';
 import { BUNDLED_CINEMA_MOVIES, BUNDLED_OTT_SHELVES } from './data/bundledCinemaCatalog.ts';
 import { BUNDLED_MASS_CATALOG } from './data/bundledMassCatalog.ts';
 import {
@@ -1230,6 +1236,11 @@ export default function App() {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    performanceEngine.installBrowserObservers();
+    performanceEngine.markFirstContent();
   }, []);
 
   const lastHandledDeepLinkRef = useRef<{ url: string; at: number }>({ url: '', at: 0 });
@@ -3386,6 +3397,15 @@ export default function App() {
   useEffect(() => {
     setNativePlaybackActiveForPip(Boolean(activeVideo || miniPlayer));
   }, [activeVideo, miniPlayer]);
+
+  useEffect(() => {
+    if (!activeVideo) return;
+    performanceEngine.markMovieSelected();
+    preloadPosterHint(activeVideo.posterUrl, effectiveDataSaver);
+    for (const s of activeVideo.servers.slice(0, 2)) {
+      preconnectAuthorizedOrigin(s.embedUrl);
+    }
+  }, [activeVideo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const partyCatalog = useMemo(() => {
     const map = new Map<string, VideoItem>();
@@ -5636,53 +5656,61 @@ export default function App() {
           />
         ) : (
           <>
-            {/* Active Cinema / Broadcast Player */}
+            {/* Active Cinema / Broadcast Player (isolated recovery boundary) */}
             {activeVideo && (
-              <TheaterPlayer
-                video={activeVideo}
-                isSaved={watchlistIds.includes(activeVideo.id)}
-                dataSaver={effectiveDataSaver}
-                adConfig={adConfig}
-                relatedCatalog={partyCatalog}
-                watchlistIds={watchlistIds}
-                initialSeekSec={activeSeekSec}
-                initialServerId={activeServerId}
-                onToggleSave={handleToggleSave}
-                onToggleUnavailable={handleToggleUnavailable}
-                onOpenAiDub={(v) => {
-                  setDubTargetVideo(v);
-                  setLibrarySubTab('dub');
-                  setActiveTab('library');
-                }}
-                onStartWatchParty={handleStartWatchParty}
-                onPlayVideo={handleSelectVideo}
-                onRepairMovieItem={handleRepairMovieItem}
-                onRequestQualityDownload={handleOpenDownloadModal}
-                onOfflineVaultChanged={() => setOfflineFiles(listOfflineCopies())}
-                onFullDisplayChange={setPlayerFullDisplay}
-                onPlaybackTick={(timeSec, srvId) => {
-                  activePlaybackRef.current = {
-                    videoId: activeVideo.id,
-                    serverId: srvId,
-                    timeSec,
-                  };
-                }}
-                onMinimizeToPop={(payload) => {
+              <ErrorBoundary
+                key={activeVideo.id}
+                variant="player"
+                onRecover={() => {
                   setPlayerFullDisplay(false);
-                  setActiveVideoId(null);
-                  setActiveSeekSec(undefined);
-                  setActiveServerId(undefined);
-                  setMiniPlayer(payload);
                 }}
-                systemPipActive={systemPipActive}
-                hideNativeOverlay={addModalOpen || feedModalOpen || Boolean(downloadModalVideo) || activeTab !== 'browse'}
-                onClose={() => {
-                  setPlayerFullDisplay(false);
-                  setActiveVideoId(null);
-                  setActiveSeekSec(undefined);
-                  setActiveServerId(undefined);
-                }}
-              />
+              >
+                <TheaterPlayer
+                  video={activeVideo}
+                  isSaved={watchlistIds.includes(activeVideo.id)}
+                  dataSaver={effectiveDataSaver}
+                  adConfig={adConfig}
+                  relatedCatalog={partyCatalog}
+                  watchlistIds={watchlistIds}
+                  initialSeekSec={activeSeekSec}
+                  initialServerId={activeServerId}
+                  onToggleSave={handleToggleSave}
+                  onToggleUnavailable={handleToggleUnavailable}
+                  onOpenAiDub={(v) => {
+                    setDubTargetVideo(v);
+                    setLibrarySubTab('dub');
+                    setActiveTab('library');
+                  }}
+                  onStartWatchParty={handleStartWatchParty}
+                  onPlayVideo={handleSelectVideo}
+                  onRepairMovieItem={handleRepairMovieItem}
+                  onRequestQualityDownload={handleOpenDownloadModal}
+                  onOfflineVaultChanged={() => setOfflineFiles(listOfflineCopies())}
+                  onFullDisplayChange={setPlayerFullDisplay}
+                  onPlaybackTick={(timeSec, srvId) => {
+                    activePlaybackRef.current = {
+                      videoId: activeVideo.id,
+                      serverId: srvId,
+                      timeSec,
+                    };
+                  }}
+                  onMinimizeToPop={(payload) => {
+                    setPlayerFullDisplay(false);
+                    setActiveVideoId(null);
+                    setActiveSeekSec(undefined);
+                    setActiveServerId(undefined);
+                    setMiniPlayer(payload);
+                  }}
+                  systemPipActive={systemPipActive}
+                  hideNativeOverlay={addModalOpen || feedModalOpen || Boolean(downloadModalVideo) || activeTab !== 'browse'}
+                  onClose={() => {
+                    setPlayerFullDisplay(false);
+                    setActiveVideoId(null);
+                    setActiveSeekSec(undefined);
+                    setActiveServerId(undefined);
+                  }}
+                />
+              </ErrorBoundary>
             )}
 
             {/* Full-Width OTT Hero Banner (isolated state so 12s auto-rotate doesn't re-render App) */}

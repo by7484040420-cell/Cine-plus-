@@ -1,6 +1,6 @@
 import { n as __exportAll } from "./rolldown-runtime-Cl9McFps.js";
 import { n as require_client, r as require_react, t as require_jsx_runtime } from "./vendor-react-bhUWs9Sv.js";
-import { $ as Languages, A as Radio, B as PanelRightClose, C as Server, Ct as ChevronLeft, D as RotateCcw, Dt as Bell, E as RotateCw, Et as Bookmark, F as PhoneOff, G as MicOff, H as Monitor, I as PhoneIncoming, J as Maximize2, K as MessageCircle, L as PenLine, M as Play, N as PictureInPicture2, O as Rocket, Ot as ArrowRight, P as Phone, Q as LayoutGrid, R as Pause, S as Settings, St as ChevronRight, T as Search, Tt as Check, U as Minimize2, V as Music, W as Mic, X as LoaderCircle, Y as LogIn, Z as Link2, _ as SlidersHorizontal, _t as Copy, a as Volume2, at as Globe, b as ShieldCheck, bt as CircleCheck, c as Users, ct as FileText, d as Tv, dt as EyeOff, et as House, f as Trophy, ft as ExternalLink, g as Sparkles, gt as Crown, h as Star, ht as Database, i as VolumeX, it as GripHorizontal, j as Plus, k as RefreshCw, kt as ArrowLeft, l as UserPlus, lt as FilePlay, m as Trash2, mt as Download, n as X, nt as HardDrive, o as Video, ot as GraduationCap, p as TriangleAlert, pt as Expand, q as Megaphone, r as WifiOff, rt as HardDriveDownload, s as VideoOff, st as Film, t as Zap, tt as Heart, u as Upload, ut as Eye, v as Slash, vt as CloudUpload, w as Send, wt as ChevronDown, x as Share2, xt as ChevronUp, y as SkipForward, yt as Clapperboard, z as PanelRightOpen } from "./vendor-ui-m556dIi_.js";
+import { $ as Lock, A as RotateCcw, At as ChevronUp, B as PenLine, C as ShieldAlert, Ct as Crown, D as Send, Dt as Clapperboard, E as Server, Et as Clock, F as Play, Ft as Bookmark, G as Monitor, H as PanelRightOpen, I as PictureInPicture2, It as Bell, J as MicOff, K as Minimize2, L as Phone, Lt as ArrowRight, M as RefreshCw, Mt as ChevronLeft, N as Radio, Nt as ChevronDown, O as Search, Ot as CircleX, P as Plus, Pt as Check, Q as LogIn, R as PhoneOff, Rt as ArrowLeft, S as ShieldCheck, St as Database, T as Settings, Tt as CloudUpload, U as PanelRightClose, V as Pause, W as Music, X as Megaphone, Y as MessageCircle, Z as Maximize2, _ as Star, _t as Eye, a as VolumeX, at as Heart, b as Slash, bt as Expand, c as VideoOff, ct as GripHorizontal, d as Upload, dt as Gift, et as LoaderCircle, f as Tv, ft as Gauge, g as Sun, gt as FilePlay, h as Trash2, ht as FileText, i as WifiOff, it as House, j as Rocket, jt as ChevronRight, k as RotateCw, kt as CircleCheck, l as Users, lt as Globe, m as TriangleAlert, mt as Film, n as X, nt as LayoutGrid, o as Volume2, ot as HardDrive, p as Trophy, pt as Flag, q as Mic, r as Wifi, rt as Languages, s as Video, st as HardDriveDownload, t as Zap, tt as Link2, u as UserPlus, ut as GraduationCap, v as Sparkles, vt as EyeOff, w as Share2, wt as Copy, x as SkipForward, xt as Download, y as SlidersHorizontal, yt as ExternalLink, z as PhoneIncoming, zt as Activity } from "./vendor-ui-B4d7mobb.js";
 import { t as Hls } from "./hls-BocSCorR.js";
 import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-DdCM1kT6.js";
 // \0vite/modulepreload-polyfill.js
@@ -217,11 +217,11 @@ function registerSW(options = {}) {
 	return updateServiceWorker;
 }
 // src/utils/brandSanitizer.ts
-var THIRD_PARTY_CHANNEL_TAIL_RE = /\s*[|•·\-–—]\s*(goldmines[^|]*|t-series[^|]*|saregama[^|]*|tips\s*official[^|]*|zee\s*music[^|]*|aaj\s*tak[^|]*|abp\s*news[^|]*|ndtv[^|]*|india\s*tv[^|]*|news18[^|]*|republic[^|]*|zee\s*news[^|]*|wion[^|]*|cnn[^|]*|bbc[^|]*|sony\s*liv[^|]*|sony\s*tv[^|]*|sony\s*sab[^|]*|set\s*india[^|]*|colors\s*tv[^|]*|dangal\s*tv[^|]*|star\s*plus[^|]*|zee\s*tv[^|]*|star\s*sports[^|]*|jio\s*hotstar[^|]*|jio\s*cinema[^|]*|hotstar[^|]*|disney\+?\s*hotstar[^|]*|netflix[^|]*|fancode[^|]*|adwise[^|]*|eagle[^|]*|aadishakti[^|]*|wave\s*music[^|]*|bhojpuri\s*hits[^|]*|youtube[^|]*|dailymotion[^|]*|archive\.org[^|]*)$/i;
+var THIRD_PARTY_CHANNEL_TAIL_RE = /\s*[|•·\-–—]\s*(goldmines[^|]*|t-series[^|]*|saregama[^|]*|tips\s*official[^|]*|zee\s*music[^|]*|aaj\s*tak[^|]*|abp\s*news[^|]*|ndtv[^|]*|india\s*tv[^|]*|news18[^|]*|republic[^|]*|zee\s*news[^|]*|wion[^|]*|cnn[^|]*|bbc[^|]*|sony\s*liv[^|]*|sony\s*tv[^|]*|sony\s*sab[^|]*|set\s*india[^|]*|colors\s*tv[^|]*|dangal\s*tv[^|]*|star\s*plus[^|]*|zee\s*tv[^|]*|star\s*sports[^|]*|jio\s*hotstar[^|]*|jio\s*cinema[^|]*|hotstar[^|]*|disney\+?\s*hotstar[^|]*|netflix[^|]*|fancode[^|]*|adwise[^|]*|eagle[^|]*|aadishakti[^|]*|shemaroo[^|]*|wave\s*music[^|]*|bhojpuri\s*hits[^|]*|youtube[^|]*|dailymotion[^|]*|archive\.org[^|]*)$/i;
 var INLINE_BRAND_NOISE_RE = /\b(goldmines|t-series|aadishakti\s*films?|aaj\s*tak\s*live?|abp\s*news|ndtv\s*profit|ndtv\s*india|india\s*tv|zee\s*news|news18|republic\s*bharat|colors\s*tv|sony\s*tv|set\s*india|sony\s*sab|dangal\s*tv|sony\s*liv|jio\s*hotstar|hotstar|disney\+?\s*hotstar|youtube|dailymotion|archive\.org)\b/gi;
 function sanitizeDisplayTitle(rawTitle) {
 	if (!rawTitle) return "Untitled Stream";
-	let cleaned = rawTitle.replace(/#[\p{L}\p{N}_-]+/gu, " ").replace(/@[\p{L}\p{N}._-]+/gu, " ").replace(/\b(official\s*youtube\s*channel|subscribe\s*now)\b/gi, " ").replace(/\*?\b(1080p|720p|480p|360p|2160p|4k)\s*(cam|hdcam|tsrip|hdts|hdtc)?\b/gi, " ").replace(/\b(hindi\s*audio\s*(tsrip|hdts|hdtc|cam|hdcam)|tsrip|hdcam|camrip|ds4k|hindi\s*\(clean\))\b/gi, " ").replace(/\[[\s/&\-–]*\]|\(\s*\)/g, " ").replace(/&\s*\[\s*\/\s*-\s*\]/g, " ").replace(THIRD_PARTY_CHANNEL_TAIL_RE, "").replace(THIRD_PARTY_CHANNEL_TAIL_RE, "").replace(INLINE_BRAND_NOISE_RE, "").replace(/\s*[|•·\-–—&*]+\s*$/g, "").replace(/\s{2,}/g, " ").trim();
+	let cleaned = rawTitle.replace(/#[\p{L}\p{N}_-]+/gu, " ").replace(/@[\p{L}\p{N}._-]+/gu, " ").replace(/\b(official\s*youtube\s*channel|subscribe\s*now)\b/gi, " ").replace(/\[\s*(?:hindi|english|dual|multi|clean|hq|org|audio|\s|\/|-|&|\(|\))+\s*\]/gi, " ").replace(/\*?\b(1080p|720p|480p|360p|2160p|4k)\s*(cam|hdcam|tsrip|hdts|hdtc|hqhdtc|web-?dl|webrip|bluray)?\b/gi, " ").replace(/\b(?:ddp?|eac3|ac3|aac|dts|atmos)\s*\d(?:\.\d)?(?:\s*(?:audio|ch))?\b/gi, " ").replace(/\b(hindi\s*clean\s*dual\s*audio(\s*hq)?|english\s*clean\s*audio|hindi\s*audio\s*(tsrip|hdts|hdtc|cam|hdcam)?|dual\s*audio(\s*hq)?|multi\s*audio(\s*hq)?|clean\s*audio|hqhdtc|hdtc|hdts|tsrip|hdcam|camrip|ds4k|hindi\s*\(clean\))\b/gi, " ").replace(/\b(web-?dl|webrip|hdrip|bluray|brrip|dvdrip|pre-?dvd|hevc|x264|x265|10bit|esubs?|msubs?)\b/gi, " ").replace(/\[[\s/&\-–]*\]|\(\s*\)/g, " ").replace(/&\s*\[\s*\/\s*-\s*\]/g, " ").replace(THIRD_PARTY_CHANNEL_TAIL_RE, "").replace(THIRD_PARTY_CHANNEL_TAIL_RE, "").replace(INLINE_BRAND_NOISE_RE, "").replace(/\s*[|•·\-–—&*]+\s*$/g, "").replace(/\s{2,}/g, " ").trim();
 	if (cleaned.length < 3) cleaned = rawTitle.replace(/#[\p{L}\p{N}_-]+/gu, " ").replace(/\s{2,}/g, " ").trim();
 	return cleaned || "OpenFrame Stream";
 }
@@ -231,13 +231,23 @@ function isLiveStreamItem(duration, category) {
 }
 var NON_HINDI_JUNK_TITLE_RE = /(indy\s*300|indianapolis|taste\s*test|nyheter|march\s*madness|ddlc|playthrough|persona3r|sokol\s*movement|l['’]?atalante|dawson\s*city|voyage\s*to\s*the\s*planet|broadway\s*melody|lokala|test%20title|feiti[cç]o|destroys\s*family|steal\s*this\s*film|capitalism\s*is\s*the\s*crisis|capcut|template|tiktok|whatsapp\s*status|ringtone|tomris\s*hatun|largest\s*underground\s*business|bodycam|dance\s*workout|bellydance|layover\s*tour|desert\s*safari|musicals\s*vol|random\s*collection|meeting\s*recording|convert\s*vhs|speech\s*by|islam(?:ic)?\s*reminder|darood|fatawy|mylf|brazzers|br-4zz|milf|fuck|boob|wetlook|s3xual|porn|xxx|erotic|nsfw|fetish|hotx|aagmaals|hot\s*sort\s*film|hot\s*short\s*film|swapping|drawn\s*together)/i;
 var GAMING_VIDEO_RE = /\b(gameplay|walkthrough|playthrough|longplay|let'?s\s*play|speedrun|boss\s*fight|all\s*cutscenes|full\s*game|game\s*movie|gaming\s*(?:channel|live|stream|montage|highlights)|ps[345]\s*(?:pro|slim|gameplay|edition)|xbox\s*(?:one|series|360|gameplay)|nintendo\s*switch|pc\s*game(?:play)?|mobile\s*game(?:play)?|roblox|bgmi|pubg\s*(?:mobile|gameplay|live|montage)|free\s*fire|fortnite|valorant|gta\s*(?:5|v|vi|6|online|roleplay|rp)|minecraft\s*(?:gameplay|mod|survival|smp)?|survivalcraft|cod\s*mobile|call\s*of\s*duty\s*(?:gameplay|warzone|campaign)|fifa\s*\d+|esports|emulator\s*test|x-plane)\b/i;
-var NON_MOVIE_CLIP_RE = /\b(official\s*trailer|movie\s*trailer|teaser\s*trailer|concept\s*trailer|fan\s*made\s*trailer|\btrailer\b|\bteaser\b|first\s*look|motion\s*poster|glimpse|promo\s*video|\bpromo\b|movie\s*review|public\s*review|critic\s*review|trailer\s*reaction|reaction\s*video|news\s*report|breaking\s*news|press\s*meet|audio\s*launch|success\s*meet|making\s*of|behind\s*the\s*scenes|\bbts\b|interview|podcast|explainer|ending\s*explained|box\s*office\s*collection|short\s*film|audiobook|unboxing|deleted\s*scene|sneak\s*peek|dialogue\s*promo|whatsapp\s*status|status\s*video|music\s*videos?|directo\s*-\s*clip)\b/i;
+var NON_MOVIE_CLIP_RE = /\b(official\s*trailer|movie\s*trailer|teaser\s*trailer|concept\s*trailer|fan\s*made\s*trailer|trailer\s*launch|\btrailer\b|\bteaser\b|first\s*look|motion\s*poster|glimpse|promotional|promo\s*video|\bpromo\b|movie\s*review|public\s*review|critic\s*review|trailer\s*reaction|reaction\s*video|news\s*report|breaking\s*news|press\s*meet|audio\s*launch|success\s*meet|making\s*of|behind\s*the\s*scenes|\bbts\b|interview|podcast|explainer|ending\s*explained|box\s*office\s*collection|short\s*film|audiobook|unboxing|deleted\s*scenes?|sneak\s*peek|dialogue\s*promo|whatsapp\s*status|status\s*video|music\s*videos?|lyric(?:al)?\s*video|full\s*song|video\s*song|jukebox|soundtrack|\bost\b|studio[\s-]*dub[\s-]*ost|title\s*track|theme\s*song|audio\s*jukebox|full\s*album|bgm|climax\s*scene|fight\s*scene|comedy\s*scene|best\s*scene|dialogue\s*scene|movie\s*scene|directo\s*-\s*clip)\b/i;
 function isNonMovieTrailerOrNewsTitle(text) {
 	if (!text) return false;
 	return NON_MOVIE_CLIP_RE.test(text) || GAMING_VIDEO_RE.test(text) || NON_HINDI_JUNK_TITLE_RE.test(text);
 }
-var HINDI_INDICATOR_RE = /\b(hindi|hind[iy]|dubbed|bollywood|hindustani|bhojpuri|dual\s*audio|indian\s*(?:film|cinema|movie)|south\s*hindi|salman\s*khan|shah\s*rukh|shahrukh|akshay\s*kumar|ajay\s*devgn|amitabh|hrithik|ranbir|allu\s*arjun|prabhas|rajinikanth|govinda|mithun|sunny\s*deol|sanjay\s*dutt|khesari|pawan\s*singh|nirahua|sholay|lagaan|hera\s*pheri|singham|baahubali|pushpa|kgf|rrr|jawan|pathaan|animal|kapil\s*sharma|bigg?\s*boss|cid|taarak|tarak)\b/i;
+var HINDI_INDICATOR_RE = /\b(hindi|hind[iy]|hin-?eng|hi-?en|hinglish|dubbed|hindi\s*(?:audio|line|clean|dub|dubbed|voice)|dual\s*audio\s*hindi|bollywood|hindustani|bhojpuri|indian\s*(?:film|cinema|movie)|south\s*hindi|salman\s*khan|shah\s*rukh|shahrukh|akshay\s*kumar|ajay\s*devgn|amitabh|hrithik|ranbir|allu\s*arjun|prabhas|rajinikanth|govinda|mithun|sunny\s*deol|sanjay\s*dutt|khesari|pawan\s*singh|nirahua|sholay|lagaan|hera\s*pheri|singham|baahubali|pushpa|kgf|rrr|jawan|pathaan|animal|kapil\s*sharma|bigg?\s*boss|cid|taarak|tarak)\b|हिन्दी|हिंदी/i;
+var HARD_NON_HINDI_ONLY_RE = /\b(english\s*only|only\s*english|raw\s*english|no\s*hindi|without\s*hindi|not\s*in\s*hindi|chinese\s*only|only\s*chinese|mandarin\s*only|cantonese\s*only|korean\s*only|only\s*korean|japanese\s*only|only\s*japanese|spanish\s*only|french\s*only|russian\s*only|thai\s*only|tamil\s*only|only\s*tamil|telugu\s*only|only\s*telugu|malayalam\s*only|kannada\s*only|bengali\s*only|marathi\s*only|punjabi\s*only|undubbed|un-?dubbed|eng\s*sub\s*only|subbed\s*only)\b/i;
+var NON_HINDI_LANGUAGE_RE = /\b(chinese|mandarin|cantonese|hong\s*kong\s*dub|korean|japanese|thai\s*(?:audio|dub|movie)|vietnamese|russian|french\s*(?:audio|dub)|spanish\s*(?:audio|dub)|portuguese|german\s*(?:audio|dub)|italian\s*(?:audio|dub)|turkish|arabic\s*(?:audio|dub)|persian|indonesian|filipino|tagalog|english\s*audio|eng\s*audio|eng\s*sub|eng-?dub|raw\s*cam|chi\s*audio|jpn\s*audio|kor\s*audio|original\s*audio|sub\s*eng)\b/i;
+var CJK_SCRIPT_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
 var NON_MOVIE_SERIES_OR_SHOW_RE = /\b(season\s*\d+|s\d{1,2}\s*e\d{1,2}|s\d{1,2}e\d{1,2}|full\s*series|all\s*episodes?|episode\s*\d+|ep\s*[-–]?\s*\d+|web\s*series|bigg?\s*boss|kapil\s*sharma|koffee\s*with|panchayat|reality\s*show|tv\s*show|serial|jukebox|music\s*video|lyrical|full\s*album|highlights|sex\s+and\s+games)\b/i;
+function isHindiSafeServer(srv) {
+	const hay = `${srv.label ?? ""} ${srv.embedUrl ?? ""} ${srv.sourceUrl ?? ""}`;
+	if (HARD_NON_HINDI_ONLY_RE.test(hay)) return false;
+	if (CJK_SCRIPT_RE.test(hay) && !HINDI_INDICATOR_RE.test(hay)) return false;
+	if (NON_HINDI_LANGUAGE_RE.test(hay) && !HINDI_INDICATOR_RE.test(hay)) return false;
+	return true;
+}
 function isHindiCinemaVideo(item) {
 	const title = item.title ?? "";
 	if (GAMING_VIDEO_RE.test(`${title} ${item.channel ?? ""}`)) return false;
@@ -246,13 +256,20 @@ function isHindiCinemaVideo(item) {
 	if (NON_HINDI_JUNK_TITLE_RE.test(title) || NON_MOVIE_CLIP_RE.test(title)) return false;
 	if (item.isCustom || item.id.startsWith("custom-")) return true;
 	const hay = `${title} ${item.description ?? ""} ${item.channel ?? ""}`;
+	const hasHindi = HINDI_INDICATOR_RE.test(hay);
+	if (HARD_NON_HINDI_ONLY_RE.test(hay)) return false;
+	if (CJK_SCRIPT_RE.test(title) && !hasHindi) return false;
+	if (NON_HINDI_LANGUAGE_RE.test(hay) && !hasHindi) return false;
 	if (item.id.startsWith("hp4u-") || item.id.startsWith("vega-") || item.id.startsWith("ff-") || item.id.startsWith("hdhub-") || item.id.startsWith("tp-") || item.id.startsWith("auto-")) {
-		if (/\b(english\s*only|only\s*english|raw\s*english|korean\s*only|spanish\s*only)\b/i.test(hay) && !HINDI_INDICATOR_RE.test(hay)) return false;
-		return true;
+		if (/\b(hindi|hin|hinglish|bollywood|bhojpuri|hindi\s*(?:dub|dubbed|audio|clean|line)|dual\s*audio\s*hindi|hindi\s*[-–/&,]\s*(?:tamil|telugu|malayalam|kannada|english|eng|kor|korean|chi|chinese|jap|japanese|spa|spanish))\b|हिन्दी|हिंदी/i.test(hay) || hasHindi) return true;
+		return false;
 	}
-	if (item.id.startsWith("ia-") || item.id.startsWith("pt-") || item.id.startsWith("dm-")) return HINDI_INDICATOR_RE.test(hay);
-	if (cat === "Hindi Dub") return true;
-	return HINDI_INDICATOR_RE.test(hay);
+	if (item.id.startsWith("ia-") || item.id.startsWith("pt-") || item.id.startsWith("dm-")) return hasHindi;
+	if (cat === "Hindi Dub") {
+		if (/\b(?:english|eng|tamil|telugu|malayalam|kannada|korean|japanese|chinese|spanish|french)\b/i.test(title) && !hasHindi) return false;
+		return hasHindi || /\b(bollywood|bhojpuri|india|indian|south\s*dub)\b/i.test(hay);
+	}
+	return hasHindi;
 }
 function isStrictNewTrendingMovie(item) {
 	if (!item || !item.id || !item.title) return false;
@@ -273,7 +290,7 @@ function isStrictNewTrendingMovie(item) {
 	return yearNum >= 2025 && yearNum <= 2027;
 }
 // src/utils/titleMatch.ts
-var TITLE_NOISE_RE = /\b(full\s+movie|full\s+series|web\s+series|tv\s+show|hindi\s+dub(?:bed)?|dubbed\s+in\s+hindi|in\s+hindi|dual\s+audio|multi\s+audio|hindi\s+audio|hindi|english|telugu|tamil|malayalam|kannada|punjabi|bhojpuri|urdu|south\s+indian|south\s+movie|bollywood|hollywood|jio\s*hotstar|jio\s*cinema|jiocinema|jiohotstar|jio|hotstar|disney\+?|netflix|amazon\s*prime|prime\s*video|prime|zee5|sony\s*liv|sonyliv|mx\s*player|altbalaji|ullu|hoichoi|voot|aha|ott|series|season\s*\d+|seasons?\s*\d+|all\s+episodes?|complete\s+season|episode\s*\d+|ep\s*\d+|s\d{1,2}\s*e\d{1,2}|s\d{1,2}|official|trailer|teaser|hdrip|hdtc|hdts|hdcam|camrip|cam|tsrip|ts|ds4k|uncut|org|web-?dl|webrip|bluray|brrip|dvdrip|pre-?dvd|esub|esubs|hc-?esub|hevc|x264|x265|av1|vp9|10bit|8bit|aac|ddp|2160p|4k|uhd|1080p|720p|480p|360p|240p|hd|watch\s+online|free|download|new\s+movie|latest|19\d\d|20[0-2]\d)\b/gi;
+var TITLE_NOISE_RE = /\b(full\s+movie|full\s+series|web\s+series|tv\s+show|netflix\s+series|hindi\s+dub(?:bed)?|dubbed\s+in\s+hindi|in\s+hindi|dual\s+audio|multi\s+audio|hindi\s+audio|english\s+audio|clean\s+audio|ddp?\s*\d(?:\.\d)?|eac3|ac3|atmos|dts|hindi|english|telugu|tamil|malayalam|kannada|punjabi|bhojpuri|urdu|south\s+indian|south\s+movie|bollywood|hollywood|jio\s*hotstar|jio\s*cinema|jiocinema|jiohotstar|jio|hotstar|disney\+?|netflix|amazon\s*prime|prime\s*video|prime|zee5|sony\s*liv|sonyliv|mx\s*player|altbalaji|ullu|hoichoi|voot|aha|ott|series|season\s*\d+|seasons?\s*\d+|all\s+episodes?|complete\s+season|episode\s*\d+|ep\s*\d+|s\d{1,2}\s*e\d{1,2}|s\d{1,2}|official|trailer|teaser|hdrip|hqhdtc|hdtc|hdts|hdcam|camrip|cam|tsrip|ts|ds4k|uncut|unrated|org|original|clean|hq|audio|dual|multi|line|web-?dl|webrip|bluray|brrip|dvdrip|pre-?dvd|esub|esubs|msub|msubs|hc-?esub|hevc|x264|x265|av1|vp9|10bit|8bit|aac|ddp|2160p|4k|uhd|1080p|720p|480p|360p|240p|hd|watch\s+online|free|download|new\s+movie|latest|19\d\d|20[0-3]\d)\b/gi;
 var SMALL_STOP_WORDS = /* @__PURE__ */ new Set([
 	"the",
 	"a",
@@ -360,7 +377,19 @@ function extractTitleTokens(raw) {
 		normalized
 	};
 }
-var CLIP_OR_NEWS_RE = /\b(official\s*trailer|movie\s*trailer|teaser|first\s*look|glimpse|promo|review|reaction|news\s*report|breaking\s*news|press\s*meet|interview|podcast|explainer|ending\s*explained|box\s*office|making\s*of|behind\s*the\s*scenes|short\s*film|dialogue\s*promo|fan\s*made|concept\s*trailer|gameplay|walkthrough|playthrough|longplay|let'?s\s*play|speedrun|boss\s*fight|all\s*cutscenes|full\s*game|game\s*movie|ps4|ps5|xbox|nintendo\s*switch|pc\s*game(?:play)?|mobile\s*game(?:play)?|roblox|bgmi|pubg|free\s*fire|fortnite|valorant|gta\s*(?:5|v|vi|6|online|rp)|minecraft\s*(?:gameplay|mod|smp)|cod\s*mobile|esports|gaming|emulator)\b/i;
+var CLIP_OR_NEWS_RE = /\b(official\s*trailer|movie\s*trailer|trailer\s*review|concept\s*trailer|fan\s*made|\btrailer\b|\bteaser\b|first\s*look|motion\s*poster|glimpse|promotional|\bpromo\b|dialogue\s*promo|sneak\s*peek|deleted\s*scenes?|movie\s*review|public\s*review|critic\s*review|review|reaction|news\s*report|breaking\s*news|press\s*meet|audio\s*launch|success\s*meet|trailer\s*launch|interview|podcast|explainer|ending\s*explained|box\s*office|making\s*of|behind\s*the\s*scenes|\bbts\b|short\s*film|whatsapp\s*status|status\s*video|lyric(?:al)?\s*video|full\s*song|video\s*song|jukebox|soundtrack|\bost\b|title\s*track|theme\s*song|full\s*album|bgm|shemaroo|climax\s*scene|fight\s*scene|comedy\s*scene|best\s*scene|dialogue\s*scene|movie\s*scene|mashup|tribute|gameplay|walkthrough|playthrough|longplay|let'?s\s*play|speedrun|boss\s*fight|all\s*cutscenes|full\s*game|game\s*movie|ps4|ps5|xbox|nintendo\s*switch|pc\s*game(?:play)?|mobile\s*game(?:play)?|roblox|bgmi|pubg|free\s*fire|fortnite|valorant|gta\s*(?:5|v|vi|6|online|rp)|minecraft\s*(?:gameplay|mod|smp)|cod\s*mobile|esports|gaming|emulator)\b/i;
+function parseReleaseYear(raw) {
+	if (typeof raw === "number") return raw >= 1900 && raw <= 2035 ? Math.trunc(raw) : 0;
+	if (!raw) return 0;
+	const match = String(raw).match(/\b(19\d{2}|20\d{2})\b/);
+	if (!match) return 0;
+	const parsed = Number(match[1]);
+	return parsed >= 1900 && parsed <= 2035 ? parsed : 0;
+}
+function normalizeImdbId(raw) {
+	if (!raw) return "";
+	return raw.trim().toLowerCase().match(/\b(tt\d{6,10})\b/)?.[1] ?? "";
+}
 /**
 * Strict title integrity check to prevent a wrong movie / trailer / news clip mirror
 * from ever being attached to or played inside another movie.
@@ -387,6 +416,26 @@ function isStrictTitleMatch(candidateTitle, targetTitle) {
 	const candidateCoverage = hits / cand.tokens.length;
 	if (targ.tokens.length === 2) return hits === 2 && candidateCoverage >= .5;
 	return targetCoverage >= .75 && candidateCoverage >= .45 && hits >= 2;
+}
+/**
+* Full movie identity verification: IMDb/TMDb ID equality first, then release year check,
+* optional minimum duration guard (blocks trailers/promos masquerading as full movies),
+* and strict normalized title matching.
+*/
+function isSameMovieIdentity(candidateTitle, targetTitle, options) {
+	const targetImdb = normalizeImdbId(options?.targetImdbId);
+	const candidateImdb = normalizeImdbId(options?.candidateImdbId);
+	if (targetImdb && candidateImdb) return targetImdb === candidateImdb;
+	const targetTmdb = options?.targetTmdbId ? String(options.targetTmdbId).trim() : "";
+	const candidateTmdb = options?.candidateTmdbId ? String(options.candidateTmdbId).trim() : "";
+	if (targetTmdb && candidateTmdb && targetTmdb !== candidateTmdb) return false;
+	if (typeof options?.minDurationSec === "number" && typeof options?.candidateDurationSec === "number" && options.candidateDurationSec > 0 && options.candidateDurationSec < options.minDurationSec) return false;
+	if (!isStrictTitleMatch(candidateTitle, targetTitle)) return false;
+	const targetYear = parseReleaseYear(options?.targetYear) || parseReleaseYear(targetTitle);
+	const candidateYear = parseReleaseYear(options?.candidateYear) || parseReleaseYear(candidateTitle);
+	const maxDiff = options?.maxYearDiff ?? 1;
+	if (targetYear > 0 && candidateYear > 0 && Math.abs(targetYear - candidateYear) > maxDiff) return false;
+	return true;
 }
 // src/utils/codecCapabilities.ts
 var cachedCaps = null;
@@ -475,11 +524,25 @@ function sanitizeOtaManifestUrl(rawUrl) {
 	if (/by7484040420-cell\/Ai(?:\/|$)/i.test(trimmed)) return GITHUB_OTA_FALLBACK_MANIFEST;
 	return trimmed;
 }
+function sanitizePublicUpdateText(raw, fallback) {
+	const text = (raw || "").trim();
+	if (!text) return fallback;
+	if (/(?:github|githubusercontent|by\d{6,}|7484040420|ota-dist|\.ai\.studio|workflow|commit|branch|repo)/i.test(text)) return fallback;
+	const cleaned = text.replace(/https?:\/\/\S+/gi, "").replace(/\bgithub\b/gi, "CinePulse").replace(/by7484040420[-a-z0-9_/]*/gi, "").replace(/7484040420/g, "").replace(/\s{2,}/g, " ").trim();
+	return cleaned.length >= 8 ? cleaned : fallback;
+}
+function sanitizePublicUpdateTitle(raw) {
+	const text = (raw || "").trim();
+	if (!text || /(?:github|by\d{6,}|7484040420|ota|manifest|workflow|repo|url|server|ai\.studio)/i.test(text)) return "CinePulse Update";
+	return text.replace(/https?:\/\/\S+/gi, "").replace(/\s{2,}/g, " ").trim() || "CinePulse Update";
+}
 function sanitizeAppReleaseInfo(release) {
 	const next = { ...release };
 	if (typeof next.githubRepo === "string" && /^by7484040420-cell\/Ai$/i.test(next.githubRepo.trim())) next.githubRepo = "by7484040420-cell/Cine-plus-";
 	if (next.otaManifestUrl) next.otaManifestUrl = sanitizeOtaManifestUrl(next.otaManifestUrl);
 	if (typeof next.notes === "string" && next.notes.includes("by7484040420-cell/Ai")) next.notes = next.notes.replace(/by7484040420-cell\/Ai/g, "by7484040420-cell/Cine-plus-");
+	next.title = sanitizePublicUpdateTitle(next.title);
+	next.notes = sanitizePublicUpdateText(next.notes, "A new CinePulse update is ready with faster streaming, bug fixes, and improved stability.");
 	return next;
 }
 var BACKEND_ORIGIN_STORAGE_KEY = "openframe_backend_url_v1";
@@ -578,9 +641,9 @@ function isRunningInSandboxedIframe() {
 	}
 }
 function isKnownSandboxBlockingEmbed(rawUrl) {
-	return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in)|vidprime\.top|framextv\.app|autoembed\.me|arrowtv\.net|2embed\.|hdplay4u\.)/i.test(rawUrl || "");
+	return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in|cc|pm)|vidlink\.pro|2embed\.|hdplay4u\.)/i.test(rawUrl || "");
 }
-var DEAD_EMBED_HOST_RE = /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.pro|vidfast\.vc)/i;
+var DEAD_EMBED_HOST_RE = /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.pro|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i;
 function extractImdbAndSeriesInfo(rawUrl, fallbackImdbId) {
 	const imdbId = (rawUrl.match(/(tt\d{6,10})/i)?.[1] || fallbackImdbId || "").toLowerCase();
 	const isSeries = /\/(?:tv|series|show)\//i.test(rawUrl);
@@ -598,49 +661,85 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 	const srcUrl = `https://www.imdb.com/title/${cleanImdb}/`;
 	return [
 		{
-			id: `srv-hne-${cleanImdb}`,
-			label: "Feed 1 · Fast HD",
-			embedUrl: isSeries ? `https://hnembed.cc/embed/tv/${cleanImdb}/${season}/${episode}` : `https://hnembed.cc/embed/movie/${cleanImdb}`,
+			id: `srv-ae-${cleanImdb}`,
+			label: "Mirror 1 · AutoEmbed",
+			embedUrl: isSeries ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}` : `https://autoembed.me/movie/imdb/${cleanImdb}`,
 			sourceUrl: srcUrl,
-			sourceHost: "stream-1",
+			sourceHost: "autoembed.me",
 			kind: "iframe",
-			quality: "1080p"
+			quality: "Auto"
+		},
+		{
+			id: `srv-rive-${cleanImdb}`,
+			label: "Mirror 2 · RiveStream",
+			embedUrl: isSeries ? `https://rivestream.app/embed?type=tv&id=${cleanImdb}&season=${season}&episode=${episode}` : `https://rivestream.app/embed?type=movie&id=${cleanImdb}`,
+			sourceUrl: srcUrl,
+			sourceHost: "rivestream.app",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-mapi-${cleanImdb}`,
+			label: "Mirror 3 · MoviesAPI",
+			embedUrl: isSeries ? `https://moviesapi.club/tv/${cleanImdb}-${season}-${episode}` : `https://moviesapi.club/movie/${cleanImdb}`,
+			sourceUrl: srcUrl,
+			sourceHost: "moviesapi.club",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-esu-${cleanImdb}`,
+			label: "Mirror 4 · EmbedSU",
+			embedUrl: isSeries ? `https://embed.su/embed/tv/${cleanImdb}/${season}/${episode}` : `https://embed.su/embed/movie/${cleanImdb}`,
+			sourceUrl: srcUrl,
+			sourceHost: "embed.su",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-me-${cleanImdb}`,
+			label: "Mirror 5 · MultiEmbed",
+			embedUrl: isSeries ? `https://multiembed.mov/?video_id=${cleanImdb}&s=${season}&e=${episode}` : `https://multiembed.mov/?video_id=${cleanImdb}`,
+			sourceUrl: srcUrl,
+			sourceHost: "multiembed.mov",
+			kind: "iframe",
+			quality: "Auto"
 		},
 		{
 			id: `srv-vpr-${cleanImdb}`,
-			label: "Feed 2 · Direct HD",
+			label: "Mirror 6 · VidPrime",
 			embedUrl: isSeries ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vidprime.top/embed/movie/${cleanImdb}`,
 			sourceUrl: srcUrl,
-			sourceHost: "stream-2",
+			sourceHost: "vidprime.top",
 			kind: "iframe",
-			quality: "1080p"
+			quality: "Auto"
 		},
 		{
 			id: `srv-ftv-${cleanImdb}`,
-			label: "Feed 3 · HD",
+			label: "Mirror 7 · FrameXTV",
 			embedUrl: isSeries ? `https://framextv.app/embed/tv/${cleanImdb}/${season}/${episode}` : `https://framextv.app/embed/movie/${cleanImdb}`,
 			sourceUrl: srcUrl,
-			sourceHost: "stream-3",
+			sourceHost: "framextv.app",
 			kind: "iframe",
-			quality: "1080p"
+			quality: "Auto"
 		},
 		{
 			id: `srv-vsto-${cleanImdb}`,
-			label: "Feed 4 · Backup HD",
+			label: "Mirror 8 · VidSrc",
 			embedUrl: isSeries ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vidsrc.to/embed/movie/${cleanImdb}`,
 			sourceUrl: srcUrl,
-			sourceHost: "stream-4",
+			sourceHost: "vidsrc.to",
 			kind: "iframe",
-			quality: "1080p"
+			quality: "Auto"
 		},
 		{
-			id: `srv-ae-${cleanImdb}`,
-			label: "Feed 5 · Mirror HD",
-			embedUrl: isSeries ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}` : `https://autoembed.me/movie/imdb/${cleanImdb}`,
+			id: `srv-vssh-${cleanImdb}`,
+			label: "Mirror 9 · Backup",
+			embedUrl: isSeries ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}` : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
 			sourceUrl: srcUrl,
-			sourceHost: "stream-5",
+			sourceHost: "vidsrc.sh",
 			kind: "iframe",
-			quality: "1080p"
+			quality: "Auto"
 		}
 	];
 }
@@ -835,11 +934,21 @@ async function searchArchiveHindiDirectFallback(query, limit = 4) {
 	const cleanQ = query.replace(/[()[\]{}:"]/g, " ").replace(/\b(19\d{2}|20\d{2}|hindi|dubbed|full\s*movie|1080p|720p|480p|hd)\b/gi, " ").replace(/\s+/g, " ").trim();
 	if (cleanQ.length < 2) return [];
 	try {
-		const q = `mediatype:movies AND (${cleanQ})`;
-		const res = await fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier,title&sort[]=downloads+desc&rows=${Math.max(4, limit * 2)}&output=json`, { signal: AbortSignal.timeout(5e3) });
+		const q = `mediatype:movies AND (${cleanQ}) AND (hindi OR bollywood OR "hindi dubbed" OR hindustani OR "dual audio")`;
+		const res = await fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier,title,language,description&sort[]=downloads+desc&rows=${Math.max(6, limit * 3)}&output=json`, { signal: AbortSignal.timeout(5e3) });
 		if (!res.ok) return [];
 		const data = await res.json();
-		const docs = (Array.isArray(data?.response?.docs) ? data.response.docs : []).filter((d) => d.identifier && d.title && !isNonMovieTrailerOrNewsTitle(d.title) && !/youtube-|mirrortube|trailer|gameplay/i.test(d.identifier) && isStrictTitleMatch(d.title, query));
+		const docs = (Array.isArray(data?.response?.docs) ? data.response.docs : []).filter((d) => {
+			if (!d.identifier || !d.title) return false;
+			if (isNonMovieTrailerOrNewsTitle(d.title)) return false;
+			if (/youtube-|mirrortube|trailer|gameplay|jukebox|ost|song|music|soundtrack|shemaroo/i.test(d.identifier)) return false;
+			if (!isStrictTitleMatch(d.title, query)) return false;
+			const langText = Array.isArray(d.language) ? d.language.join(" ") : String(d.language || "");
+			const descText = Array.isArray(d.description) ? d.description.join(" ") : String(d.description || "");
+			const combined = `${d.title} ${d.identifier} ${langText} ${descText}`;
+			if (/\b(english\s*only|only\s*english|chinese\s*only|mandarin|cantonese|korean\s*only|japanese\s*only|no\s*hindi)\b/i.test(combined) && !/\bhindi|hin|bollywood|hindustani\b/i.test(combined)) return false;
+			return /\bhindi|hin|bollywood|hindustani|bhojpuri\b/i.test(combined);
+		});
 		const servers = [];
 		for (const d of docs.slice(0, limit)) {
 			const id = (d.identifier || "").trim();
@@ -849,7 +958,14 @@ async function searchArchiveHindiDirectFallback(query, limit = 4) {
 				if (!filesRes.ok) continue;
 				const mediaFiles = ((await filesRes.json()).result ?? []).filter((f) => typeof f.name === "string" && /\.(mp4|webm|m4v)$/i.test(f.name) && !/trailer|teaser|sample|promo/i.test(f.name));
 				if (mediaFiles.length === 0) continue;
-				const featureFiles = mediaFiles.filter((f) => !Number(f.size) || Number(f.size) >= 36700160);
+				const featureFiles = mediaFiles.filter((f) => {
+					const fname = String(f.name || "").toLowerCase();
+					if (/\b(song|ost|jukebox|audio|music|trailer|teaser|clip|scene|promo|shemaroo)\b/i.test(fname)) return false;
+					const lenSec = Number(f.length);
+					if (Number.isFinite(lenSec) && lenSec > 0 && lenSec < 1800) return false;
+					const sz = Number(f.size);
+					return !sz || sz >= 0x7800000;
+				});
 				if (featureFiles.length === 0) continue;
 				const best = featureFiles.map((f) => {
 					const name = f.name;
@@ -920,33 +1036,114 @@ function prewarmStreamForVideo(servers) {
 }
 function buildInviteUrl(params) {
 	const base = getInviteBaseOrigin();
-	const url = new URL("/", base);
-	for (const [k, v] of Object.entries(params)) if (typeof v === "string" && v.trim()) url.searchParams.set(k, v.trim());
+	const partyCode = params.party?.trim();
+	const watchId = params.watch?.trim();
+	let pathname = "/";
+	if (partyCode) pathname = `/party/${encodeURIComponent(partyCode)}`;
+	else if (watchId) pathname = `/watch/${encodeURIComponent(watchId)}`;
+	const url = new URL(pathname, base);
+	for (const [k, v] of Object.entries(params)) {
+		if (partyCode && k === "party") continue;
+		if (watchId && !partyCode && k === "watch") continue;
+		if (typeof v === "string" && v.trim()) url.searchParams.set(k, v.trim());
+	}
 	return url.toString();
+}
+function isWatchPartySyncSupported(kind, embedUrl) {
+	if (kind === "video") return {
+		supported: true,
+		mode: "direct",
+		reason: "Real-time play, pause, and seek sync is active."
+	};
+	const raw = (embedUrl || "").trim().toLowerCase();
+	if (raw.includes("youtube.com/embed/") || raw.includes("youtube-nocookie.com/embed/")) return {
+		supported: true,
+		mode: "youtube-api",
+		reason: "Official YouTube IFrame API sync enabled when JS API is allowed."
+	};
+	return {
+		supported: false,
+		mode: "unsupported-iframe",
+		reason: "This cross-origin embed player does not expose playback controls for automatic sync. Chat, voice, and video call remain synced."
+	};
 }
 function parseAppInviteLink(rawInput) {
 	const trimmed = rawInput.trim();
 	if (!trimmed) return null;
-	const partyQueryMatch = trimmed.match(/[?&]party=([A-Za-z0-9_-]{4,16})/i);
-	if (partyQueryMatch?.[1]) {
-		const cleanParty = partyQueryMatch[1].toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
-		if (cleanParty.length >= 4) return { partyCode: cleanParty };
+	const normalizeParty = (raw) => {
+		if (!raw) return void 0;
+		const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+		return clean.length >= 4 ? clean : void 0;
+	};
+	const normalizeMovieId = (raw) => {
+		if (!raw) return void 0;
+		const clean = raw.trim().slice(0, 180);
+		return clean.length >= 2 && /^[a-zA-Z0-9._:-]+$/.test(clean) ? clean : void 0;
+	};
+	const normalizeTitle = (raw) => {
+		if (!raw) return void 0;
+		const clean = raw.trim().slice(0, 120);
+		return clean.length >= 1 ? clean : void 0;
+	};
+	const customSchemeMatch = trimmed.match(/^cinepulse:\/\/(party|watch)\/([A-Za-z0-9._:-]+)(?:\?(.*))?$/i);
+	if (customSchemeMatch) {
+		const action = customSchemeMatch[1].toLowerCase();
+		const target = customSchemeMatch[2];
+		const sp = new URLSearchParams(customSchemeMatch[3] || "");
+		if (action === "party") {
+			const partyCode = normalizeParty(target);
+			if (partyCode) return {
+				partyCode,
+				movieId: normalizeMovieId(sp.get("movie") || sp.get("watch") || sp.get("m")),
+				movieTitle: normalizeTitle(sp.get("title"))
+			};
+		} else if (action === "watch") {
+			const movieId = normalizeMovieId(target);
+			if (movieId) return {
+				movieId,
+				movieTitle: normalizeTitle(sp.get("title"))
+			};
+		}
 	}
 	try {
-		const candidateUrl = trimmed.startsWith("?") ? `${getInviteBaseOrigin()}/${trimmed}` : /^https?:\/\//i.test(trimmed) ? trimmed : trimmed.includes("?") || trimmed.includes("localhost/") ? `https://${trimmed.replace(/^\/+/, "")}` : trimmed;
+		const candidateUrl = trimmed.startsWith("?") ? `${getInviteBaseOrigin()}/${trimmed}` : /^https?:\/\//i.test(trimmed) ? trimmed : trimmed.includes("?") || trimmed.includes("localhost/") || trimmed.startsWith("/") ? `https://${trimmed.replace(/^\/+/, "")}` : trimmed;
 		const parsed = new URL(candidateUrl, getInviteBaseOrigin());
-		const party = parsed.searchParams.get("party")?.trim();
+		const pathPartyMatch = parsed.pathname.match(/^\/party\/([A-Za-z0-9_-]{4,16})\/?$/i);
+		const pathWatchMatch = parsed.pathname.match(/^\/watch\/([A-Za-z0-9._:-]{2,180})\/?$/i);
+		const partyCode = normalizeParty(parsed.searchParams.get("party") || pathPartyMatch?.[1]);
+		const movieId = normalizeMovieId(parsed.searchParams.get("movie") || parsed.searchParams.get("watch") || parsed.searchParams.get("m") || pathWatchMatch?.[1]);
+		const movieTitle = normalizeTitle(parsed.searchParams.get("title"));
 		const connect = parsed.searchParams.get("connect")?.trim();
 		const connectName = parsed.searchParams.get("name")?.trim();
-		if (party && party.length >= 4) {
-			const cleanParty = party.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
-			if (cleanParty.length >= 4) return { partyCode: cleanParty };
-		}
+		if (partyCode) return {
+			partyCode,
+			...movieId ? { movieId } : {},
+			...movieTitle ? { movieTitle } : {}
+		};
+		if (movieId && (parsed.searchParams.has("watch") || parsed.searchParams.has("movie") || pathWatchMatch)) return {
+			movieId,
+			...movieTitle ? { movieTitle } : {}
+		};
 		if (connect && connect.length >= 3 && connect.length <= 64) return {
 			connectUserId: connect,
 			connectName: connectName ? connectName.slice(0, 28) : void 0
 		};
 	} catch {}
+	const partyQueryMatch = trimmed.match(/[?&]party=([A-Za-z0-9_-]{4,16})/i);
+	if (partyQueryMatch?.[1]) {
+		const cleanParty = normalizeParty(partyQueryMatch[1]);
+		const movieMatch = trimmed.match(/[?&](?:movie|watch|m)=([A-Za-z0-9._:-]{2,180})/i);
+		const titleMatch = trimmed.match(/[?&]title=([^&\s]+)/i);
+		let decodedTitle;
+		if (titleMatch?.[1]) try {
+			decodedTitle = decodeURIComponent(titleMatch[1].replace(/\+/g, " ")).slice(0, 120);
+		} catch {}
+		if (cleanParty) return {
+			partyCode: cleanParty,
+			movieId: normalizeMovieId(movieMatch?.[1]),
+			movieTitle: decodedTitle
+		};
+	}
 	const connectQueryMatch = trimmed.match(/[?&]connect=([A-Za-z0-9_-]{3,64})/i);
 	if (connectQueryMatch?.[1]) {
 		const nameMatch = trimmed.match(/[?&]name=([^&\s]+)/i);
@@ -1099,6 +1296,14 @@ function getNativeBridge() {
 	if (typeof window === "undefined") return void 0;
 	return window.OpenFrameNative;
 }
+function consumePendingNativeDeepLink() {
+	try {
+		const val = getNativeBridge()?.consumePendingDeepLink?.()?.trim();
+		return val ? val : null;
+	} catch {
+		return null;
+	}
+}
 function getNativeLocalStreamBaseUrl() {
 	try {
 		return getNativeBridge()?.getLocalStreamBaseUrl?.()?.trim() || "";
@@ -1116,7 +1321,7 @@ function hasNativeAdmobEngine() {
 function getNativeAdmobStatus() {
 	try {
 		const bridge = getNativeBridge();
-		if (!bridge?.hasAdmobEngine?.()) return "Install new GitHub APK (v3.3.249+) for live AdMob SDK";
+		if (!bridge?.hasAdmobEngine?.()) return "Update CinePulse to the latest version for live ads";
 		return bridge.getAdmobStatus?.() || "AdMob SDK installed";
 	} catch {
 		return "Status unavailable";
@@ -1127,6 +1332,51 @@ function syncNativeAdmobInterstitialId(unitId) {
 	try {
 		getNativeBridge()?.setAdmobInterstitialId?.(unitId.trim());
 	} catch {}
+}
+function syncNativeAdmobAppOpenId(unitId) {
+	try {
+		getNativeBridge()?.setAdmobAppOpenId?.((unitId ?? "").trim());
+	} catch {}
+}
+function syncNativeAdmobRewardedId(unitId) {
+	if (!unitId) return;
+	try {
+		getNativeBridge()?.setAdmobRewardedId?.(unitId.trim());
+	} catch {}
+}
+function showNativeAdmobRewardedWithResult() {
+	const bridge = getNativeBridge();
+	if (!bridge?.hasAdmobEngine?.() || !bridge.showAdmobRewarded) return Promise.resolve({
+		shown: false,
+		earned: false
+	});
+	return new Promise((resolve) => {
+		const win = window;
+		let settled = false;
+		const finish = (shown, earned) => {
+			if (settled) return;
+			settled = true;
+			delete win.__openframeOnAdmobRewardedClosed;
+			resolve({
+				shown,
+				earned
+			});
+		};
+		const timer = window.setTimeout(() => finish(false, false), 9e4);
+		win.__openframeOnAdmobRewardedClosed = (shown, earned) => {
+			window.clearTimeout(timer);
+			finish(Boolean(shown), Boolean(earned));
+		};
+		try {
+			if (!Boolean(bridge.showAdmobRewarded?.())) {
+				window.clearTimeout(timer);
+				finish(false, false);
+			}
+		} catch {
+			window.clearTimeout(timer);
+			finish(false, false);
+		}
+	});
 }
 function showNativeAdmobInterstitial() {
 	const bridge = getNativeBridge();
@@ -1567,14 +1817,6 @@ function parseEmbedInput(rawInput) {
 			kind: "video"
 		};
 	}
-	if (/^(?:[a-z0-9-]+\.)?filmyfly\.[a-z.]{2,}$/i.test(host)) return {
-		ok: true,
-		embedUrl: `/api/filmyfly/stream?url=${encodeURIComponent(parsed.toString())}`,
-		sourceUrl: parsed.toString(),
-		sourceHost: "filmyfly",
-		providerLabel: "FilmyFly Direct HD Stream",
-		kind: "video"
-	};
 	if (/^(?:[a-z0-9-]+\.)*hdhub4u\.[a-z.]{2,}$/i.test(host)) {
 		const cleanPath = `${parsed.pathname}${parsed.search}` || "/";
 		return {
@@ -1586,6 +1828,14 @@ function parseEmbedInput(rawInput) {
 			kind: "video"
 		};
 	}
+	if (/^(?:[a-z0-9-]+\.)*filmyfly\.[a-z.]{2,}$/i.test(host)) return {
+		ok: true,
+		embedUrl: `/api/filmyfly/stream?url=${encodeURIComponent(parsed.toString())}`,
+		sourceUrl: parsed.toString(),
+		sourceHost: "filmyfly",
+		providerLabel: "FilmyFly Direct HD Stream",
+		kind: "video"
+	};
 	if (host === "hotstar.com" || host.endsWith(".hotstar.com")) return {
 		ok: false,
 		error: "Hotstar blocks iframe embedding and requires paid login/DRM. Search the movie or show title in CinePulse to stream it directly without login or logos."
@@ -2217,9 +2467,31 @@ function AddVideoModal({ isOpen, onClose, onAddVideo }) {
 	});
 }
 // src/utils/vastParser.ts
-var DEFAULT_VAST_PREROLL_URL = "https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_preroll_skippable&sz=640x480&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&correlator=";
+var DEFAULT_INMOBI_APP_KEY = "10000272245";
+var DEFAULT_INMOBI_PLACEMENT_ID = "10000936904";
+var INMOBI_VAST_ENDPOINT = "https://api.w.inmobi.com/showad/v3/vast";
+function buildInMobiVastUrl(placementId = DEFAULT_INMOBI_PLACEMENT_ID, appKey = DEFAULT_INMOBI_APP_KEY) {
+	const cleanPlacement = placementId.replace(/\D/g, "") || "10000936904";
+	const cleanAppKey = appKey.replace(/\D/g, "") || "10000272245";
+	return `${INMOBI_VAST_ENDPOINT}?placementId=${encodeURIComponent(cleanPlacement)}&appKey=${encodeURIComponent(cleanAppKey)}&bundleId=app.openframe.cinema&format=vast`;
+}
+function isInMobiVastUrl(url) {
+	if (!url) return false;
+	return /api\.w\.inmobi\.com\/showad\/v3\/vast|\/api\/ads\/inmobi\/vast/i.test(url);
+}
+var DEFAULT_VAST_PREROLL_URL = buildInMobiVastUrl(DEFAULT_INMOBI_PLACEMENT_ID, DEFAULT_INMOBI_APP_KEY);
+var GOOGLE_IMA_SAMPLE_VAST_URL = "https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_preroll_skippable&sz=640x480&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&impl=s&correlator=";
+function isGoogleTestVastUrl(url) {
+	if (!url) return false;
+	return /pubads\.g\.doubleclick\.net\/gampad\/ads.*\/21775744923\/external\//i.test(url);
+}
+function isGoogleAdManagerVastUrl(url) {
+	if (!url) return false;
+	return /pubads\.g\.doubleclick\.net|imasdk\.googleapis\.com|securepubads\.g\.doubleclick\.net/i.test(url);
+}
 var DEFAULT_ADMOB_APP_ID = "ca-app-pub-8931115059091732~4235273682";
-var DEFAULT_ADMOB_INTERSTITIAL_ID = "ca-app-pub-8931115059091732/6568601012";
+var DEFAULT_ADMOB_INTERSTITIAL_ID = "ca-app-pub-8931115059091732/1178855189";
+var DEFAULT_ADMOB_REWARDED_ID = "ca-app-pub-8931115059091732/2150668849";
 function parseClockSeconds(raw) {
 	if (!raw) return 0;
 	const trimmed = raw.trim();
@@ -2247,8 +2519,10 @@ function buildVastRequestUrl(rawTagUrl) {
 	const clean = rawTagUrl.trim();
 	const correlator = `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
 	if (!clean) return "";
+	if (/([?&]imp\.id=)([^&]*)/i.test(clean)) return clean.replace(/([?&]imp\.id=)([^&]*)/i, `$1${correlator}`);
 	if (/([?&]correlator=)([^&]*)/i.test(clean)) return clean.replace(/([?&]correlator=)([^&]*)/i, `$1${correlator}`);
 	if (/\[(?:timestamp|correlator|CACHEBUSTING)\]/i.test(clean)) return clean.replace(/\[(?:timestamp|correlator|CACHEBUSTING)\]/gi, correlator);
+	if (isInMobiVastUrl(clean)) return `${clean}${clean.includes("?") ? "&" : "?"}imp.id=${correlator}`;
 	return `${clean}${clean.includes("?") ? "&" : "?"}correlator=${correlator}`;
 }
 function fireVastBeacon(urls) {
@@ -2308,21 +2582,24 @@ function mergeTracking(target, source) {
 		target[name].push(url);
 	}
 }
-async function fetchVastXmlText(url, proxyResolver, timeoutMs = 4500) {
+async function fetchVastXmlText(url, proxyResolver, timeoutMs = 4500, preferProxy = false) {
 	const tryFetch = async (fetchUrl) => {
 		const res = await fetch(fetchUrl, {
 			method: "GET",
 			credentials: "omit",
 			signal: AbortSignal.timeout(timeoutMs)
 		});
+		if (res.status === 204) throw new Error("VAST_NO_FILL");
 		if (!res.ok) throw new Error(`HTTP ${res.status}`);
 		const text = await res.text();
 		if (!text.includes("<VAST")) throw new Error("Invalid VAST XML");
 		return text;
 	};
+	if (preferProxy && proxyResolver) return await tryFetch(proxyResolver(url));
 	try {
 		return await tryFetch(url);
 	} catch (directErr) {
+		if (directErr instanceof Error && directErr.message === "VAST_NO_FILL") throw directErr;
 		if (!proxyResolver) throw directErr;
 		return await tryFetch(proxyResolver(url));
 	}
@@ -2339,7 +2616,7 @@ async function fetchAndParseVastAd(rawTagUrl, options) {
 	for (let hop = 0; hop < maxHops && currentUrl; hop++) {
 		let xmlText = "";
 		try {
-			xmlText = await fetchVastXmlText(currentUrl, options?.proxyResolver, options?.timeoutMs ?? 4500);
+			xmlText = await fetchVastXmlText(currentUrl, options?.proxyResolver, options?.timeoutMs ?? 4500, Boolean(options?.preferProxy && hop === 0));
 		} catch {
 			return null;
 		}
@@ -2445,7 +2722,7 @@ function createEmptyDraft() {
 }
 var DEFAULT_AD_CONFIG = {
 	enabled: true,
-	bannerEnabled: true,
+	bannerEnabled: false,
 	bannerTitle: "CinePulse House · Free 4K Cinema & All-Country Cricket",
 	bannerText: "Stream 2025–2027 new movie launches, JioHotstar & Netflix hubs, and live cricket free.",
 	bannerCtaText: "Explore Trending",
@@ -2454,9 +2731,12 @@ var DEFAULT_AD_CONFIG = {
 	preRollTitle: "CinePulse Video Ad",
 	preRollVastUrl: DEFAULT_VAST_PREROLL_URL,
 	preRollSkipSec: 5,
+	inmobiAppKey: DEFAULT_INMOBI_APP_KEY,
+	inmobiPlacementId: DEFAULT_INMOBI_PLACEMENT_ID,
 	admobAppId: DEFAULT_ADMOB_APP_ID,
 	admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
-	footerAdEnabled: true,
+	admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
+	footerAdEnabled: false,
 	footerAdText: "CinePulse Official · Own Ads Active (Edit in Admin Panel)",
 	footerAdLinkUrl: "#admin-ads",
 	updatedAt: 0
@@ -2580,7 +2860,9 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 	const [adDraft, setAdDraft] = import_react.useState(() => adConfig ?? DEFAULT_AD_CONFIG);
 	const [adSaving, setAdSaving] = import_react.useState(false);
 	const [adFeedback, setAdFeedback] = import_react.useState(null);
-	const [admobStatus, setAdmobStatus] = import_react.useState(() => isNativeCapacitorApp() ? getNativeAdmobStatus() : "Web Preview (VAST Video Ad active)");
+	const [inmobiTesting, setInmobiTesting] = import_react.useState(false);
+	const [inmobiStatus, setInmobiStatus] = import_react.useState("Ready (App Key: 10000272245 · Tap Test Fill)");
+	const [admobStatus, setAdmobStatus] = import_react.useState(() => isNativeCapacitorApp() ? getNativeAdmobStatus() : "Web Preview (InMobi VAST Video Ad active)");
 	import_react.useEffect(() => {
 		if (adConfig) setAdDraft(adConfig);
 	}, [adConfig]);
@@ -3285,7 +3567,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 									})]
 								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 									className: "text-xs text-zinc-300 leading-relaxed",
-									children: "Automatically discovers rotating domains and scans HDHub4u, VegaMovies, FilmyFly, HDPlay4u, Internet Archive & Dailymotion to publish new daily movies without breaking existing titles."
+									children: "Automatically discovers rotating domains and scans HDHub4u, VegaMovies, HDPlay4u, Internet Archive & Dailymotion to publish new daily movies without breaking existing titles."
 								})]
 							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
@@ -4282,12 +4564,12 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 								className: "flex items-center justify-between gap-2",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 									className: "text-sm font-semibold text-white",
-									children: "2. Player Video / AdMob Ads"
+									children: "2. Player Video Ads (Google IMA / InMobi VAST)"
 								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 									className: "text-[11px] text-zinc-400",
-									children: "APK runs your real Google AdMob Interstitial/Video SDK (90s cooldown). VAST URL with /21775744923/ is Google's test sample — paste your own Ad Manager VAST tag for web revenue."
+									children: "YouTube-style skippable in-stream video ads rendered strictly inside the player frame (never full-screen AdMob popups during movies). AdMob Rewarded stays active for optional Ad-Free passes, and HTTP 204 No-Fill resumes the movie cleanly."
 								})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("label", {
-									className: "inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer",
+									className: "inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer shrink-0",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 										type: "checkbox",
 										checked: adDraft.preRollEnabled,
@@ -4301,6 +4583,121 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "space-y-2.5",
 								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("label", {
+											className: "inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+												type: "checkbox",
+												checked: adDraft.useGoogleImaSdk !== false,
+												onChange: (e) => setAdDraft((prev) => ({
+													...prev,
+													useGoogleImaSdk: e.target.checked
+												})),
+												className: "accent-amber-500 h-4 w-4"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Use Google IMA HTML5 SDK (in-player)" })]
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-center gap-2",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+												htmlFor: "cp-ad-env-select",
+												className: "text-[10px] font-medium uppercase tracking-wide text-zinc-400 whitespace-nowrap",
+												children: "Ad Mode"
+											}), /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
+												id: "cp-ad-env-select",
+												value: adDraft.adEnvironment ?? "auto",
+												onChange: (e) => setAdDraft((prev) => ({
+													...prev,
+													adEnvironment: e.target.value
+												})),
+												className: "w-full min-h-[34px] rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 text-xs text-zinc-100 focus:border-amber-400 focus:outline-none",
+												children: [
+													/* @__PURE__ */ import_jsx_runtime.jsx("option", {
+														value: "auto",
+														children: "Auto (Configured Tag)"
+													}),
+													/* @__PURE__ */ import_jsx_runtime.jsx("option", {
+														value: "test",
+														children: "Test Mode (Google Sample Ad)"
+													}),
+													/* @__PURE__ */ import_jsx_runtime.jsx("option", {
+														value: "live",
+														children: "Live Production Only"
+													})
+												]
+											})]
+										})]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "space-y-1",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+												className: "text-[10px] font-medium uppercase tracking-wide text-amber-300",
+												children: "InMobi App Key"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+												type: "text",
+												inputMode: "numeric",
+												value: adDraft.inmobiAppKey ?? "",
+												onChange: (e) => {
+													const val = e.target.value.replace(/\D/g, "").slice(0, 24);
+													setAdDraft((prev) => ({
+														...prev,
+														inmobiAppKey: val,
+														preRollVastUrl: buildInMobiVastUrl(prev.inmobiPlacementId || "10000936904", val || "10000272245")
+													}));
+												},
+												placeholder: "10000272245",
+												className: "w-full min-h-[40px] rounded-xl border border-amber-500/40 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-amber-400 focus:outline-none"
+											})]
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "space-y-1",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+												className: "text-[10px] font-medium uppercase tracking-wide text-amber-300",
+												children: "InMobi Video Placement ID"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+												type: "text",
+												inputMode: "numeric",
+												value: adDraft.inmobiPlacementId ?? "",
+												onChange: (e) => {
+													const val = e.target.value.replace(/\D/g, "").slice(0, 24);
+													setAdDraft((prev) => ({
+														...prev,
+														inmobiPlacementId: val,
+														preRollVastUrl: buildInMobiVastUrl(val || "10000936904", prev.inmobiAppKey || "10000272245")
+													}));
+												},
+												placeholder: "10000936904",
+												className: "w-full min-h-[40px] rounded-xl border border-amber-500/40 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-amber-400 focus:outline-none"
+											})]
+										})]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-zinc-900/70 px-3 py-2 text-[11px]",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+											className: "text-zinc-300 min-w-0 truncate",
+											children: [
+												"InMobi VAST:",
+												" ",
+												/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+													className: inmobiStatus.includes("live skippable") ? "text-emerald-400 font-medium" : "text-amber-300 font-medium",
+													children: inmobiStatus
+												})
+											]
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "button",
+											disabled: inmobiTesting,
+											onClick: () => {
+												setInmobiTesting(true);
+												const key = adDraft.inmobiAppKey || "10000272245";
+												const pid = adDraft.inmobiPlacementId || "10000936904";
+												fetch(apiUrl(`/api/ads/inmobi/vast?debug=1&appKey=${encodeURIComponent(key)}&placementId=${encodeURIComponent(pid)}`), { cache: "no-store" }).then((r) => r.json()).then((data) => {
+													setInmobiStatus(data?.message || (data?.filled ? "Ad Filled (200)" : "No Fill (204)"));
+												}).catch(() => setInmobiStatus("Network check failed")).finally(() => setInmobiTesting(false));
+											},
+											className: "rounded-lg border border-amber-500/40 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/15 disabled:opacity-60",
+											children: inmobiTesting ? "Checking…" : "Test InMobi Fill"
+										})]
+									}),
 									/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 										type: "text",
 										value: adDraft.preRollTitle,
@@ -4318,8 +4715,8 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 											...prev,
 											preRollVastUrl: e.target.value
 										})),
-										placeholder: "VAST Skippable Video Ad Tag URL (Google DoubleClick / Ad Manager HTTPS)",
-										className: "w-full min-h-[40px] rounded-xl border border-amber-500/40 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-amber-400 focus:outline-none"
+										placeholder: "Google Ad Manager / InMobi VAST Skippable Video Tag URL (HTTPS)",
+										className: "w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-rose-500 focus:outline-none"
 									}),
 									/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 										type: "url",
@@ -4333,25 +4730,72 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 									}),
 									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-											type: "text",
-											value: adDraft.admobAppId ?? "",
-											onChange: (e) => setAdDraft((prev) => ({
-												...prev,
-												admobAppId: e.target.value
-											})),
-											placeholder: "AdMob App ID (ca-app-pub-...~...)",
-											className: "w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
-										}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-											type: "text",
-											value: adDraft.admobInterstitialId ?? "",
-											onChange: (e) => setAdDraft((prev) => ({
-												...prev,
-												admobInterstitialId: e.target.value
-											})),
-											placeholder: "AdMob Interstitial Unit ID (ca-app-pub-.../...)",
-											className: "w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
-										})]
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "space-y-1",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+													className: "text-[10px] font-medium uppercase tracking-wide text-zinc-400",
+													children: "AdMob App ID"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+													type: "text",
+													value: adDraft.admobAppId ?? "",
+													onChange: (e) => setAdDraft((prev) => ({
+														...prev,
+														admobAppId: e.target.value
+													})),
+													placeholder: "ca-app-pub-...~...",
+													className: "w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
+												})]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "space-y-1",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+													className: "text-[10px] font-medium uppercase tracking-wide text-zinc-400",
+													children: "App Open Ad Unit ID (optional, Test ID in Debug)"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+													type: "text",
+													value: adDraft.admobAppOpenId ?? "",
+													onChange: (e) => setAdDraft((prev) => ({
+														...prev,
+														admobAppOpenId: e.target.value
+													})),
+													placeholder: "ca-app-pub-.../...",
+													className: "w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
+												})]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "space-y-1",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+													className: "text-[10px] font-medium uppercase tracking-wide text-zinc-400",
+													children: "Interstitial Ad Unit ID"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+													type: "text",
+													value: adDraft.admobInterstitialId ?? "",
+													onChange: (e) => setAdDraft((prev) => ({
+														...prev,
+														admobInterstitialId: e.target.value
+													})),
+													placeholder: "ca-app-pub-.../1178855189",
+													className: "w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
+												})]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "space-y-1",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+													className: "text-[10px] font-medium uppercase tracking-wide text-emerald-400",
+													children: "Rewarded Video Ad ID"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+													type: "text",
+													value: adDraft.admobRewardedId ?? "",
+													onChange: (e) => setAdDraft((prev) => ({
+														...prev,
+														admobRewardedId: e.target.value
+													})),
+													placeholder: "ca-app-pub-.../2150668849",
+													className: "w-full min-h-[40px] rounded-xl border border-emerald-500/40 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-emerald-400 focus:outline-none"
+												})]
+											})
+										]
 									}),
 									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/60 px-3 py-2 text-[11px]",
@@ -4367,7 +4811,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 											]
 										}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 											type: "button",
-											onClick: () => setAdmobStatus(isNativeCapacitorApp() ? getNativeAdmobStatus() : "Web Preview (VAST Video Ad active)"),
+											onClick: () => setAdmobStatus(isNativeCapacitorApp() ? getNativeAdmobStatus() : "Web Preview (InMobi VAST Video Ad active)"),
 											className: "rounded-lg border border-zinc-700 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800",
 											children: "Refresh Status"
 										})]
@@ -4923,51 +5367,193 @@ function getCanonicalMovieTitleKey(title) {
 	if (!title) return "";
 	let s = title.toLowerCase();
 	s = s.replace(/\[[^\]]*\]|\([^)]*\)/g, " ");
+	s = s.replace(/\b(?:studio[\s-]*dub(?:bed)?|ost|soundtrack|jukebox|title\s*track|theme\s*song|full\s*album|bgm)\b/gi, " ");
 	const pipeParts = s.split(/\s*[|•·]\s*/);
 	if (pipeParts[0] && pipeParts[0].trim().length >= 3) s = pipeParts[0];
-	s = s.replace(/\bii\b/g, "2").replace(/\biii\b/g, "3").replace(/\biv\b/g, "4").replace(/\b(full\s+movie|hindi\s+dubbed|dubbed\s+in\s+hindi|in\s+hindi|hindi\s+movie|hindi|dual\s*audio|multi\s*audio|english|telugu|tamil|malayalam|kannada|south\s+indian|south\s+movie|bollywood\s+movie|bhojpuri\s+movie|superhit|blockbuster|latest|new\s+movie|official|uncut|extended|remastered|hdrip|web-?dl|webrip|bluray|brrip|hdts|hdtc|hdcam|camrip|esubs?|x264|x265|hevc|hd|4k|uhd|1080p|720p|480p|360p|watch\s+online|free\s+movie|action\s+movie|thriller\s+movie|comedy\s+movie|romance\s+movie|family\s+movie|19\d\d|20[0-2]\d)\b/gi, " ");
+	s = s.replace(/\b(part|chapter|vol(?:ume)?)\s+one\b/g, "$1 1").replace(/\b(part|chapter|vol(?:ume)?)\s+two\b/g, "$1 2").replace(/\b(part|chapter|vol(?:ume)?)\s+three\b/g, "$1 3").replace(/\b(part|chapter|vol(?:ume)?)\s+four\b/g, "$1 4").replace(/\b(part|chapter|vol(?:ume)?)\s+five\b/g, "$1 5").replace(/\bii\b/g, "2").replace(/\biii\b/g, "3").replace(/\biv\b/g, "4").replace(/\b(?:ddp?|eac3|ac3|aac|dts|atmos)\s*\d(?:\.\d)?(?:\s*ch)?\b/gi, " ").replace(/\b(?:2\.0|5\.1|7\.1|10bit|8bit|h\.?264|h\.?265|x\.?264|x\.?265)\b/gi, " ").replace(/\b(full\s+movie|full\s+series|web\s*series|tv\s*show|all\s+episodes?|complete\s+season|complete|episodes?|ep\s*\d+|netflix\s+series|amazon\s+prime|prime\s+video|jio\s*hotstar|hotstar|disney\+?|zee5|sony\s*liv|sonyliv|mx\s*player|netflix|amzn|hindi\s+dub(?:bed)?|dubbed\s+in\s+hindi|in\s+hindi|hindi\s+movie|hindi|dual\s*audio|multi\s*audio|dual|multi|audio|line|voice|hin|eng|tam|tel|mal|kan|ben|mar|pun|english|telugu|tamil|malayalam|kannada|bengali|marathi|punjabi|bhojpuri|urdu|south\s+indian|south\s+movie|bollywood\s+movie|bhojpuri\s+movie|bollywood|hollywood|superhit|blockbuster|latest|new\s+movie|official|uncut|unrated|theatrical|extended|remastered|imax|ds4k|hdrip|web\s*-?\s*dl|webrip|web|dl|rip|bluray|blu-ray|brrip|hdts|hdtc|hqhdtc|hdcam|camrip|cam|tsrip|dvdrip|pre-?dvd|esubs?|msubs?|hc-?esub|hevc|av1|vp9|hdr10\+?|hdr|sdr|hq|org|original|raw|clean|v\d+|hd|fhd|uhd|4k|2160p|1080p|720p|480p|360p|240p|watch\s+online|free\s+movie|action\s+movie|thriller\s+movie|comedy\s+movie|romance\s+movie|family\s+movie|movie|series|19\d\d|20[0-3]\d)\b/gi, " ");
 	s = s.replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 	const words = s.split(" ").filter((w) => w.length > 0);
 	if (words.length === 0) return "";
-	const core = words.slice(0, 5).join(" ");
+	const core = words.slice(0, 6).join(" ");
 	return core.length >= 2 ? core : "";
+}
+function mergeServersPreservingBackups(existing, incoming) {
+	const base = existing ? [...existing] : [];
+	if (!incoming || incoming.length === 0) return {
+		servers: base,
+		changed: false
+	};
+	const seenUrls = /* @__PURE__ */ new Set();
+	const seenIds = /* @__PURE__ */ new Set();
+	for (const s of base) {
+		const key = (s.embedUrl || s.sourceUrl || "").trim().toLowerCase();
+		if (key) seenUrls.add(key);
+		if (s.id) seenIds.add(s.id);
+	}
+	const addedVideos = [];
+	const addedOthers = [];
+	let changed = false;
+	for (const s of incoming) {
+		if (!s) continue;
+		const urlKey = (s.embedUrl || s.sourceUrl || "").trim().toLowerCase();
+		if (!urlKey || seenUrls.has(urlKey)) continue;
+		seenUrls.add(urlKey);
+		let entry = s;
+		if (s.id && seenIds.has(s.id)) {
+			const uniqueSuffix = seenUrls.size.toString(36);
+			entry = {
+				...s,
+				id: `${s.id}-bkp-${uniqueSuffix}`
+			};
+		}
+		if (entry.id) seenIds.add(entry.id);
+		if (entry.kind === "video") addedVideos.push(entry);
+		else addedOthers.push(entry);
+		changed = true;
+	}
+	if (!changed) return {
+		servers: base,
+		changed: false
+	};
+	return {
+		servers: !base.some((s) => s.kind === "video") && addedVideos.length > 0 ? [
+			...addedVideos,
+			...base,
+			...addedOthers
+		] : [
+			...base,
+			...addedVideos,
+			...addedOthers
+		],
+		changed: true
+	};
+}
+function mergeDownloadsPreservingBackups(existing, incoming) {
+	const base = existing ? [...existing] : [];
+	if (!incoming || incoming.length === 0) return {
+		downloads: base,
+		changed: false
+	};
+	const seen = /* @__PURE__ */ new Set();
+	for (const d of base) {
+		const key = (d.url || "").trim().toLowerCase();
+		if (key) seen.add(key);
+	}
+	let changed = false;
+	for (const d of incoming) {
+		if (!d) continue;
+		const key = (d.url || "").trim().toLowerCase();
+		if (!key || seen.has(key)) continue;
+		seen.add(key);
+		base.push(d);
+		changed = true;
+	}
+	return {
+		downloads: base,
+		changed
+	};
+}
+function mergeDuplicateIntoCanonical(target, duplicate) {
+	const srvMerged = mergeServersPreservingBackups(target.servers, duplicate.servers);
+	const dlMerged = mergeDownloadsPreservingBackups(target.downloads, duplicate.downloads);
+	const needsImdb = !target.imdbId && Boolean(duplicate.imdbId);
+	const needsPoster = (!target.posterUrl || target.posterUrl.startsWith("data:")) && Boolean(duplicate.posterUrl && !duplicate.posterUrl.startsWith("data:"));
+	const needsBackdrop = !target.backdropUrl && Boolean(duplicate.backdropUrl);
+	const needsYear = !target.year && Boolean(duplicate.year);
+	const targetHasRealDur = /\b\d+h|\d+:\d{2}/i.test(target.duration || "");
+	const dupHasRealDur = /\b\d+h|\d+:\d{2}/i.test(duplicate.duration || "");
+	const needsDuration = !targetHasRealDur && dupHasRealDur;
+	const needsDesc = (!target.description || target.description.trim().length < 16) && Boolean(duplicate.description && duplicate.description.trim().length >= 16);
+	const needsRating = !target.rating && Boolean(duplicate.rating);
+	if (!srvMerged.changed && !dlMerged.changed && !needsImdb && !needsPoster && !needsBackdrop && !needsYear && !needsDuration && !needsDesc && !needsRating) return target;
+	const next = { ...target };
+	if (srvMerged.changed) next.servers = srvMerged.servers;
+	if (dlMerged.changed) next.downloads = dlMerged.downloads;
+	if (needsImdb) next.imdbId = duplicate.imdbId;
+	if (needsPoster) next.posterUrl = duplicate.posterUrl;
+	if (needsBackdrop) next.backdropUrl = duplicate.backdropUrl;
+	if (needsYear) next.year = duplicate.year;
+	if (needsDuration) next.duration = duplicate.duration;
+	if (needsDesc) next.description = duplicate.description;
+	if (needsRating) next.rating = duplicate.rating;
+	if (duplicate.title && target.title) {
+		const tNoisy = /\[|\(|\b(hindi\s*[-&]|malayalam|telugu|tamil|kannada|dual\s*audio|studio[\s-]*dub|ost)\b/i.test(target.title);
+		const dNoisy = /\[|\(|\b(hindi\s*[-&]|malayalam|telugu|tamil|kannada|dual\s*audio|studio[\s-]*dub|ost)\b/i.test(duplicate.title);
+		if (tNoisy && !dNoisy && duplicate.title.trim().length >= 3 && (duplicate.servers?.length ?? 0) >= 1) next.title = duplicate.title;
+	}
+	return next;
 }
 function deduplicateCinemaItems(items, options) {
 	const dedupeByTitle = options?.dedupeByTitle !== false;
-	const seenIds = /* @__PURE__ */ new Set();
-	const seenImdb = /* @__PURE__ */ new Set();
-	const seenMediaKeys = /* @__PURE__ */ new Set();
-	const seenPosters = /* @__PURE__ */ new Set();
-	const seenTitles = /* @__PURE__ */ new Set();
-	const seenMatchPairs = /* @__PURE__ */ new Set();
+	const byId = /* @__PURE__ */ new Map();
+	const byImdb = /* @__PURE__ */ new Map();
+	const byMediaKey = /* @__PURE__ */ new Map();
+	const byPoster = /* @__PURE__ */ new Map();
+	const byTitle = /* @__PURE__ */ new Map();
+	const byMatchPair = /* @__PURE__ */ new Map();
 	const out = [];
+	const registerKeys = (idx, keys) => {
+		if (!byId.has(keys.id)) byId.set(keys.id, idx);
+		if (keys.imdbKey && !byImdb.has(keys.imdbKey)) byImdb.set(keys.imdbKey, idx);
+		if (keys.mediaKey && !byMediaKey.has(keys.mediaKey)) byMediaKey.set(keys.mediaKey, idx);
+		if (keys.posterKey && !byPoster.has(keys.posterKey)) byPoster.set(keys.posterKey, idx);
+		if (keys.titleKey && !byTitle.has(keys.titleKey)) byTitle.set(keys.titleKey, idx);
+		if (keys.pairKey && !byMatchPair.has(keys.pairKey)) byMatchPair.set(keys.pairKey, idx);
+	};
 	for (const item of items) {
 		if (!item || !item.id) continue;
-		if (seenIds.has(item.id)) continue;
-		if (item.id.startsWith("sport-") || item.category === "Live Cricket" || /\bvs\.?\b/i.test(item.title || "")) {
-			const vsMatch = (item.title || "").toLowerCase().replace(/\(live\)|\[live\]|\blive\b|\bupcoming\b/gi, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim().match(/^(.+?)\s+vs\s+(.+)$/);
-			const pairKey = vsMatch ? `match:${[vsMatch[1].trim(), vsMatch[2].trim()].sort().join("__")}` : `sport:${item.id}`;
-			if (vsMatch && seenMatchPairs.has(pairKey)) continue;
-			seenIds.add(item.id);
-			if (vsMatch) seenMatchPairs.add(pairKey);
-			out.push(item);
+		const existingById = byId.get(item.id);
+		if (existingById !== void 0) {
+			out[existingById] = mergeDuplicateIntoCanonical(out[existingById], item);
 			continue;
 		}
-		const isSeriesOrEpisode = /\b(ep(?:isode)?|season|s\d+e\d+|part\s*\d+|chapter\s*\d+|highlights|day\s*\d+|live)\b/i.test(item.title || "");
-		const imdbKey = !isSeriesOrEpisode ? extractImdbIdFromCandidate(item) : null;
-		if (imdbKey && seenImdb.has(imdbKey)) continue;
+		if (item.id.startsWith("sport-") || item.category === "Live Cricket" || /\bvs\.?\b/i.test(item.title || "")) {
+			const vsMatch = (item.title || "").toLowerCase().replace(/\(live\)|\[live\]|\blive\b|\bupcoming\b/gi, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim().match(/^(.+?)\s+vs\s+(.+)$/);
+			const pairKey = vsMatch ? `match:${[vsMatch[1].trim(), vsMatch[2].trim()].sort().join("__")}` : null;
+			const existingPairIdx = pairKey ? byMatchPair.get(pairKey) : void 0;
+			if (existingPairIdx !== void 0) {
+				out[existingPairIdx] = mergeDuplicateIntoCanonical(out[existingPairIdx], item);
+				byId.set(item.id, existingPairIdx);
+				continue;
+			}
+			const newIdx = out.length;
+			out.push(item);
+			registerKeys(newIdx, {
+				id: item.id,
+				pairKey
+			});
+			continue;
+		}
+		const rawTitle = item.title || "";
+		const isSingleEpisodeOrLive = /\b(ep(?:isode)?\s*\d+|s\d+\s*e\d+|highlights|day\s*\d+|live)\b/i.test(rawTitle);
+		const seasonMatch = rawTitle.match(/\b(?:season\s*(\d{1,2})|s(\d{1,2})(?!\s*e\d))\b/i);
+		const seasonTag = seasonMatch ? `:s${Number(seasonMatch[1] || seasonMatch[2])}` : "";
+		const imdbKey = !isSingleEpisodeOrLive && !seasonTag ? extractImdbIdFromCandidate(item) : null;
 		const mediaKey = getCanonicalMediaKey(item);
-		if (seenMediaKeys.has(mediaKey)) continue;
-		const posterKey = getCanonicalPosterKey(item.posterUrl);
-		if (posterKey && seenPosters.has(posterKey)) continue;
-		const titleKey = dedupeByTitle && !isSeriesOrEpisode ? getCanonicalMovieTitleKey(item.title) : "";
-		if (titleKey && seenTitles.has(titleKey)) continue;
-		seenIds.add(item.id);
-		if (imdbKey) seenImdb.add(imdbKey);
-		seenMediaKeys.add(mediaKey);
-		if (posterKey) seenPosters.add(posterKey);
-		if (titleKey) seenTitles.add(titleKey);
+		const posterKey = !isSingleEpisodeOrLive ? getCanonicalPosterKey(item.posterUrl) : null;
+		const baseTitleKey = dedupeByTitle && !isSingleEpisodeOrLive ? getCanonicalMovieTitleKey(rawTitle) : "";
+		const titleKey = baseTitleKey ? `${baseTitleKey}${seasonTag}` : "";
+		const matchIdx = (imdbKey ? byImdb.get(imdbKey) : void 0) ?? byMediaKey.get(mediaKey) ?? (posterKey && !seasonTag ? byPoster.get(posterKey) : void 0) ?? (titleKey ? byTitle.get(titleKey) : void 0);
+		if (matchIdx !== void 0) {
+			out[matchIdx] = mergeDuplicateIntoCanonical(out[matchIdx], item);
+			registerKeys(matchIdx, {
+				id: item.id,
+				imdbKey,
+				mediaKey,
+				posterKey,
+				titleKey
+			});
+			continue;
+		}
+		const newIdx = out.length;
 		out.push(item);
+		registerKeys(newIdx, {
+			id: item.id,
+			imdbKey,
+			mediaKey,
+			posterKey,
+			titleKey
+		});
 	}
 	return out;
 }
@@ -6347,9 +6933,18 @@ function DownloadQualityModal({ video, onClose, onOfflineVaultChanged }) {
 									className: "truncate text-xs text-zinc-300",
 									children: opt.label
 								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "flex items-center gap-2 shrink-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								children: opt.isExternalMirror ? /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+									href: opt.directUrl,
+									target: "_blank",
+									rel: "noopener noreferrer",
+									className: "cp-btn-primary inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, {
+										className: "h-3.5 w-3.5",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Download Link" })]
+								}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
 									disabled: Boolean(activeOptionId),
 									onClick: () => void handleDownloadChoice(opt, "phone"),
@@ -6374,7 +6969,7 @@ function DownloadQualityModal({ video, onClose, onOfflineVaultChanged }) {
 										className: "h-3.5 w-3.5 text-rose-400",
 										"aria-hidden": "true"
 									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Offline" })]
-								})]
+								})] })
 							})]
 						}, opt.id);
 					})
@@ -6746,12 +7341,12 @@ function isSlowNetworkConnection(dataSaver = false) {
 	return false;
 }
 function getInitialAbrEstimateBps(dataSaver = false) {
-	if (typeof navigator === "undefined") return 95e3;
+	if (typeof navigator === "undefined") return 75e3;
 	const conn = navigator.connection;
-	if (dataSaver || conn?.saveData) return 85e3;
-	if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 8e4;
-	if (conn?.effectiveType === "3g") return 95e3;
-	return 11e4;
+	if (dataSaver || conn?.saveData) return 6e4;
+	if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 55e3;
+	if (conn?.effectiveType === "3g") return 75e3;
+	return 95e3;
 }
 function formatHlsLevelLabel(height, bitrate, index, codecText) {
 	const codecTag = detectStreamCodecTag(codecText);
@@ -6762,6 +7357,8 @@ function formatHlsLevelLabel(height, bitrate, index, codecText) {
 	if (height >= 720) return `720p HD${codecSuffix}`;
 	if (height >= 480) return `480p SD${codecSuffix}`;
 	if (height >= 360) return `360p Saver${codecSuffix}`;
+	if (height >= 240) return `240p Lite${codecSuffix}`;
+	if (height >= 144) return `144p Ultra-Saver${codecSuffix}`;
 	if (height > 0) return `${height}p${codecSuffix}`;
 	if (bitrate > 0) return `${Math.round(bitrate / 1e3)} kbps${codecSuffix}`;
 	return `Level ${index + 1}${codecSuffix}`;
@@ -6799,13 +7396,74 @@ function pickDataSaverCapLevel(levels, caps) {
 	});
 	return bestSaverIdx >= 0 ? bestSaverIdx : lowestIdx;
 }
+var HINDI_TRACK_LANG_RE = /^(?:hi|hin|hindi|hi-in|hi_in)$/i;
+var HINDI_TRACK_NAME_RE = /\b(?:hindi|hin|hinglish|ind)\b|हिन्दी|हिंदी/i;
+var NON_HINDI_TRACK_LANG_RE = /^(?:en|eng|english|zh|zho|chi|cmn|yue|chinese|mandarin|cantonese|ja|jpn|ko|kor|es|spa|fr|fra|de|deu|ru|rus|pt|por|th|tha|vi|vie|ta|tam|te|tel|ml|mal|kn|kan|bn|ben|mr|mar)$/i;
+function isHindiAudioTrack(track) {
+	const lang = (track.lang || "").trim();
+	const name = (track.name || "").trim();
+	if (HINDI_TRACK_LANG_RE.test(lang)) return true;
+	if (lang.toLowerCase().startsWith("hi-")) return true;
+	if (HINDI_TRACK_NAME_RE.test(name)) return true;
+	return false;
+}
+function findBestHindiAudioTrackIndex(tracks) {
+	if (!tracks || tracks.length === 0) return -1;
+	for (let i = 0; i < tracks.length; i++) {
+		const lang = (tracks[i].lang || "").trim().toLowerCase();
+		if (HINDI_TRACK_LANG_RE.test(lang) || lang.startsWith("hi-")) return i;
+	}
+	for (let i = 0; i < tracks.length; i++) if (HINDI_TRACK_NAME_RE.test(tracks[i].name || "")) return i;
+	return -1;
+}
+function formatAudioTrackLabel(track, idx) {
+	const isHi = isHindiAudioTrack(track);
+	const rawName = (track.name || "").trim();
+	const rawLang = (track.lang || "").trim().toUpperCase();
+	if (isHi) return rawName && !/^track/i.test(rawName) ? `${rawName} (Hindi)` : "Hindi";
+	if (rawName && rawName.length >= 2) return rawName;
+	if (rawLang) return rawLang;
+	return `Audio ${idx + 1}`;
+}
+function findPreferredCappedLevel(levels, maxHeight = 480) {
+	if (!levels || levels.length === 0) return -1;
+	let bestIdx = -1;
+	let bestHeight = -1;
+	let lowestIdx = 0;
+	let lowestScore = Number.POSITIVE_INFINITY;
+	levels.forEach((lvl, idx) => {
+		const h = Number(lvl.height) || 0;
+		const br = Number(lvl.bitrate) || 0;
+		const score = h > 0 ? h * 1e4 + br : br || idx + 1;
+		if (score < lowestScore) {
+			lowestScore = score;
+			lowestIdx = idx;
+		}
+		if (h > 0 && h <= maxHeight && h >= bestHeight) {
+			bestHeight = h;
+			bestIdx = idx;
+		}
+	});
+	return bestIdx >= 0 ? bestIdx : lowestIdx;
+}
 function useHlsVideo(videoRef, streamUrl, enabled, onFatalHlsError, options) {
 	const hlsRef = import_react.useRef(null);
 	const onFatalRef = import_react.useRef(onFatalHlsError);
 	const onLevelsRef = import_react.useRef(options?.onLevelsLoaded);
 	const onActiveLevelRef = import_react.useRef(options?.onActiveLevelChanged);
+	const onAudioTracksRef = import_react.useRef(options?.onAudioTracksLoaded);
+	const onActiveAudioTrackRef = import_react.useRef(options?.onActiveAudioTrackChanged);
+	const onSubtitleTracksRef = import_react.useRef(options?.onSubtitleTracksLoaded);
+	const onBufferStatusRef = import_react.useRef(options?.onBufferStatusChanged);
+	const selectedLevelRef = import_react.useRef(options?.selectedLevel ?? -1);
+	const selectedAudioTrackRef = import_react.useRef(options?.selectedAudioTrack ?? -1);
+	const selectedSubtitleTrackRef = import_react.useRef(options?.selectedSubtitleTrack ?? -1);
+	const dataSaverRef = import_react.useRef(Boolean(options?.dataSaver));
+	const startPositionRef = import_react.useRef(options?.startPosition ?? -1);
 	const dataSaver = Boolean(options?.dataSaver);
 	const selectedLevel = options?.selectedLevel ?? -1;
+	const selectedAudioTrack = options?.selectedAudioTrack ?? -1;
+	const selectedSubtitleTrack = options?.selectedSubtitleTrack ?? -1;
 	import_react.useEffect(() => {
 		onFatalRef.current = onFatalHlsError;
 	}, [onFatalHlsError]);
@@ -6816,46 +7474,130 @@ function useHlsVideo(videoRef, streamUrl, enabled, onFatalHlsError, options) {
 		onActiveLevelRef.current = options?.onActiveLevelChanged;
 	}, [options?.onActiveLevelChanged]);
 	import_react.useEffect(() => {
+		onAudioTracksRef.current = options?.onAudioTracksLoaded;
+	}, [options?.onAudioTracksLoaded]);
+	import_react.useEffect(() => {
+		onActiveAudioTrackRef.current = options?.onActiveAudioTrackChanged;
+	}, [options?.onActiveAudioTrackChanged]);
+	import_react.useEffect(() => {
+		onSubtitleTracksRef.current = options?.onSubtitleTracksLoaded;
+	}, [options?.onSubtitleTracksLoaded]);
+	import_react.useEffect(() => {
+		onBufferStatusRef.current = options?.onBufferStatusChanged;
+	}, [options?.onBufferStatusChanged]);
+	import_react.useEffect(() => {
+		selectedLevelRef.current = selectedLevel;
+	}, [selectedLevel]);
+	import_react.useEffect(() => {
+		selectedAudioTrackRef.current = selectedAudioTrack;
+	}, [selectedAudioTrack]);
+	import_react.useEffect(() => {
+		selectedSubtitleTrackRef.current = selectedSubtitleTrack;
+	}, [selectedSubtitleTrack]);
+	import_react.useEffect(() => {
+		dataSaverRef.current = dataSaver;
+	}, [dataSaver]);
+	import_react.useEffect(() => {
+		startPositionRef.current = options?.startPosition ?? -1;
+	}, [options?.startPosition]);
+	import_react.useEffect(() => {
 		const el = videoRef.current;
 		if (!enabled || !el || !streamUrl || !isHlsStreamUrl(streamUrl)) {
 			hlsRef.current = null;
 			onLevelsRef.current?.([]);
+			onAudioTracksRef.current?.([]);
+			onSubtitleTracksRef.current?.([]);
 			return;
 		}
 		if (Hls.isSupported()) {
 			let networkRetries = 0;
 			let mediaRetries = 0;
-			const slowNet = isSlowNetworkConnection(dataSaver);
+			let lastKnownTimeSec = 0;
+			let swappedCodecOnce = false;
+			const initialDataSaver = dataSaverRef.current;
+			const slowNet = isSlowNetworkConnection(initialDataSaver);
 			const caps = getBrowserCodecCapabilities();
+			const initialStart = startPositionRef.current > 2 ? startPositionRef.current : -1;
 			const hls = new Hls({
 				enableWorker: !isNativeCapacitorApp(),
 				capLevelToPlayerSize: true,
+				startPosition: initialStart,
 				startLevel: 0,
 				startFragPrefetch: true,
-				abrEwmaDefaultEstimate: getInitialAbrEstimateBps(dataSaver),
-				abrEwmaFastLive: 1.8,
-				abrEwmaSlowLive: 5.5,
-				abrBandWidthFactor: dataSaver ? .65 : slowNet ? .7 : .78,
-				abrBandWidthUpFactor: dataSaver ? .45 : slowNet ? .5 : .62,
+				abrEwmaDefaultEstimate: getInitialAbrEstimateBps(initialDataSaver),
+				abrEwmaFastLive: 2.5,
+				abrEwmaSlowLive: 7,
+				abrBandWidthFactor: initialDataSaver ? .5 : slowNet ? .55 : .72,
+				abrBandWidthUpFactor: initialDataSaver ? .3 : slowNet ? .35 : .5,
 				abrMaxWithRealBitrate: true,
-				maxBufferLength: dataSaver ? 3 : 3.5,
-				maxMaxBufferLength: dataSaver ? 8 : slowNet ? 9 : 11,
-				backBufferLength: 3,
-				maxBufferHole: 1,
-				nudgeMaxRetry: 3,
-				nudgeOffset: .2,
+				maxBufferLength: initialDataSaver ? 35 : slowNet ? 45 : 75,
+				maxMaxBufferLength: initialDataSaver ? 100 : slowNet ? 140 : 180,
+				maxBufferSize: initialDataSaver ? 45e6 : 12e7,
+				backBufferLength: initialDataSaver ? 20 : 45,
+				maxBufferHole: 1.5,
+				nudgeMaxRetry: 6,
+				nudgeOffset: .25,
 				lowLatencyMode: false,
-				manifestLoadingTimeOut: 6e3,
-				manifestLoadingMaxRetry: 2,
-				manifestLoadingRetryDelay: 150,
-				levelLoadingTimeOut: 6e3,
-				levelLoadingMaxRetry: 2,
-				levelLoadingRetryDelay: 150,
-				fragLoadingTimeOut: 1e4,
-				fragLoadingMaxRetry: 2,
-				fragLoadingRetryDelay: 150
+				manifestLoadingTimeOut: 14e3,
+				manifestLoadingMaxRetry: 5,
+				manifestLoadingRetryDelay: 400,
+				levelLoadingTimeOut: 14e3,
+				levelLoadingMaxRetry: 5,
+				levelLoadingRetryDelay: 400,
+				fragLoadingTimeOut: 22e3,
+				fragLoadingMaxRetry: 6,
+				fragLoadingRetryDelay: 350
 			});
 			hlsRef.current = hls;
+			const trackPlaybackPos = () => {
+				if (el && Number.isFinite(el.currentTime) && el.currentTime > 1) lastKnownTimeSec = el.currentTime;
+				try {
+					if (el && onBufferStatusRef.current) {
+						const cur = Number.isFinite(el.currentTime) ? el.currentTime : 0;
+						let ahead = 0;
+						for (let i = 0; i < el.buffered.length; i += 1) if (el.buffered.start(i) <= cur + 1 && el.buffered.end(i) > cur) ahead = Math.max(ahead, el.buffered.end(i) - cur);
+						onBufferStatusRef.current(Number(ahead.toFixed(1)));
+					}
+				} catch {}
+			};
+			el.addEventListener("timeupdate", trackPlaybackPos);
+			const enforceHindiOrSelectedAudio = (sourceTracks) => {
+				const tracks = sourceTracks && sourceTracks.length > 0 ? sourceTracks : hls.audioTracks ?? [];
+				if (!tracks || tracks.length === 0) {
+					onAudioTracksRef.current?.([]);
+					return;
+				}
+				const parsedTracks = tracks.map((t, idx) => ({
+					index: idx,
+					name: (t.name || "").trim(),
+					lang: (t.lang || "").trim(),
+					isHindi: isHindiAudioTrack(t),
+					label: formatAudioTrackLabel(t, idx)
+				}));
+				onAudioTracksRef.current?.(parsedTracks);
+				const desired = selectedAudioTrackRef.current;
+				if (desired >= 0 && desired < tracks.length) {
+					if (hls.audioTrack !== desired) hls.audioTrack = desired;
+					return;
+				}
+				const hindiIdx = findBestHindiAudioTrackIndex(tracks);
+				if (hindiIdx >= 0) {
+					if (hls.audioTrack !== hindiIdx) hls.audioTrack = hindiIdx;
+					onActiveAudioTrackRef.current?.(hindiIdx);
+					return;
+				}
+				const curIdx = hls.audioTrack;
+				if (curIdx >= 0 && curIdx < tracks.length) {
+					const curLang = (tracks[curIdx].lang || "").trim();
+					if (NON_HINDI_TRACK_LANG_RE.test(curLang)) {
+						const unknownIdx = tracks.findIndex((t) => !NON_HINDI_TRACK_LANG_RE.test((t.lang || "").trim()));
+						if (unknownIdx >= 0 && unknownIdx !== curIdx) {
+							hls.audioTrack = unknownIdx;
+							onActiveAudioTrackRef.current?.(unknownIdx);
+						}
+					}
+				}
+			};
 			hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
 				const rawLevels = data.levels ?? [];
 				const parsedLevels = rawLevels.map((lvl, idx) => {
@@ -6873,93 +7615,229 @@ function useHlsVideo(videoRef, streamUrl, enabled, onFatalHlsError, options) {
 					};
 				}).sort((a, b) => b.height - a.height || b.bitrate - a.bitrate);
 				onLevelsRef.current?.(parsedLevels);
-				const lowestIdx = parsedLevels.length > 0 ? parsedLevels[parsedLevels.length - 1].index : 0;
-				if (selectedLevel >= 0) {
-					hls.autoLevelCapping = -1;
-					hls.currentLevel = selectedLevel;
-					hls.nextLevel = selectedLevel;
-				} else if (selectedLevel === -3) {
-					hls.autoLevelCapping = dataSaver ? pickDataSaverCapLevel(rawLevels, caps) : -1;
+				const cap480Idx = findPreferredCappedLevel(rawLevels, 480);
+				const curSelectedLevel = selectedLevelRef.current;
+				if (curSelectedLevel >= 0 && curSelectedLevel < rawLevels.length) {
+					hls.autoLevelCapping = curSelectedLevel;
+					hls.currentLevel = curSelectedLevel;
+					hls.nextLevel = curSelectedLevel;
+					hls.loadLevel = curSelectedLevel;
+				} else if (curSelectedLevel === -2) {
+					const lowestIdx = findPreferredCappedLevel(rawLevels, 240);
+					hls.autoLevelCapping = lowestIdx;
+					hls.currentLevel = lowestIdx;
+					hls.nextLevel = lowestIdx;
+					hls.loadLevel = lowestIdx;
+				} else if (curSelectedLevel === -3) {
+					const capIdx = dataSaverRef.current || isSlowNetworkConnection(false) ? pickDataSaverCapLevel(rawLevels, caps) : cap480Idx;
+					hls.autoLevelCapping = capIdx;
 					hls.currentLevel = -1;
 					hls.nextLevel = -1;
 				} else {
-					hls.currentLevel = lowestIdx;
-					hls.nextLevel = lowestIdx;
-					hls.autoLevelCapping = lowestIdx;
+					const startCap = isSlowNetworkConnection(dataSaverRef.current) ? findPreferredCappedLevel(rawLevels, 360) : cap480Idx;
+					hls.autoLevelCapping = startCap;
+					hls.currentLevel = startCap;
+					hls.nextLevel = startCap;
+					hls.loadLevel = startCap;
 				}
+				enforceHindiOrSelectedAudio(data.audioTracks);
+				const rawSubs = hls.subtitleTracks ?? [];
+				if (rawSubs.length > 0) {
+					onSubtitleTracksRef.current?.(rawSubs.map((t, idx) => ({
+						index: idx,
+						name: (t.name || "").trim(),
+						lang: (t.lang || "").trim(),
+						label: (t.name || t.lang || `Subtitle ${idx + 1}`).trim()
+					})));
+					if (selectedSubtitleTrackRef.current >= -1) hls.subtitleTrack = selectedSubtitleTrackRef.current;
+				} else onSubtitleTracksRef.current?.([]);
+			});
+			hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_event, data) => {
+				const rawSubs = data.subtitleTracks ?? [];
+				onSubtitleTracksRef.current?.(rawSubs.map((t, idx) => ({
+					index: idx,
+					name: (t.name || "").trim(),
+					lang: (t.lang || "").trim(),
+					label: (t.name || t.lang || `Subtitle ${idx + 1}`).trim()
+				})));
+			});
+			hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, (_event, data) => {
+				enforceHindiOrSelectedAudio(data.audioTracks);
+			});
+			hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_event, data) => {
+				const tracks = hls.audioTracks ?? [];
+				if (selectedAudioTrackRef.current === -1 && tracks.length > 1) {
+					const hindiIdx = findBestHindiAudioTrackIndex(tracks);
+					if (hindiIdx >= 0 && data.id !== hindiIdx) {
+						hls.audioTrack = hindiIdx;
+						onActiveAudioTrackRef.current?.(hindiIdx);
+						return;
+					}
+				}
+				onActiveAudioTrackRef.current?.(data.id);
 			});
 			hls.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
 				onActiveLevelRef.current?.(data.level);
+				if (selectedAudioTrackRef.current === -1) {
+					const hindiIdx = findBestHindiAudioTrackIndex(hls.audioTracks ?? []);
+					if (hindiIdx >= 0 && hls.audioTrack !== hindiIdx) hls.audioTrack = hindiIdx;
+				}
 			});
 			hls.loadSource(streamUrl);
 			hls.attachMedia(el);
 			hls.on(Hls.Events.ERROR, (_event, data) => {
 				if (data.fatal) {
-					if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 2) {
+					const savedTime = Math.max(lastKnownTimeSec, el.currentTime > 1 ? el.currentTime : 0);
+					let bufAhead = 0;
+					try {
+						for (let i = 0; i < el.buffered.length; i += 1) if (el.buffered.start(i) <= el.currentTime + 1 && el.buffered.end(i) > el.currentTime) bufAhead = Math.max(bufAhead, el.buffered.end(i) - el.currentTime);
+					} catch {}
+					const httpCode = Number(data.response?.code) || void 0;
+					const diag = {
+						type: String(data.type || "UNKNOWN"),
+						details: String(data.details || "unknownError"),
+						httpStatus: httpCode && httpCode >= 100 ? httpCode : void 0,
+						url: typeof data.url === "string" ? data.url : void 0,
+						bufferSeconds: Number(bufAhead.toFixed(1)),
+						message: httpCode === 401 || httpCode === 403 ? `Authorization required (HTTP ${httpCode}) for this stream.` : httpCode === 404 || httpCode === 410 ? `Media manifest or segment not found (HTTP ${httpCode}).` : httpCode && httpCode >= 500 ? `Streaming server error (HTTP ${httpCode}).` : data.type === Hls.ErrorTypes.NETWORK_ERROR ? `Network error loading stream (${data.details}).` : data.type === Hls.ErrorTypes.MEDIA_ERROR ? `Media decode or codec error (${data.details}).` : `Playback error (${data.details}).`
+					};
+					if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 4 && httpCode !== 401 && httpCode !== 403 && httpCode !== 404 && httpCode !== 410) {
 						networkRetries += 1;
+						const delay = Math.min(2500, networkRetries * 500);
 						window.setTimeout(() => {
 							try {
-								hls.startLoad();
+								hls.startLoad(savedTime > 2 ? savedTime : -1);
+								enforceHindiOrSelectedAudio();
 							} catch {}
-						}, networkRetries * 150);
-					} else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 2) {
+						}, delay);
+					} else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 3) {
 						mediaRetries += 1;
-						hls.recoverMediaError();
+						try {
+							if (mediaRetries >= 2 && !swappedCodecOnce) {
+								swappedCodecOnce = true;
+								hls.swapAudioCodec();
+							}
+							hls.recoverMediaError();
+							if (savedTime > 3) window.setTimeout(() => {
+								try {
+									if (el && el.currentTime < 1.5 && savedTime > 3) el.currentTime = savedTime;
+									enforceHindiOrSelectedAudio();
+								} catch {}
+							}, 350);
+							else enforceHindiOrSelectedAudio();
+						} catch {
+							hls.destroy();
+							hlsRef.current = null;
+							onFatalRef.current?.(savedTime, diag);
+						}
 					} else {
 						hls.destroy();
 						hlsRef.current = null;
-						onFatalRef.current?.();
+						onFatalRef.current?.(savedTime, diag);
 					}
 				}
 			});
 			return () => {
-				hls.destroy();
+				el.removeEventListener("timeupdate", trackPlaybackPos);
+				try {
+					hls.stopLoad();
+					hls.detachMedia();
+					hls.destroy();
+				} catch {}
 				hlsRef.current = null;
+				try {
+					el.pause();
+					el.removeAttribute("src");
+					el.load();
+				} catch {}
 			};
 		}
 		onLevelsRef.current?.([]);
+		onAudioTracksRef.current?.([]);
+		onSubtitleTracksRef.current?.([]);
 		if (el.canPlayType("application/vnd.apple.mpegurl")) {
 			el.src = streamUrl;
 			el.load();
-			return;
+			return () => {
+				try {
+					el.pause();
+					el.removeAttribute("src");
+					el.load();
+				} catch {}
+			};
 		}
 		el.src = streamUrl;
+		return () => {
+			try {
+				el.pause();
+				el.removeAttribute("src");
+				el.load();
+			} catch {}
+		};
 	}, [
 		videoRef,
 		streamUrl,
-		enabled,
-		dataSaver
+		enabled
 	]);
 	import_react.useEffect(() => {
 		const hls = hlsRef.current;
 		if (!hls) return;
 		const rawLevels = hls.levels ?? [];
-		let lowestIdx = 0;
-		let lowestScore = Number.POSITIVE_INFINITY;
-		rawLevels.forEach((lvl, idx) => {
-			const h = Number(lvl.height) || 0;
-			const br = Number(lvl.bitrate) || 0;
-			const score = h > 0 ? h * 1e4 + br : br || idx + 1;
-			if (score < lowestScore) {
-				lowestScore = score;
-				lowestIdx = idx;
-			}
-		});
-		if (selectedLevel === -3) {
-			const caps = getBrowserCodecCapabilities();
-			hls.autoLevelCapping = dataSaver ? pickDataSaverCapLevel(rawLevels, caps) : -1;
-			hls.currentLevel = -1;
-			hls.nextLevel = -1;
-		} else if (selectedLevel < 0) {
+		if (rawLevels.length === 0) return;
+		const cap480Idx = findPreferredCappedLevel(rawLevels, 480);
+		if (selectedLevel === -2) {
+			const lowestIdx = findPreferredCappedLevel(rawLevels, 240);
+			hls.config.capLevelToPlayerSize = true;
 			hls.autoLevelCapping = lowestIdx;
 			hls.currentLevel = lowestIdx;
 			hls.nextLevel = lowestIdx;
-		} else {
-			hls.autoLevelCapping = -1;
+			hls.loadLevel = lowestIdx;
+		} else if (selectedLevel === -3) {
+			const caps = getBrowserCodecCapabilities();
+			hls.config.capLevelToPlayerSize = true;
+			if (dataSaver || isSlowNetworkConnection(false)) hls.autoLevelCapping = pickDataSaverCapLevel(rawLevels, caps);
+			else hls.autoLevelCapping = -1;
+			hls.currentLevel = -1;
+			hls.nextLevel = -1;
+		} else if (selectedLevel < 0) {
+			hls.config.capLevelToPlayerSize = true;
+			const startCap = isSlowNetworkConnection(dataSaver) ? findPreferredCappedLevel(rawLevels, 360) : cap480Idx;
+			hls.autoLevelCapping = startCap;
+			hls.currentLevel = startCap;
+			hls.nextLevel = startCap;
+			hls.loadLevel = startCap;
+		} else if (selectedLevel < rawLevels.length) {
+			hls.config.capLevelToPlayerSize = false;
+			hls.autoLevelCapping = selectedLevel;
 			hls.currentLevel = selectedLevel;
 			hls.nextLevel = selectedLevel;
+			hls.loadLevel = selectedLevel;
 		}
 	}, [selectedLevel, dataSaver]);
+	import_react.useEffect(() => {
+		const hls = hlsRef.current;
+		if (!hls) return;
+		if ((hls.subtitleTracks ?? []).length === 0 && selectedSubtitleTrack !== -1) return;
+		try {
+			hls.subtitleTrack = selectedSubtitleTrack;
+		} catch {}
+	}, [selectedSubtitleTrack]);
+	import_react.useEffect(() => {
+		const hls = hlsRef.current;
+		if (!hls) return;
+		const tracks = hls.audioTracks ?? [];
+		if (tracks.length === 0) return;
+		if (selectedAudioTrack >= 0 && selectedAudioTrack < tracks.length) {
+			if (hls.audioTrack !== selectedAudioTrack) hls.audioTrack = selectedAudioTrack;
+			onActiveAudioTrackRef.current?.(selectedAudioTrack);
+			return;
+		}
+		const hindiIdx = findBestHindiAudioTrackIndex(tracks);
+		if (hindiIdx >= 0 && hls.audioTrack !== hindiIdx) {
+			hls.audioTrack = hindiIdx;
+			onActiveAudioTrackRef.current?.(hindiIdx);
+		}
+	}, [selectedAudioTrack]);
 }
 // src/utils/alrCricketDirect.ts
 var alrCricketDirect_exports = /* @__PURE__ */ __exportAll({
@@ -7020,7 +7898,7 @@ function cleanStreamUrl(raw) {
 	if (/(?:llvpn\.com|doubleclick\.net|googlesyndication|adsterra|propellerads|popads|monetag)/i.test(u)) return "";
 	return u;
 }
-function extractHost(url) {
+function extractHost$1(url) {
 	try {
 		return new URL(url).hostname.replace(/^www\./, "").toLowerCase();
 	} catch {
@@ -7075,7 +7953,7 @@ function isEnglishFeedTitle(title) {
 * geo-restricted / 403-prone hosts (hotstar/tapmad) go last so startup never stalls.
 */
 function scoreStreamPriority(title, url, type, langHint = "") {
-	const host = extractHost(url);
+	const host = extractHost$1(url);
 	const t = title.toUpperCase();
 	let score = 0;
 	if (host.includes("aiv-cdn.net") && host.includes("cache")) score += 120;
@@ -7182,7 +8060,7 @@ function extractStreamsFromAlrMatch(m) {
 				type: isHls ? "hls" : "dash",
 				url,
 				key: isHls ? {} : normalizeClearKey(it.key || it.clearKey || it.clearKeys),
-				host: extractHost(url),
+				host: extractHost$1(url),
 				priority: scoreStreamPriority(title, url, isHls ? "hls" : "dash")
 			});
 		}
@@ -7213,7 +8091,7 @@ function extractStreamsFromWillowMatch(w) {
 				type: isHls ? "hls" : "dash",
 				url,
 				key: isHls ? {} : key,
-				host: extractHost(url),
+				host: extractHost$1(url),
 				priority: scoreStreamPriority(title, url, isHls ? "hls" : "dash")
 			});
 		}
@@ -7496,12 +8374,22 @@ function AlrLiveMatchPlayer({ embedUrl, title, dataSaver = true, isFullDisplay =
 			}
 		} catch {}
 		else if (hls) try {
+			const lvls = hls.levels || [];
 			if (mode === "auto") {
+				let capIdx = lvls.length > 0 ? 0 : -1;
+				let bestH = -1;
+				lvls.forEach((l, i) => {
+					const h = l.height || 0;
+					if (h > 0 && h <= (saver ? 360 : 480) && h >= bestH) {
+						bestH = h;
+						capIdx = i;
+					}
+				});
+				hls.autoLevelCapping = capIdx;
 				hls.currentLevel = -1;
-				hls.autoLevelCapping = saver ? 1 : -1;
+				hls.nextLevel = -1;
 			} else {
 				const targetH = Number(mode);
-				const lvls = hls.levels || [];
 				if (lvls.length > 0 && targetH > 0) {
 					let bestIdx = 0;
 					let bestDiff = 1e400;
@@ -7512,7 +8400,10 @@ function AlrLiveMatchPlayer({ embedUrl, title, dataSaver = true, isFullDisplay =
 							bestIdx = i;
 						}
 					});
+					hls.autoLevelCapping = bestIdx;
 					hls.currentLevel = bestIdx;
+					hls.nextLevel = bestIdx;
+					hls.loadLevel = bestIdx;
 					setActiveHeight(lvls[bestIdx]?.height || targetH);
 				}
 			}
@@ -8012,6 +8903,7 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 	const [hasStarted, setHasStarted] = import_react.useState(autoStart);
 	const [posterFailed, setPosterFailed] = import_react.useState(false);
 	const [sportsSrcDoc, setSportsSrcDoc] = import_react.useState(null);
+	const [reloadNonce, setReloadNonce] = import_react.useState(0);
 	const iframeRef = import_react.useRef(null);
 	const blockedNotifiedRef = import_react.useRef(false);
 	const loadWatchdogRef = import_react.useRef(null);
@@ -8043,7 +8935,7 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 			loadWatchdogRef.current = window.setTimeout(() => {
 				setFrameLoaded(true);
 				loadWatchdogRef.current = null;
-			}, 450);
+			}, 1500);
 		}
 		return () => {
 			if (loadWatchdogRef.current !== null) {
@@ -8054,7 +8946,8 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 	}, [
 		embedUrl,
 		isLegacyYoutube,
-		isSandboxBlockedFrame
+		isSandboxBlockedFrame,
+		reloadNonce
 	]);
 	const cleanTitle = sanitizeDisplayTitle(title);
 	isLiveStreamItem(duration, category);
@@ -8063,12 +8956,13 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 	const isSelfOrInvalid = !isLegacyYoutube && isInvalidOrSelfEmbedUrl(resolvedEmbedUrl);
 	const isCleanSportsEmbed = /^\/api\/sports\/embed\b/i.test(sanitizedEmbedUrl) || /\/api\/sports\/embed\b/i.test(resolvedEmbedUrl);
 	const isStrictSandboxedSportsFrame = isCleanSportsEmbed || /(?:alrounderlive|allrounderlive|matchdekho)\./i.test(resolvedEmbedUrl);
+	const useUnrestrictedTrustedFrame = !isStrictSandboxedSportsFrame;
 	import_react.useEffect(() => {
 		if (!isCleanSportsEmbed) setSportsSrcDoc(null);
 	}, [isCleanSportsEmbed]);
 	const baseSrc = isSelfOrInvalid ? "" : optimizeEmbedUrl(resolvedEmbedUrl, dataSaver);
 	const activeSrc = isSelfOrInvalid ? "" : prepareEmbedUrl(baseSrc, hasStarted, muted);
-	optimizePosterUrl(posterUrl, dataSaver);
+	const resolvedPoster = optimizePosterUrl(posterUrl, dataSaver);
 	const showBlockedRecovery = embedBlocked || frameErrored || isLegacyYoutube || isSandboxBlockedFrame || isSelfOrInvalid;
 	const showTopChrome = false;
 	const frameScaleClass = fillCover ? isFullDisplay ? "scale-[1.24] sm:scale-[1.32]" : "scale-[1.22] sm:scale-[1.28]" : tvCornerCrop ? "scale-[1.10]" : "scale-100";
@@ -8097,19 +8991,35 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 					"aria-hidden": "true"
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 					className: "text-sm font-semibold text-white",
-					children: "Finding working mirror for same movie — switching automatically..."
+					children: "Finding verified mirror for the same movie — switching automatically..."
 				})] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, {
+					isSandboxBlockedFrame ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
+						className: "h-9 w-9 animate-spin text-rose-500",
+						"aria-hidden": "true"
+					}) : /* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, {
 						className: "h-9 w-9 text-amber-400",
 						"aria-hidden": "true"
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 						className: "text-sm font-semibold text-white max-w-md",
-						children: "This stream is unavailable on this host. Tap below to auto-fetch a working mirror for the same title."
+						children: isSandboxBlockedFrame || resolvingMirror ? "Connecting to CinePulse HD stream..." : "This stream is busy right now. Switching to another HD feed or tap Retry."
 					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex flex-wrap items-center justify-center gap-2",
-						children: onSwitchMirror && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						children: [!isLegacyYoutube && !isSandboxBlockedFrame && !isSelfOrInvalid && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							type: "button",
+							onClick: () => {
+								setFrameErrored(false);
+								setFrameLoaded(false);
+								blockedNotifiedRef.current = false;
+								setReloadNonce((n) => n + 1);
+							},
+							className: "inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/20 bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 transition-colors",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
+								className: "h-3.5 w-3.5",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Retry" })]
+						}), onSwitchMirror && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => {
 								setFrameErrored(false);
@@ -8119,13 +9029,32 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 							children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
 								className: "h-3.5 w-3.5",
 								"aria-hidden": "true"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Auto-Fix Same Movie" })]
-						})
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Find Verified Backup" })]
+						})]
 					})
 				] })
-			}) : isCleanSportsEmbed && !sportsSrcDoc ? /* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-full w-full bg-black" }) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			}) : isCleanSportsEmbed && !sportsSrcDoc ? /* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-full w-full bg-black" }) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "relative h-full w-full",
-				children: /* @__PURE__ */ import_jsx_runtime.jsx("iframe", {
+				children: [!frameLoaded && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-zinc-950",
+					children: [resolvedPoster && !posterFailed && /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+						src: resolvedPoster,
+						alt: "",
+						"aria-hidden": "true",
+						referrerPolicy: "no-referrer",
+						onError: () => setPosterFailed(true),
+						className: "absolute inset-0 h-full w-full object-cover opacity-25 blur-[2px]"
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "relative z-10 flex flex-col items-center gap-2 rounded-2xl bg-black/70 px-4 py-3 backdrop-blur-sm border border-white/10",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
+							className: "h-7 w-7 animate-spin text-rose-500",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "text-xs font-medium text-zinc-200",
+							children: "Loading stream..."
+						})]
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("iframe", {
 					ref: (el) => {
 						iframeRef.current = el;
 						onFrameMount?.(el);
@@ -8164,12 +9093,12 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 							onAutoBlocked?.();
 						}
 					},
-					className: `h-full w-full border-0 transform-gpu ${fillCover || tvCornerCrop ? "transition-transform duration-200 " : ""}${frameScaleClass}`,
+					className: `h-full w-full border-0 transform-gpu transition-opacity duration-200 ${frameLoaded ? "opacity-100" : "opacity-0"} ${fillCover || tvCornerCrop ? "transition-transform duration-200 " : ""}${frameScaleClass}`,
 					allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share",
-					sandbox: isStrictSandboxedSportsFrame && !/\/api\/sports\/embed\b/i.test(resolvedEmbedUrl) ? "allow-scripts allow-same-origin allow-forms allow-presentation" : void 0,
+					sandbox: useUnrestrictedTrustedFrame ? void 0 : "allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox",
 					referrerPolicy: isStrictSandboxedSportsFrame ? "no-referrer" : "strict-origin-when-cross-origin",
 					allowFullScreen: true
-				}, `${embedUrl}-${isCleanSportsEmbed ? "srcdoc" : "src"}-${dataSaver ? "low" : "hd"}-${muted ? "m" : "u"}`)
+				}, `${embedUrl}-${isCleanSportsEmbed ? "srcdoc" : "src"}-${dataSaver ? "low" : "hd"}-${muted ? "m" : "u"}-${reloadNonce}`)]
 			}),
 			showTopChrome,
 			!systemPipActive && isFullDisplay && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [onRevealControls && !controlsVisible && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
@@ -8521,6 +9450,226 @@ function FloatingMiniPlayer({ session, dataSaver, systemPipActive = false, onExp
 		})]
 	});
 }
+// src/utils/smartBrain/performanceEngine.ts
+var PerformanceManager = class {
+	coldStartupMs = null;
+	warmStartupMs = null;
+	timeToFirstContentMs = null;
+	selectionStartedAt = null;
+	lastSelectionToFirstFrameMs = null;
+	startupSamples = [];
+	bufferStartedAt = null;
+	totalBufferingMs = 0;
+	bufferingEvents = 0;
+	networkFailures = 0;
+	playbackFailures = 0;
+	apiLatencies = [];
+	recoveredErrors = 0;
+	hiddenAt = null;
+	listenersInstalled = false;
+	installBrowserObservers() {
+		if (typeof window === "undefined" || this.listenersInstalled) return;
+		this.listenersInstalled = true;
+		try {
+			const nav = performance.getEntriesByType("navigation")[0];
+			if (nav && nav.domInteractive > 0) this.coldStartupMs = Math.round(nav.domInteractive);
+		} catch {}
+		document.addEventListener("visibilitychange", () => {
+			if (document.hidden) this.hiddenAt = performance.now();
+			else if (this.hiddenAt !== null) {
+				const resumeStart = performance.now();
+				requestAnimationFrame(() => {
+					this.warmStartupMs = Math.round(Math.max(1, performance.now() - resumeStart));
+				});
+				this.hiddenAt = null;
+			}
+		});
+	}
+	markFirstContent() {
+		if (this.timeToFirstContentMs !== null) return;
+		if (typeof performance !== "undefined") this.timeToFirstContentMs = Math.round(performance.now());
+	}
+	markMovieSelected() {
+		this.selectionStartedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+	}
+	/**
+	* Completes the real selection-to-first-frame measurement and returns elapsed ms (or null if unmeasured).
+	*/
+	markFirstVideoFrame() {
+		if (this.selectionStartedAt === null) return null;
+		const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+		const elapsed = Math.round(Math.max(0, now - this.selectionStartedAt));
+		this.selectionStartedAt = null;
+		if (elapsed > 12e4) return null;
+		this.lastSelectionToFirstFrameMs = elapsed;
+		this.startupSamples.push(elapsed);
+		if (this.startupSamples.length > 30) this.startupSamples.shift();
+		return elapsed;
+	}
+	markBufferStart() {
+		if (this.bufferStartedAt !== null) return;
+		this.bufferStartedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+		this.bufferingEvents += 1;
+	}
+	markBufferEnd() {
+		if (this.bufferStartedAt === null) return 0;
+		const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+		const elapsed = Math.round(Math.max(0, now - this.bufferStartedAt));
+		this.bufferStartedAt = null;
+		if (elapsed < 12e4) this.totalBufferingMs += elapsed;
+		return elapsed;
+	}
+	recordNetworkFailure() {
+		this.networkFailures += 1;
+	}
+	recordPlaybackFailure() {
+		this.playbackFailures += 1;
+	}
+	recordApiLatency(ms) {
+		if (!Number.isFinite(ms) || ms < 0 || ms > 6e4) return;
+		this.apiLatencies.push(Math.round(ms));
+		if (this.apiLatencies.length > 50) this.apiLatencies.shift();
+	}
+	recordRecoveredError() {
+		this.recoveredErrors += 1;
+	}
+	getSnapshot() {
+		const avgFirstFrame = this.startupSamples.length > 0 ? Math.round(this.startupSamples.reduce((a, b) => a + b, 0) / this.startupSamples.length) : null;
+		const avgApi = this.apiLatencies.length > 0 ? Math.round(this.apiLatencies.reduce((a, b) => a + b, 0) / this.apiLatencies.length) : null;
+		let jsHeapUsedMb = null;
+		try {
+			const mem = performance.memory;
+			if (mem && typeof mem.usedJSHeapSize === "number") jsHeapUsedMb = Math.round(mem.usedJSHeapSize / 1048576 * 10) / 10;
+		} catch {}
+		return {
+			coldStartupMs: this.coldStartupMs,
+			warmStartupMs: this.warmStartupMs,
+			timeToFirstContentMs: this.timeToFirstContentMs,
+			lastSelectionToFirstFrameMs: this.lastSelectionToFirstFrameMs,
+			avgSelectionToFirstFrameMs: avgFirstFrame,
+			totalBufferingMs: this.totalBufferingMs,
+			bufferingEvents: this.bufferingEvents,
+			networkFailures: this.networkFailures,
+			playbackFailures: this.playbackFailures,
+			apiLatencyAvgMs: avgApi,
+			apiSamples: this.apiLatencies.length,
+			recoveredErrors: this.recoveredErrors,
+			jsHeapUsedMb,
+			updatedAt: Date.now()
+		};
+	}
+	resetForTests() {
+		this.coldStartupMs = null;
+		this.warmStartupMs = null;
+		this.timeToFirstContentMs = null;
+		this.selectionStartedAt = null;
+		this.lastSelectionToFirstFrameMs = null;
+		this.startupSamples = [];
+		this.bufferStartedAt = null;
+		this.totalBufferingMs = 0;
+		this.bufferingEvents = 0;
+		this.networkFailures = 0;
+		this.playbackFailures = 0;
+		this.apiLatencies = [];
+		this.recoveredErrors = 0;
+	}
+};
+var performanceEngine = new PerformanceManager();
+// src/components/ErrorBoundary.tsx
+var ErrorBoundary = class extends import_react.Component {
+	state = {
+		hasError: false,
+		message: ""
+	};
+	static getDerivedStateFromError(error) {
+		return {
+			hasError: true,
+			message: error?.message || "Unexpected playback error occurred."
+		};
+	}
+	componentDidCatch(error, info) {
+		performanceEngine.recordRecoveredError();
+		console.error("[CinePulse ErrorBoundary]", error, info.componentStack);
+	}
+	handleRetry = () => {
+		this.setState({
+			hasError: false,
+			message: ""
+		});
+		this.props.onRecover?.();
+	};
+	handleReload = () => {
+		window.location.reload();
+	};
+	render() {
+		if (!this.state.hasError) return this.props.children;
+		if (this.props.variant === "player") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "rounded-none sm:rounded-2xl border-y sm:border border-rose-500/35 bg-zinc-950/95 p-6 text-center space-y-3 my-2",
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+					className: "text-sm font-bold text-white",
+					children: "Player recovered safely"
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+					className: "text-xs text-zinc-400 max-w-md mx-auto",
+					children: "The video player hit an unexpected error, so CinePulse isolated it without closing the app."
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "flex items-center justify-center gap-2 pt-1",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: this.handleRetry,
+						className: "inline-flex min-h-[38px] items-center justify-center rounded-xl bg-rose-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 transition-colors",
+						children: "Retry Player"
+					})
+				})
+			]
+		});
+		return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			className: "min-h-screen bg-[#060609] text-zinc-100 flex items-center justify-center p-6",
+			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "max-w-md w-full rounded-2xl border border-rose-500/35 bg-zinc-950/95 p-6 text-center space-y-4 shadow-2xl",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/15 text-rose-400 text-xl font-bold",
+						children: "!"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "space-y-1.5",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+								className: "text-lg font-bold text-white",
+								children: "App Recovered Safely"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-sm text-zinc-400 leading-relaxed",
+								children: "Something went wrong while loading a movie or screen. Tap Continue to resume without closing the app."
+							}),
+							this.state.message && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[11px] text-zinc-500 font-mono break-words pt-1",
+								children: this.state.message.slice(0, 140)
+							})
+						]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center justify-center gap-3 pt-1",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: this.handleRetry,
+							className: "inline-flex min-h-[42px] items-center justify-center rounded-xl bg-rose-600 px-5 py-2 text-xs font-semibold text-white hover:bg-rose-500 transition-colors",
+							children: "Continue App"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: this.handleReload,
+							className: "inline-flex min-h-[42px] items-center justify-center rounded-xl border border-white/15 bg-zinc-900 px-5 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition-colors",
+							children: "Reload"
+						})]
+					})
+				]
+			})
+		});
+	}
+};
 // src/components/HeroSpotlight.tsx
 var HeroSpotlight = import_react.memo(function HeroSpotlight({ spotlights, watchlistIds, dataSaver, onPlay, onToggleSave, onWatchParty, onDownload }) {
 	const [heroIndex, setHeroIndex] = import_react.useState(0);
@@ -8756,6 +9905,120 @@ var HeroSpotlight = import_react.memo(function HeroSpotlight({ spotlights, watch
 		]
 	});
 });
+// src/components/TbcplDirectoryHub.tsx
+function TbcplDirectoryHub() {
+	const [data, setData] = import_react.useState(null);
+	const [tab, setTab] = import_react.useState("movies");
+	const [loading, setLoading] = import_react.useState(false);
+	const loadDirectory = import_react.useCallback(async (force = false) => {
+		setLoading(true);
+		try {
+			const res = await fetch(apiUrl(`/api/tbcpl/directory${force ? "?refresh=1" : ""}`), { signal: AbortSignal.timeout(8e3) });
+			if (res.ok) {
+				const json = await res.json();
+				setData(json);
+			}
+		} catch {} finally {
+			setLoading(false);
+		}
+	}, []);
+	import_react.useEffect(() => {
+		loadDirectory(false);
+	}, [loadDirectory]);
+	const activeSites = tab === "movies" ? [...data?.extraHubs ?? [], ...data?.movies ?? []] : tab === "anime" ? data?.anime ?? [] : data?.livetv ?? [];
+	if (!data && !loading) return null;
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+		"aria-label": "Global Streaming Directory",
+		className: "rounded-2xl border border-white/[0.08] bg-zinc-950/80 p-4 sm:p-5 space-y-4",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex flex-wrap items-center justify-between gap-3",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-2.5 min-w-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-600/20 text-rose-400",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Globe, { className: "h-4.5 w-4.5" })
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "min-w-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "text-sm sm:text-base font-bold text-white truncate",
+							children: "TBCPL, RedFlix & Net27 · All Streaming Sites"
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+							className: "text-[11px] text-zinc-400 truncate",
+							children: [data ? `${data.totalSites + (data.extraHubs?.length ?? 0)} auto-synced sites` : "Syncing live directory...", data?.liveSynced ? " · Auto-updated" : ""]
+						})]
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					onClick: () => void loadDirectory(true),
+					disabled: loading,
+					className: "inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors disabled:opacity-60",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, { className: `h-3.5 w-3.5 ${loading ? "animate-spin" : ""}` }), "Sync Sites"]
+				})]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: () => setTab("movies"),
+						className: `inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold shrink-0 transition-colors ${tab === "movies" ? "border-rose-500 bg-rose-600 text-white" : "border-zinc-800 bg-zinc-900/70 text-zinc-300 hover:text-white"}`,
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(Film, { className: "h-3.5 w-3.5" }),
+							"Movies & Shows (",
+							(data?.counts.movies ?? 0) + (data?.extraHubs?.length ?? 0),
+							")"
+						]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: () => setTab("anime"),
+						className: `inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold shrink-0 transition-colors ${tab === "anime" ? "border-rose-500 bg-rose-600 text-white" : "border-zinc-800 bg-zinc-900/70 text-zinc-300 hover:text-white"}`,
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(Sparkles, { className: "h-3.5 w-3.5" }),
+							"Anime (",
+							data?.counts.anime ?? 0,
+							")"
+						]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: () => setTab("livetv"),
+						className: `inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold shrink-0 transition-colors ${tab === "livetv" ? "border-rose-500 bg-rose-600 text-white" : "border-zinc-800 bg-zinc-900/70 text-zinc-300 hover:text-white"}`,
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(Tv, { className: "h-3.5 w-3.5" }),
+							"Live TV & Sports (",
+							data?.counts.livetv ?? 0,
+							")"
+						]
+					})
+				]
+			}),
+			activeSites.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5",
+				children: activeSites.map((site) => /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+					href: site.url,
+					target: "_blank",
+					rel: "noopener noreferrer",
+					className: "group flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-zinc-900/70 px-3 py-2.5 hover:border-rose-500/40 hover:bg-zinc-900 transition-colors",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "min-w-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs font-semibold text-white truncate group-hover:text-rose-300 transition-colors",
+							children: site.name
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[10px] text-zinc-400 truncate",
+							children: site.host
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx(ExternalLink, { className: "h-3.5 w-3.5 shrink-0 text-zinc-500 group-hover:text-rose-400 transition-colors" })]
+				}, site.id))
+			}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "rounded-xl border border-white/[0.06] bg-zinc-900/40 px-4 py-6 text-center text-xs text-zinc-400",
+				children: "Loading streaming directory sites..."
+			})
+		]
+	});
+}
 // src/utils/onDeviceDub.ts
 var WATCH_LANGUAGES = [
 	{
@@ -10137,8 +11400,8 @@ function NetflixIntroSplash({ onFinish }) {
 	const [fadingOut, setFadingOut] = import_react.useState(false);
 	import_react.useEffect(() => {
 		const prefersReduced = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-		const fadeTimer = window.setTimeout(() => setFadingOut(true), prefersReduced ? 280 : 1550);
-		const doneTimer = window.setTimeout(onFinish, prefersReduced ? 450 : 1950);
+		const fadeTimer = window.setTimeout(() => setFadingOut(true), prefersReduced ? 150 : 420);
+		const doneTimer = window.setTimeout(onFinish, prefersReduced ? 260 : 650);
 		return () => {
 			window.clearTimeout(fadeTimer);
 			window.clearTimeout(doneTimer);
@@ -11238,7 +12501,7 @@ async function fetchClientDailymotionVideos(query, category, minSeconds, page = 
 		if (!res.ok) return [];
 		const data = await res.json();
 		const isMovieOrSeries = !/news|song|cricket|reel|study/i.test(category);
-		return (data.list ?? []).filter((d) => typeof d.id === "string" && typeof d.title === "string" && d.allow_embed !== false && (d.duration ?? 0) >= minSeconds && d.channel !== "videogames" && d.channel !== "games" && (!isMovieOrSeries || !isNonMovieTrailerOrNewsTitle(d.title)) && !(category === "TV Shows" && /\b(samsung|galaxy|carryminati|ai\s*video|short\s*film|promo|teaser|reaction|gossip)\b/i.test(d.title))).map((d) => {
+		return (data.list ?? []).filter((d) => typeof d.id === "string" && typeof d.title === "string" && d.allow_embed !== false && (d.duration ?? 0) >= minSeconds && d.channel !== "videogames" && d.channel !== "games" && (!isMovieOrSeries || !isNonMovieTrailerOrNewsTitle(d.title) && !/\b(song|ost|jukebox|shemaroo|lyrical|video\s*song|audio\s*song|scene|clip)\b/i.test(d.title)) && !(category === "TV Shows" && /\b(samsung|galaxy|carryminati|ai\s*video|short\s*film|promo|teaser|reaction|gossip)\b/i.test(d.title))).map((d) => {
 			const id = d.id;
 			const cleanTitle = sanitizeDisplayTitle(d.title);
 			return {
@@ -13140,31 +14403,670 @@ function SocialConnectHub({ me, connState, users, knownPeers = {}, followingIds,
 		]
 	});
 }
+// src/utils/smartBrain/failureClassifier.ts
+function classifyPlaybackFailure(input) {
+	const status = typeof input.httpStatus === "number" ? input.httpStatus : 0;
+	const msg = (input.message || "").toLowerCase();
+	const type = (input.errorType || "").toLowerCase();
+	const attempts = Math.max(0, input.attemptsSoFar ?? 0);
+	if (input.isOffline || typeof navigator !== "undefined" && navigator.onLine === false) return {
+		category: "network_offline",
+		status: "unavailable",
+		shouldRetry: false,
+		maxRetries: 0,
+		retryDelayMs: 0,
+		shouldSwitchSource: false,
+		userMessage: "No internet connection. Reconnect to resume playback."
+	};
+	if (status === 401 || status === 403 || /authorization required|forbidden|unauthorized/.test(msg)) return {
+		category: "http_auth_required",
+		status: "auth_required",
+		shouldRetry: false,
+		maxRetries: 0,
+		retryDelayMs: 0,
+		shouldSwitchSource: true,
+		userMessage: "This source requires authorization or sign-in. Checking authorized alternatives."
+	};
+	if (status === 404 || status === 410 || /media not found|404|not found|removed|deleted/.test(msg)) return {
+		category: "http_not_found",
+		status: "unavailable",
+		shouldRetry: false,
+		maxRetries: 0,
+		retryDelayMs: 0,
+		shouldSwitchSource: true,
+		userMessage: "Source media was not found on this provider. Trying another verified source."
+	};
+	if (type === "embed_blocked" || /x-frame-options|frame-ancestors|refused to connect|sandbox/.test(msg)) return {
+		category: "embed_blocked",
+		status: "unsupported",
+		shouldRetry: false,
+		maxRetries: 0,
+		retryDelayMs: 0,
+		shouldSwitchSource: true,
+		userMessage: "This provider blocks embedded playback here. Trying another authorized source."
+	};
+	if (/codec|unsupported|cannot decode|mediasource|not supported|demux/.test(msg) || /invalid hls playlist|extm3u/.test(msg)) {
+		const isManifest = /playlist|manifest|extm3u/.test(msg);
+		return {
+			category: isManifest ? "manifest_invalid" : "codec_unsupported",
+			status: "unsupported",
+			shouldRetry: false,
+			maxRetries: 0,
+			retryDelayMs: 0,
+			shouldSwitchSource: true,
+			userMessage: isManifest ? "The stream playlist is invalid or unreadable. Switching source." : "This video format or codec is not supported by your device."
+		};
+	}
+	if (status >= 500 && status <= 599) {
+		const canRetry = attempts < 1;
+		return {
+			category: "http_server_error",
+			status: "unavailable",
+			shouldRetry: canRetry,
+			maxRetries: 1,
+			retryDelayMs: 1200,
+			shouldSwitchSource: !canRetry,
+			userMessage: `Provider server error (HTTP ${status}). ${canRetry ? "Retrying once." : "Switching source."}`
+		};
+	}
+	if (type === "timeout" || /timed?\s*out|abort|stall/.test(msg)) {
+		const canRetry = attempts < 1;
+		return {
+			category: "network_timeout",
+			status: "slow",
+			shouldRetry: canRetry,
+			maxRetries: 1,
+			retryDelayMs: 1500,
+			shouldSwitchSource: !canRetry,
+			userMessage: canRetry ? "Stream timed out on this connection. Retrying once..." : "Stream was too slow to start. Trying a faster source."
+		};
+	}
+	if (type === "exception") return {
+		category: "player_exception",
+		status: "unavailable",
+		shouldRetry: attempts < 1,
+		maxRetries: 1,
+		retryDelayMs: 600,
+		shouldSwitchSource: attempts >= 1,
+		userMessage: "Player hit an unexpected error and recovered safely."
+	};
+	if (type === "networkerror" || /network|fetch|cors|failed to load/.test(msg)) {
+		const canRetry = attempts < 1;
+		return {
+			category: "network_timeout",
+			status: "unavailable",
+			shouldRetry: canRetry,
+			maxRetries: 1,
+			retryDelayMs: 1e3,
+			shouldSwitchSource: !canRetry,
+			userMessage: "Network error while reaching the source. Switching to backup if available."
+		};
+	}
+	return {
+		category: "unknown",
+		status: "unavailable",
+		shouldRetry: false,
+		maxRetries: 0,
+		retryDelayMs: 0,
+		shouldSwitchSource: true,
+		userMessage: "Currently unavailable. We are checking for another source."
+	};
+}
+// src/utils/smartBrain/learningEngine.ts
+var STORAGE_KEY = "cp_brain_stats_v1";
+var MAX_HOSTS = 120;
+function detectNetworkBucket(dataSaver) {
+	if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
+	if (dataSaver) return "slow";
+	if (typeof navigator !== "undefined") {
+		const conn = navigator.connection;
+		if (conn) {
+			if (conn.saveData || conn.effectiveType === "2g" || conn.effectiveType === "slow-2g") return "slow";
+			if (conn.effectiveType === "3g" || typeof conn.downlink === "number" && conn.downlink < 2.2) return "cellular";
+			return "wifi_fast";
+		}
+	}
+	return "cellular";
+}
+function readStatsMap() {
+	if (typeof localStorage === "undefined") return {};
+	try {
+		const raw = localStorage.getItem(STORAGE_KEY);
+		if (!raw) return {};
+		const parsed = JSON.parse(raw);
+		return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+	} catch {
+		return {};
+	}
+}
+function writeStatsMap(map) {
+	if (typeof localStorage === "undefined") return;
+	try {
+		const entries = Object.entries(map);
+		if (entries.length > MAX_HOSTS) {
+			entries.sort((a, b) => (b[1]?.lastUpdatedAt ?? 0) - (a[1]?.lastUpdatedAt ?? 0));
+			const trimmed = Object.fromEntries(entries.slice(0, MAX_HOSTS));
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+			return;
+		}
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+	} catch {}
+}
+var flushQueue = [];
+var flushTimer = null;
+function scheduleTelemetryFlush() {
+	if (typeof window === "undefined" || flushTimer !== null) return;
+	flushTimer = window.setTimeout(() => {
+		flushTimer = null;
+		if (flushQueue.length === 0) return;
+		const batch = flushQueue.splice(0, 15);
+		fetch(apiUrl("/api/brain/telemetry"), {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ events: batch }),
+			keepalive: true
+		}).catch(() => {});
+	}, 4500);
+}
+/**
+* Records a real, privacy-safe aggregated playback outcome (no PII, no user IDs, no GPS).
+*/
+function recordPlaybackOutcome(event, options) {
+	const host = (event.providerHost || "unknown").trim().toLowerCase().slice(0, 80);
+	const ts = event.timestamp ?? Date.now();
+	const map = readStatsMap();
+	const existing = map[host] ?? {
+		providerHost: host,
+		samples: 0,
+		successes: 0,
+		failures: 0,
+		successRate: 0,
+		avgStartupMs: null,
+		lastUpdatedAt: ts,
+		failureCounts: {},
+		networkStats: {}
+	};
+	existing.samples += 1;
+	if (event.success) existing.successes += 1;
+	else {
+		existing.failures += 1;
+		if (event.failureCategory) existing.failureCounts[event.failureCategory] = (existing.failureCounts[event.failureCategory] ?? 0) + 1;
+	}
+	existing.successRate = existing.samples > 0 ? existing.successes / existing.samples : 0;
+	if (typeof event.startupMs === "number" && Number.isFinite(event.startupMs) && event.startupMs > 0 && event.startupMs < 6e4) {
+		const prevAvg = existing.avgStartupMs;
+		existing.avgStartupMs = prevAvg === null ? Math.round(event.startupMs) : Math.round(prevAvg * .75 + event.startupMs * .25);
+	}
+	const net = existing.networkStats[event.networkBucket] ?? {
+		samples: 0,
+		successes: 0
+	};
+	net.samples += 1;
+	if (event.success) net.successes += 1;
+	existing.networkStats[event.networkBucket] = net;
+	existing.lastUpdatedAt = ts;
+	map[host] = existing;
+	writeStatsMap(map);
+	if (options?.sendRemote !== false && typeof window !== "undefined") {
+		flushQueue.push({
+			providerHost: host,
+			format: event.format,
+			networkBucket: event.networkBucket,
+			startupMs: event.startupMs,
+			bufferDurationMs: event.bufferDurationMs,
+			success: event.success,
+			failureCategory: event.failureCategory,
+			height: event.height,
+			timestamp: ts
+		});
+		if (flushQueue.length > 40) flushQueue = flushQueue.slice(-40);
+		scheduleTelemetryFlush();
+	}
+	return existing;
+}
+// src/utils/smartBrain/sourceIntelligenceEngine.ts
+var BUDGET_STORAGE_KEY = "cp_data_budget_mb";
+var DATA_BUDGET_PRESETS = [
+	{
+		value: "unlimited",
+		label: "Unlimited",
+		maxHeight: 2160
+	},
+	{
+		value: "150",
+		label: "150 MB / hr (Ultra Saver)",
+		maxHeight: 240
+	},
+	{
+		value: "300",
+		label: "300 MB / hr (Data Saver)",
+		maxHeight: 360
+	},
+	{
+		value: "500",
+		label: "500 MB / hr (Balanced)",
+		maxHeight: 480
+	},
+	{
+		value: "1000",
+		label: "1 GB / hr (HD Cap)",
+		maxHeight: 720
+	}
+];
+function getSavedDataBudget() {
+	if (typeof localStorage === "undefined") return "unlimited";
+	try {
+		const val = localStorage.getItem(BUDGET_STORAGE_KEY);
+		if (val === "150" || val === "300" || val === "500" || val === "1000" || val === "unlimited") return val;
+	} catch {}
+	return "unlimited";
+}
+function setSavedDataBudget(preset) {
+	if (typeof localStorage === "undefined") return;
+	try {
+		localStorage.setItem(BUDGET_STORAGE_KEY, preset);
+	} catch {}
+}
+function getMaxHeightForBudget(dataSaver, budget) {
+	const presetInfo = DATA_BUDGET_PRESETS.find((p) => p.value === budget);
+	const budgetCap = presetInfo ? presetInfo.maxHeight : 2160;
+	return dataSaver ? Math.min(480, budgetCap) : budgetCap;
+}
+function extractHost(rawUrl) {
+	if (!rawUrl) return "";
+	if (rawUrl.startsWith("/api/")) return "cinepulse-api";
+	try {
+		return new URL(rawUrl).hostname.toLowerCase();
+	} catch {
+		return "";
+	}
+}
+function isAllowedPlaybackUrl(rawUrl) {
+	const trimmed = (rawUrl || "").trim();
+	if (!trimmed) return false;
+	if (trimmed.startsWith("/api/")) return true;
+	try {
+		const parsed = new URL(trimmed);
+		return parsed.protocol === "https:" || parsed.protocol === "http:";
+	} catch {
+		return false;
+	}
+}
+var preconnectedOrigins = /* @__PURE__ */ new Set();
+/**
+* Safely warms up TCP/TLS connection for an authorized source origin without downloading movie files.
+*/
+function preconnectAuthorizedOrigin(rawUrl) {
+	if (typeof document === "undefined" || !isAllowedPlaybackUrl(rawUrl)) return;
+	if (rawUrl.startsWith("/api/")) return;
+	try {
+		const origin = new URL(rawUrl).origin;
+		if (!origin || origin === window.location.origin || preconnectedOrigins.has(origin)) return;
+		if (preconnectedOrigins.size >= 16) return;
+		preconnectedOrigins.add(origin);
+		const link = document.createElement("link");
+		link.rel = "preconnect";
+		link.href = origin;
+		link.crossOrigin = "anonymous";
+		document.head.appendChild(link);
+	} catch {}
+}
+/**
+* Lightly preloads poster imagery for zero-wait detail transitions without wasting mobile data.
+*/
+function preloadPosterHint(posterUrl, dataSaver) {
+	if (typeof Image === "undefined" || dataSaver || !posterUrl) return;
+	if (!/^https?:\/\//i.test(posterUrl)) return;
+	const img = new Image();
+	img.decoding = "async";
+	img.referrerPolicy = "no-referrer";
+	img.src = posterUrl;
+}
+// src/components/PlaybackDiagnosticsPanel.tsx
+var STATUS_META = {
+	available: {
+		label: "Available",
+		badgeClass: "border-emerald-500/40 bg-emerald-950/50 text-emerald-300",
+		Icon: CircleCheck
+	},
+	checking: {
+		label: "Checking",
+		badgeClass: "border-sky-500/40 bg-sky-950/50 text-sky-300",
+		Icon: Activity
+	},
+	slow: {
+		label: "Slow",
+		badgeClass: "border-amber-500/40 bg-amber-950/50 text-amber-300",
+		Icon: Clock
+	},
+	unavailable: {
+		label: "Unavailable",
+		badgeClass: "border-rose-500/40 bg-rose-950/50 text-rose-300",
+		Icon: CircleX
+	},
+	unsupported: {
+		label: "Unsupported",
+		badgeClass: "border-orange-500/40 bg-orange-950/50 text-orange-300",
+		Icon: ShieldAlert
+	},
+	auth_required: {
+		label: "Authorization required",
+		badgeClass: "border-purple-500/40 bg-purple-950/50 text-purple-300",
+		Icon: Lock
+	}
+};
+function SourceStatusPill({ status }) {
+	const meta = STATUS_META[status] ?? STATUS_META.checking;
+	const Icon = meta.Icon;
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+		className: `inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap ${meta.badgeClass}`,
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
+			className: "h-3 w-3 shrink-0",
+			"aria-hidden": "true"
+		}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: meta.label })]
+	});
+}
+function PlaybackDiagnosticsPanel({ current, history, performanceSnapshot, dataBudget, onDataBudgetChange, retryBusy = false, reportBusy = false, onRetry, onReportProblem }) {
+	const [expanded, setExpanded] = import_react.useState(false);
+	if (!current) return null;
+	const isFailed = current.status === "unavailable" || current.status === "unsupported" || current.status === "auth_required";
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "border-t border-white/[0.06] bg-zinc-950/80 px-3 sm:px-4 py-2",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex flex-wrap items-center justify-between gap-2",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					onClick: () => setExpanded((prev) => !prev),
+					className: "inline-flex items-center gap-2 text-left text-xs text-zinc-300 hover:text-white transition-colors",
+					"aria-expanded": expanded,
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx(Activity, {
+							className: "h-3.5 w-3.5 text-rose-400 shrink-0",
+							"aria-hidden": "true"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "font-semibold",
+							children: "Smart Brain Diagnostics"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx(SourceStatusPill, { status: current.status }),
+						/* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, {
+							className: `h-3.5 w-3.5 text-zinc-500 transition-transform ${expanded ? "rotate-180" : ""}`,
+							"aria-hidden": "true"
+						})
+					]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-1.5",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						disabled: retryBusy,
+						onClick: onRetry,
+						className: "cp-btn-subtle inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
+							className: `h-3 w-3 ${retryBusy ? "animate-spin" : ""}`,
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Retry" })]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						disabled: reportBusy,
+						onClick: () => onReportProblem("not_playing"),
+						className: "cp-btn-subtle inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Flag, {
+							className: "h-3 w-3 text-rose-400",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Report Problem" })]
+					})]
+				})]
+			}),
+			isFailed && current.lastError && !expanded && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+				className: "mt-1.5 flex items-center gap-1.5 text-[11px] text-rose-300",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, {
+					className: "h-3 w-3 shrink-0",
+					"aria-hidden": "true"
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+					className: "truncate",
+					children: current.lastError
+				})]
+			}),
+			expanded && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "mt-3 space-y-3 rounded-xl border border-white/[0.07] bg-zinc-900/70 p-3 text-xs",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "grid grid-cols-2 sm:grid-cols-4 gap-2.5",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[10px] uppercase tracking-wider text-zinc-500",
+								children: "Source"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "font-medium text-zinc-100 truncate",
+								title: current.sourceName,
+								children: current.sourceName
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[10px] uppercase tracking-wider text-zinc-500",
+								children: "HTTP Status"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+								className: "font-mono-tabular text-zinc-100",
+								children: [current.httpStatus ? `HTTP ${current.httpStatus}` : "Browser-managed", typeof current.latencyMs === "number" && current.latencyMs > 0 ? ` · ${current.latencyMs}ms` : ""]
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[10px] uppercase tracking-wider text-zinc-500",
+								children: "Format"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "font-medium text-zinc-100",
+								children: current.format
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[10px] uppercase tracking-wider text-zinc-500",
+								children: "Codec Support"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "font-mono-tabular text-zinc-100 truncate",
+								children: current.codecSupport || "H.264"
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[10px] uppercase tracking-wider text-zinc-500",
+								children: "Buffer Ahead"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "font-mono-tabular text-zinc-100",
+								children: typeof current.bufferSeconds === "number" ? `${current.bufferSeconds.toFixed(1)}s` : "N/A (embed)"
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[10px] uppercase tracking-wider text-zinc-500",
+								children: "Network"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+								className: "inline-flex items-center gap-1 font-medium text-zinc-100 capitalize",
+								children: [current.networkState === "offline" ? /* @__PURE__ */ import_jsx_runtime.jsx(WifiOff, {
+									className: "h-3 w-3 text-rose-400",
+									"aria-hidden": "true"
+								}) : /* @__PURE__ */ import_jsx_runtime.jsx(Wifi, {
+									className: `h-3 w-3 ${current.networkState === "slow" ? "text-amber-400" : "text-emerald-400"}`,
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: current.networkState || "online" })]
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "col-span-2",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-[10px] uppercase tracking-wider text-zinc-500",
+									children: "Last Playback Error"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: `truncate ${current.lastError ? "text-rose-300" : "text-zinc-400"}`,
+									children: current.lastError || "No playback errors recorded"
+								})]
+							})
+						]
+					}),
+					onDataBudgetChange && dataBudget && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "border-t border-white/[0.06] pt-2.5 flex flex-wrap items-center justify-between gap-2",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-zinc-400 font-semibold",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Gauge, {
+								className: "h-3.5 w-3.5 text-emerald-400",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Data Budget Cap" })]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("select", {
+							value: dataBudget,
+							onChange: (e) => onDataBudgetChange(e.target.value),
+							"aria-label": "Maximum hourly data budget",
+							className: "rounded-lg border border-white/15 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-zinc-100 focus:border-rose-500 focus:outline-none",
+							children: DATA_BUDGET_PRESETS.map((preset) => /* @__PURE__ */ import_jsx_runtime.jsx("option", {
+								value: preset.value,
+								children: preset.label
+							}, preset.value))
+						})]
+					}),
+					performanceSnapshot && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "border-t border-white/[0.06] pt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[10px] uppercase tracking-wider text-zinc-500",
+								children: "First Frame"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "font-mono-tabular text-zinc-200",
+								children: performanceSnapshot.lastSelectionToFirstFrameMs !== null ? `${performanceSnapshot.lastSelectionToFirstFrameMs}ms` : "Not measured"
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[10px] uppercase tracking-wider text-zinc-500",
+								children: "Total Buffering"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+								className: "font-mono-tabular text-zinc-200",
+								children: [
+									(performanceSnapshot.totalBufferingMs / 1e3).toFixed(1),
+									"s (",
+									performanceSnapshot.bufferingEvents,
+									")"
+								]
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[10px] uppercase tracking-wider text-zinc-500",
+								children: "App Startup"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "font-mono-tabular text-zinc-200",
+								children: performanceSnapshot.coldStartupMs !== null ? `${performanceSnapshot.coldStartupMs}ms` : "Not measured"
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[10px] uppercase tracking-wider text-zinc-500",
+								children: "JS Heap"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "font-mono-tabular text-zinc-200",
+								children: performanceSnapshot.jsHeapUsedMb !== null ? `${performanceSnapshot.jsHeapUsedMb} MB` : "Unavailable"
+							})] })
+						]
+					}),
+					history.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "border-t border-white/[0.06] pt-2.5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+							className: "text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5",
+							children: [
+								"Tested Sources (",
+								history.length,
+								")"
+							]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "space-y-1 max-h-32 overflow-y-auto pr-1",
+							children: history.map((entry) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between gap-2 rounded-lg bg-zinc-950/70 px-2.5 py-1.5",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "font-medium text-zinc-200 truncate block",
+										children: entry.sourceName
+									}), entry.lastError && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "text-[10px] text-rose-300/90 truncate block",
+										children: entry.lastError
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx(SourceStatusPill, { status: entry.status })]
+							}, `${entry.sourceId}-${entry.checkedAt}`))
+						})]
+					})
+				]
+			})
+		]
+	});
+}
 // src/components/VastPreRollPlayer.tsx
+var imaSdkLoadPromise = null;
+function loadGoogleImaSdk(timeoutMs = 3800) {
+	if (typeof window === "undefined") return Promise.resolve(null);
+	const win = window;
+	if (win.google?.ima) return Promise.resolve(win.google.ima);
+	if (imaSdkLoadPromise) return imaSdkLoadPromise;
+	imaSdkLoadPromise = new Promise((resolve) => {
+		let settled = false;
+		const finish = (sdk) => {
+			if (settled) return;
+			settled = true;
+			window.clearTimeout(timer);
+			if (!sdk) imaSdkLoadPromise = null;
+			resolve(sdk);
+		};
+		const timer = window.setTimeout(() => finish(null), timeoutMs);
+		const existing = document.querySelector("script[data-cinepulse-ima=\"1\"]");
+		if (existing) {
+			existing.addEventListener("load", () => finish(win.google?.ima ?? null), { once: true });
+			existing.addEventListener("error", () => finish(null), { once: true });
+			return;
+		}
+		const script = document.createElement("script");
+		script.src = "https://imasdk.googleapis.com/js/sdkloader/ima3.js";
+		script.async = true;
+		script.dataset.cinepulseIma = "1";
+		script.onload = () => finish(win.google?.ima ?? null);
+		script.onerror = () => finish(null);
+		document.head.appendChild(script);
+	});
+	return imaSdkLoadPromise;
+}
 function formatAdTimer(seconds) {
 	const safe = Math.max(0, Math.ceil(seconds));
 	const m = Math.floor(safe / 60);
 	const s = safe % 60;
 	return `${m}:${String(s).padStart(2, "0")}`;
 }
-function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
+function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1, onComplete }) {
+	const podLabel = adTotal > 1 ? `Ad ${Math.min(adIndex, adTotal)} of ${adTotal}` : "Ad";
 	const videoRef = import_react.useRef(null);
+	const imaHostRef = import_react.useRef(null);
+	const imaContainerRef = import_react.useRef(null);
+	const imaDummyVideoRef = import_react.useRef(null);
+	const imaManagerRef = import_react.useRef(null);
+	const imaLoaderRef = import_react.useRef(null);
+	const imaDisplayRef = import_react.useRef(null);
 	const completedRef = import_react.useRef(false);
 	const startedRef = import_react.useRef(false);
 	const firedQuartilesRef = import_react.useRef(/* @__PURE__ */ new Set());
-	const vastUrl = (adConfig.preRollVastUrl ?? "").trim() || "https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_preroll_skippable&sz=640x480&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&correlator=";
+	const inmobiAppKey = (adConfig.inmobiAppKey ?? "").replace(/\D/g, "") || "10000272245";
+	const inmobiPlacementId = (adConfig.inmobiPlacementId ?? "").replace(/\D/g, "") || "10000936904";
+	const adEnvironment = adConfig.adEnvironment ?? "auto";
+	const configuredVast = (adConfig.preRollVastUrl ?? "").trim();
+	const vastUrl = adEnvironment === "test" && (!configuredVast || isInMobiVastUrl(configuredVast)) ? GOOGLE_IMA_SAMPLE_VAST_URL : configuredVast || buildInMobiVastUrl(inmobiPlacementId, inmobiAppKey) || DEFAULT_VAST_PREROLL_URL;
+	const isTestAd = adEnvironment === "test" || isGoogleTestVastUrl(vastUrl);
+	const useInMobiProxy = isInMobiVastUrl(vastUrl);
+	const isGoogleImaEligible = adConfig.useGoogleImaSdk !== false && !useInMobiProxy && /^https:\/\//i.test(vastUrl) && (isGoogleAdManagerVastUrl(vastUrl) || adEnvironment === "test");
 	const fallbackDirectMedia = (adConfig.preRollMediaUrl ?? "").trim();
-	const useVast = Boolean(vastUrl && /^https:\/\//i.test(vastUrl));
+	const useVast = Boolean(vastUrl && (/^https:\/\//i.test(vastUrl) || vastUrl.startsWith("/api/ads/")));
 	const [status, setStatus] = import_react.useState(() => useVast ? "loading" : "fallback");
 	const [vastAd, setVastAd] = import_react.useState(null);
 	const [muted, setMuted] = import_react.useState(false);
+	const [imaReady, setImaReady] = import_react.useState(false);
 	const [currentTime, setCurrentTime] = import_react.useState(0);
 	const [duration, setDuration] = import_react.useState(0);
 	const [fallbackSkipLeft, setFallbackSkipLeft] = import_react.useState(() => Math.max(2, adConfig.preRollSkipSec ?? 5));
-	const finishAd = () => {
+	const finishAd = (adDisplayed = false) => {
 		if (completedRef.current) return;
 		completedRef.current = true;
-		onComplete();
+		try {
+			imaManagerRef.current?.destroy();
+		} catch {}
+		imaManagerRef.current = null;
+		try {
+			imaLoaderRef.current?.destroy();
+		} catch {}
+		imaLoaderRef.current = null;
+		try {
+			imaDisplayRef.current?.destroy();
+		} catch {}
+		imaDisplayRef.current = null;
+		onComplete(adDisplayed);
 	};
 	import_react.useEffect(() => {
 		completedRef.current = false;
@@ -13173,10 +15075,11 @@ function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
 		setCurrentTime(0);
 		setDuration(0);
 		setMuted(false);
+		setImaReady(false);
 		setFallbackSkipLeft(Math.max(2, adConfig.preRollSkipSec ?? 5));
 		if (!useVast) {
-			if (!fallbackDirectMedia && !adConfig.preRollTitle) {
-				finishAd();
+			if (!fallbackDirectMedia) {
+				finishAd(false);
 				return;
 			}
 			setVastAd(null);
@@ -13184,38 +15087,155 @@ function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
 			return;
 		}
 		let cancelled = false;
+		let resizeObserver = null;
 		setStatus("loading");
 		setVastAd(null);
+		const runDirectVastFallback = () => {
+			if (cancelled || completedRef.current) return;
+			const proxyEndpoint = useInMobiProxy ? apiUrl(`/api/ads/inmobi/vast?appKey=${encodeURIComponent(inmobiAppKey)}&placementId=${encodeURIComponent(inmobiPlacementId)}`) : "";
+			fetchAndParseVastAd(vastUrl, {
+				defaultSkipSec: adConfig.preRollSkipSec ?? 5,
+				preferProxy: useInMobiProxy,
+				proxyResolver: (target) => useInMobiProxy && proxyEndpoint ? proxyEndpoint : apiUrl(`/api/ads/vast?url=${encodeURIComponent(target)}`),
+				timeoutMs: 4500
+			}).then((parsed) => {
+				if (cancelled || completedRef.current) return;
+				if (parsed && parsed.mediaUrl) {
+					setVastAd(parsed);
+					setDuration(parsed.durationSec || 0);
+					setStatus("playing");
+				} else if (fallbackDirectMedia) setStatus("fallback");
+				else {
+					window.clearTimeout(safetyTimer);
+					finishAd(false);
+				}
+			});
+		};
 		const safetyTimer = window.setTimeout(() => {
-			if (!cancelled && !startedRef.current) {
+			if (!cancelled && !startedRef.current && !completedRef.current) {
 				if (fallbackDirectMedia) setStatus("fallback");
-				else finishAd();
+				else finishAd(false);
 			}
-		}, 6500);
-		fetchAndParseVastAd(vastUrl, {
-			defaultSkipSec: adConfig.preRollSkipSec ?? 5,
-			proxyResolver: (target) => apiUrl(`/api/ads/vast?url=${encodeURIComponent(target)}`),
-			timeoutMs: 4500
-		}).then((parsed) => {
-			if (cancelled) return;
-			if (parsed && parsed.mediaUrl) {
-				setVastAd(parsed);
-				setDuration(parsed.durationSec || 0);
-				setStatus("playing");
-			} else if (fallbackDirectMedia) setStatus("fallback");
-			else {
-				window.clearTimeout(safetyTimer);
-				finishAd();
-			}
-		});
+		}, 7e3);
+		if (isGoogleImaEligible) {
+			setStatus("ima");
+			loadGoogleImaSdk(3800).then((ima) => {
+				if (cancelled || completedRef.current) return;
+				const container = imaContainerRef.current;
+				const host = imaHostRef.current;
+				if (!ima || !container || !host) {
+					setStatus("loading");
+					runDirectVastFallback();
+					return;
+				}
+				try {
+					const rect = host.getBoundingClientRect();
+					const width = Math.max(300, Math.round(rect.width || 640));
+					const height = Math.max(168, Math.round(rect.height || 360));
+					const displayContainer = new ima.AdDisplayContainer(container, imaDummyVideoRef.current ?? void 0);
+					imaDisplayRef.current = displayContainer;
+					displayContainer.initialize();
+					const loader = new ima.AdsLoader(displayContainer);
+					imaLoaderRef.current = loader;
+					loader.addEventListener(ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, (event) => {
+						if (cancelled || completedRef.current) return;
+						const mgr = event?.getAdsManager?.(imaDummyVideoRef.current ?? void 0);
+						if (!mgr) {
+							setStatus("loading");
+							runDirectVastFallback();
+							return;
+						}
+						imaManagerRef.current = mgr;
+						mgr.addEventListener(ima.AdEvent.Type.STARTED, () => {
+							if (cancelled || completedRef.current) return;
+							startedRef.current = true;
+							setImaReady(true);
+						});
+						mgr.addEventListener(ima.AdEvent.Type.VOLUME_CHANGED, () => {
+							try {
+								setMuted(mgr.getVolume() === 0);
+							} catch {}
+						});
+						mgr.addEventListener(ima.AdEvent.Type.SKIPPED, () => finishAd(true));
+						mgr.addEventListener(ima.AdEvent.Type.COMPLETE, () => finishAd(true));
+						mgr.addEventListener(ima.AdEvent.Type.ALL_ADS_COMPLETED, () => finishAd(startedRef.current));
+						mgr.addEventListener(ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, () => finishAd(startedRef.current));
+						mgr.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, () => {
+							if (!startedRef.current) {
+								setStatus("loading");
+								runDirectVastFallback();
+							} else finishAd(true);
+						});
+						try {
+							mgr.init(width, height, ima.ViewMode.NORMAL);
+							mgr.setVolume(1);
+							mgr.start();
+						} catch {
+							try {
+								mgr.setVolume(0);
+								setMuted(true);
+								mgr.start();
+							} catch {
+								setStatus("loading");
+								runDirectVastFallback();
+							}
+						}
+						if (typeof ResizeObserver !== "undefined" && host) {
+							resizeObserver = new ResizeObserver((entries) => {
+								const box = entries[0]?.contentRect;
+								if (!box || !imaManagerRef.current) return;
+								const w = Math.max(160, Math.round(box.width));
+								const h = Math.max(90, Math.round(box.height));
+								try {
+									imaManagerRef.current.resize(w, h, ima.ViewMode.NORMAL);
+								} catch {}
+							});
+							resizeObserver.observe(host);
+						}
+					});
+					loader.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, () => {
+						if (cancelled || completedRef.current) return;
+						setStatus("loading");
+						runDirectVastFallback();
+					});
+					const req = new ima.AdsRequest();
+					req.adTagUrl = buildVastRequestUrl(vastUrl);
+					req.linearAdSlotWidth = width;
+					req.linearAdSlotHeight = height;
+					req.nonLinearAdSlotWidth = width;
+					req.nonLinearAdSlotHeight = Math.round(height / 3);
+					loader.requestAds(req);
+				} catch {
+					setStatus("loading");
+					runDirectVastFallback();
+				}
+			});
+		} else runDirectVastFallback();
 		return () => {
 			cancelled = true;
 			window.clearTimeout(safetyTimer);
+			resizeObserver?.disconnect();
+			try {
+				imaManagerRef.current?.destroy();
+			} catch {}
+			imaManagerRef.current = null;
+			try {
+				imaLoaderRef.current?.destroy();
+			} catch {}
+			imaLoaderRef.current = null;
+			try {
+				imaDisplayRef.current?.destroy();
+			} catch {}
+			imaDisplayRef.current = null;
 		};
 	}, [
 		videoKey,
 		vastUrl,
 		useVast,
+		useInMobiProxy,
+		isGoogleImaEligible,
+		inmobiAppKey,
+		inmobiPlacementId,
 		fallbackDirectMedia,
 		adConfig.preRollSkipSec
 	]);
@@ -13230,7 +15250,7 @@ function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
 			setMuted(true);
 			videoRef.current.play().catch(() => {
 				fireVastBeacon(vastAd.errorUrls);
-				finishAd();
+				finishAd(false);
 			});
 		});
 	}, [status, vastAd]);
@@ -13242,6 +15262,14 @@ function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
 		return () => window.clearTimeout(t);
 	}, [status, fallbackSkipLeft]);
 	const handleToggleMute = () => {
+		if (status === "ima" && imaManagerRef.current) {
+			const nextMuted = !muted;
+			try {
+				imaManagerRef.current.setVolume(nextMuted ? 0 : 1);
+			} catch {}
+			setMuted(nextMuted);
+			return;
+		}
 		const vid = videoRef.current;
 		if (!vid) return;
 		const nextMuted = !muted;
@@ -13251,18 +15279,66 @@ function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
 	};
 	const handleSkip = () => {
 		if (vastAd) fireVastBeacon(vastAd.tracking.skip);
-		finishAd();
+		finishAd(true);
 	};
 	const handleClickAdvertiser = () => {
 		if (vastAd?.clickTrackingUrls?.length) fireVastBeacon(vastAd.clickTrackingUrls);
 	};
+	if (status === "ima") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		ref: imaHostRef,
+		role: "dialog",
+		"aria-label": isTestAd ? "Test Video Advertisement" : "Video Advertisement",
+		className: "absolute inset-0 z-40 overflow-hidden bg-black select-none",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsx("video", {
+				ref: imaDummyVideoRef,
+				playsInline: true,
+				className: "hidden h-full w-full object-contain",
+				muted: true
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				ref: imaContainerRef,
+				className: "absolute inset-0 h-full w-full"
+			}),
+			!imaReady && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "pointer-events-none absolute inset-0 flex items-center justify-center bg-black/85",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/90 px-4 py-2 text-xs font-medium text-zinc-200",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
+						className: "h-3.5 w-3.5 animate-spin text-amber-400",
+						"aria-hidden": "true"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isTestAd ? "Loading test ad..." : "Loading ad..." })]
+				})
+			}),
+			isTestAd && imaReady && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "pointer-events-none absolute left-3 top-3 z-50 rounded bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-950 shadow",
+				children: "Test Ad"
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+				type: "button",
+				onClick: handleToggleMute,
+				"aria-label": muted ? "Unmute ad" : "Mute ad",
+				className: "absolute right-3 top-3 z-50 inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full border border-white/20 bg-black/70 px-2.5 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/90",
+				children: muted ? /* @__PURE__ */ import_jsx_runtime.jsx(VolumeX, {
+					className: "h-4 w-4 text-amber-400",
+					"aria-hidden": "true"
+				}) : /* @__PURE__ */ import_jsx_runtime.jsx(Volume2, {
+					className: "h-4 w-4",
+					"aria-hidden": "true"
+				})
+			})
+		]
+	});
 	if (status === "loading") return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		role: "dialog",
 		"aria-label": "Loading advertisement",
-		className: "absolute inset-0 z-40 flex items-center justify-center bg-black",
+		className: "absolute inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-[2px]",
 		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "flex items-center gap-2.5 rounded-full border border-white/15 bg-zinc-900/90 px-4 py-2 text-xs font-medium text-zinc-200",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "h-2 w-2 rounded-full bg-amber-400 animate-pulse" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Starting ad..." })]
+			className: "flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/90 px-4 py-2 text-xs font-medium text-zinc-200",
+			children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
+				className: "h-3.5 w-3.5 animate-spin text-amber-400",
+				"aria-hidden": "true"
+			}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: adTotal > 1 ? `Loading ${podLabel}...` : isTestAd ? "Loading test ad..." : "Starting ad..." })]
 		})
 	});
 	if (status === "playing" && vastAd) {
@@ -13274,7 +15350,7 @@ function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
 		const remainingSec = Math.max(0, effectiveDuration - currentTime);
 		return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			role: "dialog",
-			"aria-label": "Skippable Video Advertisement",
+			"aria-label": isTestAd ? "Skippable Test Video Advertisement" : "Skippable Video Advertisement",
 			className: "absolute inset-0 z-40 overflow-hidden bg-black select-none",
 			children: [
 				/* @__PURE__ */ import_jsx_runtime.jsx("video", {
@@ -13318,12 +15394,12 @@ function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
 					},
 					onEnded: () => {
 						fireVastBeacon(vastAd.tracking.complete);
-						finishAd();
+						finishAd(true);
 					},
 					onError: () => {
 						fireVastBeacon(vastAd.errorUrls);
 						if (fallbackDirectMedia) setStatus("fallback");
-						else finishAd();
+						else finishAd(false);
 					}
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/75 to-transparent" }),
@@ -13334,7 +15410,7 @@ function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
 						className: "inline-flex items-center gap-2 rounded-md bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-950",
-							children: "Ad"
+							children: adTotal > 1 ? isTestAd ? `Test ${podLabel}` : podLabel : isTestAd ? "Test Ad" : "Ad"
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "font-mono-tabular text-zinc-200",
 							children: formatAdTimer(remainingSec)
@@ -13375,7 +15451,7 @@ function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
 						type: "button",
 						onClick: handleSkip,
 						className: "inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-white/35 bg-black/85 px-4 text-xs font-bold text-white shadow-lg backdrop-blur-md transition hover:bg-zinc-900 active:scale-95 sm:text-sm",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Skip Ad" }), /* @__PURE__ */ import_jsx_runtime.jsx(SkipForward, {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: adIndex < adTotal ? `Skip (${adTotal - adIndex} left)` : "Skip Ad" }), /* @__PURE__ */ import_jsx_runtime.jsx(SkipForward, {
 							className: "h-4 w-4 fill-white",
 							"aria-hidden": "true"
 						})]
@@ -13412,19 +15488,19 @@ function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
 				muted: true,
 				playsInline: true,
 				loop: true,
-				className: "absolute inset-0 h-full w-full object-cover opacity-80"
+				className: "absolute inset-0 h-full w-full object-contain bg-black"
 			}) : /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 				src: fallbackDirectMedia,
 				alt: adConfig.preRollTitle,
 				referrerPolicy: "no-referrer",
-				className: "absolute inset-0 h-full w-full object-cover opacity-80"
+				className: "absolute inset-0 h-full w-full object-contain bg-black"
 			})),
-			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/35" }),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/30" }),
 			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "relative z-10 flex items-center justify-between gap-2",
 				children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 					className: "rounded bg-amber-400 px-2 py-0.5 text-[11px] font-bold uppercase text-zinc-950",
-					children: "Ad"
+					children: adTotal > 1 ? isTestAd ? `Test ${podLabel}` : podLabel : isTestAd ? "Test Ad" : "Ad"
 				})
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -13456,7 +15532,7 @@ function VastPreRollPlayer({ adConfig, videoKey, onComplete }) {
 					})
 				}) : /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
-					onClick: finishAd,
+					onClick: () => finishAd(true),
 					className: "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/35 bg-black/85 px-4 text-xs font-bold text-white hover:bg-zinc-900",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Skip Ad" }), /* @__PURE__ */ import_jsx_runtime.jsx(SkipForward, {
 						className: "h-4 w-4 fill-white",
@@ -13574,15 +15650,163 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 	const [isFullDisplay, setIsFullDisplay] = import_react.useState(false);
 	const [fillCover, setFillCover] = import_react.useState(false);
 	const [controlsVisible, setControlsVisible] = import_react.useState(true);
-	const nativeAdmobActive = hasNativeAdmobEngine() && Boolean(adConfig?.enabled);
-	const canShowVastOverlay = Boolean(adConfig?.enabled && adConfig?.preRollEnabled && (adConfig.preRollVastUrl || adConfig.preRollMediaUrl || adConfig.preRollTitle));
-	const [preRollDismissed, setPreRollDismissed] = import_react.useState(() => nativeAdmobActive ? true : !canShowVastOverlay);
-	const lastAdmobTriggerVideoRef = import_react.useRef("");
+	const AD_FREE_STORAGE_KEY = "cp_ad_free_until";
+	const AD_HISTORY_STORAGE_KEY = "cp_ad_history_ts";
+	const AD_WINDOW_MS = 18e5;
+	const AD_MIN_GAP_MS = 72e4;
+	const MAX_ADS_PER_WINDOW = 2;
+	const readRecentAdTimestamps = import_react.useCallback(() => {
+		try {
+			const raw = localStorage.getItem(AD_HISTORY_STORAGE_KEY);
+			const parsed = raw ? JSON.parse(raw) : [];
+			if (!Array.isArray(parsed)) return [];
+			const cutoff = Date.now() - AD_WINDOW_MS;
+			return parsed.filter((ts) => typeof ts === "number" && Number.isFinite(ts) && ts > cutoff);
+		} catch {
+			return [];
+		}
+	}, []);
+	const recordAdShown = import_react.useCallback(() => {
+		try {
+			const next = [...readRecentAdTimestamps(), Date.now()].slice(-2);
+			localStorage.setItem(AD_HISTORY_STORAGE_KEY, JSON.stringify(next));
+		} catch {}
+	}, [readRecentAdTimestamps]);
+	const [adFreeUntil, setAdFreeUntil] = import_react.useState(() => {
+		try {
+			const saved = Number(localStorage.getItem(AD_FREE_STORAGE_KEY) || "0");
+			return Number.isFinite(saved) && saved > Date.now() ? saved : 0;
+		} catch {
+			return 0;
+		}
+	});
+	const canShowScheduledAd = import_react.useCallback(() => {
+		if (adFreeUntil > Date.now()) return false;
+		const recent = readRecentAdTimestamps();
+		if (recent.length >= MAX_ADS_PER_WINDOW) return false;
+		const lastTs = recent[recent.length - 1] ?? 0;
+		return lastTs === 0 || Date.now() - lastTs >= AD_MIN_GAP_MS;
+	}, [adFreeUntil, readRecentAdTimestamps]);
+	const [adFreeRemainingSec, setAdFreeRemainingSec] = import_react.useState(0);
+	const [rewardedBusy, setRewardedBusy] = import_react.useState(false);
+	const [nativeAdShowing, setNativeAdShowing] = import_react.useState(false);
+	const AD_POD_TOTAL = 2;
+	const MID_ROLL_INTERVAL_SEC = 2400;
+	const [midRollRound, setMidRollRound] = import_react.useState(0);
+	const [adPodIndex, setAdPodIndex] = import_react.useState(1);
+	const watchSecondsSinceLastAdRef = import_react.useRef(0);
+	const [bufferedEndSec, setBufferedEndSec] = import_react.useState(0);
+	const [videoDurationSec, setVideoDurationSec] = import_react.useState(0);
+	const [isMuted, setIsMuted] = import_react.useState(false);
+	const [ytControlsVisible, setYtControlsVisible] = import_react.useState(true);
+	const [reportMenuOpen, setReportMenuOpen] = import_react.useState(false);
+	const [reportBusy, setReportBusy] = import_react.useState(false);
+	const [playerBrightness, setPlayerBrightness] = import_react.useState(1);
+	const [gestureHud, setGestureHud] = import_react.useState(null);
+	const [doubleTapBadge, setDoubleTapBadge] = import_react.useState(null);
+	const touchGestureRef = import_react.useRef(null);
+	const lastTapRef = import_react.useRef(null);
+	const singleTapTimerRef = import_react.useRef(null);
+	const gestureHudTimerRef = import_react.useRef(null);
+	const doubleTapTimerRef = import_react.useRef(null);
+	const probedMirrorUrlsRef = import_react.useRef(/* @__PURE__ */ new Set());
+	const ytHideTimerRef = import_react.useRef(null);
+	const revealYtControls = import_react.useCallback(() => {
+		setYtControlsVisible(true);
+		if (ytHideTimerRef.current !== null) {
+			window.clearTimeout(ytHideTimerRef.current);
+			ytHideTimerRef.current = null;
+		}
+		const el = videoElRef.current;
+		if (el && !el.paused) ytHideTimerRef.current = window.setTimeout(() => {
+			setYtControlsVisible(false);
+			ytHideTimerRef.current = null;
+		}, 3200);
+	}, []);
+	const syncBufferMetrics = import_react.useCallback((el) => {
+		if (!el) return;
+		const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 0;
+		if (dur > 0) setVideoDurationSec(dur);
+		const cur = Number.isFinite(el.currentTime) ? el.currentTime : 0;
+		let end = 0;
+		try {
+			const b = el.buffered;
+			for (let i = 0; i < b.length; i += 1) if (b.start(i) <= cur + 2 && b.end(i) > end) end = b.end(i);
+			if (end === 0 && b.length > 0) end = b.end(b.length - 1);
+		} catch {}
+		setBufferedEndSec(end);
+		setIsMuted(Boolean(el.muted));
+	}, []);
+	const [adCountdownSec, setAdCountdownSec] = import_react.useState(null);
+	const adPausedResumeSecRef = import_react.useRef(null);
+	const lastAdAttemptAtRef = import_react.useRef(0);
+	const adCountdownValRef = import_react.useRef(null);
+	const isAdFreeActive = adFreeUntil > Date.now();
+	const nativeAdmobActive = hasNativeAdmobEngine() && Boolean(adConfig?.enabled) && !isAdFreeActive;
+	const canShowVastOverlay = Boolean(!isAdFreeActive && adConfig?.enabled && adConfig?.preRollEnabled && (adConfig.inmobiPlacementId || adConfig.preRollVastUrl || adConfig.preRollMediaUrl || adConfig.preRollTitle));
+	const [preRollDismissed, setPreRollDismissed] = import_react.useState(() => true);
+	const lastAdmobTriggerKeyRef = import_react.useRef("");
 	const shouldShowPreRoll = canShowVastOverlay;
+	const isAnyAdVisible = nativeAdShowing || shouldShowPreRoll && !preRollDismissed && Boolean(adConfig);
+	const [playbackPhase, setPlaybackPhase] = import_react.useState("IDLE");
+	const [isVideoPaused, setIsVideoPaused] = import_react.useState(false);
+	const [networkState, setNetworkState] = import_react.useState(() => {
+		if (typeof navigator === "undefined") return "online";
+		if (!navigator.onLine) return "offline";
+		return isSlowNetworkConnection(false) ? "slow" : "online";
+	});
+	const [currentDiagnostic, setCurrentDiagnostic] = import_react.useState(null);
+	const [diagnosticHistory, setDiagnosticHistory] = import_react.useState([]);
+	const [liveBufferAheadSec, setLiveBufferAheadSec] = import_react.useState(null);
+	const [dataBudget, setDataBudget] = import_react.useState(getSavedDataBudget);
+	const handleDataBudgetChange = import_react.useCallback((next) => {
+		setDataBudget(next);
+		setSavedDataBudget(next);
+		const maxH = getMaxHeightForBudget(Boolean(dataSaver), next);
+		if (next !== "unlimited" && maxH <= 480) setPreferredQualityHeight(String(maxH));
+	}, [dataSaver]);
+	const codecSummaryLabel = import_react.useMemo(() => {
+		const caps = getBrowserCodecCapabilities();
+		const parts = ["H.264"];
+		if (caps.hevc) parts.push("HEVC");
+		if (caps.av1) parts.push("AV1");
+		if (caps.vp9) parts.push("VP9");
+		return parts.join(" / ");
+	}, []);
+	const recordDiagnostic = import_react.useCallback((entry) => {
+		const full = {
+			...entry,
+			sourceHost: entry.sourceHost ?? "",
+			codecSupport: entry.codecSupport ?? codecSummaryLabel,
+			networkState: entry.networkState ?? networkState,
+			checkedAt: Date.now()
+		};
+		setCurrentDiagnostic(full);
+		if (entry.status !== "checking") setDiagnosticHistory((prev) => {
+			const filtered = prev.filter((item) => item.sourceId !== full.sourceId);
+			return [full, ...filtered].slice(0, 12);
+		});
+	}, [codecSummaryLabel, networkState]);
 	const [hlsLevels, setHlsLevels] = import_react.useState([]);
 	const [selectedHlsLevel, setSelectedHlsLevel] = import_react.useState(-1);
 	const [activeHlsLevel, setActiveHlsLevel] = import_react.useState(-1);
-	const [qualityAutoMode, setQualityAutoMode] = import_react.useState(true);
+	const [preferredQualityHeight, setPreferredQualityHeight] = import_react.useState(() => {
+		try {
+			const saved = localStorage.getItem("cp_locked_quality");
+			if (saved && /^(auto|144|240|360|480|720|1080)$/.test(saved)) return saved;
+		} catch {}
+		return "480";
+	});
+	const preferredQualityRef = import_react.useRef(preferredQualityHeight);
+	preferredQualityRef.current = preferredQualityHeight;
+	const [hlsAudioTracks, setHlsAudioTracks] = import_react.useState([]);
+	const [selectedHlsAudioTrack, setSelectedHlsAudioTrack] = import_react.useState(-1);
+	const [activeHlsAudioTrack, setActiveHlsAudioTrack] = import_react.useState(-1);
+	const [hlsSubtitleTracks, setHlsSubtitleTracks] = import_react.useState([]);
+	const [selectedHlsSubtitleTrack, setSelectedHlsSubtitleTrack] = import_react.useState(-1);
+	const [subtitleMenuOpen, setSubtitleMenuOpen] = import_react.useState(false);
+	const [audioMenuOpen, setAudioMenuOpen] = import_react.useState(false);
+	const [qualityAutoMode, setQualityAutoMode] = import_react.useState(false);
 	const [isBuffering, setIsBuffering] = import_react.useState(false);
 	const [qualityMenuOpen, setQualityMenuOpen] = import_react.useState(false);
 	const [sportsStreams, setSportsStreams] = import_react.useState([]);
@@ -13605,9 +15829,12 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 	const checkedServerIdsRef = import_react.useRef(/* @__PURE__ */ new Set());
 	const autoBlockedIdsRef = import_react.useRef(/* @__PURE__ */ new Set());
 	const autoHopCountRef = import_react.useRef(0);
+	const autoResolveAttemptedRef = import_react.useRef(/* @__PURE__ */ new Set());
 	const lastHistoryWriteSecRef = import_react.useRef(-10);
 	const appliedInitialSeekRef = import_react.useRef(false);
 	const pendingResumeSecRef = import_react.useRef(null);
+	const lastKnownPlaybackSecRef = import_react.useRef(0);
+	const waitStartTimeRef = import_react.useRef(0);
 	const lastDurationRef = import_react.useRef(0);
 	const stallTimerRef = import_react.useRef(null);
 	const loadWatchdogRef = import_react.useRef(null);
@@ -13616,7 +15843,10 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		lastTriggeredIdxRef.current = -1;
 	}, []);
 	const handleCopyAppShareLink = import_react.useCallback(async () => {
-		const shareUrl = buildInviteUrl({ watch: video.id });
+		const shareUrl = buildInviteUrl({
+			watch: video.id,
+			title: sanitizeDisplayTitle(video.title)
+		});
 		try {
 			if (navigator.share) {
 				await navigator.share({
@@ -13653,7 +15883,78 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		return /24x7\s*tv|other\s*feed|streams2\.sofast\.tv\/ptnr-yupptv\/title-cricketgold|Willow_TV\.m3u8|b17adfe543354fdd8d189b110617cddd/i.test(`${srv.label || ""} ${srv.embedUrl || ""}`);
 	}, []);
 	const allServers = import_react.useMemo(() => {
-		const cleaned = sanitizeEmbedServers([...video.servers, ...resolvedServers], video.imdbId);
+		const baseList = [...video.servers, ...resolvedServers];
+		if (!isLiveSportsMatch && baseList.length < 4) {
+			const imdbCandidate = (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) ? video.imdbId.trim().toLowerCase() : "") || baseList.map((s) => `${s.embedUrl || ""} ${s.sourceUrl || ""}`.match(/\b(tt\d{6,10})\b/i)?.[1]).find(Boolean)?.toLowerCase() || "";
+			const isSeriesItem = (video.category || "").toLowerCase() === "series";
+			if (imdbCandidate) baseList.push(...buildVerifiedMovieMirrors(imdbCandidate, isSeriesItem));
+			else {
+				const tmdbId = video.id.match(/^n27-(\d{2,10})$/i)?.[1] || baseList.map((s) => s.embedUrl?.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1]).find(Boolean) || "";
+				if (tmdbId) {
+					const p = isSeriesItem ? "tv" : "movie";
+					const epPath = isSeriesItem ? "/1/1" : "";
+					const epDash = isSeriesItem ? "-1-1" : "";
+					baseList.push({
+						id: `srv-syn-ae-${tmdbId}`,
+						label: "Mirror · AutoEmbed",
+						embedUrl: isSeriesItem ? `https://autoembed.me/tv/tmdb/${tmdbId}${epDash}` : `https://autoembed.me/movie/tmdb/${tmdbId}`,
+						sourceUrl: `https://autoembed.me/${p}/tmdb/${tmdbId}`,
+						sourceHost: "autoembed.me",
+						kind: "iframe",
+						quality: "Auto"
+					}, {
+						id: `srv-syn-vr-${tmdbId}`,
+						label: "Mirror · VidRift",
+						embedUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`,
+						sourceUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`,
+						sourceHost: "embed.vidrift.net",
+						kind: "iframe",
+						quality: "Auto"
+					}, {
+						id: `srv-syn-rv-${tmdbId}`,
+						label: "Mirror · RiveStream",
+						embedUrl: isSeriesItem ? `https://rivestream.app/embed?type=tv&id=${tmdbId}&season=1&episode=1` : `https://rivestream.app/embed?type=movie&id=${tmdbId}`,
+						sourceUrl: `https://rivestream.app/`,
+						sourceHost: "rivestream.app",
+						kind: "iframe",
+						quality: "Auto"
+					}, {
+						id: `srv-syn-ma-${tmdbId}`,
+						label: "Mirror · MoviesAPI",
+						embedUrl: isSeriesItem ? `https://moviesapi.club/tv/${tmdbId}${epDash}` : `https://moviesapi.club/movie/${tmdbId}`,
+						sourceUrl: `https://moviesapi.club/`,
+						sourceHost: "moviesapi.club",
+						kind: "iframe",
+						quality: "Auto"
+					}, {
+						id: `srv-syn-es-${tmdbId}`,
+						label: "Mirror · EmbedSU",
+						embedUrl: `https://embed.su/embed/${p}/${tmdbId}${epPath}`,
+						sourceUrl: `https://embed.su/`,
+						sourceHost: "embed.su",
+						kind: "iframe",
+						quality: "Auto"
+					}, {
+						id: `srv-syn-me-${tmdbId}`,
+						label: "Mirror · MultiEmbed",
+						embedUrl: isSeriesItem ? `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=1&e=1` : `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1`,
+						sourceUrl: `https://multiembed.mov/`,
+						sourceHost: "multiembed.mov",
+						kind: "iframe",
+						quality: "Auto"
+					}, {
+						id: `srv-syn-vp-${tmdbId}`,
+						label: "Mirror · VidPrime",
+						embedUrl: `https://vidprime.top/embed/${p}/${tmdbId}${epPath}`,
+						sourceUrl: `https://vidprime.top/`,
+						sourceHost: "vidprime.top",
+						kind: "iframe",
+						quality: "Auto"
+					});
+				}
+			}
+		}
+		const cleaned = sanitizeEmbedServers(baseList, video.imdbId);
 		const byUrl = /* @__PURE__ */ new Map();
 		for (const s of cleaned) {
 			const prev = byUrl.get(s.embedUrl);
@@ -13674,11 +15975,19 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			};
 			return unique.sort((a, b) => rank(a) - rank(b));
 		}
-		return unique.sort((a, b) => {
+		const safeUnique = isLiveSportsMatch ? unique : (() => {
+			const hindiSafe = unique.filter((s) => isHindiSafeServer(s));
+			return hindiSafe.length > 0 ? hindiSafe : unique;
+		})();
+		const isHindiPreferredServer = (srv) => /\b(hindi|hin|hinglish|filmyfly|hdhub|vega|archive)\b/i.test(`${srv.label || ""} ${srv.sourceHost || ""} ${srv.embedUrl || ""}`);
+		return safeUnique.sort((a, b) => {
 			const aDirect = a.kind === "video" ? 0 : 1;
 			const bDirect = b.kind === "video" ? 0 : 1;
 			if (aDirect !== bDirect) return aDirect - bDirect;
-			return (isHlsStreamUrl(a.embedUrl) ? 0 : 1) - (isHlsStreamUrl(b.embedUrl) ? 0 : 1);
+			const aHls = isHlsStreamUrl(a.embedUrl) ? 0 : 1;
+			const bHls = isHlsStreamUrl(b.embedUrl) ? 0 : 1;
+			if (aHls !== bHls) return aHls - bHls;
+			return (isHindiPreferredServer(a) ? 0 : 1) - (isHindiPreferredServer(b) ? 0 : 1);
 		});
 	}, [
 		video.servers,
@@ -13722,20 +16031,77 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		else if (qRank >= 720) score += 250;
 		return score;
 	}, [inferServerQualityRank]);
+	const initDataSaverRef = import_react.useRef(dataSaver);
+	initDataSaverRef.current = dataSaver;
+	const initIsLiveSportsRef = import_react.useRef(isLiveSportsMatch);
+	initIsLiveSportsRef.current = isLiveSportsMatch;
+	const initIsFallbackTvRef = import_react.useRef(isFallbackTvServer);
+	initIsFallbackTvRef.current = isFallbackTvServer;
+	const initScoreDirectRef = import_react.useRef(scoreDirectServerForSaver);
+	initScoreDirectRef.current = scoreDirectServerForSaver;
+	const initStopSpeechRef = import_react.useRef(stopSpeech);
+	initStopSpeechRef.current = stopSpeech;
+	const initCanShowAdRef = import_react.useRef(canShowScheduledAd);
+	initCanShowAdRef.current = canShowScheduledAd;
+	const initCanShowVastRef = import_react.useRef(canShowVastOverlay);
+	initCanShowVastRef.current = canShowVastOverlay;
+	import_react.useEffect(() => {
+		const updateNet = () => {
+			if (typeof navigator === "undefined") return;
+			if (!navigator.onLine) {
+				setNetworkState("offline");
+				return;
+			}
+			setNetworkState(isSlowNetworkConnection(false) ? "slow" : "online");
+		};
+		updateNet();
+		window.addEventListener("online", updateNet);
+		window.addEventListener("offline", updateNet);
+		const conn = navigator.connection;
+		conn?.addEventListener?.("change", updateNet);
+		return () => {
+			window.removeEventListener("online", updateNet);
+			window.removeEventListener("offline", updateNet);
+			conn?.removeEventListener?.("change", updateNet);
+		};
+	}, []);
 	import_react.useEffect(() => {
 		const initialServers = videoServersRef.current;
-		const slowNet = isSlowNetworkConnection(dataSaver);
+		const slowNet = isSlowNetworkConnection(initDataSaverRef.current);
 		const inSandbox = isRunningInSandboxedIframe();
 		const directCandidates = initialServers.filter((s) => s.kind === "video");
 		const requestedServer = initialServerId ? initialServers.find((s) => s.id === initialServerId) : void 0;
 		let initialPick = requestedServer ?? initialServers[0];
-		if (!requestedServer && isLiveSportsMatch) {
-			const exactPick = initialServers.find((s) => !isFallbackTvServer(s) && s.verified && s.isExactMatch && s.kind === "video") ?? initialServers.find((s) => !isFallbackTvServer(s) && (s.isExactMatch || /\/api\/sports\/embed\?.*slug=/i.test(s.embedUrl))) ?? initialServers.find((s) => !isFallbackTvServer(s)) ?? initialServers[0];
+		if (!requestedServer && initIsLiveSportsRef.current) {
+			const exactPick = initialServers.find((s) => !initIsFallbackTvRef.current(s) && s.verified && s.isExactMatch && s.kind === "video") ?? initialServers.find((s) => !initIsFallbackTvRef.current(s) && (s.isExactMatch || /\/api\/sports\/embed\?.*slug=/i.test(s.embedUrl))) ?? initialServers.find((s) => !initIsFallbackTvRef.current(s)) ?? initialServers[0];
 			if (exactPick) initialPick = exactPick;
-		} else if (!requestedServer && directCandidates.length > 0) initialPick = [...directCandidates].sort((a, b) => scoreDirectServerForSaver(a, slowNet) - scoreDirectServerForSaver(b, slowNet))[0] ?? directCandidates[0];
-		else if (!requestedServer && inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
-			const nonSandboxPick = initialServers.find((s) => s.kind === "video" || !isKnownSandboxBlockingEmbed(s.embedUrl));
-			if (nonSandboxPick) initialPick = nonSandboxPick;
+		} else if (!requestedServer) {
+			const reliableDirect = directCandidates.filter((s) => !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl));
+			const isDeadHost = (u) => /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.(?:pro|vc|in|me)|rozgarlelo\.modiplay\.xyz)/i.test(u || "");
+			const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
+			const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
+			const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
+			const rivePick = initialServers.find((s) => /rivestream\.app/i.test(s.embedUrl));
+			const moviesApiPick = initialServers.find((s) => /moviesapi\.club/i.test(s.embedUrl));
+			const embedSuPick = initialServers.find((s) => /embed\.su/i.test(s.embedUrl));
+			const multiEmbedPick = initialServers.find((s) => /multiembed\.mov/i.test(s.embedUrl));
+			const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
+			const safeCleanIframePick = initialServers.find((s) => s.kind === "iframe" && !isDeadHost(s.embedUrl) && (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl)));
+			if (reliableDirect.length > 0) initialPick = [...reliableDirect].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? reliableDirect[0];
+			else if (autoEmbedPick) initialPick = autoEmbedPick;
+			else if (vidRiftPick) initialPick = vidRiftPick;
+			else if (neoZenPick) initialPick = neoZenPick;
+			else if (rivePick) initialPick = rivePick;
+			else if (moviesApiPick) initialPick = moviesApiPick;
+			else if (embedSuPick) initialPick = embedSuPick;
+			else if (multiEmbedPick) initialPick = multiEmbedPick;
+			else if (directCandidates.length > 0) initialPick = [...directCandidates].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? directCandidates[0];
+			else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) initialPick = vidPrimePick;
+			else if (safeCleanIframePick) initialPick = safeCleanIframePick;
+			else if (inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
+				const nonSandboxPick = initialServers.find((s) => s.kind === "video" || !isDeadHost(s.embedUrl) && !isKnownSandboxBlockingEmbed(s.embedUrl));
+				if (nonSandboxPick) initialPick = nonSandboxPick;
+			}
 		}
 		setSelectedServerId(initialPick?.id ?? "");
 		setResolvedServers([]);
@@ -13752,15 +16118,28 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		checkedServerIdsRef.current = /* @__PURE__ */ new Set();
 		autoBlockedIdsRef.current = /* @__PURE__ */ new Set();
 		autoHopCountRef.current = 0;
+		autoResolveAttemptedRef.current = /* @__PURE__ */ new Set();
 		setShowAllServers(false);
 		setShowServerDrawer(false);
+		const prefQ = preferredQualityRef.current;
 		setHlsLevels([]);
-		setSelectedHlsLevel(-1);
+		setSelectedHlsLevel(prefQ === "auto" ? -3 : prefQ === "144" || prefQ === "240" ? -2 : -1);
 		setActiveHlsLevel(-1);
-		setQualityAutoMode(true);
+		setHlsAudioTracks([]);
+		setSelectedHlsAudioTrack(-1);
+		setActiveHlsAudioTrack(-1);
+		setHlsSubtitleTracks([]);
+		setSelectedHlsSubtitleTrack(-1);
+		setSubtitleMenuOpen(false);
+		setAudioMenuOpen(false);
+		setQualityAutoMode(prefQ === "auto");
+		setPlaybackPhase(initialPick ? "LOADING" : "ERROR");
+		setIsVideoPaused(false);
 		setIsBuffering(initialPick?.kind === "video");
 		setQualityMenuOpen(false);
 		pendingResumeSecRef.current = null;
+		lastKnownPlaybackSecRef.current = 0;
+		waitStartTimeRef.current = 0;
 		lastDurationRef.current = 0;
 		if (stallTimerRef.current !== null) {
 			window.clearTimeout(stallTimerRef.current);
@@ -13783,36 +16162,179 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		setTranslatedCache({});
 		setDubError(null);
 		setCurrentTimeSec(0);
-		stopSpeech();
-		if (nativeAdmobActive && lastAdmobTriggerVideoRef.current !== video.id) {
-			lastAdmobTriggerVideoRef.current = video.id;
-			setPreRollDismissed(true);
-			showNativeAdmobInterstitial().then((admobShown) => {
-				if (!admobShown && canShowVastOverlay) setPreRollDismissed(false);
-			});
-		} else if (!nativeAdmobActive) setPreRollDismissed(!canShowVastOverlay);
+		initStopSpeechRef.current();
+		setMidRollRound(0);
+		setAdPodIndex(1);
+		watchSecondsSinceLastAdRef.current = 0;
+		setBufferedEndSec(0);
+		setVideoDurationSec(0);
+		adCountdownValRef.current = null;
+		setAdCountdownSec(null);
+		if (initCanShowVastRef.current && !initIsLiveSportsRef.current) {
+			lastAdAttemptAtRef.current = Date.now();
+			lastAdmobTriggerKeyRef.current = "";
+			setPreRollDismissed(false);
+		} else setPreRollDismissed(true);
+		prewarmStreamForVideo(videoServersRef.current);
 		let revokedUrl = null;
+		let cancelledBlob = false;
 		setOfflineBlobUrl(null);
 		getOfflinePlaybackBlobUrl(video.id).then((blobUrl) => {
-			if (blobUrl) {
-				revokedUrl = blobUrl;
-				setOfflineBlobUrl(blobUrl);
+			if (!blobUrl) return;
+			const playingEl = videoElRef.current;
+			if (cancelledBlob || playingEl && (playingEl.currentTime > 1.5 || playingEl.readyState >= 2)) {
+				URL.revokeObjectURL(blobUrl);
+				return;
 			}
+			revokedUrl = blobUrl;
+			setOfflineBlobUrl(blobUrl);
 		});
 		return () => {
+			if (ytHideTimerRef.current !== null) {
+				window.clearTimeout(ytHideTimerRef.current);
+				ytHideTimerRef.current = null;
+			}
+			cancelledBlob = true;
 			if (revokedUrl) URL.revokeObjectURL(revokedUrl);
 		};
+	}, [video.id, initialServerId]);
+	import_react.useEffect(() => {
+		if (adFreeUntil <= Date.now()) {
+			setAdFreeRemainingSec(0);
+			return;
+		}
+		const tick = () => {
+			const left = Math.max(0, Math.ceil((adFreeUntil - Date.now()) / 1e3));
+			setAdFreeRemainingSec(left);
+			if (left <= 0) setAdFreeUntil(0);
+		};
+		tick();
+		const id = window.setInterval(tick, 1e3);
+		return () => window.clearInterval(id);
+	}, [adFreeUntil]);
+	import_react.useEffect(() => {
+		const win = window;
+		const handler = (showing) => setNativeAdShowing(Boolean(showing));
+		win.__openframeOnNativeAdVisibilityChange = handler;
+		return () => {
+			if (win.__openframeOnNativeAdVisibilityChange === handler) delete win.__openframeOnNativeAdVisibilityChange;
+		};
+	}, []);
+	import_react.useEffect(() => {
+		const el = videoElRef.current;
+		if (isAnyAdVisible) {
+			if (el) {
+				if (Number.isFinite(el.currentTime) && el.currentTime > .5) adPausedResumeSecRef.current = el.currentTime;
+				if (!el.paused) try {
+					el.pause();
+				} catch {}
+			}
+			return;
+		}
+		if (el) {
+			const saved = adPausedResumeSecRef.current;
+			adPausedResumeSecRef.current = null;
+			if (typeof saved === "number" && saved > 1) {
+				const dur = Number.isFinite(el.duration) ? el.duration : 0;
+				if (dur <= 0 || saved < dur - 1.5) try {
+					el.currentTime = saved;
+				} catch {}
+			}
+			if (el.paused) tryPlayUnmuted(el);
+		}
+	}, [isAnyAdVisible]);
+	import_react.useEffect(() => {
+		if (isLiveSportsMatch || isAdFreeActive || isAnyAdVisible || !canShowVastOverlay) {
+			setAdCountdownSec(null);
+			return;
+		}
+		const intervalId = window.setInterval(() => {
+			const el = videoElRef.current;
+			if (!(el ? Boolean(!el.paused && el.readyState >= 2) : !embedBlocked)) {
+				adCountdownValRef.current = null;
+				setAdCountdownSec(null);
+				return;
+			}
+			watchSecondsSinceLastAdRef.current += 1;
+			const remainingToBreak = MID_ROLL_INTERVAL_SEC - watchSecondsSinceLastAdRef.current;
+			if (remainingToBreak > 5) {
+				if (adCountdownValRef.current !== null) {
+					adCountdownValRef.current = null;
+					setAdCountdownSec(null);
+				}
+				return;
+			}
+			if (remainingToBreak > 0) {
+				adCountdownValRef.current = remainingToBreak;
+				setAdCountdownSec(remainingToBreak);
+				return;
+			}
+			adCountdownValRef.current = null;
+			setAdCountdownSec(null);
+			watchSecondsSinceLastAdRef.current = 0;
+			lastAdAttemptAtRef.current = Date.now();
+			lastAdmobTriggerKeyRef.current = "";
+			setAdPodIndex(1);
+			setMidRollRound((r) => r + 1);
+			setPreRollDismissed(false);
+		}, 1e3);
+		return () => window.clearInterval(intervalId);
 	}, [
-		video.id,
-		initialServerId,
-		dataSaver,
 		isLiveSportsMatch,
-		isFallbackTvServer,
-		scoreDirectServerForSaver,
-		stopSpeech,
-		nativeAdmobActive,
+		isAdFreeActive,
+		isAnyAdVisible,
 		canShowVastOverlay,
-		adConfig?.preRollSkipSec
+		embedBlocked,
+		canShowScheduledAd,
+		video.id
+	]);
+	const handleWatchRewardedForAdFree = import_react.useCallback(async () => {
+		if (rewardedBusy || !hasNativeAdmobEngine()) return;
+		setRewardedBusy(true);
+		try {
+			const res = await showNativeAdmobRewardedWithResult();
+			if (res.earned) {
+				const until = Date.now() + 72e5;
+				setAdFreeUntil(until);
+				try {
+					localStorage.setItem(AD_FREE_STORAGE_KEY, String(until));
+				} catch {}
+				setPreRollDismissed(true);
+				setFallbackNotice("Reward unlocked: 2 hours ad-free viewing active!");
+			} else if (res.shown) setFallbackNotice("Watch the full video ad to unlock 2 hours ad-free viewing.");
+			else setFallbackNotice("Rewarded video is loading — please try again in a few seconds.");
+		} finally {
+			setRewardedBusy(false);
+		}
+	}, [rewardedBusy]);
+	const handleSubmitCrowdReport = import_react.useCallback(async (reason) => {
+		if (reportBusy) return;
+		setReportBusy(true);
+		setReportMenuOpen(false);
+		try {
+			const data = await (await fetch(apiUrl("/api/movies/report"), {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					videoId: video.id,
+					title: video.title,
+					reason
+				})
+			})).json().catch(() => null);
+			window.dispatchEvent(new CustomEvent("cp:crowd-report-updated"));
+			if (data?.hidden && !video.isUnavailable) onToggleUnavailable(video.id);
+			setFallbackNotice(data?.message || "Report received — Crowd-Shield is checking for a working Hindi mirror.");
+		} catch {
+			setFallbackNotice("Could not send report right now — please try again.");
+		} finally {
+			setReportBusy(false);
+		}
+	}, [
+		reportBusy,
+		video.id,
+		video.title,
+		video.isUnavailable,
+		onToggleUnavailable
 	]);
 	const runLiveMatchVerifier = import_react.useCallback(async (autoSwitchToVerifiedFast = false) => {
 		if (!isLiveSportsMatch) return;
@@ -14002,7 +16524,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 	const runStreamResolver = import_react.useCallback(async (server, forceFindMirrors = false) => {
 		const targetVideoId = video.id;
 		const targetVideoTitle = video.title;
-		const saverFlag = isSlowNetworkConnection(dataSaver);
+		const saverFlag = isSlowNetworkConnection(initDataSaverRef.current);
 		const caps = getBrowserCodecCapabilities();
 		const extractedImdb = video.imdbId || video.id.match(/^(?:hp4u|tp|imdb)-(tt\d{6,10})/i)?.[1] || (server.embedUrl || server.sourceUrl || "").match(/\b(tt\d{6,10})\b/i)?.[1];
 		setResolvingMirror(true);
@@ -14015,7 +16537,12 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 				preferDirectEmbeds: true
 			}), searchArchiveHindiDirectFallback(cleanTitle, 3)]);
 			if (activeVideoIdRef.current !== targetVideoId) return false;
-			const altServers = [...(directHp.items ?? []).filter((hp) => extractedImdb && hp.imdbId?.toLowerCase() === extractedImdb.toLowerCase() || isStrictTitleMatch(hp.title, targetVideoTitle)).flatMap((hp) => hp.servers ?? []), ...iaMirrors];
+			const altServers = [...(directHp.items ?? []).filter((hp) => !isNonMovieTrailerOrNewsTitle(hp.title) && !/\b(song|ost|jukebox|shemaroo|lyrical|audio\s*song|video\s*song)\b/i.test(hp.title || "") && isSameMovieIdentity(hp.title, targetVideoTitle, {
+				targetYear: video.year,
+				candidateYear: hp.year,
+				targetImdbId: extractedImdb,
+				candidateImdbId: hp.imdbId
+			})).flatMap((hp) => hp.servers ?? []), ...iaMirrors].filter((s) => isHindiSafeServer(s));
 			if (altServers.length === 0) return false;
 			setResolvedServers((prev) => {
 				const map = /* @__PURE__ */ new Map();
@@ -14031,6 +16558,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			}
 			return true;
 		};
+		const extractedTmdb = video.id.match(/^n27-(\d{2,10})$/i)?.[1] || server.embedUrl.match(/embed\.vidrift\.net\/embed\/(?:movie|tv)\/(\d{2,10})/i)?.[1] || "";
 		try {
 			const params = new URLSearchParams();
 			params.set("url", server.sourceUrl || server.embedUrl);
@@ -14038,9 +16566,11 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			params.set("category", video.category);
 			params.set("saver", saverFlag ? "1" : "0");
 			params.set("codecs", caps.preferredCodecsParam);
+			if (video.year) params.set("year", String(video.year));
 			if (extractedImdb) params.set("imdbId", extractedImdb.toLowerCase());
+			if (extractedTmdb) params.set("tmdbId", extractedTmdb);
 			if (forceFindMirrors) params.set("findMirrors", "1");
-			const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`), { signal: AbortSignal.timeout(7e3) });
+			const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`), { signal: AbortSignal.timeout(8500) });
 			if (activeVideoIdRef.current !== targetVideoId) return;
 			if (!res.ok) {
 				await tryHdPlayClientFallback(forceFindMirrors);
@@ -14048,7 +16578,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			}
 			const data = await res.json();
 			if (activeVideoIdRef.current !== targetVideoId) return;
-			const incoming = [...Array.isArray(data.directServers) ? data.directServers : [], ...Array.isArray(data.backupServers) ? data.backupServers : []].filter((s) => !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl));
+			const incoming = [...Array.isArray(data.directServers) ? data.directServers : [], ...Array.isArray(data.backupServers) ? data.backupServers : []].filter((s) => !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) && isHindiSafeServer(s));
 			if (incoming.length > 0) setResolvedServers((prev) => {
 				const map = /* @__PURE__ */ new Map();
 				for (const s of prev) map.set(s.embedUrl, s);
@@ -14063,6 +16593,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 					title: targetVideoTitle,
 					category: video.category,
 					imdbId: extractedImdb,
+					tmdbId: extractedTmdb || void 0,
 					currentUrl: server.embedUrl || server.sourceUrl,
 					posterUrl: video.posterUrl,
 					year: video.year
@@ -14072,15 +16603,17 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 				if (Array.isArray(repData.servers) && repData.servers.length > 0) setResolvedServers((prev) => {
 					const map = /* @__PURE__ */ new Map();
 					for (const s of prev) map.set(s.embedUrl, s);
-					for (const s of repData.servers) if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+					for (const s of repData.servers) if (!map.has(s.embedUrl) && isHindiSafeServer(s)) map.set(s.embedUrl, s);
 					return Array.from(map.values());
 				});
 				if (repData.item && onRepairMovieItem) onRepairMovieItem(repData.item);
 			}).catch(() => {});
 			const inSandbox = isRunningInSandboxedIframe();
-			const freshDirect = data.directServers?.find((d) => !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl));
-			if (forceFindMirrors || data.embedAllowed === false || inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl) || server.kind === "iframe" && Boolean(freshDirect) && !autoBlockedIdsRef.current.has(freshDirect.id)) {
-				const bestDirect = [...(data.directServers ?? []).filter((d) => d.embedUrl !== server.embedUrl && !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl))].sort((a, b) => scoreDirectServerForSaver(a, saverFlag) - scoreDirectServerForSaver(b, saverFlag))[0] ?? (freshDirect && freshDirect.embedUrl !== server.embedUrl ? freshDirect : void 0);
+			const freshDirect = data.directServers?.find((d) => isHindiSafeServer(d) && !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl));
+			const isAlreadyPlayingVideo = server.kind === "video" && Boolean(videoElRef.current && (videoElRef.current.currentTime > 1 || videoElRef.current.readyState >= 2));
+			const isManagedDirectMissing = server.kind === "video" && /^\/api\/(?:vegamovies|hdhub4u|filmyfly|stream\/hdplay)\//i.test(server.embedUrl) && Array.isArray(data.directServers) && !data.directServers.some((d) => d.embedUrl === server.embedUrl);
+			if (!isAlreadyPlayingVideo && (forceFindMirrors || isManagedDirectMissing || server.kind === "iframe" && (data.embedAllowed === false || inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)))) {
+				const bestDirect = [...(data.directServers ?? []).filter((d) => isHindiSafeServer(d) && d.embedUrl !== server.embedUrl && !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl))].sort((a, b) => scoreDirectServerForSaver(a, saverFlag) - scoreDirectServerForSaver(b, saverFlag))[0] ?? (freshDirect && freshDirect.embedUrl !== server.embedUrl ? freshDirect : void 0);
 				const blockedHost = (() => {
 					try {
 						return new URL(server.embedUrl, window.location.origin).hostname.replace(/^www\./, "").toLowerCase();
@@ -14088,7 +16621,8 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 						return (server.sourceHost || "").toLowerCase();
 					}
 				})();
-				const bestBackup = data.backupServers?.find((b) => {
+				const nonSandboxBackups = (data.backupServers ?? []).filter((b) => {
+					if (!isHindiSafeServer(b)) return false;
 					if (/youtube(?:-nocookie)?\.com|youtu\.be/i.test(b.embedUrl)) return false;
 					if (autoBlockedIdsRef.current.has(b.id) || autoBlockedIdsRef.current.has(b.embedUrl)) return false;
 					if (inSandbox && isKnownSandboxBlockingEmbed(b.embedUrl)) return false;
@@ -14096,19 +16630,25 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 						if (new URL(b.embedUrl, window.location.origin).hostname.replace(/^www\./, "").toLowerCase() === blockedHost) return false;
 					} catch {}
 					return true;
-				}) ?? (inSandbox ? data.backupServers?.find((b) => !isKnownSandboxBlockingEmbed(b.embedUrl)) : data.backupServers?.[0]);
+				});
+				const bestBackup = nonSandboxBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.vidrift\.net/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /streams\.theneozen\.com/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /rivestream\.app/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /moviesapi\.club/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.su/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /multiembed\.mov/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ?? nonSandboxBackups[0] ?? (inSandbox ? data.backupServers?.find((b) => isHindiSafeServer(b) && !isKnownSandboxBlockingEmbed(b.embedUrl)) : data.backupServers?.find((b) => isHindiSafeServer(b)));
 				const nextPick = bestDirect ?? bestBackup;
 				if (nextPick) {
+					const savedSec = Math.max(videoElRef.current && Number.isFinite(videoElRef.current.currentTime) ? videoElRef.current.currentTime : 0, lastKnownPlaybackSecRef.current || 0);
+					if (savedSec > 2) pendingResumeSecRef.current = savedSec;
+					setPlaybackPhase("NEXT_AUTHORIZED_SOURCE");
 					setSelectedServerId(nextPick.id);
 					setEmbedBlocked(false);
-					if (forceFindMirrors || bestDirect) setFallbackNotice(bestDirect ? "Switched to fast HD stream." : data.reason || "Switched to working exact-match feed.");
+					window.setTimeout(() => setPlaybackPhase("LOADING"), 0);
+					if (forceFindMirrors || bestDirect) setFallbackNotice(bestDirect ? "Switched to fast Hindi HD stream." : data.reason || "Switched to working Hindi exact-match feed.");
 				} else if (!await tryHdPlayClientFallback(true) && (data.embedAllowed === false || inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl))) {
+					setPlaybackPhase("ERROR");
 					setEmbedBlocked(true);
 					setFallbackNotice("Primary stream unavailable; paste a Direct MP4 / M3U8 link or retry Auto-Fix.");
 				}
 			}
 		} catch {
-			await tryHdPlayClientFallback(forceFindMirrors);
+			if (!await tryHdPlayClientFallback(forceFindMirrors) && forceFindMirrors) setPlaybackPhase("ERROR");
 		} finally {
 			if (activeVideoIdRef.current === targetVideoId) setResolvingMirror(false);
 		}
@@ -14119,7 +16659,6 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		video.imdbId,
 		video.posterUrl,
 		video.year,
-		dataSaver,
 		scoreDirectServerForSaver,
 		onRepairMovieItem
 	]);
@@ -14176,7 +16715,12 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			page: 1
 		}), searchArchiveHindiDirectFallback(cleanTitle, 2)]).then(([hp, ia]) => {
 			if (cancelled || activeVideoIdRef.current !== targetVideoId) return;
-			const incoming = [...(hp.items ?? []).filter((it) => isStrictTitleMatch(it.title, targetVideoTitle)).flatMap((it) => it.servers ?? []), ...ia];
+			const incoming = [...(hp.items ?? []).filter((it) => !isNonMovieTrailerOrNewsTitle(it.title) && isSameMovieIdentity(it.title, targetVideoTitle, {
+				targetYear: video.year,
+				candidateYear: it.year,
+				targetImdbId: video.imdbId,
+				candidateImdbId: it.imdbId
+			})).flatMap((it) => it.servers ?? []), ...ia];
 			if (incoming.length === 0) return;
 			setResolvedServers((prev) => {
 				const map = /* @__PURE__ */ new Map();
@@ -14281,9 +16825,24 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		video.title
 	]);
 	const relatedItems = import_react.useMemo(() => {
+		const currentTitleKey = getCanonicalMovieTitleKey(video.title);
+		const currentImdb = (video.imdbId || "").trim().toLowerCase();
+		const isCurrentMovie = (item) => {
+			if (item.id === video.id) return true;
+			if (currentImdb && item.imdbId && item.imdbId.trim().toLowerCase() === currentImdb) return true;
+			const itemTitleKey = getCanonicalMovieTitleKey(item.title);
+			if (currentTitleKey && itemTitleKey && itemTitleKey === currentTitleKey) return true;
+			if (isSameMovieIdentity(item.title, video.title, {
+				targetYear: video.year,
+				candidateYear: item.year,
+				targetImdbId: currentImdb || void 0,
+				candidateImdbId: item.imdbId
+			})) return true;
+			return false;
+		};
 		const titleTokens = new Set(sanitizeDisplayTitle(video.title).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length >= 3 && !RELATED_STOP_WORDS.has(w)));
 		const isSong = video.category.toLowerCase().includes("song");
-		const scoredLocal = relatedCatalog.filter((item) => item.id !== video.id && item.published !== false && isHindiCinemaVideo(item) && !isNonMovieTrailerOrNewsTitle(item.title)).map((item) => {
+		return deduplicateCinemaItems([...relatedCatalog.filter((item) => !isCurrentMovie(item) && item.published !== false && isHindiCinemaVideo(item) && !isNonMovieTrailerOrNewsTitle(item.title)).map((item) => {
 			let score = 0;
 			if (item.category === video.category) score += 12;
 			else if (isSong && item.category.toLowerCase().includes("song")) score += 5;
@@ -14294,19 +16853,17 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 				item,
 				score
 			};
-		}).filter((entry) => entry.score >= 5).sort((a, b) => b.score - a.score).map((entry) => entry.item);
-		const map = /* @__PURE__ */ new Map();
-		for (const item of scoredLocal) map.set(item.id, item);
-		for (const item of remoteRelated) if (item.id !== video.id && !map.has(item.id)) map.set(item.id, item);
-		return Array.from(map.values()).slice(0, 16);
+		}).filter((entry) => entry.score >= 5).sort((a, b) => b.score - a.score).map((entry) => entry.item), ...remoteRelated.filter((item) => !isCurrentMovie(item))]).slice(0, 16);
 	}, [
 		relatedCatalog,
 		remoteRelated,
 		video.id,
+		video.imdbId,
 		video.category,
-		video.title
+		video.title,
+		video.year
 	]);
-	const handleVideoElementError = import_react.useCallback(() => {
+	const handleVideoElementError = import_react.useCallback((fatalTimeSec) => {
 		if (!activeServer || activeServer.kind !== "video") return;
 		if (stallTimerRef.current !== null) {
 			window.clearTimeout(stallTimerRef.current);
@@ -14316,46 +16873,90 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			window.clearTimeout(loadWatchdogRef.current);
 			loadWatchdogRef.current = null;
 		}
+		const savedSec = Math.max(videoElRef.current && Number.isFinite(videoElRef.current.currentTime) ? videoElRef.current.currentTime : 0, lastKnownPlaybackSecRef.current || 0, typeof fatalTimeSec === "number" && Number.isFinite(fatalTimeSec) ? fatalTimeSec : 0);
+		if (savedSec > 2) pendingResumeSecRef.current = savedSec;
 		setIsBuffering(false);
 		const raw = resolveMediaUrl(activeServer.embedUrl);
 		if (!proxyFallbackUrl && raw.startsWith("http://127.0.0.1:") && activeServer.embedUrl.startsWith("/api/")) {
-			if (videoElRef.current && videoElRef.current.currentTime > 2) pendingResumeSecRef.current = videoElRef.current.currentTime;
 			setProxyFallbackUrl(apiUrl(activeServer.embedUrl));
 			setFallbackNotice("Switching stream from local device proxy to CinePulse Cloud Server...");
 			return;
 		}
 		if (!proxyFallbackUrl && /^https?:\/\//i.test(raw) && !raw.includes("/api/stream/proxy") && !raw.includes("/api/stream/dm-hls/") && !raw.includes("/api/stream/vidaraa/") && !raw.includes("/api/stream/hdplay/") && !raw.includes("/api/vegamovies/stream") && !raw.includes("/api/filmyfly/stream") && !raw.includes("/api/hdhub4u/stream") && !raw.startsWith("http://127.0.0.1:")) {
-			if (videoElRef.current && videoElRef.current.currentTime > 2) pendingResumeSecRef.current = videoElRef.current.currentTime;
 			setProxyFallbackUrl(apiUrl(`/api/stream/proxy?url=${encodeURIComponent(raw)}`));
 			setFallbackNotice("Direct CDN blocked cross-origin access — streaming through CinePulse Proxy.");
 			return;
 		}
 		autoBlockedIdsRef.current.add(activeServer.id);
 		autoBlockedIdsRef.current.add(activeServer.embedUrl);
-		if (autoHopCountRef.current >= 3) {
+		const maxSilentHops = Math.max(allServers.length, 10);
+		if (autoHopCountRef.current >= maxSilentHops) {
+			if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
+				autoResolveAttemptedRef.current.add(video.id);
+				setFallbackNotice("Searching Hindi backup mirrors automatically...");
+				runStreamResolver(activeServer, true);
+				return;
+			}
 			setEmbedBlocked(true);
-			setFallbackNotice("Stream unavailable right now — tap Auto-Fix or choose another Feed.");
+			setFallbackNotice("Stream unavailable right now — tap Auto-Fix or choose another Hindi Feed.");
 			return;
 		}
 		autoHopCountRef.current += 1;
 		const currentIdx = allServers.findIndex((s) => s.id === activeServer.id);
-		const nextServer = isLiveSportsMatch ? allServers.find((s, idx) => idx !== currentIdx && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : allServers.find((s, idx) => idx !== currentIdx && s.kind === "video" && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) ?? allServers.find((s, idx) => idx !== currentIdx && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl) && !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl));
+		const inSandbox = isRunningInSandboxedIframe();
+		const isPlayableCandidate = (s, idx) => idx !== currentIdx && isHindiSafeServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl) && !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) && !(inSandbox && s.kind === "iframe" && isKnownSandboxBlockingEmbed(s.embedUrl));
+		const nextServer = isLiveSportsMatch ? allServers.find((s, idx) => idx !== currentIdx && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : allServers.find((s, idx) => isPlayableCandidate(s, idx) && /autoembed\.me/i.test(s.embedUrl)) ?? allServers.find((s, idx) => isPlayableCandidate(s, idx) && /embed\.vidrift\.net/i.test(s.embedUrl)) ?? allServers.find((s, idx) => isPlayableCandidate(s, idx) && /streams\.theneozen\.com/i.test(s.embedUrl)) ?? allServers.find((s, idx) => isPlayableCandidate(s, idx) && /rivestream\.app/i.test(s.embedUrl)) ?? allServers.find((s, idx) => isPlayableCandidate(s, idx) && /moviesapi\.club/i.test(s.embedUrl)) ?? allServers.find((s, idx) => isPlayableCandidate(s, idx) && /embed\.su/i.test(s.embedUrl)) ?? allServers.find((s, idx) => isPlayableCandidate(s, idx) && /multiembed\.mov/i.test(s.embedUrl)) ?? allServers.find((s, idx) => isPlayableCandidate(s, idx) && s.kind === "video" && !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)) ?? allServers.find((s, idx) => isPlayableCandidate(s, idx) && s.kind === "iframe") ?? allServers.find((s, idx) => isPlayableCandidate(s, idx));
 		if (nextServer) {
-			if (videoElRef.current && videoElRef.current.currentTime > 2) pendingResumeSecRef.current = videoElRef.current.currentTime;
+			setPlaybackPhase("NEXT_AUTHORIZED_SOURCE");
 			setProxyFallbackUrl(null);
+			setEmbedBlocked(false);
 			setSelectedServerId(nextServer.id);
-			setFallbackNotice(isLiveSportsMatch ? "Switched to exact match feed." : `Switched automatically to faster feed (${nextServer.quality || "HD"}).`);
+			setFallbackNotice(isLiveSportsMatch ? "Switched to exact match feed." : `Trying backup Hindi feed (${nextServer.quality || "HD"})...`);
+			window.setTimeout(() => setPlaybackPhase("LOADING"), 0);
 		} else if (isLiveSportsMatch) {
+			setPlaybackPhase("ERROR");
 			setEmbedBlocked(true);
 			setFallbackNotice("Exact match stream blocked on this network — switch Language or tap Retry.");
-		} else runStreamResolver(activeServer, true);
+		} else if (!autoResolveAttemptedRef.current.has(video.id)) {
+			setPlaybackPhase("SOURCE_FAILED");
+			autoResolveAttemptedRef.current.add(video.id);
+			setFallbackNotice("Backup mirrors exhausted — searching live working HD stream...");
+			runStreamResolver(activeServer, true);
+		} else {
+			const quickTmdb = video.id.match(/^n27-(\d{2,10})$/i)?.[1];
+			if (quickTmdb) {
+				const isSeriesItem = video.category.toLowerCase() === "series";
+				const emergencyVidRift = {
+					id: `srv-emergency-vr-${quickTmdb}`,
+					label: "Mirror · VidRift",
+					embedUrl: isSeriesItem ? `https://embed.vidrift.net/embed/tv/${quickTmdb}/1/1` : `https://embed.vidrift.net/embed/movie/${quickTmdb}`,
+					sourceUrl: `https://embed.vidrift.net/embed/${isSeriesItem ? "tv" : "movie"}/${quickTmdb}`,
+					sourceHost: "embed.vidrift.net",
+					kind: "iframe",
+					quality: "Auto"
+				};
+				if (!autoBlockedIdsRef.current.has(emergencyVidRift.embedUrl)) {
+					setPlaybackPhase("NEXT_AUTHORIZED_SOURCE");
+					setResolvedServers((prev) => prev.some((s) => s.embedUrl === emergencyVidRift.embedUrl) ? prev : [...prev, emergencyVidRift]);
+					setSelectedServerId(emergencyVidRift.id);
+					setEmbedBlocked(false);
+					setFallbackNotice("Switched to backup VidRift player.");
+					return;
+				}
+			}
+			setPlaybackPhase("ERROR");
+			setEmbedBlocked(true);
+			setFallbackNotice("Currently unavailable. We are checking for another source.");
+		}
 	}, [
 		activeServer,
 		proxyFallbackUrl,
 		allServers,
 		runStreamResolver,
 		isLiveSportsMatch,
-		isFallbackTvServer
+		isFallbackTvServer,
+		video.id,
+		video.category
 	]);
 	const activeCues = import_react.useMemo(() => {
 		if (selectedLang === "en") return null;
@@ -14416,6 +17017,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		const el = videoElRef.current;
 		if (!el) return;
 		const t = el.currentTime;
+		if (Number.isFinite(t) && t > 1 && !el.seeking) lastKnownPlaybackSecRef.current = t;
 		setCurrentTimeSec(t);
 		onPlaybackTick?.(t, activeServer?.id);
 		if (Math.abs(t - lastHistoryWriteSecRef.current) >= 5) {
@@ -14592,14 +17194,9 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			setDownloadBusy(false);
 		}
 	};
-	const handleSeekBy = (deltaSec) => {
-		const el = videoElRef.current;
-		if (!el) return;
-		const dur = Number.isFinite(el.duration) ? el.duration : el.currentTime + 60;
-		el.currentTime = Math.max(0, Math.min(dur, el.currentTime + deltaSec));
-	};
 	const handleCycleSpeed = () => {
 		const speeds = [
+			.5,
 			.75,
 			1,
 			1.25,
@@ -14637,27 +17234,89 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 	const [localSlowNet, setLocalSlowNet] = import_react.useState(false);
 	const effectivePlayerSaver = Boolean(dataSaver || localSlowNet);
 	const rawResolvedDirectUrl = proxyFallbackUrl ?? (activeServer ? resolveMediaUrl(activeServer.embedUrl) : "");
-	const resolvedDirectUrl = effectivePlayerSaver && (rawResolvedDirectUrl.includes("/api/stream/dm-hls/") || rawResolvedDirectUrl.includes("/api/stream/vidaraa/") || rawResolvedDirectUrl.includes("/api/stream/hdplay/")) && !rawResolvedDirectUrl.includes("saver=") ? `${rawResolvedDirectUrl}${rawResolvedDirectUrl.includes("?") ? "&" : "?"}saver=1` : rawResolvedDirectUrl;
+	const resolvedDirectUrl = dataSaver && (rawResolvedDirectUrl.includes("/api/stream/dm-hls/") || rawResolvedDirectUrl.includes("/api/stream/vidaraa/") || rawResolvedDirectUrl.includes("/api/stream/hdplay/")) && !rawResolvedDirectUrl.includes("saver=") ? `${rawResolvedDirectUrl}${rawResolvedDirectUrl.includes("?") ? "&" : "?"}saver=1` : rawResolvedDirectUrl;
 	const activeDirectSrc = offlineBlobUrl || resolvedDirectUrl;
 	const isActiveDirectHls = activeServer?.kind === "video" && isHlsStreamUrl(activeDirectSrc);
-	useHlsVideo(videoElRef, activeDirectSrc, activeServer?.kind === "video", handleVideoElementError, {
+	useHlsVideo(videoElRef, activeDirectSrc, activeServer?.kind === "video", (fatalTimeSec, diag) => {
+		const decision = classifyPlaybackFailure({
+			httpStatus: diag?.httpStatus,
+			errorType: diag?.type,
+			message: diag?.message,
+			attemptsSoFar: autoHopCountRef.current
+		});
+		performanceEngine.recordPlaybackFailure();
+		if (decision.category === "network_timeout" || decision.category === "network_offline") performanceEngine.recordNetworkFailure();
+		if (activeServer) {
+			const host = activeServer.sourceHost || extractHost(activeServer.embedUrl);
+			recordPlaybackOutcome({
+				providerHost: host,
+				format: isActiveDirectHls ? "hls" : "mp4",
+				networkBucket: detectNetworkBucket(effectivePlayerSaver),
+				success: false,
+				failureCategory: decision.category
+			});
+			recordDiagnostic({
+				sourceId: activeServer.id,
+				sourceName: activeServer.label || host || "Direct Stream",
+				status: decision.status,
+				httpStatus: diag?.httpStatus,
+				format: isActiveDirectHls ? "HLS (.m3u8)" : "Direct Video",
+				bufferSeconds: diag?.bufferSeconds ?? liveBufferAheadSec ?? void 0,
+				lastError: decision.userMessage
+			});
+		}
+		setPlaybackPhase("SOURCE_FAILED");
+		handleVideoElementError(fatalTimeSec);
+	}, {
 		dataSaver: effectivePlayerSaver,
 		selectedLevel: selectedHlsLevel,
-		onLevelsLoaded: (levels) => setHlsLevels(levels),
-		onActiveLevelChanged: (lvl) => setActiveHlsLevel(lvl)
+		selectedAudioTrack: selectedHlsAudioTrack,
+		selectedSubtitleTrack: selectedHlsSubtitleTrack,
+		startPosition: pendingResumeSecRef.current ?? lastKnownPlaybackSecRef.current,
+		onLevelsLoaded: (levels) => {
+			setHlsLevels(levels);
+			if (activeServer) recordDiagnostic({
+				sourceId: activeServer.id,
+				sourceName: activeServer.label || activeServer.sourceHost || "HLS Stream",
+				status: "available",
+				format: "HLS (.m3u8)",
+				bufferSeconds: liveBufferAheadSec ?? void 0
+			});
+			const prefQ = preferredQualityRef.current;
+			if (prefQ === "auto") {
+				setSelectedHlsLevel(-3);
+				return;
+			}
+			const targetH = Number(prefQ);
+			if (targetH > 0 && levels.length > 0) {
+				const exact = levels.find((l) => l.height === targetH);
+				if (exact) setSelectedHlsLevel(exact.index);
+				else {
+					const leq = levels.filter((l) => l.height > 0 && l.height <= targetH);
+					setSelectedHlsLevel(leq.length > 0 ? leq[0].index : levels[levels.length - 1].index);
+				}
+			}
+		},
+		onActiveLevelChanged: (lvl) => setActiveHlsLevel(lvl),
+		onAudioTracksLoaded: (tracks) => setHlsAudioTracks(tracks),
+		onActiveAudioTrackChanged: (idx) => setActiveHlsAudioTrack(idx),
+		onSubtitleTracksLoaded: (tracks) => setHlsSubtitleTracks(tracks),
+		onBufferStatusChanged: (ahead) => setLiveBufferAheadSec(ahead)
 	});
 	const directVideoServers = import_react.useMemo(() => {
-		return allServers.filter((s) => s.kind === "video" && !autoBlockedIdsRef.current.has(s.id)).sort((a, b) => inferServerQualityRank(b) - inferServerQualityRank(a));
+		return allServers.filter((s) => s.kind === "video" && isHindiSafeServer(s) && !autoBlockedIdsRef.current.has(s.id)).sort((a, b) => inferServerQualityRank(b) - inferServerQualityRank(a));
 	}, [allServers, inferServerQualityRank]);
 	const handleSelectServerWithResume = import_react.useCallback((srv, autoSelected = false) => {
 		stopSpeech();
 		closeNativeYoutubePlayer();
-		if (videoElRef.current && videoElRef.current.currentTime > 2) pendingResumeSecRef.current = videoElRef.current.currentTime;
+		const savedSec = Math.max(videoElRef.current && Number.isFinite(videoElRef.current.currentTime) ? videoElRef.current.currentTime : 0, lastKnownPlaybackSecRef.current || 0);
+		if (savedSec > 2) pendingResumeSecRef.current = savedSec;
 		setProxyFallbackUrl(null);
 		setEmbedBlocked(false);
 		setQualityAutoMode(autoSelected);
 		setSelectedServerId(srv.id);
 		setQualityMenuOpen(false);
+		setAudioMenuOpen(false);
 		if (srv.kind !== "video") setSelectedLang("en");
 	}, [stopSpeech]);
 	import_react.useEffect(() => {
@@ -14665,12 +17324,12 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			window.clearTimeout(loadWatchdogRef.current);
 			loadWatchdogRef.current = null;
 		}
-		if (!activeServer || activeServer.kind !== "video") return;
+		if (!activeServer || activeServer.kind !== "video" || isAnyAdVisible) return;
 		const isManagedDirect = activeServer.embedUrl.startsWith("/api/stream/hdplay/") || activeServer.embedUrl.startsWith("/api/stream/vidaraa/") || activeServer.embedUrl.startsWith("/api/stream/dm-hls/") || activeServer.embedUrl.startsWith("/api/vegamovies/stream") || activeServer.embedUrl.startsWith("/api/filmyfly/stream") || activeServer.embedUrl.startsWith("/api/hdhub4u/stream");
-		const watchdogMs = isSlowNetworkConnection(dataSaver) ? 12e3 : isManagedDirect ? 9e3 : 7500;
+		const watchdogMs = isSlowNetworkConnection(dataSaver) ? 7e3 : isManagedDirect ? 4200 : 4800;
 		loadWatchdogRef.current = window.setTimeout(() => {
 			const el = videoElRef.current;
-			if (el && (el.error !== null || el.readyState < 2 && el.currentTime === 0)) handleVideoElementError();
+			if (el && !isAnyAdVisible && !el.seeking && lastKnownPlaybackSecRef.current <= 1 && (el.error !== null || el.readyState < 2 && el.currentTime === 0)) handleVideoElementError();
 		}, watchdogMs);
 		return () => {
 			if (loadWatchdogRef.current !== null) {
@@ -14682,30 +17341,144 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		activeServer,
 		activeDirectSrc,
 		dataSaver,
+		isAnyAdVisible,
 		handleVideoElementError
 	]);
 	const currentQualityButtonLabel = import_react.useMemo(() => {
 		if (isActiveDirectHls && hlsLevels.length > 0) {
+			if (selectedHlsLevel === -2) return "240p Lite";
 			if (selectedHlsLevel === -1) {
-				const lowestLvl = hlsLevels[hlsLevels.length - 1];
-				return lowestLvl ? `Fast (${lowestLvl.height ? `${lowestLvl.height}p` : "Low"})` : "Fast (Low)";
+				const capped = hlsLevels.find((l) => l.height > 0 && l.height <= 480) ?? hlsLevels[hlsLevels.length - 1];
+				return capped ? `${capped.height ? `${capped.height}p` : "SD"}` : "480p";
 			}
 			if (selectedHlsLevel === -3) {
 				const activeLvl = hlsLevels.find((l) => l.index === activeHlsLevel);
-				return activeLvl ? `Auto (${activeLvl.height ? `${activeLvl.height}p` : activeLvl.label})` : "Auto (HD)";
+				return activeLvl ? `Auto (${activeLvl.height ? `${activeLvl.height}p` : "≤480p"})` : "Auto";
 			}
-			return hlsLevels.find((l) => l.index === selectedHlsLevel)?.label ?? "Manual";
+			const picked = hlsLevels.find((l) => l.index === selectedHlsLevel);
+			return picked ? `${picked.height ? `${picked.height}p` : picked.label}` : "HD";
 		}
-		if (activeServer?.kind === "video") return qualityAutoMode ? `Auto (${activeServer.quality || "HD"})` : activeServer.quality || "HD";
-		return "Auto";
+		if (activeServer?.kind === "video") {
+			if (preferredQualityHeight && preferredQualityHeight !== "auto") return `${preferredQualityHeight}p`;
+			return qualityAutoMode ? `Auto (${activeServer.quality || "≤480p"})` : activeServer.quality || "SD";
+		}
+		return preferredQualityHeight && preferredQualityHeight !== "auto" ? `${preferredQualityHeight}p` : "Auto";
 	}, [
 		isActiveDirectHls,
 		hlsLevels,
 		selectedHlsLevel,
 		activeHlsLevel,
 		activeServer,
-		qualityAutoMode
+		qualityAutoMode,
+		preferredQualityHeight
 	]);
+	import_react.useEffect(() => {
+		try {
+			localStorage.setItem("cp_locked_quality", preferredQualityHeight);
+		} catch {}
+	}, [preferredQualityHeight]);
+	import_react.useEffect(() => {
+		return () => {
+			if (singleTapTimerRef.current !== null) window.clearTimeout(singleTapTimerRef.current);
+			if (gestureHudTimerRef.current !== null) window.clearTimeout(gestureHudTimerRef.current);
+			if (doubleTapTimerRef.current !== null) window.clearTimeout(doubleTapTimerRef.current);
+		};
+	}, []);
+	import_react.useEffect(() => {
+		setDiagnosticHistory([]);
+		setCurrentDiagnostic(null);
+		setLiveBufferAheadSec(null);
+	}, [video.id]);
+	import_react.useEffect(() => {
+		if (!activeServer) return;
+		preconnectAuthorizedOrigin(activeServer.embedUrl);
+		recordDiagnostic({
+			sourceId: activeServer.id,
+			sourceName: activeServer.label || activeServer.sourceHost || "Player Source",
+			status: "checking",
+			format: activeServer.kind === "iframe" ? "Embedded Player" : isActiveDirectHls ? "HLS (.m3u8)" : "Direct Video",
+			bufferSeconds: activeServer.kind === "video" ? liveBufferAheadSec ?? void 0 : void 0
+		});
+	}, [activeServer?.id]);
+	import_react.useEffect(() => {
+		if (isLiveSportsMatch || !activeServer || activeServer.kind !== "iframe") return;
+		const rawUrl = (activeServer.embedUrl || "").trim();
+		if (!/^https?:\/\//i.test(rawUrl)) return;
+		if (probedMirrorUrlsRef.current.has(rawUrl)) return;
+		probedMirrorUrlsRef.current.add(rawUrl);
+		let cancelled = false;
+		recordDiagnostic({
+			sourceId: activeServer.id,
+			sourceName: activeServer.label || activeServer.sourceHost || "Embed Mirror",
+			status: "checking",
+			format: "Embedded Player"
+		});
+		fetch(apiUrl(`/api/stream/probe-mirror?url=${encodeURIComponent(rawUrl)}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : null).then((data) => {
+			if (cancelled || !data) return;
+			const statusLabel = data.statusLabel ?? (data.status === 401 || data.status === 403 ? "auth_required" : data.embeddable === false ? "unsupported" : data.dead ? "unavailable" : typeof data.latencyMs === "number" && data.latencyMs > 2500 ? "slow" : "available");
+			recordDiagnostic({
+				sourceId: activeServer.id,
+				sourceName: activeServer.label || activeServer.sourceHost || "Embed Mirror",
+				status: statusLabel,
+				httpStatus: data.status || void 0,
+				latencyMs: data.latencyMs,
+				format: "Embedded Player",
+				lastError: statusLabel === "available" || statusLabel === "slow" ? void 0 : data.reason || `Source returned ${statusLabel.replace("_", " ")}`
+			});
+			if (!data.dead) return;
+			if (activeServer.embedUrl === rawUrl) {
+				setFallbackNotice(`Skipped unavailable mirror (${data.reason || "unavailable"}) — switching source...`);
+				handleVideoElementError();
+			}
+		}).catch(() => {
+			if (cancelled) return;
+			recordDiagnostic({
+				sourceId: activeServer.id,
+				sourceName: activeServer.label || activeServer.sourceHost || "Embed Mirror",
+				status: "available",
+				format: "Embedded Player",
+				lastError: "Probe timed out — browser embed still attempting playback"
+			});
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		activeServer,
+		isLiveSportsMatch,
+		handleVideoElementError,
+		recordDiagnostic
+	]);
+	const showGestureHud = import_react.useCallback((kind, percent) => {
+		setGestureHud({
+			kind,
+			percent: Math.round(percent)
+		});
+		if (gestureHudTimerRef.current !== null) window.clearTimeout(gestureHudTimerRef.current);
+		gestureHudTimerRef.current = window.setTimeout(() => {
+			setGestureHud(null);
+			gestureHudTimerRef.current = null;
+		}, 950);
+	}, []);
+	const triggerDoubleTapSeek = import_react.useCallback((side) => {
+		const el = videoElRef.current;
+		if (!el) return;
+		const delta = side === "left" ? -10 : 10;
+		const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : el.currentTime + 10;
+		el.currentTime = Math.max(0, Math.min(dur, el.currentTime + delta));
+		setCurrentTimeSec(el.currentTime);
+		setDoubleTapBadge({
+			side,
+			sec: 10,
+			nonce: Date.now()
+		});
+		if (doubleTapTimerRef.current !== null) window.clearTimeout(doubleTapTimerRef.current);
+		doubleTapTimerRef.current = window.setTimeout(() => {
+			setDoubleTapBadge(null);
+			doubleTapTimerRef.current = null;
+		}, 650);
+		revealYtControls();
+	}, [revealYtControls]);
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
 		"aria-label": "Video player and details",
 		className: "rounded-none sm:rounded-2xl border-y sm:border border-zinc-800 bg-zinc-900/90 overflow-hidden w-full",
@@ -14786,471 +17559,962 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 					if (isFullDisplay) scheduleHideControls();
 				},
 				className: systemPipActive || isFullDisplay ? "fixed inset-0 z-[999] h-[100dvh] w-screen bg-black flex items-center justify-center overflow-hidden" : "relative aspect-video w-full bg-black overflow-hidden",
-				children: [!activeServer || video.isUnavailable ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex h-full w-full flex-col items-center justify-center gap-4 p-6 text-center",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, {
-							className: "h-10 w-10 text-amber-400",
-							"aria-hidden": "true"
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "max-w-md space-y-1.5",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-								className: "text-lg font-semibold text-zinc-100",
-								children: activeServer ? "Embed Disabled or Marked Unavailable" : "No Embed Server Configured"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-sm text-zinc-400 leading-relaxed",
-								children: "Tap Auto-Fix above to search backup mirrors or paste a Direct MP4/M3U8 link."
-							})]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex flex-wrap items-center justify-center gap-3",
-							children: [activeServer && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: () => void runStreamResolver(activeServer, true),
-								className: "inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500 transition-colors",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
-									className: "h-3.5 w-3.5",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Find Backup / Direct Stream" })]
-							}), video.isUnavailable && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: () => onToggleUnavailable(video.id),
-								className: "inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2 text-xs font-medium text-zinc-100 hover:bg-zinc-700 transition-colors whitespace-nowrap shrink-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
-									className: "h-3.5 w-3.5",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Restore Stream" })]
-							})]
-						})
-					]
-				}) : activeServer.kind === "video" ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx("video", {
-						ref: videoElRef,
-						src: isActiveDirectHls ? void 0 : activeDirectSrc,
-						poster: derivePrimaryPosterUrl(video, dataSaver) ?? getRealPosterResolveUrl(video),
-						preload: "auto",
-						autoPlay: true,
-						controls: !systemPipActive,
-						controlsList: "nodownload nofullscreen",
-						playsInline: true,
-						onLoadedMetadata: () => {
-							if (loadWatchdogRef.current !== null) {
-								window.clearTimeout(loadWatchdogRef.current);
-								loadWatchdogRef.current = null;
-							}
-							const el = videoElRef.current;
-							if (!el) return;
-							el.playbackRate = playbackSpeed;
-							el.muted = false;
-							const curDur = Number.isFinite(el.duration) ? el.duration : 0;
-							const prevDur = lastDurationRef.current;
-							const durationMatches = prevDur <= 0 || curDur <= 0 || Math.abs(curDur - prevDur) / Math.max(curDur, prevDur) < .25;
-							if (curDur > 0) lastDurationRef.current = curDur;
-							const resumeTarget = pendingResumeSecRef.current;
-							pendingResumeSecRef.current = null;
-							if (typeof resumeTarget === "number" && resumeTarget > 2 && durationMatches && curDur > 0 && resumeTarget < curDur - 2) el.currentTime = resumeTarget;
-							else if (!appliedInitialSeekRef.current && autoHopCountRef.current === 0 && typeof initialSeekSec === "number" && initialSeekSec > 5 && curDur > 0 && initialSeekSec < curDur - 8) {
-								appliedInitialSeekRef.current = true;
-								el.currentTime = initialSeekSec;
-							}
-							tryPlayUnmuted(el);
-						},
-						onLoadedData: () => {
-							const el = videoElRef.current;
-							if (el && el.paused) tryPlayUnmuted(el);
-						},
-						onCanPlay: () => {
-							setIsBuffering(false);
-							const el = videoElRef.current;
-							if (el && el.paused) tryPlayUnmuted(el);
-							if (stallTimerRef.current !== null) {
-								window.clearTimeout(stallTimerRef.current);
-								stallTimerRef.current = null;
-							}
-							if (loadWatchdogRef.current !== null) {
-								window.clearTimeout(loadWatchdogRef.current);
-								loadWatchdogRef.current = null;
-							}
-						},
-						onPlaying: () => {
-							setIsBuffering(false);
-							setNeedsSoundTap(false);
-							const el = videoElRef.current;
-							if (el && el.muted) {
-								el.muted = false;
-								el.volume = selectedLang !== "en" && activeCues ? duckOriginal ? .1 : 1 : 1;
-							}
-							if (stallTimerRef.current !== null) {
-								window.clearTimeout(stallTimerRef.current);
-								stallTimerRef.current = null;
-							}
-						},
-						onWaiting: () => {
-							setIsBuffering(true);
-							if (!qualityAutoMode) return;
-							if (stallTimerRef.current !== null) window.clearTimeout(stallTimerRef.current);
-							stallTimerRef.current = window.setTimeout(() => {
-								const el = videoElRef.current;
-								if (el && !el.paused && el.readyState >= 3) {
-									setIsBuffering(false);
-									return;
-								}
-								if (isLiveSportsMatch) {
-									const exactAlt = allServers.find((s) => s.id !== activeServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl));
-									if (exactAlt) {
-										autoBlockedIdsRef.current.add(activeServer.id);
-										autoBlockedIdsRef.current.add(activeServer.embedUrl);
-										handleSelectServerWithResume(exactAlt, true);
-									}
-									return;
-								}
-								if (autoHopCountRef.current >= 2) return;
-								const fasterAlternative = directVideoServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) ?? allServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl) && !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl));
-								if (fasterAlternative) {
-									autoHopCountRef.current += 1;
-									autoBlockedIdsRef.current.add(activeServer.id);
-									autoBlockedIdsRef.current.add(activeServer.embedUrl);
-									setFallbackNotice("Switched to faster feed for smooth playback.");
-									handleSelectServerWithResume(fasterAlternative, true);
-								} else if (activeServer) runStreamResolver(activeServer, true);
-							}, isActiveDirectHls ? 1e4 : 7500);
-						},
-						onTimeUpdate: handleVideoTimeUpdate,
-						onError: handleVideoElementError,
-						onPause: () => window.speechSynthesis?.cancel(),
-						onEnded: () => {
-							window.speechSynthesis?.cancel();
-							if (autoPlayNext && relatedItems.length > 0 && onPlayVideo) onPlayVideo(relatedItems[0]);
-						},
-						onSeeked: stopSpeech,
-						className: `h-full w-full ${fillCover ? "object-cover" : "object-contain"}`
-					}, `${activeServer.id}-${activeDirectSrc}`),
-					isBuffering && currentTimeSec < .5 && !needsSoundTap && !embedBlocked && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "pointer-events-none absolute inset-0 z-15 flex flex-col items-center justify-center gap-2.5 bg-black/55 backdrop-blur-[2px]",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
+				children: [
+					!activeServer || video.isUnavailable ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex h-full w-full flex-col items-center justify-center gap-4 p-6 text-center",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, {
+								className: "h-10 w-10 text-amber-400",
+								"aria-hidden": "true"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "max-w-md space-y-1.5",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+									className: "text-lg font-semibold text-zinc-100",
+									children: activeServer ? "Embed Disabled or Marked Unavailable" : "No Embed Server Configured"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-sm text-zinc-400 leading-relaxed",
+									children: "Tap Auto-Fix above to search backup mirrors or paste a Direct MP4/M3U8 link."
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex flex-wrap items-center justify-center gap-3",
+								children: [activeServer && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => void runStreamResolver(activeServer, true),
+									className: "inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500 transition-colors",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
+										className: "h-3.5 w-3.5",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Find Backup / Direct Stream" })]
+								}), video.isUnavailable && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => onToggleUnavailable(video.id),
+									className: "inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2 text-xs font-medium text-zinc-100 hover:bg-zinc-700 transition-colors whitespace-nowrap shrink-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
+										className: "h-3.5 w-3.5",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Restore Stream" })]
+								})]
+							})
+						]
+					}) : activeServer.kind === "video" && embedBlocked ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "flex h-full w-full flex-col items-center justify-center gap-3 bg-zinc-950 p-4 sm:p-6 text-center overflow-y-auto",
+						children: resolvingMirror ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
 							className: "h-9 w-9 animate-spin text-rose-500",
 							"aria-hidden": "true"
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-							className: "text-xs font-semibold tracking-wide text-zinc-100",
-							children: [
-								"Starting ",
-								sanitizeDisplayTitle(video.title).slice(0, 38),
-								"..."
-							]
-						})]
-					}),
-					needsSoundTap && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "absolute inset-0 z-25 flex items-center justify-center bg-black/60 backdrop-blur-[2px]",
-						children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-sm font-semibold text-white",
+							children: "Finding working Hindi mirror for the same movie..."
+						})] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, {
+								className: "h-8 w-8 text-amber-400 shrink-0",
+								"aria-hidden": "true"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "max-w-md space-y-1",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-sm font-semibold text-white",
+									children: "Abhi is movie ka working Hindi print available nahi hai"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-[11px] text-zinc-400",
+									children: "Hamara server naya link dhoondh raha hai — tab tak neeche di gayi working Hindi movies dekhein."
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex flex-wrap items-center justify-center gap-2",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => {
+											autoBlockedIdsRef.current.clear();
+											autoHopCountRef.current = 0;
+											setEmbedBlocked(false);
+											runStreamResolver(activeServer, true);
+										},
+										className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 transition-colors",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
+											className: "h-3.5 w-3.5",
+											"aria-hidden": "true"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Auto-Fix" })]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => void handleSubmitCrowdReport("not_playing"),
+										disabled: reportBusy,
+										className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-950/40 px-3.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/50 transition-colors",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, {
+											className: "h-3.5 w-3.5",
+											"aria-hidden": "true"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Report Dead Link" })]
+									}),
+									allServers.some((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl)) && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => {
+											const alt = allServers.find((s) => s.id !== activeServer.id && /autoembed\.me|embed\.vidrift\.net/i.test(s.embedUrl)) ?? allServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl));
+											if (alt) {
+												setEmbedBlocked(false);
+												setSelectedServerId(alt.id);
+												setFallbackNotice(`Trying ${alt.label}...`);
+											}
+										},
+										className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/20 bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 transition-colors",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Try Next Mirror" })
+									})
+								]
+							}),
+							relatedItems.length > 0 && onPlayVideo && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "mt-1 grid w-full max-w-xl grid-cols-2 sm:grid-cols-4 gap-2 text-left",
+								children: relatedItems.slice(0, 4).map((alt) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => onPlayVideo(alt),
+									className: "group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-900 hover:border-rose-500/60 transition",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "aspect-[16/10] w-full overflow-hidden bg-zinc-800",
+										children: alt.posterUrl && /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+											src: alt.posterUrl,
+											alt: sanitizeDisplayTitle(alt.title),
+											referrerPolicy: "no-referrer",
+											className: "h-full w-full object-cover group-hover:scale-105 transition-transform"
+										})
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "truncate px-2 py-1.5 text-[10px] font-semibold text-zinc-100",
+										children: sanitizeDisplayTitle(alt.title)
+									})]
+								}, alt.id))
+							})
+						] })
+					}) : activeServer.kind === "video" ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx("video", {
+							ref: videoElRef,
+							src: isActiveDirectHls ? void 0 : activeDirectSrc,
+							poster: video.backdropUrl || movieDetails?.backdropUrl || void 0,
+							preload: "auto",
+							autoPlay: true,
+							controls: false,
 							onClick: () => {
+								if (isAnyAdVisible) return;
+								revealYtControls();
+							},
+							onProgress: (e) => syncBufferMetrics(e.currentTarget),
+							onVolumeChange: (e) => setIsMuted(Boolean(e.currentTarget.muted)),
+							controlsList: "nodownload",
+							playsInline: true,
+							onLoadedMetadata: () => {
+								if (loadWatchdogRef.current !== null) {
+									window.clearTimeout(loadWatchdogRef.current);
+									loadWatchdogRef.current = null;
+								}
 								const el = videoElRef.current;
 								if (!el) return;
+								el.playbackRate = playbackSpeed;
 								el.muted = false;
-								el.volume = 1;
-								setNeedsSoundTap(false);
-								el.play().catch(() => {});
+								syncBufferMetrics(el);
+								const curDur = Number.isFinite(el.duration) ? el.duration : 0;
+								const isFullMovieCat = !isLiveSportsMatch && !/song|reel|news|cricket|tv show|study|trailer|short/i.test(video.category || "");
+								const declaredDurMin = (() => {
+									const d = String(video.duration || "");
+									const hm = d.match(/(\d+)\s*h/i);
+									const mm = d.match(/(\d+)\s*m/i);
+									if (hm || mm) return Number(hm?.[1] || 0) * 60 + Number(mm?.[1] || 0);
+									const clk = d.match(/^(\d{1,3}):(\d{2})$/);
+									return clk ? Number(clk[1]) : 0;
+								})();
+								if (isFullMovieCat && curDur > 0 && curDur < 480 && (declaredDurMin >= 45 || /^(Hindi Dub|Sci-Fi|Action|Drama|Horror|Comedy|Thriller)$/i.test(video.category || ""))) {
+									setFallbackNotice("Skipped short clip/song — switching to full movie feed...");
+									handleVideoElementError(0);
+									return;
+								}
+								const prevDur = lastDurationRef.current;
+								const durationMatches = prevDur <= 0 || curDur <= 0 || Math.abs(curDur - prevDur) / Math.max(curDur, prevDur) < .55;
+								if (curDur > 0) lastDurationRef.current = curDur;
+								const resumeTarget = pendingResumeSecRef.current;
+								if (typeof resumeTarget === "number" && resumeTarget > 2 && (durationMatches || curDur > resumeTarget + 10) && (curDur <= 0 || resumeTarget < curDur - 2)) try {
+									el.currentTime = resumeTarget;
+									if (Math.abs(el.currentTime - resumeTarget) < 5) pendingResumeSecRef.current = null;
+								} catch {}
+								else if (!appliedInitialSeekRef.current && autoHopCountRef.current === 0 && typeof initialSeekSec === "number" && initialSeekSec > 5 && curDur > 0 && initialSeekSec < curDur - 8) {
+									appliedInitialSeekRef.current = true;
+									el.currentTime = initialSeekSec;
+									pendingResumeSecRef.current = null;
+								} else pendingResumeSecRef.current = null;
+								if (isAnyAdVisible) {
+									if (Number.isFinite(el.currentTime) && el.currentTime > .5) adPausedResumeSecRef.current = el.currentTime;
+									return;
+								}
+								tryPlayUnmuted(el);
 							},
-							className: "inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-rose-600 px-6 py-3 text-sm font-bold text-white shadow-[0_12px_32px_rgba(225,29,72,0.55)] hover:bg-rose-500 transition-transform active:scale-95",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Volume2, {
-								className: "h-5 w-5",
-								"aria-hidden": "true"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tap to Play with Volume ON" })]
-						})
-					}),
-					!systemPipActive && (!isFullDisplay || controlsVisible) && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "pointer-events-auto flex items-center gap-2",
-							children: isFullDisplay && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: exitFullDisplay,
-								"aria-label": "Back from full display",
-								className: "inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/20 bg-black/80 px-3 text-[11px] font-semibold text-white hover:bg-rose-600",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(ArrowLeft, {
-									className: "h-3.5 w-3.5",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Back" })]
-							})
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "pointer-events-auto relative flex flex-wrap items-center justify-end gap-1.5",
-							children: [
-								(hlsLevels.length > 1 || directVideoServers.length > 1) && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "relative",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-										type: "button",
-										onClick: () => setQualityMenuOpen((o) => !o),
-										"aria-label": "Select video quality",
-										className: "inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-amber-500/45 bg-black/85 px-2.5 text-[11px] font-semibold text-amber-200 hover:bg-zinc-800 whitespace-nowrap",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx(SlidersHorizontal, {
-											className: "h-3.5 w-3.5 text-amber-400",
-											"aria-hidden": "true"
-										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: currentQualityButtonLabel })]
-									}), qualityMenuOpen && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "absolute right-0 mt-1.5 w-60 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md z-40 space-y-1",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-											className: "flex items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400",
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Video Quality" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "text-emerald-400",
-												children: effectivePlayerSaver ? "AV1/VP9 Saver" : "Adaptive"
-											})]
-										}), isActiveDirectHls && hlsLevels.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-												type: "button",
-												onClick: () => {
-													setSelectedHlsLevel(-1);
-													setQualityAutoMode(true);
-													setQualityMenuOpen(false);
-												},
-												className: `flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${selectedHlsLevel === -1 ? "bg-rose-600 text-white" : "text-zinc-200 hover:bg-zinc-800"}`,
-												children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Fast Start (Lowest · Instant)" }), selectedHlsLevel === -1 && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" })]
-											}),
-											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-												type: "button",
-												onClick: () => {
-													setSelectedHlsLevel(-3);
-													setQualityAutoMode(true);
-													setQualityMenuOpen(false);
-												},
-												className: `flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${selectedHlsLevel === -3 ? "bg-rose-600 text-white" : "text-zinc-200 hover:bg-zinc-800"}`,
-												children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Auto (HD Adaptive)" }), selectedHlsLevel === -3 && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" })]
-											}),
-											hlsLevels.map((lvl) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-												type: "button",
-												onClick: () => {
-													setSelectedHlsLevel(lvl.index);
-													setQualityAutoMode(false);
-													setQualityMenuOpen(false);
-												},
-												className: `flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${selectedHlsLevel === lvl.index ? "bg-rose-600 text-white" : "text-zinc-200 hover:bg-zinc-800"}`,
-												children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-													className: "truncate",
-													children: lvl.label
-												}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-													className: "flex items-center gap-1 shrink-0 text-[10px] opacity-80",
-													children: [lvl.mbLabel && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: lvl.mbLabel.replace(/^(?:AV1|VP9|HEVC)\s*·\s*/i, "") }), selectedHlsLevel === lvl.index && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" })]
-												})]
-											}, `hls-q-${lvl.index}`))
-										] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-											type: "button",
-											onClick: () => {
-												const slow = isSlowNetworkConnection(dataSaver);
-												const autoPick = [...directVideoServers].sort((a, b) => scoreDirectServerForSaver(a, slow) - scoreDirectServerForSaver(b, slow))[0];
-												if (autoPick) handleSelectServerWithResume(autoPick, true);
-											},
-											className: `flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${qualityAutoMode ? "bg-rose-600 text-white" : "text-zinc-200 hover:bg-zinc-800"}`,
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Auto (Low MB · AV1/VP9)" }), qualityAutoMode && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" })]
-										}), directVideoServers.map((srv) => {
-											const active = !qualityAutoMode && activeServer.id === srv.id;
-											const codecTag = srv.codec || detectStreamCodecTag(`${srv.embedUrl} ${srv.label}`);
-											const mbHint = estimateHourlyMbLabel(inferServerQualityRank(srv), 0, codecTag);
-											return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-												type: "button",
-												onClick: () => handleSelectServerWithResume(srv, false),
-												className: `flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${active ? "bg-rose-600 text-white" : "text-zinc-200 hover:bg-zinc-800"}`,
-												children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-													className: "truncate",
-													children: [srv.quality || srv.label, codecTag !== "MP4" ? ` · ${codecTag}` : ""]
-												}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-													className: "flex items-center gap-1 shrink-0 text-[10px] opacity-80",
-													children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: mbHint.replace(/^(?:AV1|VP9|HEVC)\s*·\s*/i, "") }), active && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" })]
-												})]
-											}, `mp4-q-${srv.id}`);
-										})] })]
-									})]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => {
-										const nextSlow = !localSlowNet;
-										setLocalSlowNet(nextSlow);
-										if (nextSlow && directVideoServers.length > 1) {
-											const lowest = [...directVideoServers].sort((a, b) => inferServerQualityRank(a) - inferServerQualityRank(b))[0];
-											if (lowest && lowest.id !== activeServer?.id) handleSelectServerWithResume(lowest, true);
+							onLoadedData: () => {
+								const el = videoElRef.current;
+								if (el && el.paused && !isAnyAdVisible) tryPlayUnmuted(el);
+							},
+							onLoadStart: () => setPlaybackPhase("LOADING"),
+							onCanPlay: () => {
+								setIsBuffering(false);
+								setPlaybackPhase("READY");
+								const el = videoElRef.current;
+								if (el) {
+									const resumeTarget = pendingResumeSecRef.current;
+									if (typeof resumeTarget === "number" && resumeTarget > 2 && el.currentTime < 2) {
+										const curDur = Number.isFinite(el.duration) ? el.duration : 0;
+										if (curDur <= 0 || resumeTarget < curDur - 2) try {
+											el.currentTime = resumeTarget;
+										} catch {}
+										pendingResumeSecRef.current = null;
+									}
+									if (el.paused && !isAnyAdVisible) tryPlayUnmuted(el);
+								}
+								if (stallTimerRef.current !== null) {
+									window.clearTimeout(stallTimerRef.current);
+									stallTimerRef.current = null;
+								}
+								if (loadWatchdogRef.current !== null) {
+									window.clearTimeout(loadWatchdogRef.current);
+									loadWatchdogRef.current = null;
+								}
+							},
+							onPlay: () => {
+								setIsVideoPaused(false);
+								revealYtControls();
+							},
+							onPlaying: () => {
+								setIsBuffering(false);
+								setIsVideoPaused(false);
+								setPlaybackPhase("PLAYING");
+								const bufDur = performanceEngine.markBufferEnd();
+								const firstFrameMs = performanceEngine.markFirstVideoFrame();
+								if (activeServer && firstFrameMs !== null) recordPlaybackOutcome({
+									providerHost: activeServer.sourceHost || extractHost(activeServer.embedUrl),
+									format: isActiveDirectHls ? "hls" : "mp4",
+									networkBucket: detectNetworkBucket(effectivePlayerSaver),
+									startupMs: firstFrameMs,
+									bufferDurationMs: bufDur || void 0,
+									success: true,
+									height: videoElRef.current?.videoHeight || void 0
+								});
+								const el = videoElRef.current;
+								if (el && !el.muted) setNeedsSoundTap(false);
+								if (stallTimerRef.current !== null) {
+									window.clearTimeout(stallTimerRef.current);
+									stallTimerRef.current = null;
+								}
+							},
+							onWaiting: () => {
+								setIsBuffering(true);
+								performanceEngine.markBufferStart();
+								const startEl = videoElRef.current;
+								waitStartTimeRef.current = startEl && Number.isFinite(startEl.currentTime) ? startEl.currentTime : 0;
+								if (!qualityAutoMode) return;
+								if (stallTimerRef.current !== null) window.clearTimeout(stallTimerRef.current);
+								stallTimerRef.current = window.setTimeout(() => {
+									const el = videoElRef.current;
+									if (!el || el.paused) {
+										setIsBuffering(false);
+										return;
+									}
+									if (el.readyState >= 3 || el.currentTime > waitStartTimeRef.current + .5) {
+										setIsBuffering(false);
+										return;
+									}
+									if (isLiveSportsMatch) {
+										const exactAlt = allServers.find((s) => s.id !== activeServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl));
+										if (exactAlt) {
+											autoBlockedIdsRef.current.add(activeServer.id);
+											autoBlockedIdsRef.current.add(activeServer.embedUrl);
+											handleSelectServerWithResume(exactAlt, true);
 										}
-									},
-									title: "Force 360p/480p Fast Buffering for slow mobile networks",
-									className: `inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${localSlowNet ? "border-emerald-400 bg-emerald-600 text-white" : "border-white/20 bg-black/80 text-zinc-200 hover:bg-zinc-800"}`,
-									children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: localSlowNet ? "⚡ Slow-Net ON" : "⚡ Slow-Net" })
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: () => handleSeekBy(-10),
-									"aria-label": "Rewind 10 seconds",
-									className: "inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(RotateCcw, {
-										className: "h-3.5 w-3.5",
+										return;
+									}
+									if (isAnyAdVisible) return;
+									if (autoHopCountRef.current >= Math.max(allServers.length, 10)) return;
+									const fasterAlternative = directVideoServers.find((s) => s.id !== activeServer.id && isHindiSafeServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) ?? allServers.find((s) => s.id !== activeServer.id && isHindiSafeServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl) && !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl));
+									if (fasterAlternative) {
+										autoHopCountRef.current += 1;
+										autoBlockedIdsRef.current.add(activeServer.id);
+										autoBlockedIdsRef.current.add(activeServer.embedUrl);
+										setFallbackNotice("Switched to faster Hindi mirror automatically.");
+										handleSelectServerWithResume(fasterAlternative, true);
+									} else if (activeServer && !autoResolveAttemptedRef.current.has(video.id)) {
+										autoResolveAttemptedRef.current.add(video.id);
+										runStreamResolver(activeServer, true);
+									}
+								}, isActiveDirectHls ? 6500 : 6e3);
+							},
+							onTimeUpdate: (e) => {
+								handleVideoTimeUpdate();
+								syncBufferMetrics(e.currentTarget);
+							},
+							onError: () => handleVideoElementError(),
+							onPause: () => {
+								setIsVideoPaused(true);
+								window.speechSynthesis?.cancel();
+							},
+							onEnded: () => {
+								window.speechSynthesis?.cancel();
+								const el = videoElRef.current;
+								const dur = el && Number.isFinite(el.duration) ? el.duration : 0;
+								const cur = el && Number.isFinite(el.currentTime) ? el.currentTime : 0;
+								if (dur > 30 && cur >= dur - 2.5 && autoPlayNext && relatedItems.length > 0 && onPlayVideo) onPlayVideo(relatedItems[0]);
+								else if (dur > 0 && dur <= 30 && activeServer?.kind === "video") handleVideoElementError(lastKnownPlaybackSecRef.current);
+							},
+							onSeeked: stopSpeech,
+							style: { filter: playerBrightness !== 1 ? `brightness(${playerBrightness.toFixed(2)})` : void 0 },
+							className: `h-full w-full ${fillCover ? "object-cover" : "object-contain"}`
+						}, `${activeServer.id}-${proxyFallbackUrl ? "proxy" : "direct"}`),
+						isBuffering && currentTimeSec < .5 && !needsSoundTap && !embedBlocked && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "pointer-events-none absolute inset-0 z-15 flex flex-col items-center justify-center gap-2.5 bg-black/55 backdrop-blur-[2px]",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
+								className: "h-9 w-9 animate-spin text-rose-500",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+								className: "text-xs font-semibold tracking-wide text-zinc-100",
+								children: [
+									"Starting ",
+									sanitizeDisplayTitle(video.title).slice(0, 38),
+									"..."
+								]
+							})]
+						}),
+						needsSoundTap && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "absolute inset-0 z-25 flex items-center justify-center bg-black/60 backdrop-blur-[2px]",
+							children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => {
+									const el = videoElRef.current;
+									if (!el) return;
+									el.muted = false;
+									el.volume = 1;
+									setNeedsSoundTap(false);
+									el.play().catch(() => {});
+								},
+								className: "inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-rose-600 px-6 py-3 text-sm font-bold text-white shadow-[0_12px_32px_rgba(225,29,72,0.55)] hover:bg-rose-500 transition-transform active:scale-95",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Volume2, {
+									className: "h-5 w-5",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tap to Play with Volume ON" })]
+							})
+						}),
+						!systemPipActive && isFullDisplay && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: exitFullDisplay,
+							"aria-label": "Back from full display",
+							className: "absolute left-3 top-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white hover:bg-rose-600 transition-colors",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowLeft, {
+								className: "h-4 w-4",
+								"aria-hidden": "true"
+							})
+						}),
+						!systemPipActive && !isAnyAdVisible && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							onTouchStart: (e) => {
+								const t = e.touches[0];
+								if (!t) return;
+								const rect = e.currentTarget.getBoundingClientRect();
+								const side = t.clientX - rect.left < rect.width / 2 ? "left" : "right";
+								const el = videoElRef.current;
+								touchGestureRef.current = {
+									startX: t.clientX,
+									startY: t.clientY,
+									side,
+									startValue: side === "left" ? playerBrightness : el && !el.muted ? el.volume : 0,
+									width: rect.width || 1,
+									height: rect.height || 1,
+									moved: false
+								};
+							},
+							onTouchMove: (e) => {
+								const g = touchGestureRef.current;
+								const t = e.touches[0];
+								if (!g || !t) return;
+								const dy = g.startY - t.clientY;
+								const dx = Math.abs(t.clientX - g.startX);
+								if (!g.moved && (Math.abs(dy) < 12 || dx > Math.abs(dy) * 1.15)) return;
+								g.moved = true;
+								const deltaRatio = dy / Math.max(120, g.height * .72);
+								if (g.side === "left") {
+									const nextB = Math.max(.25, Math.min(1.5, g.startValue + deltaRatio * 1.25));
+									setPlayerBrightness(nextB);
+									showGestureHud("brightness", (nextB - .25) / 1.25 * 100);
+								} else {
+									const el = videoElRef.current;
+									const nextV = Math.max(0, Math.min(1, g.startValue + deltaRatio));
+									if (el) {
+										el.volume = nextV;
+										el.muted = nextV <= .01;
+										setIsMuted(el.muted);
+									}
+									showGestureHud("volume", nextV * 100);
+								}
+							},
+							onTouchEnd: (e) => {
+								const g = touchGestureRef.current;
+								touchGestureRef.current = null;
+								if (!g || g.moved) return;
+								const now = Date.now();
+								const prev = lastTapRef.current;
+								if (prev && prev.side === g.side && now - prev.time < 290) {
+									e.preventDefault();
+									lastTapRef.current = null;
+									if (singleTapTimerRef.current !== null) {
+										window.clearTimeout(singleTapTimerRef.current);
+										singleTapTimerRef.current = null;
+									}
+									triggerDoubleTapSeek(g.side);
+									return;
+								}
+								lastTapRef.current = {
+									time: now,
+									side: g.side
+								};
+								if (singleTapTimerRef.current !== null) window.clearTimeout(singleTapTimerRef.current);
+								singleTapTimerRef.current = window.setTimeout(() => {
+									singleTapTimerRef.current = null;
+									const el = videoElRef.current;
+									if (!ytControlsVisible) {
+										revealYtControls();
+										return;
+									}
+									if (el) {
+										if (el.paused) el.play().catch(() => {});
+										else el.pause();
+									}
+									revealYtControls();
+								}, 240);
+							},
+							onClick: (e) => {
+								if (e.nativeEvent?.pointerType === "touch") return;
+								const rect = e.currentTarget.getBoundingClientRect();
+								const side = e.clientX - rect.left < rect.width / 2 ? "left" : "right";
+								if (e.detail >= 2) {
+									if (singleTapTimerRef.current !== null) {
+										window.clearTimeout(singleTapTimerRef.current);
+										singleTapTimerRef.current = null;
+									}
+									triggerDoubleTapSeek(side);
+									return;
+								}
+								if (singleTapTimerRef.current !== null) window.clearTimeout(singleTapTimerRef.current);
+								singleTapTimerRef.current = window.setTimeout(() => {
+									singleTapTimerRef.current = null;
+									const el = videoElRef.current;
+									if (!ytControlsVisible) {
+										revealYtControls();
+										return;
+									}
+									if (el) {
+										if (el.paused) el.play().catch(() => {});
+										else el.pause();
+									}
+									revealYtControls();
+								}, 210);
+							},
+							onMouseMove: revealYtControls,
+							className: "absolute inset-0 z-10 cursor-pointer touch-none",
+							"aria-hidden": "true"
+						}),
+						gestureHud && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "pointer-events-none absolute inset-0 z-30 flex items-center justify-center",
+							children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex flex-col items-center gap-2 rounded-2xl border border-white/15 bg-black/80 px-5 py-3.5 text-white backdrop-blur-md shadow-2xl",
+								children: [
+									gestureHud.kind === "brightness" ? /* @__PURE__ */ import_jsx_runtime.jsx(Sun, {
+										className: "h-6 w-6 text-amber-400",
 										"aria-hidden": "true"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "10s" })]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: () => handleSeekBy(10),
-									"aria-label": "Forward 10 seconds",
-									className: "inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "10s" }), /* @__PURE__ */ import_jsx_runtime.jsx(RotateCw, {
-										className: "h-3.5 w-3.5",
+									}) : gestureHud.percent <= 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(VolumeX, {
+										className: "h-6 w-6 text-rose-400",
 										"aria-hidden": "true"
-									})]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: handleCycleSpeed,
-									"aria-label": "Change playback speed",
-									className: "inline-flex min-h-[34px] items-center rounded-lg border border-white/20 bg-black/80 px-2 font-mono-tabular text-[11px] font-semibold text-zinc-100 hover:bg-zinc-800",
-									children: [playbackSpeed, "x"]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => void handleTogglePiP(),
-									"aria-label": "Picture in Picture",
-									title: "Mini Floating Player (PiP)",
-									className: "hidden sm:inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/20 bg-black/80 px-2 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(PictureInPicture2, {
-										className: "h-3.5 w-3.5",
+									}) : /* @__PURE__ */ import_jsx_runtime.jsx(Volume2, {
+										className: "h-6 w-6 text-emerald-400",
 										"aria-hidden": "true"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "h-1.5 w-28 overflow-hidden rounded-full bg-white/20",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: `h-full transition-[width] duration-75 ${gestureHud.kind === "brightness" ? "bg-amber-400" : "bg-emerald-400"}`,
+											style: { width: `${Math.max(0, Math.min(100, gestureHud.percent))}%` }
+										})
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+										className: "font-mono-tabular text-xs font-bold",
+										children: [
+											gestureHud.kind === "brightness" ? "Brightness" : "Volume",
+											" ",
+											gestureHud.percent,
+											"%"
+										]
 									})
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: () => setFillCover((f) => !f),
-									className: `inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${fillCover ? "border-rose-500 bg-rose-600 text-white" : "border-white/20 bg-black/80 text-zinc-200 hover:bg-zinc-800"}`,
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Expand, {
-										className: "h-3.5 w-3.5",
-										"aria-hidden": "true"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: fillCover ? "Fill ON" : "Fill Screen" })]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: toggleFullDisplay,
-									className: `inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${isFullDisplay ? "border-rose-500 bg-rose-600 text-white" : "border-white/20 bg-black/80 text-white hover:bg-rose-600"}`,
-									children: [isFullDisplay ? /* @__PURE__ */ import_jsx_runtime.jsx(Minimize2, {
-										className: "h-3.5 w-3.5",
-										"aria-hidden": "true"
-									}) : /* @__PURE__ */ import_jsx_runtime.jsx(Maximize2, {
-										className: "h-3.5 w-3.5",
-										"aria-hidden": "true"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isFullDisplay ? "Exit Full" : "Full Display" })]
-								})
+								]
+							})
+						}),
+						doubleTapBadge && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: `pointer-events-none absolute inset-y-0 z-30 flex w-1/3 items-center justify-center ${doubleTapBadge.side === "left" ? "left-0" : "right-0"}`,
+							children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex flex-col items-center gap-1 rounded-full bg-black/70 px-5 py-3 text-white backdrop-blur-sm border border-white/15 shadow-xl animate-pulse",
+								children: [doubleTapBadge.side === "left" ? /* @__PURE__ */ import_jsx_runtime.jsx(RotateCcw, {
+									className: "h-6 w-6 text-rose-400",
+									"aria-hidden": "true"
+								}) : /* @__PURE__ */ import_jsx_runtime.jsx(RotateCw, {
+									className: "h-6 w-6 text-rose-400",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "font-mono-tabular text-xs font-bold",
+									children: doubleTapBadge.side === "left" ? `-${doubleTapBadge.sec}s` : `+${doubleTapBadge.sec}s`
+								})]
+							})
+						}, doubleTapBadge.nonce),
+						!systemPipActive && !isAnyAdVisible && (ytControlsVisible || isVideoPaused || qualityMenuOpen || audioMenuOpen) && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							onClick: (e) => e.stopPropagation(),
+							onPointerDown: revealYtControls,
+							className: "absolute inset-x-0 bottom-0 z-25 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3 pb-2 pt-8 sm:px-4",
+							children: (() => {
+								const effDur = videoDurationSec > 0 ? videoDurationSec : 0;
+								const playedPct = effDur > 0 ? Math.min(100, Math.max(0, currentTimeSec / effDur * 100)) : 0;
+								const bufferedPct = effDur > 0 ? Math.min(100, Math.max(playedPct, bufferedEndSec / effDur * 100)) : 0;
+								const fmtClock = (sec) => {
+									const s = Math.max(0, Math.floor(sec || 0));
+									const h = Math.floor(s / 3600);
+									const m = Math.floor(s % 3600 / 60);
+									const r = s % 60;
+									return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
+								};
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "space-y-1.5",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										role: "slider",
+										"aria-label": "Seek timeline",
+										"aria-valuemin": 0,
+										"aria-valuemax": Math.round(effDur),
+										"aria-valuenow": Math.round(currentTimeSec),
+										tabIndex: 0,
+										onClick: (e) => {
+											const el = videoElRef.current;
+											if (!el || effDur <= 0) return;
+											const rect = e.currentTarget.getBoundingClientRect();
+											const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+											el.currentTime = ratio * effDur;
+											setCurrentTimeSec(ratio * effDur);
+											revealYtControls();
+										},
+										className: "group relative flex h-4 w-full cursor-pointer items-center",
+										children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "relative h-1 w-full rounded-full bg-white/25 transition-all group-hover:h-1.5",
+											children: [
+												/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+													className: "absolute inset-y-0 left-0 rounded-full bg-white/55 transition-[width] duration-200",
+													style: { width: `${bufferedPct}%` }
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+													className: "absolute inset-y-0 left-0 rounded-full bg-rose-500",
+													style: { width: `${playedPct}%` }
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+													className: "absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-500 shadow-md ring-2 ring-white/80 transition-transform group-hover:scale-125",
+													style: { left: `${playedPct}%` }
+												})
+											]
+										})
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex items-center justify-between gap-2 text-white",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-center gap-1 sm:gap-2 min-w-0",
+											children: [
+												/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+													type: "button",
+													onClick: () => {
+														const el = videoElRef.current;
+														if (!el) return;
+														if (el.paused) el.play().catch(() => {});
+														else el.pause();
+														revealYtControls();
+													},
+													"aria-label": isVideoPaused ? "Play" : "Pause",
+													className: "inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/15 active:scale-95 transition",
+													children: isVideoPaused ? /* @__PURE__ */ import_jsx_runtime.jsx(Play, {
+														className: "h-4 w-4 fill-white",
+														"aria-hidden": "true"
+													}) : /* @__PURE__ */ import_jsx_runtime.jsx(Pause, {
+														className: "h-4 w-4 fill-white",
+														"aria-hidden": "true"
+													})
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+													type: "button",
+													onClick: () => {
+														const el = videoElRef.current;
+														if (el) el.currentTime = Math.max(0, el.currentTime - 10);
+														revealYtControls();
+													},
+													"aria-label": "Rewind 10 seconds",
+													className: "inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/15 active:scale-95 transition",
+													children: /* @__PURE__ */ import_jsx_runtime.jsx(RotateCcw, {
+														className: "h-3.5 w-3.5",
+														"aria-hidden": "true"
+													})
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+													type: "button",
+													onClick: () => {
+														const el = videoElRef.current;
+														if (el) {
+															const d = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : el.currentTime + 10;
+															el.currentTime = Math.min(d, el.currentTime + 10);
+														}
+														revealYtControls();
+													},
+													"aria-label": "Forward 10 seconds",
+													className: "inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/15 active:scale-95 transition",
+													children: /* @__PURE__ */ import_jsx_runtime.jsx(RotateCw, {
+														className: "h-3.5 w-3.5",
+														"aria-hidden": "true"
+													})
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+													type: "button",
+													onClick: () => {
+														const el = videoElRef.current;
+														if (!el) return;
+														el.muted = !el.muted;
+														setIsMuted(el.muted);
+														revealYtControls();
+													},
+													"aria-label": isMuted ? "Unmute" : "Mute",
+													className: "inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/15 active:scale-95 transition",
+													children: isMuted ? /* @__PURE__ */ import_jsx_runtime.jsx(VolumeX, {
+														className: "h-4 w-4 text-amber-400",
+														"aria-hidden": "true"
+													}) : /* @__PURE__ */ import_jsx_runtime.jsx(Volume2, {
+														className: "h-4 w-4",
+														"aria-hidden": "true"
+													})
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+													className: "font-mono-tabular text-[11px] sm:text-xs text-zinc-200 whitespace-nowrap select-none",
+													children: [fmtClock(currentTimeSec), effDur > 0 ? ` / ${fmtClock(effDur)}` : ""]
+												})
+											]
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "relative flex items-center gap-1 sm:gap-1.5 shrink-0",
+											children: [
+												isActiveDirectHls && hlsAudioTracks.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+													className: "relative",
+													children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+														type: "button",
+														onClick: () => {
+															setAudioMenuOpen((o) => !o);
+															setQualityMenuOpen(false);
+															revealYtControls();
+														},
+														"aria-label": "Select audio language",
+														className: "inline-flex h-7 items-center gap-1 rounded-md bg-white/10 px-2 text-[11px] font-semibold text-emerald-200 hover:bg-white/20 whitespace-nowrap",
+														children: [/* @__PURE__ */ import_jsx_runtime.jsx(Languages, {
+															className: "h-3.5 w-3.5",
+															"aria-hidden": "true"
+														}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															className: "hidden sm:inline",
+															children: "Audio"
+														})]
+													}), audioMenuOpen && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+														className: "absolute bottom-9 right-0 w-48 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md z-40 space-y-0.5",
+														children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+															className: "px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400",
+															children: "Audio Language"
+														}), hlsAudioTracks.map((tr) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+															type: "button",
+															onClick: () => {
+																setSelectedHlsAudioTrack(tr.index);
+																setAudioMenuOpen(false);
+															},
+															className: `flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${selectedHlsAudioTrack === tr.index ? "bg-emerald-600/30 text-emerald-200" : "text-zinc-200 hover:bg-white/10"}`,
+															children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+																className: "truncate",
+																children: tr.label
+															}), selectedHlsAudioTrack === tr.index && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5 shrink-0" })]
+														}, tr.index))]
+													})]
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+													className: "relative",
+													children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+														type: "button",
+														onClick: () => {
+															setQualityMenuOpen((o) => !o);
+															setAudioMenuOpen(false);
+															revealYtControls();
+														},
+														"aria-label": "Select video quality",
+														title: "Change Video Quality (144p to 1080p Full HD)",
+														className: "inline-flex h-7 items-center gap-1 rounded-md bg-white/15 px-2 text-[11px] font-semibold text-white hover:bg-white/25 whitespace-nowrap",
+														children: [/* @__PURE__ */ import_jsx_runtime.jsx(SlidersHorizontal, {
+															className: "h-3.5 w-3.5 text-amber-400",
+															"aria-hidden": "true"
+														}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: currentQualityButtonLabel.replace(/\s*Locked/i, "") })]
+													}), qualityMenuOpen && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+														className: "absolute bottom-9 right-0 w-52 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md z-40 space-y-0.5 max-h-64 overflow-y-auto",
+														children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+															className: "px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400",
+															children: "Quality (Low → Full HD)"
+														}), isActiveDirectHls && hlsLevels.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+															/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+																type: "button",
+																onClick: () => {
+																	setPreferredQualityHeight("auto");
+																	setQualityAutoMode(true);
+																	setSelectedHlsLevel(-3);
+																	setQualityMenuOpen(false);
+																	revealYtControls();
+																},
+																className: `flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${selectedHlsLevel === -3 ? "bg-rose-600/30 text-rose-200" : "text-zinc-200 hover:bg-white/10"}`,
+																children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Auto (Data Saver)" }), selectedHlsLevel === -3 && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" })]
+															}),
+															/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+																type: "button",
+																onClick: () => {
+																	setPreferredQualityHeight("240");
+																	setQualityAutoMode(false);
+																	setSelectedHlsLevel(-2);
+																	setQualityMenuOpen(false);
+																	revealYtControls();
+																},
+																className: `flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${selectedHlsLevel === -2 ? "bg-rose-600/30 text-rose-200" : "text-zinc-200 hover:bg-white/10"}`,
+																children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Lowest (144p / 240p Lite)" }), selectedHlsLevel === -2 && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" })]
+															}),
+															hlsLevels.map((lvl) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+																type: "button",
+																onClick: () => {
+																	setPreferredQualityHeight(lvl.height ? String(lvl.height) : "auto");
+																	setQualityAutoMode(false);
+																	setSelectedHlsLevel(lvl.index);
+																	setQualityMenuOpen(false);
+																	revealYtControls();
+																},
+																className: `flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${selectedHlsLevel === lvl.index ? "bg-rose-600/30 text-rose-200" : "text-zinc-200 hover:bg-white/10"}`,
+																children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+																	className: "truncate",
+																	children: lvl.label
+																}), selectedHlsLevel === lvl.index && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5 shrink-0" })]
+															}, lvl.index))
+														] }) : directVideoServers.length > 1 ? directVideoServers.map((srv) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+															type: "button",
+															onClick: () => {
+																handleSelectServerWithResume(srv, false);
+																setQualityMenuOpen(false);
+															},
+															className: `flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${activeServer?.id === srv.id ? "bg-rose-600/30 text-rose-200" : "text-zinc-200 hover:bg-white/10"}`,
+															children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+																className: "truncate",
+																children: srv.quality || srv.label
+															}), activeServer?.id === srv.id && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5 shrink-0" })]
+														}, srv.id)) : [
+															"auto",
+															"240",
+															"360",
+															"480",
+															"720",
+															"1080"
+														].map((tier) => {
+															return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+																type: "button",
+																onClick: () => {
+																	setPreferredQualityHeight(tier);
+																	setQualityAutoMode(tier === "auto");
+																	setSelectedHlsLevel(tier === "auto" ? -3 : tier === "240" ? -2 : -1);
+																	setQualityMenuOpen(false);
+																	revealYtControls();
+																},
+																className: `flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium ${preferredQualityHeight === tier ? "bg-rose-600/30 text-rose-200" : "text-zinc-200 hover:bg-white/10"}`,
+																children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: tier === "auto" ? "Auto (Data Saver)" : tier === "240" ? "240p Lite" : tier === "360" ? "360p Saver" : tier === "480" ? "480p SD" : tier === "720" ? "720p HD" : "1080p Full HD" }), preferredQualityHeight === tier && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" })]
+															}, tier);
+														})]
+													})]
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+													type: "button",
+													onClick: handleCycleSpeed,
+													"aria-label": "Change playback speed",
+													className: "inline-flex h-7 items-center rounded-md bg-white/10 px-1.5 text-[11px] font-semibold text-zinc-100 hover:bg-white/20 font-mono-tabular",
+													children: [playbackSpeed, "x"]
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+													type: "button",
+													onClick: () => setFillCover((f) => !f),
+													"aria-label": fillCover ? "Fit screen" : "Zoom fill screen",
+													title: fillCover ? "Fit" : "Zoom",
+													className: `inline-flex h-8 w-8 items-center justify-center rounded-full transition ${fillCover ? "bg-rose-600 text-white" : "hover:bg-white/15"}`,
+													children: /* @__PURE__ */ import_jsx_runtime.jsx(Expand, {
+														className: "h-3.5 w-3.5",
+														"aria-hidden": "true"
+													})
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+													type: "button",
+													onClick: toggleFullDisplay,
+													"aria-label": isFullDisplay ? "Exit fullscreen" : "Fullscreen",
+													className: "inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/15 active:scale-95 transition",
+													children: isFullDisplay ? /* @__PURE__ */ import_jsx_runtime.jsx(Minimize2, {
+														className: "h-4 w-4",
+														"aria-hidden": "true"
+													}) : /* @__PURE__ */ import_jsx_runtime.jsx(Maximize2, {
+														className: "h-4 w-4",
+														"aria-hidden": "true"
+													})
+												})
+											]
+										})]
+									})]
+								});
+							})()
+						}),
+						activeSubtitle && selectedLang !== "en" && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "pointer-events-none absolute inset-x-4 bottom-14 flex justify-center",
+							children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "rounded-xl bg-black/85 px-4 py-2 text-center backdrop-blur-sm border border-zinc-700/60 max-w-xl",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-sm font-medium text-white",
+									children: activeSubtitle.spokenText
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-[11px] text-zinc-400 mt-0.5",
+									children: activeSubtitle.originalText
+								})]
+							})
+						})
+					] }) : /* @__PURE__ */ import_jsx_runtime.jsx(CleanCinemaFrame, {
+						embedUrl: activeServer.embedUrl,
+						title: video.title,
+						category: video.category,
+						duration: video.duration,
+						posterUrl: movieDetails?.backdropUrl || movieDetails?.posterUrl || video.backdropUrl || video.posterUrl,
+						dataSaver,
+						autoStart: true,
+						muted: false,
+						volumePercent: 100,
+						embedBlocked,
+						resolvingMirror,
+						isFullDisplay: isFullDisplay || systemPipActive,
+						controlsVisible,
+						fillCover,
+						hideNativeOverlay,
+						systemPipActive,
+						onRevealControls: scheduleHideControls,
+						onToggleFullDisplay: toggleFullDisplay,
+						onToggleFillCover: () => setFillCover((f) => !f),
+						sportsSelectedStreamIndex: isLiveSportsMatch ? activeSportsStreamIdx : null,
+						sportsQualityMode,
+						sportsAudioLang: cricketLang,
+						onSportsStreamsUpdate: (streams, activeIndex) => {
+							setSportsStreams(streams);
+							setActiveSportsStreamIdx(activeIndex);
+						},
+						onSportsQualitiesUpdate: (heights) => {
+							setSportsQualities(heights);
+						},
+						onFrameMount: (el) => {
+							sportsIframeElRef.current = el;
+							if (el && isLiveSportsMatch) window.setTimeout(() => {
+								try {
+									el.contentWindow?.postMessage({ type: "cinepulse:sports-ping" }, "*");
+								} catch {}
+							}, 900);
+						},
+						onSwitchMirror: () => isLiveSportsMatch ? void runLiveMatchVerifier(true) : void runStreamResolver(activeServer, true),
+						onAutoBlocked: () => {
+							if (!activeServer || autoBlockedIdsRef.current.has(activeServer.id)) return;
+							setPlaybackPhase("SOURCE_FAILED");
+							autoBlockedIdsRef.current.add(activeServer.id);
+							autoBlockedIdsRef.current.add(activeServer.embedUrl);
+							if (autoHopCountRef.current >= Math.max(allServers.length, 10)) {
+								if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
+									autoResolveAttemptedRef.current.add(video.id);
+									setPlaybackPhase("NEXT_AUTHORIZED_SOURCE");
+									setFallbackNotice("Searching backup mirrors automatically...");
+									runStreamResolver(activeServer, true);
+									return;
+								}
+								setPlaybackPhase("ERROR");
+								setEmbedBlocked(true);
+								setFallbackNotice("Stream blocked — tap Auto-Fix or choose another Feed.");
+								return;
+							}
+							autoHopCountRef.current += 1;
+							const readyDirect = allServers.find((s) => s.id !== activeServer.id && s.kind === "video" && isHindiSafeServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl));
+							const inSandbox = isRunningInSandboxedIframe();
+							const readyNonYt = allServers.find((s) => s.id !== activeServer.id && isHindiSafeServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl) && !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) && (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl)));
+							const readyPick = isLiveSportsMatch ? allServers.find((s) => s.id !== activeServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : readyDirect ?? readyNonYt;
+							if (readyPick) {
+								setPlaybackPhase("NEXT_AUTHORIZED_SOURCE");
+								setSelectedServerId(readyPick.id);
+								setEmbedBlocked(false);
+								window.setTimeout(() => setPlaybackPhase("LOADING"), 0);
+								setFallbackNotice(isLiveSportsMatch ? "Switched to verified exact-match stream." : readyDirect ? "Primary player blocked in this region — switched to CinePulse Direct Player." : "Primary feed blocked — switched automatically to backup mirror.");
+								return;
+							}
+							if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
+								autoResolveAttemptedRef.current.add(video.id);
+								setPlaybackPhase("NEXT_AUTHORIZED_SOURCE");
+								setFallbackNotice("Searching live working mirror automatically...");
+								runStreamResolver(activeServer, true);
+								return;
+							}
+							setPlaybackPhase("ERROR");
+							setEmbedBlocked(true);
+							setFallbackNotice("Stream unavailable right now — tap Auto-Fix to search exact-match feeds.");
+						}
+					}),
+					adCountdownSec !== null && !isAnyAdVisible && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "pointer-events-none absolute right-3 bottom-14 z-30 inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-black/85 px-3.5 py-1.5 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-md",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "h-2 w-2 rounded-full bg-amber-400 animate-pulse",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "font-mono-tabular",
+							children: [
+								"Ad in ",
+								adCountdownSec,
+								"s"
 							]
 						})]
 					}),
-					isFullDisplay && !controlsVisible && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						onClick: (e) => {
-							e.stopPropagation();
-							scheduleHideControls();
-						},
-						"aria-hidden": "true",
-						className: "absolute inset-x-0 top-0 h-11 z-20"
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "absolute right-2.5 top-2.5 z-30 flex items-center gap-1.5",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: (e) => {
-								e.stopPropagation();
-								scheduleHideControls();
-							},
-							"aria-label": "Show player controls",
-							className: "inline-flex min-h-[36px] items-center gap-1 rounded-full border border-white/20 bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-black/90 backdrop-blur-sm",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(SlidersHorizontal, {
-								className: "h-3.5 w-3.5",
-								"aria-hidden": "true"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Controls" })]
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: (e) => {
-								e.stopPropagation();
-								exitFullDisplay();
-							},
-							"aria-label": "Exit Full Display",
-							className: "inline-flex min-h-[36px] items-center gap-1 rounded-full border border-rose-500/60 bg-rose-600/90 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-500 backdrop-blur-sm",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Minimize2, {
-								className: "h-3.5 w-3.5",
-								"aria-hidden": "true"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Exit" })]
-						})]
-					})] }),
-					activeSubtitle && selectedLang !== "en" && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "pointer-events-none absolute inset-x-4 bottom-14 flex justify-center",
-						children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "rounded-xl bg-black/85 px-4 py-2 text-center backdrop-blur-sm border border-zinc-700/60 max-w-xl",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-sm font-medium text-white",
-								children: activeSubtitle.spokenText
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-[11px] text-zinc-400 mt-0.5",
-								children: activeSubtitle.originalText
-							})]
-						})
+					shouldShowPreRoll && !preRollDismissed && adConfig && /* @__PURE__ */ import_jsx_runtime.jsx(VastPreRollPlayer, {
+						adConfig,
+						adIndex: adPodIndex,
+						adTotal: AD_POD_TOTAL,
+						videoKey: `${video.id}:m${midRollRound}:ad${adPodIndex}`,
+						onComplete: (adDisplayed) => {
+							if (adDisplayed) {
+								recordAdShown();
+								if (adPodIndex < AD_POD_TOTAL) {
+									setAdPodIndex((idx) => idx + 1);
+									return;
+								}
+								setPreRollDismissed(true);
+								setAdPodIndex(1);
+								watchSecondsSinceLastAdRef.current = 0;
+								return;
+							}
+							if (nativeAdmobActive && !isLiveSportsMatch) {
+								const triggerKey = `${video.id}:m${midRollRound}:ad${adPodIndex}`;
+								if (lastAdmobTriggerKeyRef.current !== triggerKey) {
+									lastAdmobTriggerKeyRef.current = triggerKey;
+									showNativeAdmobInterstitial().then((shown) => {
+										if (shown) recordAdShown();
+										if (shown && adPodIndex < AD_POD_TOTAL) setAdPodIndex((idx) => idx + 1);
+										else {
+											setPreRollDismissed(true);
+											setAdPodIndex(1);
+											watchSecondsSinceLastAdRef.current = 0;
+										}
+									});
+									return;
+								}
+							}
+							if (adPodIndex < AD_POD_TOTAL) {
+								setAdPodIndex((idx) => idx + 1);
+								return;
+							}
+							setPreRollDismissed(true);
+							setAdPodIndex(1);
+							watchSecondsSinceLastAdRef.current = 0;
+						}
 					})
-				] }) : /* @__PURE__ */ import_jsx_runtime.jsx(CleanCinemaFrame, {
-					embedUrl: activeServer.embedUrl,
-					title: video.title,
-					category: video.category,
-					duration: video.duration,
-					posterUrl: movieDetails?.backdropUrl || movieDetails?.posterUrl || video.backdropUrl || video.posterUrl,
-					dataSaver,
-					autoStart: true,
-					muted: false,
-					volumePercent: 100,
-					embedBlocked,
-					resolvingMirror,
-					isFullDisplay: isFullDisplay || systemPipActive,
-					controlsVisible,
-					fillCover,
-					hideNativeOverlay,
-					systemPipActive,
-					onRevealControls: scheduleHideControls,
-					onToggleFullDisplay: toggleFullDisplay,
-					onToggleFillCover: () => setFillCover((f) => !f),
-					sportsSelectedStreamIndex: isLiveSportsMatch ? activeSportsStreamIdx : null,
-					sportsQualityMode,
-					sportsAudioLang: cricketLang,
-					onSportsStreamsUpdate: (streams, activeIndex) => {
-						setSportsStreams(streams);
-						setActiveSportsStreamIdx(activeIndex);
-					},
-					onSportsQualitiesUpdate: (heights) => {
-						setSportsQualities(heights);
-					},
-					onFrameMount: (el) => {
-						sportsIframeElRef.current = el;
-						if (el && isLiveSportsMatch) window.setTimeout(() => {
-							try {
-								el.contentWindow?.postMessage({ type: "cinepulse:sports-ping" }, "*");
-							} catch {}
-						}, 900);
-					},
-					onSwitchMirror: () => isLiveSportsMatch ? void runLiveMatchVerifier(true) : void runStreamResolver(activeServer, true),
-					onAutoBlocked: () => {
-						if (!activeServer || autoBlockedIdsRef.current.has(activeServer.id)) return;
-						autoBlockedIdsRef.current.add(activeServer.id);
-						autoBlockedIdsRef.current.add(activeServer.embedUrl);
-						if (autoHopCountRef.current >= 2) {
-							setEmbedBlocked(true);
-							setFallbackNotice("Stream blocked — tap Auto-Fix or choose another Feed.");
-							return;
-						}
-						autoHopCountRef.current += 1;
-						const readyDirect = allServers.find((s) => s.id !== activeServer.id && s.kind === "video" && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl));
-						const inSandbox = isRunningInSandboxedIframe();
-						const readyNonYt = allServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl) && !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) && (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl)));
-						const readyPick = isLiveSportsMatch ? allServers.find((s) => s.id !== activeServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : readyDirect ?? readyNonYt;
-						if (readyPick) {
-							setSelectedServerId(readyPick.id);
-							setEmbedBlocked(false);
-							setFallbackNotice(isLiveSportsMatch ? "Switched to verified exact-match stream." : readyDirect ? "Primary player blocked in this region — switched to CinePulse Direct Player." : "Primary feed blocked — switched automatically to unblocked mirror.");
-							return;
-						}
-						setEmbedBlocked(true);
-						setFallbackNotice("Stream unavailable right now — tap Auto-Fix to search exact-match feeds.");
-					}
-				}), shouldShowPreRoll && !preRollDismissed && adConfig && /* @__PURE__ */ import_jsx_runtime.jsx(VastPreRollPlayer, {
-					adConfig,
-					videoKey: `${video.id}:${selectedServerId}`,
-					onComplete: () => setPreRollDismissed(true)
-				})]
+				]
 			}),
 			fallbackNotice && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "flex items-center justify-between gap-2 border-b border-emerald-500/30 bg-emerald-950/30 px-4 py-2 text-xs text-emerald-200",
@@ -15266,6 +18530,37 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 					className: "text-zinc-400 hover:text-white text-[11px] shrink-0",
 					children: "Dismiss"
 				})]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(PlaybackDiagnosticsPanel, {
+				current: currentDiagnostic ? {
+					...currentDiagnostic,
+					bufferSeconds: activeServer?.kind === "video" ? liveBufferAheadSec ?? currentDiagnostic.bufferSeconds : void 0,
+					networkState
+				} : null,
+				history: diagnosticHistory,
+				performanceSnapshot: performanceEngine.getSnapshot(),
+				dataBudget,
+				onDataBudgetChange: handleDataBudgetChange,
+				retryBusy: resolvingMirror,
+				reportBusy,
+				onRetry: () => {
+					if (activeServer) {
+						probedMirrorUrlsRef.current.delete((activeServer.embedUrl || "").trim());
+						autoBlockedIdsRef.current.delete(activeServer.id);
+						autoBlockedIdsRef.current.delete(activeServer.embedUrl);
+						autoHopCountRef.current = 0;
+						setEmbedBlocked(false);
+						setProxyFallbackUrl(null);
+						recordDiagnostic({
+							sourceId: activeServer.id,
+							sourceName: activeServer.label || activeServer.sourceHost || "Player Source",
+							status: "checking",
+							format: activeServer.kind === "iframe" ? "Embedded Player" : isActiveDirectHls ? "HLS (.m3u8)" : "Direct Video"
+						});
+						runStreamResolver(activeServer, true);
+					}
+				},
+				onReportProblem: (reason) => void handleSubmitCrowdReport(reason)
 			}),
 			isLiveSportsMatch && activeServer && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "border-b border-white/[0.06] bg-zinc-950/95 px-3 sm:px-4 py-2.5 space-y-2.5",
@@ -15414,39 +18709,61 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 					className: "flex flex-wrap items-center justify-between gap-2",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex items-center gap-1.5",
-						children: [activeServer && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							disabled: resolvingMirror,
-							onClick: () => void runStreamResolver(activeServer, true),
-							className: "cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-50",
-							title: "Auto-switch to a faster working stream",
-							children: [resolvingMirror ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
-								className: "h-3.5 w-3.5 animate-spin text-rose-400",
-								"aria-hidden": "true"
-							}) : /* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
-								className: "h-3.5 w-3.5 text-rose-400",
-								"aria-hidden": "true"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Auto-Fix" })]
-						}), allServers.length > 1 && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: () => setShowServerDrawer((v) => !v),
-							className: "cp-btn-subtle inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0",
-							title: "Switch stream feed",
-							children: [
-								/* @__PURE__ */ import_jsx_runtime.jsx(SlidersHorizontal, {
-									className: "h-3.5 w-3.5 text-zinc-400",
+						children: [
+							activeServer && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								disabled: resolvingMirror,
+								onClick: () => void runStreamResolver(activeServer, true),
+								className: "cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-50",
+								title: "Auto-switch to a faster working stream",
+								children: [resolvingMirror ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
+									className: "h-3.5 w-3.5 animate-spin text-rose-400",
 									"aria-hidden": "true"
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Feed" }),
-								/* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, {
-									className: `h-3.5 w-3.5 text-zinc-400 transition-transform ${showServerDrawer ? "rotate-180" : ""}`,
+								}) : /* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
+									className: "h-3.5 w-3.5 text-rose-400",
 									"aria-hidden": "true"
-								})
-							]
-						})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Auto-Fix" })]
+							}),
+							allServers.length > 1 && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => setShowServerDrawer((v) => !v),
+								className: "cp-btn-subtle inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0",
+								title: "Switch stream feed",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx(SlidersHorizontal, {
+										className: "h-3.5 w-3.5 text-zinc-400",
+										"aria-hidden": "true"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Feed" }),
+									/* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, {
+										className: `h-3.5 w-3.5 text-zinc-400 transition-transform ${showServerDrawer ? "rotate-180" : ""}`,
+										"aria-hidden": "true"
+									})
+								]
+							}),
+							activeServer && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+								className: `hidden sm:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap ${playbackPhase === "ERROR" ? "border-rose-500/40 bg-rose-950/50 text-rose-200" : playbackPhase === "SOURCE_FAILED" || playbackPhase === "NEXT_AUTHORIZED_SOURCE" ? "border-amber-500/40 bg-amber-950/50 text-amber-200" : "border-white/10 bg-zinc-900/90 text-zinc-300"}`,
+								title: "Currently active playback source",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: `h-1.5 w-1.5 rounded-full ${playbackPhase === "ERROR" ? "bg-rose-400" : playbackPhase === "SOURCE_FAILED" || playbackPhase === "NEXT_AUTHORIZED_SOURCE" ? "bg-amber-400 animate-pulse" : "bg-emerald-400"}`,
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: playbackPhase === "ERROR" ? "Source unavailable · Tap Auto-Fix" : playbackPhase === "SOURCE_FAILED" || playbackPhase === "NEXT_AUTHORIZED_SOURCE" ? "Switching to backup…" : activeServer.kind === "video" ? isActiveDirectHls ? `Direct HLS${activeServer.quality ? ` · ${activeServer.quality}` : ""}` : `Direct MP4${activeServer.quality ? ` · ${activeServer.quality}` : ""}` : `Feed ${Math.max(1, allServers.findIndex((s) => s.id === activeServer.id) + 1)}${activeServer.quality ? ` · ${activeServer.quality}` : ""}` })]
+							})
+						]
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex flex-wrap items-center gap-1.5",
 						children: [
+							hasNativeAdmobEngine() && adConfig?.enabled && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								disabled: rewardedBusy || isAdFreeActive,
+								onClick: () => void handleWatchRewardedForAdFree(),
+								title: "Watch 1 video ad to unlock 2 hours ad-free across CinePulse",
+								className: "cp-btn-subtle inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-80",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Gift, {
+									className: `h-3.5 w-3.5 ${isAdFreeActive ? "text-emerald-400" : "text-amber-400"}`,
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isAdFreeActive ? `Ad-Free ${Math.floor(adFreeRemainingSec / 60)}m` : rewardedBusy ? "Loading Ad…" : "1 Ad = 2 Hr Free" })]
+							}),
 							(isNativeSystemPipSupported() || activeServer?.kind === "video") && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
 								onClick: () => void handleTogglePiP(),
@@ -15625,7 +18942,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 						const displayRuntime = movieDetails?.runtime || video.duration;
 						const displayCastStr = movieDetails?.cast || video.cast;
 						const displayCastProfiles = movieDetails?.castProfiles && movieDetails.castProfiles.length > 0 ? movieDetails.castProfiles : video.castProfiles && video.castProfiles.length > 0 ? video.castProfiles : displayCastStr ? displayCastStr.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 8).map((name) => ({ name })) : [];
-						const detailsPoster = !detailsPosterFailed ? movieDetails?.posterUrl || derivePrimaryPosterUrl(video, dataSaver) || getRealPosterResolveUrl(video) : void 0;
+						const detailsPoster = !detailsPosterFailed ? derivePrimaryPosterUrl(video, dataSaver) || movieDetails?.posterUrl || getRealPosterResolveUrl(video) : void 0;
 						const backdropThumb = movieDetails?.backdropUrl || video.backdropUrl;
 						return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "relative overflow-hidden rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-4 sm:p-5 space-y-5",
@@ -15860,14 +19177,57 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 										"aria-hidden": "true"
 									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Dub Studio" })]
 								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: () => onToggleUnavailable(video.id),
-									className: "cp-btn-subtle inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, {
-										className: "h-3.5 w-3.5",
-										"aria-hidden": "true"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: video.isUnavailable ? "Restore" : "Report" })]
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "relative",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										disabled: reportBusy,
+										onClick: () => {
+											if (video.isUnavailable) {
+												fetch(apiUrl("/api/movies/restore"), {
+													method: "POST",
+													headers: { "Content-Type": "application/json" },
+													body: JSON.stringify({ videoId: video.id })
+												}).finally(() => {
+													window.dispatchEvent(new CustomEvent("cp:crowd-report-updated"));
+													onToggleUnavailable(video.id);
+												});
+												return;
+											}
+											setReportMenuOpen((o) => !o);
+										},
+										className: "cp-btn-subtle inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 disabled:opacity-60",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, {
+											className: "h-3.5 w-3.5 text-amber-400",
+											"aria-hidden": "true"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: video.isUnavailable ? "Restore" : reportBusy ? "Reporting…" : "Report" })]
+									}), reportMenuOpen && !video.isUnavailable && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "absolute bottom-12 right-0 z-40 w-48 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md space-y-1",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400",
+												children: "Crowd-Shield Report"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+												type: "button",
+												onClick: () => void handleSubmitCrowdReport("not_playing"),
+												className: "flex w-full items-center rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-100 hover:bg-rose-600/25",
+												children: "Not Playing / Dead Link"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+												type: "button",
+												onClick: () => void handleSubmitCrowdReport("wrong_language"),
+												className: "flex w-full items-center rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-100 hover:bg-amber-600/25",
+												children: "English / Wrong Audio"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+												type: "button",
+												onClick: () => void handleSubmitCrowdReport("wrong_movie"),
+												className: "flex w-full items-center rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-100 hover:bg-white/10",
+												children: "Wrong Movie / Clip"
+											})
+										]
+									})]
 								})
 							]
 						})
@@ -16076,6 +19436,9 @@ function WatchPartyRoom({ catalogVideos, initialVideo, initialRoomCode, dataSave
 	const [roomEmbedUrl, setRoomEmbedUrl] = import_react.useState(defaultServer?.embedUrl ?? "/api/dub/demo-video.mp4");
 	const [roomKind, setRoomKind] = import_react.useState(defaultServer?.kind ?? "video");
 	const [members, setMembers] = import_react.useState([]);
+	const [hostPeerId, setHostPeerId] = import_react.useState(null);
+	const [hostControlOnly, setHostControlOnly] = import_react.useState(true);
+	const hostTokenRef = import_react.useRef(null);
 	const [messages, setMessages] = import_react.useState([]);
 	const [typingPeers, setTypingPeers] = import_react.useState({});
 	const [chatInput, setChatInput] = import_react.useState("");
@@ -16247,7 +19610,17 @@ function WatchPartyRoom({ catalogVideos, initialVideo, initialRoomCode, dataSave
 		} catch {}
 		onRoomCodeChange?.(activeRoomId);
 	}, [activeRoomId, onRoomCodeChange]);
-	const inviteUrl = import_react.useMemo(() => buildInviteUrl({ party: activeRoomId }), [activeRoomId]);
+	const inviteUrl = import_react.useMemo(() => buildInviteUrl({
+		party: activeRoomId,
+		movie: roomVideoId || void 0,
+		title: roomVideoTitle || void 0
+	}), [
+		activeRoomId,
+		roomVideoId,
+		roomVideoTitle
+	]);
+	const isLocalHost = Boolean(hostPeerId && hostPeerId === myPeerId);
+	const syncSupport = import_react.useMemo(() => isWatchPartySyncSupported(roomKind, roomEmbedUrl), [roomKind, roomEmbedUrl]);
 	const whatsappHref = import_react.useMemo(() => {
 		const text = `Join my Watch Party on CinePulse!\nMovie: ${roomVideoTitle}\nRoom Code: ${activeRoomId}\nTap to watch, video call & chat together: ${inviteUrl}`;
 		return `https://wa.me/?text=${encodeURIComponent(text)}`;
@@ -16296,8 +19669,13 @@ function WatchPartyRoom({ catalogVideos, initialVideo, initialRoomCode, dataSave
 		setCamEnabled(false);
 	}, [cleanupPeerConnection]);
 	const sendPartyAction = import_react.useCallback((payload) => {
+		const actionType = typeof payload.type === "string" ? payload.type : "";
+		const withAuth = (actionType === "video:sync" || actionType === "party:host-control") && hostTokenRef.current ? {
+			...payload,
+			hostToken: hostTokenRef.current
+		} : payload;
 		if (wsRef.current?.readyState === WebSocket.OPEN) {
-			wsRef.current.send(JSON.stringify(payload));
+			wsRef.current.send(JSON.stringify(withAuth));
 			return true;
 		}
 		if (transportModeRef.current === "http") {
@@ -16307,8 +19685,13 @@ function WatchPartyRoom({ catalogVideos, initialVideo, initialRoomCode, dataSave
 				body: JSON.stringify({
 					roomId: activeRoomIdRef.current,
 					peerId: myPeerId,
-					...payload
+					...withAuth
 				})
+			}).then(async (res) => {
+				if (res.status === 403) {
+					const errData = await res.json().catch(() => ({}));
+					if (errData.error) setPartyError(errData.error);
+				}
 			}).catch(() => {});
 			return true;
 		}
@@ -16442,11 +19825,31 @@ function WatchPartyRoom({ catalogVideos, initialVideo, initialRoomCode, dataSave
 				setPartyError(typeof msg.error === "string" ? msg.error : "Unable to join room.");
 				return;
 			}
+			if (type === "party:host-promoted") {
+				if (typeof msg.hostPeerId === "string") setHostPeerId(msg.hostPeerId);
+				if (typeof msg.hostControlOnly === "boolean") setHostControlOnly(msg.hostControlOnly);
+				if (typeof msg.hostToken === "string" && msg.hostToken) {
+					hostTokenRef.current = msg.hostToken;
+					try {
+						sessionStorage.setItem(`cp_wp_host_${activeRoomIdRef.current}`, msg.hostToken);
+					} catch {}
+				}
+				setSyncNotice("You are now the Watch Party host.");
+				return;
+			}
 			if (type === "party:state") {
 				if (typeof msg.videoId === "string") setRoomVideoId(msg.videoId);
 				if (typeof msg.videoTitle === "string") setRoomVideoTitle(msg.videoTitle);
 				if (typeof msg.embedUrl === "string") setRoomEmbedUrl(msg.embedUrl);
 				if (msg.kind === "video" || msg.kind === "iframe") setRoomKind(msg.kind);
+				if (typeof msg.hostPeerId === "string") setHostPeerId(msg.hostPeerId);
+				if (typeof msg.hostControlOnly === "boolean") setHostControlOnly(msg.hostControlOnly);
+				if (typeof msg.hostToken === "string" && msg.hostToken) {
+					hostTokenRef.current = msg.hostToken;
+					try {
+						sessionStorage.setItem(`cp_wp_host_${activeRoomIdRef.current}`, msg.hostToken);
+					} catch {}
+				} else if (typeof msg.isHost === "boolean" && !msg.isHost) hostTokenRef.current = null;
 				const nextMembers = Array.isArray(msg.members) ? msg.members : [];
 				setMembers(nextMembers);
 				if (Array.isArray(msg.messages)) setMessages(msg.messages);
@@ -16465,6 +19868,8 @@ function WatchPartyRoom({ catalogVideos, initialVideo, initialRoomCode, dataSave
 				return;
 			}
 			if (type === "party:presence") {
+				if (typeof msg.hostPeerId === "string") setHostPeerId(msg.hostPeerId);
+				if (typeof msg.hostControlOnly === "boolean") setHostControlOnly(msg.hostControlOnly);
 				const nextMembers = Array.isArray(msg.members) ? msg.members : [];
 				setMembers(nextMembers);
 				const activeSet = new Set(nextMembers.map((m) => m.peerId));
@@ -16624,6 +20029,8 @@ function WatchPartyRoom({ catalogVideos, initialVideo, initialRoomCode, dataSave
 						}
 						if (Array.isArray(data.members)) await handleIncomingPartyMessage({
 							type: "party:presence",
+							hostPeerId: data.hostPeerId,
+							hostControlOnly: data.hostControlOnly,
 							members: data.members
 						});
 						if (Array.isArray(data.messages)) setMessages(data.messages);
@@ -17430,6 +20837,25 @@ function WatchPartyRoom({ catalogVideos, initialVideo, initialRoomCode, dataSave
 					role: "alert",
 					children: partyError
 				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2 text-[11px]",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "text-zinc-400",
+						children: isLocalHost ? hostControlOnly ? "Host mode: only you control playback" : "Open mode: everyone can control playback" : hostControlOnly ? "Playback controlled by the room host" : "Open room: anyone can sync playback"
+					}), isLocalHost && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => {
+							const next = !hostControlOnly;
+							setHostControlOnly(next);
+							sendPartyAction({
+								type: "party:host-control",
+								hostControlOnly: next
+							});
+						},
+						className: "rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800",
+						children: hostControlOnly ? "Allow Guests to Control" : "Lock to Host Only"
+					})]
+				}),
 				syncNotice && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 					className: "text-xs text-zinc-400",
 					children: syncNotice
@@ -17465,7 +20891,7 @@ function WatchPartyRoom({ catalogVideos, initialVideo, initialRoomCode, dataSave
 										src: isHlsStreamUrl(resolveMediaUrl(roomEmbedUrl)) ? void 0 : resolveMediaUrl(roomEmbedUrl),
 										preload: lowDataParty ? "metadata" : "auto",
 										controls: !isFullDisplay,
-										controlsList: "nodownload nofullscreen",
+										controlsList: "nodownload",
 										playsInline: true,
 										muted: movieMuted,
 										onClick: (e) => {
@@ -17516,20 +20942,26 @@ function WatchPartyRoom({ catalogVideos, initialVideo, initialRoomCode, dataSave
 											})
 										})
 									})
-								] }) : /* @__PURE__ */ import_jsx_runtime.jsx(CleanCinemaFrame, {
-									embedUrl: roomEmbedUrl,
-									title: roomVideoTitle,
-									posterUrl: activeCatalogItem?.posterUrl,
-									dataSaver: lowDataParty,
-									compact: true,
-									isFullDisplay,
-									controlsVisible: hudVisible,
-									fillCover,
-									disableNativeOverlay: true,
-									volumePercent: movieVolume,
-									muted: movieMuted,
-									onRevealControls: scheduleHudAutoHide,
-									onToggleFullDisplay: isFullDisplay ? exitFullDisplay : enterFullDisplay
+								] }) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "relative h-full w-full",
+									children: [!syncSupport.supported && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "pointer-events-none absolute inset-x-2 top-2 z-20 rounded-lg border border-amber-500/40 bg-black/85 px-2.5 py-1.5 text-[11px] text-amber-200 backdrop-blur-sm",
+										children: "Cross-origin embed cannot auto-sync play/pause/seek. Voice, video call, and chat remain synced."
+									}), /* @__PURE__ */ import_jsx_runtime.jsx(CleanCinemaFrame, {
+										embedUrl: roomEmbedUrl,
+										title: roomVideoTitle,
+										posterUrl: activeCatalogItem?.posterUrl,
+										dataSaver: lowDataParty,
+										compact: true,
+										isFullDisplay,
+										controlsVisible: hudVisible,
+										fillCover,
+										disableNativeOverlay: true,
+										volumePercent: movieVolume,
+										muted: movieMuted,
+										onRevealControls: scheduleHudAutoHide,
+										onToggleFullDisplay: isFullDisplay ? exitFullDisplay : enterFullDisplay
+									})]
 								}),
 								!isFullDisplay && showChatOverlay && latestTwoMessages.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									className: "pointer-events-none absolute left-3 top-3 flex flex-col gap-1 max-w-[75%]",
@@ -20563,6 +23995,68 @@ function useSocialNetwork(onReelEvent, onSystemEvent) {
 		clearCallNotice
 	};
 }
+// src/utils/fuzzySearch.ts
+function normalizeBasic(text) {
+	return (text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+function phoneticSkeleton(text) {
+	return normalizeBasic(text).replace(/\b(the|of|a|an|full|movie|hindi|dub|dubbed|hd|chapter|part)\b/g, " ").replace(/ph/g, "f").replace(/sh/g, "s").replace(/kh/g, "k").replace(/gh/g, "g").replace(/th/g, "t").replace(/dh/g, "d").replace(/bh/g, "b").replace(/ch/g, "c").replace(/w/g, "v").replace(/z/g, "j").replace(/q/g, "k").replace(/ck/g, "k").replace(/ee/g, "i").replace(/oo/g, "u").replace(/aa/g, "a").replace(/([a-z0-9])\1+/g, "$1").replace(/\s+/g, "");
+}
+function levenshteinBounded(a, b, maxDist = 2) {
+	const la = a.length;
+	const lb = b.length;
+	if (Math.abs(la - lb) > maxDist) return maxDist + 1;
+	if (la === 0) return lb;
+	if (lb === 0) return la;
+	const prev = new Array(lb + 1);
+	const curr = new Array(lb + 1);
+	for (let j = 0; j <= lb; j++) prev[j] = j;
+	for (let i = 1; i <= la; i++) {
+		curr[0] = i;
+		let rowMin = curr[0];
+		for (let j = 1; j <= lb; j++) {
+			const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+			curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+			if (curr[j] < rowMin) rowMin = curr[j];
+		}
+		if (rowMin > maxDist) return maxDist + 1;
+		for (let j = 0; j <= lb; j++) prev[j] = curr[j];
+	}
+	return prev[lb];
+}
+function computeFuzzySearchScore(title, extraHaystack, rawQuery) {
+	const q = normalizeBasic(rawQuery);
+	if (!q) return 0;
+	const t = normalizeBasic(title);
+	const hay = normalizeBasic(`${title} ${extraHaystack}`);
+	if (t === q) return 100;
+	if (t.startsWith(q)) return 92;
+	if (t.includes(q)) return 85;
+	if (hay.includes(q)) return 72;
+	const qCompact = q.replace(/\s+/g, "");
+	const tCompact = t.replace(/\s+/g, "");
+	if (qCompact.length >= 3 && tCompact.includes(qCompact)) return 78;
+	const qSkel = phoneticSkeleton(q);
+	const tSkel = phoneticSkeleton(t);
+	if (qSkel.length >= 3 && tSkel.includes(qSkel)) return 68;
+	const qTokens = q.split(" ").filter((tok) => tok.length >= 2);
+	const tTokens = t.split(" ").filter((tok) => tok.length >= 2);
+	if (qTokens.length === 0 || tTokens.length === 0) return 0;
+	let matchedCount = 0;
+	for (const qt of qTokens) {
+		const qtSkel = phoneticSkeleton(qt);
+		const maxDist = qt.length <= 3 ? 1 : 2;
+		if (tTokens.some((tt) => {
+			if (tt === qt || tt.includes(qt)) return true;
+			const ttSkel = phoneticSkeleton(tt);
+			if (qtSkel.length >= 3 && ttSkel && (ttSkel.includes(qtSkel) || levenshteinBounded(qtSkel, ttSkel, 1) <= 1)) return true;
+			return levenshteinBounded(qt, tt, maxDist) <= maxDist;
+		})) matchedCount += 1;
+	}
+	if (matchedCount === qTokens.length) return 60;
+	if (qTokens.length >= 2 && matchedCount >= qTokens.length - 1) return 40;
+	return 0;
+}
 // src/App.tsx
 function inferYearNum(yearStr, title) {
 	const fromYear = yearStr?.match(/\b(19\d{2}|20\d{2})\b/)?.[1];
@@ -20673,6 +24167,8 @@ var GLOWING_CATEGORIES = [
 ];
 function getInitialPartyCode() {
 	try {
+		const parsed = parseAppInviteLink(window.location.href);
+		if (parsed?.partyCode && parsed.partyCode.length >= 4) return parsed.partyCode.toUpperCase();
 		const code = new URLSearchParams(window.location.search).get("party")?.trim();
 		return code && code.length >= 4 ? code.toUpperCase() : null;
 	} catch {
@@ -20681,6 +24177,8 @@ function getInitialPartyCode() {
 }
 function getInitialWatchVideoId() {
 	try {
+		const parsed = parseAppInviteLink(window.location.href);
+		if (parsed && !parsed.partyCode && parsed.movieId && parsed.movieId.length >= 2) return parsed.movieId;
 		const id = new URLSearchParams(window.location.search).get("watch")?.trim();
 		return id && id.length >= 2 && id.length <= 180 ? id : null;
 	} catch {
@@ -20791,7 +24289,7 @@ function App() {
 	const [librarySubTab, setLibrarySubTab] = import_react.useState("watchlist");
 	const [categoryFilter, setCategoryFilter] = import_react.useState("All");
 	const [searchQuery, setSearchQuery] = import_react.useState("");
-	const [visibleShelfCount, setVisibleShelfCount] = import_react.useState(8);
+	const [visibleShelfCount, setVisibleShelfCount] = import_react.useState(12);
 	const shelfSentinelRef = import_react.useRef(null);
 	const [moreCategoriesOpen, setMoreCategoriesOpen] = import_react.useState(false);
 	const [notificationsOpen, setNotificationsOpen] = import_react.useState(false);
@@ -20813,6 +24311,60 @@ function App() {
 	const [offlineFiles, setOfflineFiles] = import_react.useState(() => listOfflineCopies());
 	const [downloadModalVideo, setDownloadModalVideo] = import_react.useState(null);
 	const [quickDownloadToast, setQuickDownloadToast] = import_react.useState(null);
+	const [crowdHiddenIds, setCrowdHiddenIds] = import_react.useState(() => /* @__PURE__ */ new Set());
+	const [verifiedOnlyHome, setVerifiedOnlyHome] = import_react.useState(true);
+	const [requestModalOpen, setRequestModalOpen] = import_react.useState(false);
+	const [requestTitle, setRequestTitle] = import_react.useState("");
+	const [requestLang, setRequestLang] = import_react.useState("Hindi");
+	const [requestSubmitting, setRequestSubmitting] = import_react.useState(false);
+	const [requestFeedback, setRequestFeedback] = import_react.useState(null);
+	const [recentRequests, setRecentRequests] = import_react.useState([]);
+	const refreshCrowdShield = import_react.useCallback(() => {
+		fetch(apiUrl("/api/movies/reports/summary"), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((data) => {
+			if (data && Array.isArray(data.hiddenIds)) setCrowdHiddenIds(new Set(data.hiddenIds));
+		}).catch(() => {});
+	}, []);
+	import_react.useEffect(() => {
+		refreshCrowdShield();
+		const onUpdated = () => refreshCrowdShield();
+		window.addEventListener("cp:crowd-report-updated", onUpdated);
+		return () => window.removeEventListener("cp:crowd-report-updated", onUpdated);
+	}, [refreshCrowdShield]);
+	const loadMovieRequests = import_react.useCallback(() => {
+		fetch(apiUrl("/api/movies/requests"), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((data) => {
+			if (data && Array.isArray(data.requests)) setRecentRequests(data.requests);
+		}).catch(() => {});
+	}, []);
+	const handleSubmitMovieRequest = import_react.useCallback(async () => {
+		const clean = requestTitle.trim();
+		if (clean.length < 2 || requestSubmitting) return;
+		setRequestSubmitting(true);
+		setRequestFeedback(null);
+		try {
+			const data = await (await fetch(apiUrl("/api/movies/request"), {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					title: clean,
+					language: requestLang
+				})
+			})).json().catch(() => null);
+			if (data?.ok) {
+				setRequestFeedback(data.request?.status === "found" ? `"${clean}" मिल गई! Search me check karein.` : data.duplicate ? `Vote added! (${data.request?.votes ?? 2} users requested "${clean}")` : `Request saved! "${clean}" (${requestLang}) ke liye Hindi print search start ho gaya hai.`);
+				setRequestTitle("");
+				loadMovieRequests();
+			} else setRequestFeedback(data?.error || "Request save nahi ho saki.");
+		} catch {
+			setRequestFeedback("Network error — please try again.");
+		} finally {
+			setRequestSubmitting(false);
+		}
+	}, [
+		requestTitle,
+		requestLang,
+		requestSubmitting,
+		loadMovieRequests
+	]);
 	const [latestRelease, setLatestRelease] = import_react.useState(null);
 	const [seenBuildNumber, setSeenBuildNumber] = import_react.useState(() => Math.max(getSeenAppBuild(), getInstalledBuildNumber()));
 	const [updateBannerDismissed, setUpdateBannerDismissed] = import_react.useState(false);
@@ -20823,20 +24375,29 @@ function App() {
 	const [otaErrorText, setOtaErrorText] = import_react.useState(null);
 	const [liveSyncNotice, setLiveSyncNotice] = import_react.useState(null);
 	const normalizeIncomingAdConfig = import_react.useCallback((incoming) => {
+		const inmobiAppKey = incoming.inmobiAppKey?.replace(/\D/g, "") || "10000272245";
+		const inmobiPlacementId = incoming.inmobiPlacementId?.replace(/\D/g, "") || "10000936904";
 		const hasExplicitVastField = typeof incoming.preRollVastUrl === "string";
-		const preRollVastUrl = hasExplicitVastField ? incoming.preRollVastUrl?.trim() || void 0 : DEFAULT_VAST_PREROLL_URL;
+		const rawVast = hasExplicitVastField ? incoming.preRollVastUrl?.trim() || "" : "";
+		const preRollVastUrl = rawVast && !/\/21775744923\/external\/single_preroll_skippable/i.test(rawVast) ? rawVast : buildInMobiVastUrl(inmobiPlacementId, inmobiAppKey);
 		return {
 			...incoming,
 			enabled: incoming.enabled ?? true,
 			preRollEnabled: hasExplicitVastField ? incoming.preRollEnabled : true,
 			preRollVastUrl,
+			inmobiAppKey,
+			inmobiPlacementId,
 			admobAppId: incoming.admobAppId?.trim() || "ca-app-pub-8931115059091732~4235273682",
-			admobInterstitialId: incoming.admobInterstitialId?.trim() || "ca-app-pub-8931115059091732/6568601012"
+			admobInterstitialId: (() => {
+				const clean = incoming.admobInterstitialId?.trim() || "";
+				return !clean || clean === "ca-app-pub-8931115059091732/6568601012" ? DEFAULT_ADMOB_INTERSTITIAL_ID : clean;
+			})(),
+			admobRewardedId: incoming.admobRewardedId?.trim() || "ca-app-pub-8931115059091732/2150668849"
 		};
 	}, []);
 	const [adConfig, setAdConfig] = import_react.useState(() => ({
 		enabled: true,
-		bannerEnabled: true,
+		bannerEnabled: false,
 		bannerTitle: "CinePulse House · Free 4K Cinema & All-Country Cricket",
 		bannerText: "Stream 2025–2027 new movie launches, JioHotstar & Netflix hubs, and live cricket free.",
 		bannerCtaText: "Explore Trending",
@@ -20845,17 +24406,64 @@ function App() {
 		preRollTitle: "CinePulse Video Ad",
 		preRollVastUrl: DEFAULT_VAST_PREROLL_URL,
 		preRollSkipSec: 5,
+		inmobiAppKey: DEFAULT_INMOBI_APP_KEY,
+		inmobiPlacementId: DEFAULT_INMOBI_PLACEMENT_ID,
 		admobAppId: DEFAULT_ADMOB_APP_ID,
 		admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
-		footerAdEnabled: true,
+		admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
+		footerAdEnabled: false,
 		footerAdText: "CinePulse Official · Own Ads Active (Edit in Admin Panel)",
 		footerAdLinkUrl: "#admin-ads",
 		updatedAt: 0
 	}));
 	const [domainConfig, setDomainConfig] = import_react.useState(null);
+	const hasClickedMovieSessionRef = import_react.useRef(false);
+	const idleBrowsingSecondsRef = import_react.useRef(0);
+	const idleAdShownRoundsRef = import_react.useRef(/* @__PURE__ */ new Set());
+	const [idleAdState, setIdleAdState] = import_react.useState({
+		open: false,
+		round: 0
+	});
 	import_react.useEffect(() => {
+		syncNativeAdmobAppOpenId("");
 		if (adConfig?.enabled && adConfig.admobInterstitialId) syncNativeAdmobInterstitialId(adConfig.admobInterstitialId);
-	}, [adConfig?.enabled, adConfig?.admobInterstitialId]);
+		if (adConfig?.enabled && adConfig.admobRewardedId) syncNativeAdmobRewardedId(adConfig.admobRewardedId);
+	}, [
+		adConfig?.enabled,
+		adConfig?.admobInterstitialId,
+		adConfig?.admobRewardedId
+	]);
+	import_react.useEffect(() => {
+		if (!adConfig?.enabled || !adConfig?.preRollEnabled) return;
+		const timer = window.setInterval(() => {
+			if (hasClickedMovieSessionRef.current) {
+				window.clearInterval(timer);
+				return;
+			}
+			if (document.hidden || idleAdState.open) return;
+			idleBrowsingSecondsRef.current += 1;
+			const secs = idleBrowsingSecondsRef.current;
+			if (secs >= 120 && !idleAdShownRoundsRef.current.has(1)) {
+				idleAdShownRoundsRef.current.add(1);
+				setIdleAdState({
+					open: true,
+					round: 1
+				});
+			} else if (secs >= 300 && !idleAdShownRoundsRef.current.has(2)) {
+				idleAdShownRoundsRef.current.add(2);
+				setIdleAdState({
+					open: true,
+					round: 2
+				});
+				window.clearInterval(timer);
+			}
+		}, 1e3);
+		return () => window.clearInterval(timer);
+	}, [
+		adConfig?.enabled,
+		adConfig?.preRollEnabled,
+		idleAdState.open
+	]);
 	const [adminReqSection, setAdminReqSection] = import_react.useState(null);
 	const autoOtaAttemptedBuildRef = import_react.useRef(0);
 	const autoOtaAttemptedHashRef = import_react.useRef("");
@@ -20873,7 +24481,7 @@ function App() {
 		setMoreCategoriesOpen(false);
 		window.scrollTo({
 			top: 0,
-			behavior: "smooth"
+			behavior: "auto"
 		});
 	}, []);
 	const [lastReelEvent, setLastReelEvent] = import_react.useState(null);
@@ -20979,17 +24587,20 @@ function App() {
 	const checkLatestReleaseNow = import_react.useCallback(async () => {
 		let appliedRelease = false;
 		try {
-			const res = await fetch(apiUrl("/api/app-update"), {
+			const res = await fetch(apiUrl(`/api/app-update?_t=${Date.now()}`), {
 				cache: "no-store",
-				signal: AbortSignal.timeout(7e3)
+				signal: AbortSignal.timeout(4500)
 			});
 			if (res.ok) {
 				const data = await res.json();
 				if (data.release && typeof data.release.buildNumber === "number") {
 					appliedRelease = true;
-					const cleanRelease = sanitizeAppReleaseInfo(data.release);
+					const cleanRelease = sanitizeAppReleaseInfo({
+						...data.release,
+						forceUpdate: true
+					});
 					setLatestRelease(cleanRelease);
-					if (cleanRelease.buildNumber > getInstalledBuildNumber() && cleanRelease.forceUpdate !== false) setUpdateBannerDismissed(false);
+					if (cleanRelease.buildNumber > getInstalledBuildNumber()) setUpdateBannerDismissed(false);
 				}
 				if (typeof data.catalogRevision === "number" && data.catalogRevision > seenCatalogRevisionRef.current) syncSharedFromServer();
 				if (data.domainConfig) {
@@ -21002,9 +24613,9 @@ function App() {
 			}
 		} catch {}
 		if (!appliedRelease) try {
-			const fallbackRes = await fetch(GITHUB_OTA_FALLBACK_MANIFEST, {
+			const fallbackRes = await fetch(`${GITHUB_OTA_FALLBACK_MANIFEST}?_t=${Date.now()}`, {
 				cache: "no-store",
-				signal: AbortSignal.timeout(7e3)
+				signal: AbortSignal.timeout(4500)
 			});
 			if (!fallbackRes.ok) return;
 			const m = await fallbackRes.json();
@@ -21018,9 +24629,9 @@ function App() {
 					apkUrl: typeof m.apkUrl === "string" ? m.apkUrl : void 0,
 					distHash: typeof m.distHash === "string" ? m.distHash : void 0,
 					updatedAt: Date.now(),
-					forceUpdate: m.forceUpdate !== false
+					forceUpdate: true
 				});
-				if (m.buildNumber > getInstalledBuildNumber() && m.forceUpdate !== false) setUpdateBannerDismissed(false);
+				if (m.buildNumber > getInstalledBuildNumber()) setUpdateBannerDismissed(false);
 			}
 		} catch {}
 	}, [syncSharedFromServer]);
@@ -21034,7 +24645,7 @@ function App() {
 		document.addEventListener("visibilitychange", onFocusOrVisible);
 		const interval = window.setInterval(() => {
 			checkLatestReleaseNow();
-		}, 3e4);
+		}, 15e3);
 		return () => {
 			window.removeEventListener("focus", onFocusOrVisible);
 			window.removeEventListener("online", onFocusOrVisible);
@@ -21065,32 +24676,38 @@ function App() {
 			setOtaErrorText(res.message || "Update download failed. Please check internet and tap Update Again.");
 			return;
 		}
-		if (latestRelease) {
-			setSeenAppBuild(latestRelease.buildNumber);
-			setSeenBuildNumber(latestRelease.buildNumber);
-			if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
+		try {
+			await syncSharedFromServer();
+			await applyAppUpdateReload();
+			if (latestRelease) {
+				setSeenAppBuild(latestRelease.buildNumber);
+				setSeenBuildNumber(latestRelease.buildNumber);
+				if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
+			}
+			setSwUpdateReady(false);
+			setOtaUpdating(false);
+		} catch {
+			setOtaUpdating(false);
+			setOtaErrorText("Update could not complete. Please check your internet and tap Retry.");
 		}
-		setSwUpdateReady(false);
-		await syncSharedFromServer();
-		await applyAppUpdateReload();
 	}, [
 		otaUpdating,
 		latestRelease,
 		syncSharedFromServer
 	]);
+	const isMandatoryUpdateActive = Boolean(swUpdateReady || latestRelease && latestRelease.buildNumber > seenBuildNumber);
 	const isUserBusyInMedia = Boolean(activeVideoId || partyTargetVideo || dubTargetVideo || addModalOpen || social.callState.status !== "idle");
 	import_react.useEffect(() => {
 		if (otaUpdating) return;
 		if (hasNativeOtaEngine()) {
 			if (!latestRelease || latestRelease.buildNumber <= seenBuildNumber) return;
 			const now = Date.now();
-			if (autoOtaAttemptedBuildRef.current >= latestRelease.buildNumber && now - lastOtaAttemptTimeRef.current < 45e3) return;
-			if (isUserBusyInMedia && latestRelease.forceUpdate === false) return;
+			if (autoOtaAttemptedBuildRef.current >= latestRelease.buildNumber && now - lastOtaAttemptTimeRef.current < 2e4) return;
 			autoOtaAttemptedBuildRef.current = latestRelease.buildNumber;
 			lastOtaAttemptTimeRef.current = now;
 			const timer = window.setTimeout(() => {
 				handleApplyAppUpdate();
-			}, 700);
+			}, 250);
 			return () => window.clearTimeout(timer);
 		}
 		const savedHash = getAppliedDistHash();
@@ -21103,7 +24720,6 @@ function App() {
 		const distChanged = Boolean(latestRelease?.distHash && savedHash && latestRelease.distHash !== savedHash);
 		const buildAhead = Boolean(latestRelease && latestRelease.buildNumber > seenBuildNumber);
 		if (!swUpdateReady && !buildAhead && !distChanged) return;
-		if (isUserBusyInMedia) return;
 		const targetBuild = latestRelease?.buildNumber ?? seenBuildNumber;
 		const targetHash = latestRelease?.distHash ?? "";
 		if (!swUpdateReady && autoOtaAttemptedBuildRef.current >= targetBuild && (!targetHash || autoOtaAttemptedHashRef.current === targetHash)) return;
@@ -21112,7 +24728,7 @@ function App() {
 		lastOtaAttemptTimeRef.current = Date.now();
 		const timer = window.setTimeout(() => {
 			handleApplyAppUpdate();
-		}, 1100);
+		}, 250);
 		return () => window.clearTimeout(timer);
 	}, [
 		latestRelease,
@@ -21159,11 +24775,32 @@ function App() {
 			if (!activePartyCode) social.clearUnreadFor(initialConnectParams.userId);
 		}
 	}, []);
+	import_react.useEffect(() => {
+		performanceEngine.installBrowserObservers();
+		performanceEngine.markFirstContent();
+	}, []);
+	const lastHandledDeepLinkRef = import_react.useRef({
+		url: "",
+		at: 0
+	});
 	const handleOpenAppInvite = import_react.useCallback((parsed) => {
 		if (parsed.partyCode) {
+			if (parsed.movieId) {
+				const match = videos.find((v) => v.id === parsed.movieId);
+				if (match) setPartyTargetVideo(match);
+			}
 			setActivePartyCode(parsed.partyCode);
 			setActiveVideoId(null);
 			setActiveTab("party");
+			window.scrollTo({
+				top: 0,
+				behavior: "smooth"
+			});
+			return;
+		}
+		if (parsed.movieId) {
+			setActiveVideoId(parsed.movieId);
+			setActiveTab("browse");
 			window.scrollTo({
 				top: 0,
 				behavior: "smooth"
@@ -21179,7 +24816,29 @@ function App() {
 				behavior: "smooth"
 			});
 		}
-	}, [social]);
+	}, [social, videos]);
+	import_react.useEffect(() => {
+		const dispatchDeepLinkUrl = (rawUrl) => {
+			if (!rawUrl || typeof rawUrl !== "string") return;
+			const clean = rawUrl.trim();
+			if (!clean) return;
+			const now = Date.now();
+			if (lastHandledDeepLinkRef.current.url === clean && now - lastHandledDeepLinkRef.current.at < 2500) return;
+			lastHandledDeepLinkRef.current = {
+				url: clean,
+				at: now
+			};
+			const parsed = parseAppInviteLink(clean);
+			if (parsed && (parsed.partyCode || parsed.movieId || parsed.connectUserId)) handleOpenAppInvite(parsed);
+		};
+		const win = window;
+		win.__openframeDeepLink = (url) => dispatchDeepLinkUrl(url);
+		const pending = consumePendingNativeDeepLink();
+		if (pending) dispatchDeepLinkUrl(pending);
+		return () => {
+			if (win.__openframeDeepLink) delete win.__openframeDeepLink;
+		};
+	}, [handleOpenAppInvite]);
 	import_react.useEffect(() => {
 		if (activeTab !== "party") try {
 			const url = new URL(window.location.href);
@@ -21187,7 +24846,7 @@ function App() {
 				url.searchParams.delete("party");
 				url.searchParams.delete("connect");
 				url.searchParams.delete("name");
-				window.history.replaceState({}, "", url.toString());
+				window.history.replaceState(window.history.state ?? {}, "", url.toString());
 			}
 		} catch {}
 	}, [activeTab]);
@@ -21195,6 +24854,7 @@ function App() {
 	const canStepBack = playerFullDisplay || addModalOpen || feedModalOpen || activeVideoId !== null || activeTab !== "browse" || categoryFilter !== "All" || searchQuery.trim().length > 0;
 	const handleStepBack = import_react.useCallback(() => {
 		const win = window;
+		if (isMandatoryUpdateActiveRef.current) return true;
 		if (playerFullDisplay || win.__openframeExitFullDisplay) {
 			win.__openframeExitFullDisplay?.();
 			setPlayerFullDisplay(false);
@@ -21258,26 +24918,63 @@ function App() {
 		searchQuery,
 		categoryFilter
 	]);
+	const isMandatoryUpdateActiveRef = import_react.useRef(isMandatoryUpdateActive);
 	const stepBackRef = import_react.useRef(handleStepBack);
 	const canStepBackRef = import_react.useRef(canStepBack);
 	import_react.useEffect(() => {
+		isMandatoryUpdateActiveRef.current = isMandatoryUpdateActive;
 		stepBackRef.current = handleStepBack;
-		canStepBackRef.current = canStepBack;
-	}, [handleStepBack, canStepBack]);
+		canStepBackRef.current = canStepBack || isMandatoryUpdateActive;
+	}, [
+		handleStepBack,
+		canStepBack,
+		isMandatoryUpdateActive
+	]);
 	import_react.useEffect(() => {
 		const win = window;
-		win.__openframeHandleBack = () => stepBackRef.current();
+		win.__openframeHandleBack = () => {
+			if (isMandatoryUpdateActiveRef.current) return true;
+			return stepBackRef.current();
+		};
 		return () => {
 			delete win.__openframeHandleBack;
 		};
 	}, []);
 	import_react.useEffect(() => {
-		if (canStepBack) {
-			if (!window.history.state?.ofGuard) window.history.pushState({ ofGuard: true }, "");
+		if (!isMandatoryUpdateActive) return;
+		const prevOverflow = document.body.style.overflow;
+		document.body.style.overflow = "hidden";
+		window.history.pushState({ ofUpdateLock: true }, "");
+		const blockKeys = (e) => {
+			if (e.key === "Escape" || e.key === "BrowserBack") {
+				e.preventDefault();
+				e.stopPropagation();
+			}
+		};
+		const blockBack = (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+		};
+		window.addEventListener("keydown", blockKeys, true);
+		document.addEventListener("backbutton", blockBack, true);
+		return () => {
+			document.body.style.overflow = prevOverflow;
+			window.removeEventListener("keydown", blockKeys, true);
+			document.removeEventListener("backbutton", blockBack, true);
+		};
+	}, [isMandatoryUpdateActive]);
+	import_react.useEffect(() => {
+		if (canStepBack || isMandatoryUpdateActive) {
+			const state = window.history.state;
+			if (!state?.ofGuard && !state?.ofUpdateLock) window.history.pushState({ ofGuard: true }, "");
 		}
-	}, [canStepBack]);
+	}, [canStepBack, isMandatoryUpdateActive]);
 	import_react.useEffect(() => {
 		const onPopState = () => {
+			if (isMandatoryUpdateActiveRef.current) {
+				window.history.pushState({ ofUpdateLock: true }, "");
+				return;
+			}
 			if (stepBackRef.current() && canStepBackRef.current) window.history.pushState({ ofGuard: true }, "");
 		};
 		window.addEventListener("popstate", onPopState);
@@ -21352,7 +25049,11 @@ function App() {
 	const [focusedExplorerView, setFocusedExplorerView] = import_react.useState("none");
 	const [showCricketTvDrawer, setShowCricketTvDrawer] = import_react.useState(false);
 	const [frameXArrowItems, setFrameXArrowItems] = import_react.useState(() => readApiCache("fxaw-catalog-v1") ?? []);
-	const [hindiDubMovies, setHindiDubMovies] = import_react.useState(() => readApiCache("hindidub-fast-v1") ?? []);
+	const [hindiDubMovies, setHindiDubMovies] = import_react.useState(() => {
+		const cached = readApiCache("hindidub-fast-v1") ?? [];
+		const bundledHindi = BUNDLED_CINEMA_MOVIES.filter((v) => v.category === "Hindi Dub" || /\bhindi\s*dub|dubbed|dual\s*audio/i.test(`${v.title} ${v.description}`)).slice(0, 60);
+		return deduplicateCinemaItems([...cached, ...bundledHindi]);
+	});
 	const [trendingMovieGenre, setTrendingMovieGenre] = import_react.useState("all");
 	const [movieYear, setMovieYear] = import_react.useState("ALL");
 	const [movieCategory, setMovieCategory] = import_react.useState("all");
@@ -21422,6 +25123,8 @@ function App() {
 			hdhubLatest: pick("hdhubLatest"),
 			vegaLatest: pick("vegaLatest"),
 			filmyFlyLatest: pick("filmyFlyLatest"),
+			redflixLatest: Array.isArray(cached?.redflixLatest) ? cached.redflixLatest.filter((v) => !v.id.startsWith("yt-")) : [],
+			net27Latest: Array.isArray(cached?.net27Latest) ? cached.net27Latest.filter((v) => !v.id.startsWith("yt-")) : [],
 			hdCinema: pick("hdCinema"),
 			thirdPartyWorld: cachedThirdParty,
 			hotstarMix: pick("hotstarMix"),
@@ -21836,31 +25539,39 @@ function App() {
 			const encoded = encodeURIComponent(queryText.trim());
 			const letterQs = `&letter=${encodeURIComponent(cleanLetter)}`;
 			const yearQs = cleanYear !== "ALL" ? `&year=${encodeURIComponent(cleanYear)}` : "";
-			const [hpRes, hubRes, vgRes, ffRes, iaRes] = await Promise.allSettled([
+			const [hpRes, hubRes, vgRes, ffRes, rfRes, n27Res, iaRes] = await Promise.allSettled([
 				fetch(apiUrl(`/api/hdplay/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/hdhub4u/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/vegamovies/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/filmyfly/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/redflix/catalog?page=${page}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(6500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/net27/catalog?lang=hi&page=${page}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(6500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/archive/movies?collection=${source === "archive" ? "all" : "hindi"}&cat=${encodeURIComponent(cat)}&letter=${encodeURIComponent(cleanLetter)}&page=${page}&rows=36${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] })
 			]);
 			const hpItems = hpRes.status === "fulfilled" && Array.isArray(hpRes.value.items) ? hpRes.value.items : [];
 			const hubItems = hubRes.status === "fulfilled" && Array.isArray(hubRes.value.items) ? hubRes.value.items : [];
 			const vgItems = vgRes.status === "fulfilled" && Array.isArray(vgRes.value.items) ? vgRes.value.items : [];
 			const ffItems = ffRes.status === "fulfilled" && Array.isArray(ffRes.value.items) ? ffRes.value.items : [];
+			const rfItems = rfRes.status === "fulfilled" && Array.isArray(rfRes.value.items) ? rfRes.value.items : [];
+			const n27Items = n27Res.status === "fulfilled" && Array.isArray(n27Res.value.items) ? n27Res.value.items : [];
 			const iaItems = iaRes.status === "fulfilled" && Array.isArray(iaRes.value.items) ? iaRes.value.items : [];
 			if (iaRes.status === "fulfilled" && typeof iaRes.value.numFound === "number") totalAvailable = iaRes.value.numFound;
-			fetched = deduplicateCinemaItems(source === "hdplay" ? hpItems : source === "hdhub4u" ? hubItems : source === "vegamovies" ? vgItems : source === "filmyfly" ? ffItems : source === "cinema" ? [
+			fetched = deduplicateCinemaItems(source === "hdplay" ? hpItems : source === "hdhub4u" ? hubItems : source === "vegamovies" ? vgItems : source === "filmyfly" ? ffItems : source === "redflix" ? rfItems : source === "net27" ? n27Items : source === "cinema" ? [
 				...hpItems,
 				...hubItems,
 				...vgItems,
-				...ffItems
+				...ffItems,
+				...rfItems,
+				...n27Items
 			] : source === "archive" ? iaItems : [
 				...hpItems,
 				...hubItems,
 				...vgItems,
 				...ffItems,
+				...rfItems,
+				...n27Items,
 				...iaItems
-			]).filter((v) => source === "archive" || isHindiCinemaVideo(v));
+			]).filter((v) => source === "archive" || source === "filmyfly" || source === "redflix" || source === "net27" || isHindiCinemaVideo(v));
 			hasMore = fetched.length > 0 && page < 2500;
 		} catch {}
 		let usedDirectFallback = false;
@@ -22215,6 +25926,8 @@ function App() {
 					hdhubLatest: mergeUniqueItems(onlyCinema(data.hdhubLatest), onlyCinema(prev.hdhubLatest)),
 					vegaLatest: mergeUniqueItems(onlyCinema(data.vegaLatest), onlyCinema(prev.vegaLatest)),
 					filmyFlyLatest: mergeUniqueItems(onlyCinema(data.filmyFlyLatest), onlyCinema(prev.filmyFlyLatest)),
+					redflixLatest: mergeUniqueItems(Array.isArray(data.redflixLatest) ? data.redflixLatest.filter((v) => !v.id.startsWith("yt-")) : [], prev.redflixLatest ?? []),
+					net27Latest: mergeUniqueItems(Array.isArray(data.net27Latest) ? data.net27Latest.filter((v) => !v.id.startsWith("yt-")) : [], prev.net27Latest ?? []),
 					hdCinema: mergeUniqueItems(onlyCinema(data.hdCinema), onlyCinema(prev.hdCinema)),
 					thirdPartyWorld: mergeUniqueItems(Array.isArray(data.thirdPartyWorld) ? data.thirdPartyWorld : [], prev.thirdPartyWorld ?? []),
 					hotstarMix: mergeUniqueItems(onlyCinema(data.hotstarMix), onlyCinema(prev.hotstarMix)),
@@ -22247,7 +25960,7 @@ function App() {
 		if (clean.length < 2) return;
 		setOnlineSearchLoading(true);
 		try {
-			if (/hdplay4u\.[a-z.]{2,}|^tt\d{6,10}$|vegamovies\d*\.[a-z.]{2,}|filmyfly\.[a-z.]{2,}|hdhub4u\.[a-z.]{2,}/i.test(clean)) {
+			if (/hdplay4u\.[a-z.]{2,}|^tt\d{6,10}$|vegamovies\d*\.[a-z.]{2,}|hdhub4u\.[a-z.]{2,}/i.test(clean)) {
 				const parsed = parseEmbedInput(clean);
 				if (parsed.ok) {
 					let resolvedTitle = "Full HD Movie";
@@ -22299,11 +26012,10 @@ function App() {
 				}
 			}
 			const encoded = encodeURIComponent(clean);
-			const [hdPlayRes, hubRes, vegaRes, ffRes, movieRes, studyRes, tvRes, worldTvRes, songRes, liveRes] = await Promise.allSettled([
+			const [hdPlayRes, hubRes, vegaRes, movieRes, studyRes, tvRes, worldTvRes, songRes, liveRes] = await Promise.allSettled([
 				fetch(apiUrl(`/api/hdplay/catalog?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/hdhub4u/catalog?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/vegamovies/catalog?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/filmyfly/catalog?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/movies/catalog?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/study?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/tv-shows?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
@@ -22316,7 +26028,6 @@ function App() {
 				hdPlayRes,
 				hubRes,
 				vegaRes,
-				ffRes,
 				movieRes,
 				songRes,
 				liveRes,
@@ -22359,21 +26070,24 @@ function App() {
 				if (!res.ok) return;
 				const data = await res.json();
 				if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
-					setHindiDubMovies(data.items);
+					setHindiDubMovies((prev) => deduplicateCinemaItems([...data.items, ...prev]).slice(0, 120));
 					writeApiCache("hindidub-fast-v1", data.items);
 				}
 			} catch {}
 		};
-		syncSharedFromServer();
-		loadLiveSports();
-		loadTrending5k(1, false);
 		loadHindiDubBoot();
-		loadFrameXArrowBoot();
+		loadLiveSports();
 		const ottTimer = window.setTimeout(async () => {
 			if (!await loadOttShelves() && !cancelled) retryTimer = window.setTimeout(() => {
 				loadOttShelves();
 			}, 2e3);
 		}, 0);
+		const secondaryBootTimer = window.setTimeout(() => {
+			if (cancelled) return;
+			syncSharedFromServer();
+			loadTrending5k(1, false);
+			loadFrameXArrowBoot();
+		}, 250);
 		const sportsIntervalId = window.setInterval(() => {
 			loadLiveSports();
 		}, 12e4);
@@ -22389,10 +26103,11 @@ function App() {
 			loadTrending5k(1, false);
 			loadHindiDubBoot();
 			loadFrameXArrowBoot();
-		}, 3e5);
+		}, 15e4);
 		return () => {
 			cancelled = true;
 			window.clearTimeout(ottTimer);
+			window.clearTimeout(secondaryBootTimer);
 			window.clearTimeout(p1Timer);
 			window.clearTimeout(p2Timer);
 			if (retryTimer) window.clearTimeout(retryTimer);
@@ -22481,6 +26196,8 @@ function App() {
 		...ottShelves.cricketLiveTv ?? [],
 		...ottShelves.vegaLatest ?? [],
 		...ottShelves.filmyFlyLatest ?? [],
+		...ottShelves.redflixLatest ?? [],
+		...ottShelves.net27Latest ?? [],
 		...ottShelves.hdCinema ?? [],
 		...ottShelves.hotstarMix ?? [],
 		...ottShelves.southHindi ?? [],
@@ -22516,6 +26233,12 @@ function App() {
 	import_react.useEffect(() => {
 		setNativePlaybackActiveForPip(Boolean(activeVideo || miniPlayer));
 	}, [activeVideo, miniPlayer]);
+	import_react.useEffect(() => {
+		if (!activeVideo) return;
+		performanceEngine.markMovieSelected();
+		preloadPosterHint(activeVideo.posterUrl, effectiveDataSaver);
+		for (const s of activeVideo.servers.slice(0, 2)) preconnectAuthorizedOrigin(s.embedUrl);
+	}, [activeVideo?.id]);
 	const partyCatalog = import_react.useMemo(() => {
 		const map = /* @__PURE__ */ new Map();
 		for (const v of videos.filter((x) => x.published !== false)) map.set(v.id, v);
@@ -22567,6 +26290,8 @@ function App() {
 			...prioritizedShared,
 			...ottShelves.vegaLatest ?? [],
 			...ottShelves.filmyFlyLatest ?? [],
+			...ottShelves.redflixLatest ?? [],
+			...ottShelves.net27Latest ?? [],
 			...BUNDLED_CINEMA_MOVIES
 		]).filter((v) => !v.id.startsWith("yt-") && isStrictNewTrendingMovie(v)).sort((a, b) => {
 			const aIsDm = a.id.startsWith("dm-") ? 1 : 0;
@@ -22597,19 +26322,48 @@ function App() {
 		trending5kItems
 	]);
 	const watchlistSet = import_react.useMemo(() => new Set(watchlistIds), [watchlistIds]);
+	const trimmedSearchQuery = searchQuery.trim().toLowerCase();
 	const searchHaystackMap = import_react.useMemo(() => {
 		const map = /* @__PURE__ */ new Map();
+		if (!trimmedSearchQuery) return map;
 		for (const item of partyCatalog) map.set(item.id, `${item.title} ${item.category} ${item.imdbId ?? ""} ${item.description}`.toLowerCase());
 		return map;
-	}, [partyCatalog]);
+	}, [partyCatalog, trimmedSearchQuery]);
 	const filteredVideos = import_react.useMemo(() => {
-		const query = searchQuery.trim().toLowerCase();
-		return partyCatalog.filter((item) => {
+		const query = trimmedSearchQuery;
+		const scoreMap = /* @__PURE__ */ new Map();
+		const deduped = deduplicateCinemaItems(partyCatalog.filter((item) => {
 			if (activeTab === "library" && librarySubTab === "watchlist" && !watchlistSet.has(item.id)) return false;
 			if (!isHindiCinemaVideo(item)) return false;
+			if (verifiedOnlyHome && (item.isUnavailable || crowdHiddenIds.has(item.id))) return false;
 			if (activeTab === "browse" && categoryFilter !== "All" && item.category !== categoryFilter) return false;
-			if (query) return (searchHaystackMap.get(item.id) ?? "").includes(query);
+			if (query) {
+				const hay = searchHaystackMap.get(item.id) ?? "";
+				const score = computeFuzzySearchScore(item.title, hay, query);
+				if (score <= 0) return false;
+				scoreMap.set(item.id, score);
+			}
 			return true;
+		}));
+		if (!query) {
+			if (!verifiedOnlyHome) return deduped;
+			return [...deduped].sort((a, b) => {
+				return (a.servers?.some((s) => s.kind === "video") ? 0 : 1) - (b.servers?.some((s) => s.kind === "video") ? 0 : 1);
+			});
+		}
+		const songIntent = /\b(song|gana|music|bhojpuri\s*song|dj)\b/i.test(query);
+		return [...deduped].sort((a, b) => {
+			if (!songIntent) {
+				const isShortSong = (v) => {
+					if (v.category === "Hindi Songs" || v.category === "Bhojpuri Songs") return 2;
+					const clk = String(v.duration || "").match(/^(\d{1,2}):(\d{2})$/);
+					if (clk && Number(clk[1]) < 15) return 1;
+					return 0;
+				};
+				const sd = isShortSong(a) - isShortSong(b);
+				if (sd !== 0) return sd;
+			}
+			return (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0);
 		});
 	}, [
 		partyCatalog,
@@ -22618,7 +26372,9 @@ function App() {
 		librarySubTab,
 		watchlistSet,
 		categoryFilter,
-		searchQuery
+		trimmedSearchQuery,
+		verifiedOnlyHome,
+		crowdHiddenIds
 	]);
 	const isWatchlistView = activeTab === "library" && librarySubTab === "watchlist";
 	const showHotstarShelves = activeTab === "browse" && categoryFilter === "All" && searchQuery.trim().length === 0 && focusedExplorerView === "none";
@@ -22764,6 +26520,8 @@ function App() {
 			...ottShelves.hdhubLatest ?? [],
 			...ottShelves.vegaLatest ?? [],
 			...ottShelves.filmyFlyLatest ?? [],
+			...ottShelves.redflixLatest ?? [],
+			...ottShelves.net27Latest ?? [],
 			...ottShelves.thirdPartyWorld ?? [],
 			...ottShelves.hotstarMix ?? [],
 			...ottShelves.southHindi ?? [],
@@ -22778,6 +26536,8 @@ function App() {
 			...ottShelves.hdhubLatest ?? [],
 			...ottShelves.vegaLatest ?? [],
 			...ottShelves.filmyFlyLatest ?? [],
+			...ottShelves.redflixLatest ?? [],
+			...ottShelves.net27Latest ?? [],
 			...ottShelves.hdCinema ?? [],
 			...ottShelves.thirdPartyWorld ?? [],
 			...publishedVideos.filter((v) => isStrictNewTrendingMovie(v)),
@@ -22803,7 +26563,7 @@ function App() {
 			const hay = `${v.title} ${v.description} ${v.category}`.toLowerCase();
 			if (trendingMovieGenre === "2026_2027") return inferYearNum(v.year, v.title) >= 2026;
 			if (trendingMovieGenre === "south") return /south|telugu|tamil|kannada|malayalam|allu|prabhas|vijay|kgf|salaar|pushpa|ramayana|bhogi|naa saami/i.test(hay);
-			if (trendingMovieGenre === "bollywood") return /bollywood|hindi|dhurandhar|jawan|pathaan|animal|chor nikal|chhaava|sky force|deva|raid|sikandar|war 2/i.test(hay) || v.id.startsWith("ff-");
+			if (trendingMovieGenre === "bollywood") return /bollywood|hindi|dhurandhar|jawan|pathaan|animal|chor nikal|chhaava|sky force|deva|raid|sikandar|war 2/i.test(hay);
 			if (trendingMovieGenre === "hollywood") return v.category === "Sci-Fi" || v.id.startsWith("tp-") || /avengers|doomsday|marvel|dc|spider|mission|hollywood|english/i.test(hay);
 			return true;
 		});
@@ -22824,7 +26584,9 @@ function App() {
 		const hdCinemaItems = filterByHomeYear((ottShelves.hdCinema ?? []).filter((v) => !v.id.startsWith("yt-"))).slice(0, 40);
 		const hdHubLatestItems = filterByHomeYear((ottShelves.hdhubLatest ?? []).filter((v) => !v.id.startsWith("yt-"))).slice(0, 40);
 		const vegaLatestItems = filterByHomeYear((ottShelves.vegaLatest ?? []).filter((v) => !v.id.startsWith("yt-"))).slice(0, 40);
-		const filmyFlyItems = filterByHomeYear((ottShelves.filmyFlyLatest ?? []).filter((v) => !v.id.startsWith("yt-"))).slice(0, 40);
+		const filmyFlyLatestItems = filterByHomeYear((ottShelves.filmyFlyLatest ?? []).filter((v) => !v.id.startsWith("yt-"))).slice(0, 40);
+		const redflixLatestItems = filterByHomeYear((ottShelves.redflixLatest ?? []).filter((v) => !v.id.startsWith("yt-"))).slice(0, 30);
+		const net27LatestItems = filterByHomeYear((ottShelves.net27Latest ?? []).filter((v) => !v.id.startsWith("yt-"))).slice(0, 30);
 		const thirdPartyWorldItems = filterByHomeYear((ottShelves.thirdPartyWorld ?? []).filter((v) => !v.id.startsWith("yt-"))).slice(0, 48);
 		const ottHitsItems = filterByHomeYear(mergeUniqueItems(ottShelves.hotstarMix ?? [], allMoviePool.slice(0, 14))).slice(0, 24);
 		const seriesItems = filterByHomeYear(mergeUniqueItems(ottShelves.webSeries ?? [], publishedVideos.filter((v) => !v.id.startsWith("yt-") && v.category === "Series")));
@@ -23113,17 +26875,43 @@ function App() {
 					loadHindiMovies("all", "", 1, false, "ALL", "vegamovies", movieYear);
 				}
 			}] : [],
-			...filmyFlyItems.length > 0 ? [{
-				title: "Fast HD Movies",
+			...filmyFlyLatestItems.length > 0 ? [{
+				title: "Fast HD Movies · FilmyFly",
 				hub: "archive",
 				variant: "poster",
-				items: filmyFlyItems,
+				items: filmyFlyLatestItems,
 				onViewAll: () => {
 					setMovieCategory("all");
 					setMovieSource("filmyfly");
 					setMovieLetter("ALL");
 					jumpToExplorer("movies");
 					loadHindiMovies("all", "", 1, false, "ALL", "filmyfly", movieYear);
+				}
+			}] : [],
+			...redflixLatestItems.length > 0 ? [{
+				title: "RedFlix HD · Auto-Synced Movies",
+				hub: "archive",
+				variant: "poster",
+				items: redflixLatestItems,
+				onViewAll: () => {
+					setMovieCategory("all");
+					setMovieSource("redflix");
+					setMovieLetter("ALL");
+					jumpToExplorer("movies");
+					loadHindiMovies("all", "", 1, false, "ALL", "redflix", movieYear);
+				}
+			}] : [],
+			...net27LatestItems.length > 0 ? [{
+				title: "Net27 Watch · Hindi & Global HD",
+				hub: "archive",
+				variant: "poster",
+				items: net27LatestItems,
+				onViewAll: () => {
+					setMovieCategory("all");
+					setMovieSource("net27");
+					setMovieLetter("ALL");
+					jumpToExplorer("movies");
+					loadHindiMovies("all", "", 1, false, "ALL", "net27", movieYear);
 				}
 			}] : [],
 			...thirdPartyWorldItems.length > 0 ? [{
@@ -23382,6 +27170,8 @@ function App() {
 			hdhubLatest: prev.hdhubLatest ? patchList(prev.hdhubLatest) : prev.hdhubLatest,
 			vegaLatest: prev.vegaLatest ? patchList(prev.vegaLatest) : prev.vegaLatest,
 			filmyFlyLatest: prev.filmyFlyLatest ? patchList(prev.filmyFlyLatest) : prev.filmyFlyLatest,
+			redflixLatest: prev.redflixLatest ? patchList(prev.redflixLatest) : prev.redflixLatest,
+			net27Latest: prev.net27Latest ? patchList(prev.net27Latest) : prev.net27Latest,
 			hotstarMix: prev.hotstarMix ? patchList(prev.hotstarMix) : prev.hotstarMix,
 			netflixOriginals: prev.netflixOriginals ? patchList(prev.netflixOriginals) : prev.netflixOriginals
 		}));
@@ -23451,6 +27241,11 @@ function App() {
 		}
 	}, []);
 	const handleSelectVideo = import_react.useCallback((video, seekSec, serverId) => {
+		hasClickedMovieSessionRef.current = true;
+		setIdleAdState((prev) => prev.open ? {
+			open: false,
+			round: prev.round
+		} : prev);
 		prewarmStreamForVideo(video.servers);
 		setMiniPlayer(null);
 		activePlaybackRef.current = {
@@ -23466,7 +27261,7 @@ function App() {
 		if (actionStateRef.current.activeTab === "library" && actionStateRef.current.librarySubTab === "downloads") setActiveTab("browse");
 		window.scrollTo({
 			top: 0,
-			behavior: "smooth"
+			behavior: "auto"
 		});
 	}, []);
 	import_react.useEffect(() => {
@@ -23485,7 +27280,7 @@ function App() {
 			try {
 				const cleanUrl = new URL(window.location.href);
 				cleanUrl.searchParams.delete("watch");
-				window.history.replaceState({}, "", cleanUrl.toString());
+				window.history.replaceState(window.history.state ?? {}, "", cleanUrl.toString());
 			} catch {}
 			setActiveTab("browse");
 			handleSelectVideo(found);
@@ -23510,7 +27305,7 @@ function App() {
 					try {
 						const cleanUrl = new URL(window.location.href);
 						cleanUrl.searchParams.delete("watch");
-						window.history.replaceState({}, "", cleanUrl.toString());
+						window.history.replaceState(window.history.state ?? {}, "", cleanUrl.toString());
 					} catch {}
 					setActiveTab("browse");
 					handleSelectVideo(hit);
@@ -23709,11 +27504,7 @@ function App() {
 												handleApplyAppUpdate();
 											},
 											className: "w-full rounded-xl border border-emerald-500/40 bg-emerald-950/35 px-3 py-2 text-left text-xs text-emerald-100 hover:bg-emerald-950/60",
-											children: [
-												"Update ready: v",
-												latestRelease.version,
-												" — Tap to apply"
-											]
+											children: ["CinePulse update ready: v", latestRelease.version]
 										}),
 										/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 											className: "grid grid-cols-2 gap-2 pt-1",
@@ -23919,76 +27710,6 @@ function App() {
 			/* @__PURE__ */ import_jsx_runtime.jsxs("main", {
 				className: systemPipActive ? "h-full w-full p-0 m-0" : "w-full max-w-full space-y-5 px-1.5 sm:px-3 pt-2 md:pt-3 overflow-x-clip",
 				children: [
-					(swUpdateReady || latestRelease && !updateBannerDismissed && latestRelease.buildNumber > seenBuildNumber) && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						role: "status",
-						className: "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-rose-500/50 bg-gradient-to-r from-rose-950/75 via-zinc-900 to-zinc-950 px-4 py-3.5 text-xs shadow-lg",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-start gap-3",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "mt-0.5 rounded-xl bg-rose-600 p-2 text-white shrink-0",
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(Rocket, {
-									className: "h-4 w-4",
-									"aria-hidden": "true"
-								})
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "space-y-0.5",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-									className: "font-semibold text-white text-sm",
-									children: [
-										latestRelease?.title || "New App Update Ready",
-										" ",
-										/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-											className: "ml-1 rounded bg-rose-600/25 px-1.5 py-0.5 font-mono-tabular text-[11px] text-rose-300",
-											children: ["v", latestRelease?.version ?? "Latest"]
-										})
-									]
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-									className: "text-zinc-300 leading-relaxed",
-									children: latestRelease?.notes || "New TV shows, movies, and latest app features are ready."
-								})]
-							})]
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex flex-wrap items-center gap-2 shrink-0",
-							children: [
-								latestRelease?.apkUrl && /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
-									href: latestRelease.apkUrl,
-									target: "_blank",
-									rel: "noopener noreferrer",
-									className: "cp-btn-emerald inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, {
-										className: "h-3.5 w-3.5",
-										"aria-hidden": "true"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Download APK" })]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									disabled: otaUpdating,
-									onClick: () => void handleApplyAppUpdate(),
-									className: "cp-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs font-semibold disabled:opacity-60",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Rocket, {
-										className: "h-3.5 w-3.5",
-										"aria-hidden": "true"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: otaUpdating ? `Updating ${otaProgressPct}%` : "Update Now" })]
-								}),
-								!latestRelease?.forceUpdate && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => {
-										if (latestRelease) {
-											setSeenAppBuild(latestRelease.buildNumber);
-											setSeenBuildNumber(latestRelease.buildNumber);
-										}
-										setUpdateBannerDismissed(true);
-									},
-									className: "inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-white",
-									"aria-label": "Dismiss update banner",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
-										className: "h-4 w-4",
-										"aria-hidden": "true"
-									})
-								})
-							]
-						})]
-					}),
 					liveSyncNotice && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						role: "status",
 						className: "flex items-center justify-between gap-3 rounded-xl border border-sky-500/40 bg-sky-950/50 px-4 py-2.5 text-xs text-sky-100",
@@ -24262,51 +27983,57 @@ function App() {
 						onAdConfigUpdated: setAdConfig,
 						onDomainConfigUpdated: setDomainConfig
 					}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-						activeVideo && /* @__PURE__ */ import_jsx_runtime.jsx(TheaterPlayer, {
-							video: activeVideo,
-							isSaved: watchlistIds.includes(activeVideo.id),
-							dataSaver: effectiveDataSaver,
-							adConfig,
-							relatedCatalog: partyCatalog,
-							watchlistIds,
-							initialSeekSec: activeSeekSec,
-							initialServerId: activeServerId,
-							onToggleSave: handleToggleSave,
-							onToggleUnavailable: handleToggleUnavailable,
-							onOpenAiDub: (v) => {
-								setDubTargetVideo(v);
-								setLibrarySubTab("dub");
-								setActiveTab("library");
-							},
-							onStartWatchParty: handleStartWatchParty,
-							onPlayVideo: handleSelectVideo,
-							onRepairMovieItem: handleRepairMovieItem,
-							onRequestQualityDownload: handleOpenDownloadModal,
-							onOfflineVaultChanged: () => setOfflineFiles(listOfflineCopies()),
-							onFullDisplayChange: setPlayerFullDisplay,
-							onPlaybackTick: (timeSec, srvId) => {
-								activePlaybackRef.current = {
-									videoId: activeVideo.id,
-									serverId: srvId,
-									timeSec
-								};
-							},
-							onMinimizeToPop: (payload) => {
+						activeVideo && /* @__PURE__ */ import_jsx_runtime.jsx(ErrorBoundary, {
+							variant: "player",
+							onRecover: () => {
 								setPlayerFullDisplay(false);
-								setActiveVideoId(null);
-								setActiveSeekSec(void 0);
-								setActiveServerId(void 0);
-								setMiniPlayer(payload);
 							},
-							systemPipActive,
-							hideNativeOverlay: addModalOpen || feedModalOpen || Boolean(downloadModalVideo) || activeTab !== "browse",
-							onClose: () => {
-								setPlayerFullDisplay(false);
-								setActiveVideoId(null);
-								setActiveSeekSec(void 0);
-								setActiveServerId(void 0);
-							}
-						}),
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(TheaterPlayer, {
+								video: activeVideo,
+								isSaved: watchlistIds.includes(activeVideo.id),
+								dataSaver: effectiveDataSaver,
+								adConfig,
+								relatedCatalog: partyCatalog,
+								watchlistIds,
+								initialSeekSec: activeSeekSec,
+								initialServerId: activeServerId,
+								onToggleSave: handleToggleSave,
+								onToggleUnavailable: handleToggleUnavailable,
+								onOpenAiDub: (v) => {
+									setDubTargetVideo(v);
+									setLibrarySubTab("dub");
+									setActiveTab("library");
+								},
+								onStartWatchParty: handleStartWatchParty,
+								onPlayVideo: handleSelectVideo,
+								onRepairMovieItem: handleRepairMovieItem,
+								onRequestQualityDownload: handleOpenDownloadModal,
+								onOfflineVaultChanged: () => setOfflineFiles(listOfflineCopies()),
+								onFullDisplayChange: setPlayerFullDisplay,
+								onPlaybackTick: (timeSec, srvId) => {
+									activePlaybackRef.current = {
+										videoId: activeVideo.id,
+										serverId: srvId,
+										timeSec
+									};
+								},
+								onMinimizeToPop: (payload) => {
+									setPlayerFullDisplay(false);
+									setActiveVideoId(null);
+									setActiveSeekSec(void 0);
+									setActiveServerId(void 0);
+									setMiniPlayer(payload);
+								},
+								systemPipActive,
+								hideNativeOverlay: addModalOpen || feedModalOpen || Boolean(downloadModalVideo) || activeTab !== "browse",
+								onClose: () => {
+									setPlayerFullDisplay(false);
+									setActiveVideoId(null);
+									setActiveSeekSec(void 0);
+									setActiveServerId(void 0);
+								}
+							})
+						}, activeVideo.id),
 						!activeVideo && activeTab === "browse" && focusedExplorerView === "none" && heroSpotlights.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx(HeroSpotlight, {
 							spotlights: heroSpotlights,
 							watchlistIds,
@@ -24316,117 +28043,63 @@ function App() {
 							onWatchParty: handleStartWatchParty,
 							onDownload: handleQuickDownloadVideo
 						}),
-						!activeVideo && activeTab === "browse" && adConfig?.enabled && adConfig.bannerEnabled && /* @__PURE__ */ import_jsx_runtime.jsxs("aside", {
-							"aria-label": "CinePulse House Ad Banner",
-							className: "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-amber-500/25 bg-gradient-to-r from-zinc-900/90 via-zinc-900/80 to-rose-950/35 px-4 py-3.5",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center gap-3 min-w-0",
-								children: [adConfig.bannerImageUrl && /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-									src: adConfig.bannerImageUrl,
-									alt: adConfig.bannerTitle,
-									referrerPolicy: "no-referrer",
-									className: "h-14 w-24 rounded-xl object-cover shrink-0 border border-zinc-800"
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "min-w-0 space-y-0.5",
-									children: [
-										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-											className: "text-[11px] font-semibold text-amber-400",
-											children: "CinePulse Featured"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-											className: "text-sm font-semibold text-white truncate",
-											children: adConfig.bannerTitle
-										}),
-										adConfig.bannerText && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-											className: "text-xs text-zinc-400 line-clamp-2",
-											children: adConfig.bannerText
-										})
-									]
-								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center gap-2 shrink-0",
-								children: [adConfig.bannerLinkUrl && (adConfig.bannerLinkUrl.startsWith("#") ? /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => {
-										if (adConfig.bannerLinkUrl === "#admin-ads") openAdminPanel("ads");
-										else {
-											setCategoryFilter("All");
-											setTrendingMovieGenre("2026_2027");
-											jumpToExplorer("movies");
-										}
-									},
-									className: "inline-flex min-h-[38px] items-center justify-center rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 whitespace-nowrap",
-									children: adConfig.bannerCtaText || "Explore Trending"
-								}) : /* @__PURE__ */ import_jsx_runtime.jsx("a", {
-									href: adConfig.bannerLinkUrl,
-									target: "_blank",
-									rel: "noopener noreferrer",
-									className: "inline-flex min-h-[38px] items-center justify-center rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 whitespace-nowrap",
-									children: adConfig.bannerCtaText || "Visit Now"
-								})), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => openAdminPanel("ads"),
-									title: "Edit your own Home Ads in Admin Panel",
-									className: "inline-flex min-h-[38px] items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 hover:text-white whitespace-nowrap",
-									children: "Manage Ad"
-								})]
-							})]
-						}),
-						!activeVideo && activeTab === "browse" && adConfig?.enabled && Boolean(adConfig.customHtmlSnippet?.trim()) && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx("iframe", {
-								title: "Sponsored Ad Unit",
-								sandbox: "allow-scripts allow-popups",
-								srcDoc: `<!doctype html><html><body style="margin:0;background:transparent;display:flex;align-items:center;justify-content:center;color:#e4e4e7;font-family:sans-serif;">${adConfig.customHtmlSnippet}</body></html>`,
-								className: "h-24 w-full border-0"
-							})
-						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
 							"aria-label": "Categories",
 							className: "space-y-3",
-							children: [activeTab === "browse" && focusedExplorerView === "none" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "grid grid-cols-4 sm:grid-cols-7 gap-2 sm:gap-3",
-								children: [GLOWING_CATEGORIES.map((tile) => {
-									const isSelected = categoryFilter === tile.filter;
-									const TileIcon = tile.id === "trending_movies" ? Film : tile.id === "webseries" ? Clapperboard : tile.id === "songs" ? Music : tile.id === "tvshows" ? Tv : tile.id === "cricket" ? Trophy : Radio;
-									return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							children: [activeTab === "browse" && focusedExplorerView === "none" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "grid grid-cols-4 sm:grid-cols-7 gap-2 sm:gap-3",
+									children: [GLOWING_CATEGORIES.map((tile) => {
+										const isSelected = categoryFilter === tile.filter;
+										const TileIcon = tile.id === "trending_movies" ? Film : tile.id === "webseries" ? Clapperboard : tile.id === "songs" ? Music : tile.id === "tvshows" ? Tv : tile.id === "cricket" ? Trophy : Radio;
+										return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => handleSelectCategoryDock(tile.filter, tile.explorer, {
+												movieCat: tile.movieCat,
+												songCat: tile.songCat
+											}),
+											className: `group flex min-h-[64px] sm:min-h-[70px] flex-col items-center justify-center gap-1 rounded-2xl border bg-gradient-to-b px-2 py-2 text-white transition-transform active:scale-95 ${tile.gradientClass} ${isSelected ? "ring-2 ring-white/80 scale-[1.02]" : "opacity-95 hover:opacity-100"}`,
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(TileIcon, {
+												className: "h-5 w-5 drop-shadow",
+												"aria-hidden": "true"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "text-[11px] sm:text-xs font-bold tracking-tight truncate max-w-full",
+												children: tile.label
+											})]
+										}, tile.id);
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 										type: "button",
-										onClick: () => handleSelectCategoryDock(tile.filter, tile.explorer, {
-											movieCat: tile.movieCat,
-											songCat: tile.songCat
-										}),
-										className: `group flex min-h-[64px] sm:min-h-[70px] flex-col items-center justify-center gap-1 rounded-2xl border bg-gradient-to-b px-2 py-2 text-white transition-transform active:scale-95 ${tile.gradientClass} ${isSelected ? "ring-2 ring-white/80 scale-[1.02]" : "opacity-95 hover:opacity-100"}`,
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx(TileIcon, {
-											className: "h-5 w-5 drop-shadow",
-											"aria-hidden": "true"
+										onClick: () => setMoreCategoriesOpen((v) => !v),
+										className: `flex min-h-[64px] sm:min-h-[70px] flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2 transition-colors ${moreCategoriesOpen ? "border-rose-500 bg-rose-950/60 text-white" : "border-white/[0.14] bg-zinc-900/90 text-zinc-200 hover:bg-zinc-800"}`,
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-center gap-0.5",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(LayoutGrid, {
+												className: "h-4.5 w-4.5",
+												"aria-hidden": "true"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, {
+												className: `h-3.5 w-3.5 transition-transform ${moreCategoriesOpen ? "rotate-180" : ""}`,
+												"aria-hidden": "true"
+											})]
 										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-											className: "text-[11px] sm:text-xs font-bold tracking-tight truncate max-w-full",
-											children: tile.label
+											className: "text-[11px] sm:text-xs font-bold",
+											children: "More"
 										})]
-									}, tile.id);
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: () => setMoreCategoriesOpen((v) => !v),
-									className: `flex min-h-[64px] sm:min-h-[70px] flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2 transition-colors ${moreCategoriesOpen ? "border-rose-500 bg-rose-950/60 text-white" : "border-white/[0.14] bg-zinc-900/90 text-zinc-200 hover:bg-zinc-800"}`,
-									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "flex items-center gap-0.5",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx(LayoutGrid, {
-											className: "h-4.5 w-4.5",
-											"aria-hidden": "true"
-										}), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, {
-											className: `h-3.5 w-3.5 transition-transform ${moreCategoriesOpen ? "rotate-180" : ""}`,
-											"aria-hidden": "true"
-										})]
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "text-[11px] sm:text-xs font-bold",
-										children: "More"
 									})]
-								})]
-							}), moreCategoriesOpen && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "rounded-2xl border border-white/[0.08] cp-card-surface p-3 space-y-3",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "flex flex-wrap items-center gap-2",
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5",
 									children: [
+										{
+											label: "Hindi Dubbed",
+											action: () => {
+												setFocusedExplorerView("none");
+												setMovieSource("hindidub");
+												setMovieCategory("all");
+												setMovieYear("ALL");
+												jumpToExplorer("movies");
+												loadHindiMovies("all", "", 1, false, "ALL", "hindidub", "ALL");
+											}
+										},
 										{
 											label: "South Hindi",
 											action: () => {
@@ -24444,6 +28117,58 @@ function App() {
 											}
 										},
 										{
+											label: "Action",
+											action: () => {
+												setMovieCategory("action");
+												jumpToExplorer("movies");
+												loadHindiMovies("action", "", 1, false);
+											}
+										},
+										{
+											label: "Sci-Fi",
+											action: () => {
+												setMovieCategory("hollywood");
+												jumpToExplorer("movies");
+												loadHindiMovies("hollywood", "", 1, false);
+											}
+										},
+										{
+											label: "Crime & Thriller",
+											action: () => {
+												setMovieCategory("thriller");
+												jumpToExplorer("movies");
+												loadHindiMovies("thriller", "", 1, false);
+											}
+										},
+										{
+											label: "Comedy",
+											action: () => {
+												setMovieCategory("comedy");
+												jumpToExplorer("movies");
+												loadHindiMovies("comedy", "", 1, false);
+											}
+										},
+										{
+											label: "Horror",
+											action: () => {
+												setMovieCategory("horror");
+												jumpToExplorer("movies");
+												loadHindiMovies("horror", "", 1, false);
+											}
+										},
+										{
+											label: "Anime",
+											action: () => handleSelectCategoryDock("Animation", "movies", { movieCat: "anime" })
+										},
+										{
+											label: "Punjabi",
+											action: () => {
+												setMovieCategory("punjabi");
+												jumpToExplorer("movies");
+												loadHindiMovies("punjabi", "", 1, false);
+											}
+										},
+										{
 											label: "Bhojpuri",
 											action: () => {
 												setMovieCategory("bhojpuri_movies");
@@ -24452,95 +28177,155 @@ function App() {
 											}
 										},
 										{
-											label: "Live Study",
-											action: () => handleSelectCategoryDock("Study & Live", "study")
-										},
-										{
 											label: "World Live TV",
 											action: () => jumpToExplorer("worldtv")
 										},
 										{
-											label: "Anime & Kids",
-											action: () => handleSelectCategoryDock("Animation", "movies", { movieCat: "anime" })
+											label: "Study Live",
+											action: () => handleSelectCategoryDock("Study & Live", "study")
 										},
 										{
-											label: "World Archive",
+											label: "Classic HD",
 											action: () => handleSelectCategoryDock("Classic", "archive")
-										},
-										{
-											label: "Dub Studio",
-											action: () => {
-												setLibrarySubTab("dub");
-												setActiveTab("library");
-											}
 										}
-									].map((chip) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									].map((cat) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
-										onClick: () => {
-											setMoreCategoriesOpen(false);
-											chip.action();
-										},
-										className: "inline-flex min-h-[36px] items-center rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-semibold text-zinc-200 hover:border-rose-500/50 hover:text-white",
-										children: chip.label
-									}, chip.label))
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-2.5",
-									children: [
-										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										onClick: cat.action,
+										className: "cp-chip min-h-[32px] shrink-0 whitespace-nowrap rounded-xl px-3 py-1 text-[11px] font-semibold",
+										children: cat.label
+									}, `quick-cat-${cat.label}`))
+								}),
+								moreCategoriesOpen && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "rounded-2xl border border-white/[0.08] cp-card-surface p-3 space-y-3",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "flex flex-wrap items-center gap-2",
+										children: [
+											{
+												label: "Hindi Dubbed Cinema",
+												action: () => {
+													setFocusedExplorerView("none");
+													setMovieSource("hindidub");
+													setMovieCategory("all");
+													setMovieYear("ALL");
+													jumpToExplorer("movies");
+													loadHindiMovies("all", "", 1, false, "ALL", "hindidub", "ALL");
+												}
+											},
+											{
+												label: "South Hindi",
+												action: () => {
+													setMovieCategory("south");
+													jumpToExplorer("movies");
+													loadHindiMovies("south", "", 1, false);
+												}
+											},
+											{
+												label: "Bollywood",
+												action: () => {
+													setMovieCategory("bollywood");
+													jumpToExplorer("movies");
+													loadHindiMovies("bollywood", "", 1, false);
+												}
+											},
+											{
+												label: "Bhojpuri",
+												action: () => {
+													setMovieCategory("bhojpuri_movies");
+													jumpToExplorer("movies");
+													loadHindiMovies("bhojpuri_movies", "", 1, false);
+												}
+											},
+											{
+												label: "Live Study",
+												action: () => handleSelectCategoryDock("Study & Live", "study")
+											},
+											{
+												label: "World Live TV",
+												action: () => jumpToExplorer("worldtv")
+											},
+											{
+												label: "Anime & Kids",
+												action: () => handleSelectCategoryDock("Animation", "movies", { movieCat: "anime" })
+											},
+											{
+												label: "World Archive",
+												action: () => handleSelectCategoryDock("Classic", "archive")
+											},
+											{
+												label: "Dub Studio",
+												action: () => {
+													setLibrarySubTab("dub");
+													setActiveTab("library");
+												}
+											}
+										].map((chip) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 											type: "button",
-											onClick: () => setDesktopMode((v) => !v),
-											className: `inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${desktopMode ? "cp-btn-primary" : "cp-btn-glass text-zinc-300"}`,
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Monitor, {
-												className: "h-3.5 w-3.5",
-												"aria-hidden": "true"
-											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: desktopMode ? "Desktop View" : "Mobile View" })]
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-											type: "button",
-											onClick: () => openAdminPanel("editor"),
-											className: "cp-btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-200",
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, {
-												className: "h-3.5 w-3.5 text-rose-400",
-												"aria-hidden": "true"
-											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Admin Panel" })]
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-											type: "button",
-											onClick: () => openAdminPanel("ads"),
-											className: "cp-btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-200",
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Megaphone, {
-												className: "h-3.5 w-3.5 text-amber-400",
-												"aria-hidden": "true"
-											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Ads Manager" })]
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-											type: "button",
-											onClick: cycleDataSaverMode,
-											className: `inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${effectiveDataSaver ? "cp-btn-emerald" : "cp-btn-glass text-zinc-300"}`,
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Zap, {
-												className: "h-3.5 w-3.5",
-												"aria-hidden": "true"
-											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: dataSaverMode === "auto" ? effectiveDataSaver ? "Kam Net (Auto)" : "Auto Net" : dataSaverMode === "on" ? "Kam Net ON" : "HD Mode" })]
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx(PWAInstallButton, {}),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-											type: "button",
-											onClick: () => setAddModalOpen(true),
-											className: "cp-btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-200",
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
-												className: "h-3.5 w-3.5 text-rose-400",
-												"aria-hidden": "true"
-											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Add Stream" })]
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-											type: "button",
-											onClick: () => setFeedModalOpen(true),
-											className: "cp-btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-200",
-											children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Import Feed" })
-										})
-									]
-								})]
-							})] }), !showHotstarShelves && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											onClick: () => {
+												setMoreCategoriesOpen(false);
+												chip.action();
+											},
+											className: "inline-flex min-h-[36px] items-center rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-semibold text-zinc-200 hover:border-rose-500/50 hover:text-white",
+											children: chip.label
+										}, chip.label))
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-2.5",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												onClick: () => setDesktopMode((v) => !v),
+												className: `inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${desktopMode ? "cp-btn-primary" : "cp-btn-glass text-zinc-300"}`,
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(Monitor, {
+													className: "h-3.5 w-3.5",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: desktopMode ? "Desktop View" : "Mobile View" })]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												onClick: () => openAdminPanel("editor"),
+												className: "cp-btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-200",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, {
+													className: "h-3.5 w-3.5 text-rose-400",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Admin Panel" })]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												onClick: () => openAdminPanel("ads"),
+												className: "cp-btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-200",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(Megaphone, {
+													className: "h-3.5 w-3.5 text-amber-400",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Ads Manager" })]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												onClick: cycleDataSaverMode,
+												className: `inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${effectiveDataSaver ? "cp-btn-emerald" : "cp-btn-glass text-zinc-300"}`,
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(Zap, {
+													className: "h-3.5 w-3.5",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: dataSaverMode === "auto" ? effectiveDataSaver ? "Kam Net (Auto)" : "Auto Net" : dataSaverMode === "on" ? "Kam Net ON" : "HD Mode" })]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx(PWAInstallButton, {}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												onClick: () => setAddModalOpen(true),
+												className: "cp-btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-200",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
+													className: "h-3.5 w-3.5 text-rose-400",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Add Stream" })]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+												type: "button",
+												onClick: () => setFeedModalOpen(true),
+												className: "cp-btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-200",
+												children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Import Feed" })
+											})
+										]
+									})]
+								})
+							] }), !showHotstarShelves && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.08] cp-card-surface px-4 py-3 text-xs text-zinc-400",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex flex-wrap items-center gap-2.5",
@@ -24601,19 +28386,39 @@ function App() {
 									children: [
 										/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 											className: "flex flex-wrap items-center justify-between gap-2",
-											children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 												className: "flex flex-wrap items-center gap-1.5",
 												children: [
-													["all", "All OTT Hubs"],
-													["netflix", "Netflix Style"],
-													["hotstar", "JioHotstar & Cricket"],
-													["archive_years", "2016–2027 Cloud"]
-												].map(([hubKey, hubLabel]) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-													type: "button",
-													onClick: () => setOttHubFilter(hubKey),
-													className: `min-h-[34px] rounded-xl border px-3 text-xs font-bold transition-all whitespace-nowrap ${ottHubFilter === hubKey ? hubKey === "netflix" ? "border-rose-500 bg-rose-600 text-white shadow" : hubKey === "hotstar" ? "border-sky-400 bg-sky-600 text-white shadow" : "border-emerald-400 bg-emerald-600 text-white shadow" : "border-white/[0.08] bg-zinc-900/90 text-zinc-300 hover:text-white"}`,
-													children: hubLabel
-												}, hubKey))
+													[
+														["all", "All OTT Hubs"],
+														["netflix", "Netflix Style"],
+														["hotstar", "JioHotstar & Cricket"],
+														["archive_years", "2016–2027 Cloud"]
+													].map(([hubKey, hubLabel]) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+														type: "button",
+														onClick: () => setOttHubFilter(hubKey),
+														className: `min-h-[34px] rounded-xl border px-3 text-xs font-bold transition-all whitespace-nowrap ${ottHubFilter === hubKey ? hubKey === "netflix" ? "border-rose-500 bg-rose-600 text-white shadow" : hubKey === "hotstar" ? "border-sky-400 bg-sky-600 text-white shadow" : "border-emerald-400 bg-emerald-600 text-white shadow" : "border-white/[0.08] bg-zinc-900/90 text-zinc-300 hover:text-white"}`,
+														children: hubLabel
+													}, hubKey)),
+													/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+														type: "button",
+														onClick: () => setVerifiedOnlyHome((v) => !v),
+														title: "Hide dead or reported links automatically",
+														className: `min-h-[34px] rounded-xl border px-3 text-xs font-bold transition-all whitespace-nowrap ${verifiedOnlyHome ? "border-emerald-500/60 bg-emerald-600/20 text-emerald-300" : "border-white/[0.08] bg-zinc-900/90 text-zinc-400 hover:text-white"}`,
+														children: verifiedOnlyHome ? "✓ Verified Only" : "Show All"
+													}),
+													/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+														type: "button",
+														onClick: () => {
+															setRequestTitle(searchQuery.trim());
+															setRequestFeedback(null);
+															setRequestModalOpen(true);
+															loadMovieRequests();
+														},
+														className: "min-h-[34px] rounded-xl border border-rose-500/50 bg-rose-600/15 px-3 text-xs font-bold text-rose-300 hover:bg-rose-600/25 transition-all whitespace-nowrap",
+														children: "+ Request Movie"
+													})
+												]
 											})
 										}),
 										/* @__PURE__ */ import_jsx_runtime.jsx("div", {
@@ -24737,7 +28542,8 @@ function App() {
 									onDownload: handleQuickDownloadVideo,
 									onRemove: handleRemoveVideo,
 									onViewAll: () => setCategoryFilter("Custom")
-								})
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx(TbcplDirectoryHub, {})
 							]
 						}) : focusedExplorerView !== "none" ? null : filteredVideos.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "space-y-4",
@@ -24786,15 +28592,29 @@ function App() {
 										onClick: () => setActiveTab("browse"),
 										className: "min-h-[44px] rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500",
 										children: "Discover Streams"
-									}) : /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => {
 											setSearchQuery("");
 											setCategoryFilter("All");
 										},
-										className: "min-h-[44px] rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-xs font-medium text-zinc-100 hover:bg-zinc-700",
-										children: "Clear Filters"
-									})
+										className: "min-h-[44px] rounded-xl bg-zinc-800 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-700",
+										children: "Clear Search"
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => {
+											setRequestTitle(searchQuery.trim());
+											setRequestFeedback(null);
+											setRequestModalOpen(true);
+											loadMovieRequests();
+										},
+										className: "min-h-[44px] rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500",
+										children: [
+											"Request “",
+											searchQuery.trim() || "Movie",
+											"”"
+										]
+									})] })
 								})
 							]
 						}),
@@ -26352,23 +30172,9 @@ function App() {
 			}),
 			!systemPipActive && activeTab !== "reels" && /* @__PURE__ */ import_jsx_runtime.jsxs("footer", {
 				className: "mt-10 w-full border-t border-zinc-900 px-2.5 sm:px-4 py-6 text-xs text-zinc-500 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "flex flex-wrap items-center gap-3",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", { children: "CinePulse — Live Cricket, 24x7 News, Cinema, Songs & Group Watch Party." }), adConfig?.enabled && adConfig.footerAdEnabled && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: "inline-flex items-center gap-1.5 text-amber-300",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "·" }), adConfig.footerAdLinkUrl ? adConfig.footerAdLinkUrl.startsWith("#") ? /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: () => openAdminPanel("ads"),
-							className: "underline underline-offset-4 hover:text-white",
-							children: adConfig.footerAdText
-						}) : /* @__PURE__ */ import_jsx_runtime.jsx("a", {
-							href: adConfig.footerAdLinkUrl,
-							target: "_blank",
-							rel: "noopener noreferrer",
-							className: "underline underline-offset-4 hover:text-white",
-							children: adConfig.footerAdText
-						}) : /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: adConfig.footerAdText })]
-					})]
+					children: /* @__PURE__ */ import_jsx_runtime.jsx("p", { children: "CinePulse — Live Cricket, 24x7 News, Cinema, Songs & Group Watch Party." })
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex flex-wrap items-center gap-4",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
@@ -26558,79 +30364,103 @@ function App() {
 				onSendInCallSms: (toUserId, text) => social.sendDirectSms(toUserId, text),
 				onClearNotice: social.clearCallNotice
 			}),
-			latestRelease && latestRelease.buildNumber > seenBuildNumber && latestRelease.forceUpdate !== false && (hasNativeOtaEngine() || swUpdateReady || otaUpdating) && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			(swUpdateReady || latestRelease && latestRelease.buildNumber > seenBuildNumber) && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				role: "dialog",
 				"aria-modal": "true",
-				"aria-label": "App Update Required",
-				className: "fixed inset-0 z-[300] flex items-center justify-center bg-[#070709]/96 p-5 backdrop-blur-xl",
+				"aria-label": "CinePulse Update Required",
+				onClick: (e) => e.stopPropagation(),
+				className: "fixed inset-0 z-[9999] flex items-center justify-center bg-[#050507] p-5 select-none touch-none",
 				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "w-full max-w-md rounded-3xl border border-rose-500/40 bg-zinc-950 p-6 sm:p-8 shadow-[0_28px_90px_-18px_rgba(225,29,72,0.5)] space-y-5 text-center",
+					className: "w-full max-w-md rounded-3xl border border-rose-500/60 bg-zinc-950 p-6 sm:p-8 shadow-[0_28px_90px_-12px_rgba(225,29,72,0.65)] space-y-5 text-center",
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-rose-500/40 bg-zinc-900 shadow-lg shadow-rose-900/30",
+							className: "mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-rose-500/50 bg-zinc-900 shadow-lg shadow-rose-900/40",
 							children: /* @__PURE__ */ import_jsx_runtime.jsx(OpenFrameEmblem, { className: "h-14 w-14" })
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "space-y-2",
 							children: [
 								/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-									className: "font-mono-tabular text-xs font-semibold tracking-wider text-rose-400",
-									children: ["CINEPULSE UPDATE REQUIRED · v", latestRelease.version]
+									className: "font-mono-tabular text-xs font-bold uppercase tracking-wider text-rose-400",
+									children: ["CinePulse Update · v", latestRelease?.version || "Latest"]
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
 									className: "font-display text-2xl font-bold text-white leading-tight [text-wrap:balance]",
-									children: latestRelease.title || "New CinePulse Update Ready"
+									children: sanitizePublicUpdateTitle(latestRelease?.title)
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 									className: "text-sm text-zinc-300 leading-relaxed",
-									children: latestRelease.notes || "New features, live channels, and improvements are ready. Update now inside the app to continue."
+									children: sanitizePublicUpdateText(latestRelease?.notes, "A new version of CinePulse is required to continue. All movies, live channels, and performance improvements are included.")
 								})
 							]
 						}),
-						otaUpdating && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "space-y-2 text-left",
 							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex items-center justify-between text-xs font-mono-tabular text-zinc-300",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: otaStatusText || "Installing live update..." }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [otaProgressPct, "%"] })]
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: otaUpdating ? otaStatusText && !/(?:github|by\d{6,}|7484040420|http)/i.test(otaStatusText) ? otaStatusText : "Updating CinePulse..." : otaErrorText ? "Waiting for internet connection..." : "Ready to install CinePulse update" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: otaUpdating ? `${otaProgressPct}%` : "0%" })]
 							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "h-2.5 w-full overflow-hidden rounded-full bg-zinc-800",
+								className: "h-3 w-full overflow-hidden rounded-full bg-zinc-800",
 								children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "h-full rounded-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-200",
-									style: { width: `${Math.max(8, otaProgressPct)}%` }
+									className: "h-full rounded-full bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 transition-all duration-200",
+									style: { width: `${otaUpdating ? Math.max(12, otaProgressPct) : 6}%` }
 								})
 							})]
 						}),
 						otaErrorText && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 							role: "alert",
 							className: "rounded-xl border border-rose-500/40 bg-rose-950/45 px-3.5 py-2.5 text-xs text-rose-200",
-							children: otaErrorText
+							children: sanitizePublicUpdateText(otaErrorText, "Update could not finish. Please check your internet connection and tap Update Now.")
 						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "space-y-2.5 pt-1",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
 								disabled: otaUpdating,
 								onClick: () => void handleApplyAppUpdate(),
-								className: "cp-btn-primary inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-semibold disabled:opacity-60",
+								className: "cp-btn-primary inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold disabled:opacity-70",
 								children: [otaUpdating ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
 									className: "h-4.5 w-4.5 animate-spin",
 									"aria-hidden": "true"
 								}) : /* @__PURE__ */ import_jsx_runtime.jsx(Rocket, {
 									className: "h-4.5 w-4.5",
 									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: otaUpdating ? `Updating In-App (${otaProgressPct}%)...` : otaErrorText ? "Retry Update Now" : "Update Now (No Reinstall Needed)" })]
-							}), latestRelease.apkUrl && /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
-								href: latestRelease.apkUrl,
-								target: "_blank",
-								rel: "noopener noreferrer",
-								className: "inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-4 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, {
-									className: "h-4 w-4",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Download Full APK Package" })]
-							})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: otaUpdating ? `Updating CinePulse (${otaProgressPct}%)...` : otaErrorText ? "Retry CinePulse Update" : "Update CinePulse Now" })]
+							})
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[11px] text-zinc-500",
+							children: "Please keep CinePulse open until the update finishes completely."
 						})
 					]
+				})
+			}),
+			idleAdState.open && !activeVideoId && adConfig?.enabled && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				role: "dialog",
+				"aria-modal": "true",
+				"aria-label": "Sponsored Ad",
+				className: "fixed inset-0 z-[9980] flex items-center justify-center bg-black/95 p-3 sm:p-6",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "relative w-full max-w-2xl aspect-video overflow-hidden rounded-2xl border border-zinc-800 bg-black shadow-2xl",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(VastPreRollPlayer, {
+						adConfig,
+						videoKey: `idle-browse:r${idleAdState.round}`,
+						onComplete: (adDisplayed) => {
+							if (!adDisplayed && adConfig.admobInterstitialId) {
+								showNativeAdmobInterstitial().finally(() => {
+									setIdleAdState((prev) => ({
+										open: false,
+										round: prev.round
+									}));
+								});
+								return;
+							}
+							setIdleAdState((prev) => ({
+								open: false,
+								round: prev.round
+							}));
+						}
+					})
 				})
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx(DownloadQualityModal, {
@@ -26651,6 +30481,94 @@ function App() {
 				onClose: () => setMiniPlayer(null)
 			}),
 			showIntroSplash && !systemPipActive && /* @__PURE__ */ import_jsx_runtime.jsx(NetflixIntroSplash, { onFinish: () => setShowIntroSplash(false) }),
+			requestModalOpen && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				role: "dialog",
+				"aria-modal": "true",
+				"aria-label": "Request a Hindi movie",
+				className: "fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4 backdrop-blur-md",
+				onClick: (e) => {
+					if (e.target === e.currentTarget) setRequestModalOpen(false);
+				},
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-white/10 bg-zinc-950 p-5 shadow-2xl space-y-4",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center justify-between gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+								className: "text-base font-bold text-white",
+								children: "Request Hindi Movie"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-xs text-zinc-400",
+								children: "Jo movie nahi mil rahi uska naam daalo — hamara server search queue me daal dega."
+							})] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: () => setRequestModalOpen(false),
+								"aria-label": "Close request modal",
+								className: "flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-900 text-zinc-300 hover:bg-zinc-800",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+									className: "h-4 w-4",
+									"aria-hidden": "true"
+								})
+							})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "space-y-2.5",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: "text",
+									value: requestTitle,
+									onChange: (e) => setRequestTitle(e.target.value),
+									onKeyDown: (e) => {
+										if (e.key === "Enter") handleSubmitMovieRequest();
+									},
+									placeholder: "Example: Pushpa 2 Hindi, Jawan, KGF...",
+									className: "w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "flex items-center gap-2",
+									children: [
+										"Hindi",
+										"Hindi Dub",
+										"Web Series"
+									].map((langOpt) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => setRequestLang(langOpt),
+										className: `min-h-[34px] flex-1 rounded-xl border px-2 text-xs font-semibold transition-colors ${requestLang === langOpt ? "border-rose-500 bg-rose-600 text-white" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800"}`,
+										children: langOpt
+									}, langOpt))
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									disabled: requestSubmitting || requestTitle.trim().length < 2,
+									onClick: () => void handleSubmitMovieRequest(),
+									className: "w-full min-h-[42px] rounded-xl bg-rose-600 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50",
+									children: requestSubmitting ? "Sending Request…" : "Send Movie Request"
+								})
+							]
+						}),
+						requestFeedback && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-3.5 py-2.5 text-xs text-emerald-200",
+							children: requestFeedback
+						}),
+						recentRequests.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "space-y-1.5 border-t border-white/10 pt-3 max-h-44 overflow-y-auto",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[11px] font-semibold uppercase tracking-wider text-zinc-400",
+								children: "Recent Requests"
+							}), recentRequests.slice(0, 8).map((req) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between gap-2 rounded-lg bg-zinc-900/90 px-3 py-2 text-xs",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "truncate font-medium text-zinc-100",
+									children: req.title
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: `shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold ${req.status === "found" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}`,
+									children: req.status === "found" ? "Found!" : `Searching (${req.votes})`
+								})]
+							}, req.id))]
+						})
+					]
+				})
+			}),
 			!systemPipActive && /* @__PURE__ */ import_jsx_runtime.jsx(OfflineIndicator, {})
 		]
 	});
@@ -26676,14 +30594,19 @@ win.__openframeApplySwUpdate = async () => {
 	} catch {}
 	window.location.reload();
 };
+window.addEventListener("unhandledrejection", (event) => {
+	const msg = String(event.reason?.message || event.reason || "");
+	if (/AbortError|NotAllowedError|play\(\)|NetworkError|Loading chunk/i.test(msg)) event.preventDefault();
+});
 window.addEventListener("vite:preloadError", (event) => {
 	try {
 		const key = "cinepulse_preload_recovered";
 		if (!sessionStorage.getItem(key)) {
 			sessionStorage.setItem(key, "1");
 			event.preventDefault();
-			win.__openframeApplySwUpdate?.();
+			const activeVideo = document.querySelector("video");
+			if (!Boolean(activeVideo && !activeVideo.paused && activeVideo.currentTime > 1)) win.__openframeApplySwUpdate?.();
 		}
 	} catch {}
 });
-import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */ import_jsx_runtime.jsx(import_react.StrictMode, { children: /* @__PURE__ */ import_jsx_runtime.jsx(App, {}) }));
+import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */ import_jsx_runtime.jsx(import_react.StrictMode, { children: /* @__PURE__ */ import_jsx_runtime.jsx(ErrorBoundary, { children: /* @__PURE__ */ import_jsx_runtime.jsx(App, {}) }) }));

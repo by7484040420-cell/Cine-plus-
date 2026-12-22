@@ -118,6 +118,18 @@ import {
   estimateHourlyMbLabel,
   getBrowserCodecCapabilities,
 } from '../utils/codecCapabilities.ts';
+import {
+  classifyPlaybackFailure,
+  detectNetworkBucket,
+  extractHost,
+  getMaxHeightForBudget,
+  getSavedDataBudget,
+  performanceEngine,
+  preconnectAuthorizedOrigin,
+  recordPlaybackOutcome,
+  setSavedDataBudget,
+  type DataBudgetPreset,
+} from '../utils/smartBrain/index.ts';
 
 interface TheaterPlayerProps {
   video: VideoItem;
@@ -420,6 +432,15 @@ export function TheaterPlayer({
   const [currentDiagnostic, setCurrentDiagnostic] = useState<SourceDiagnosticRecord | null>(null);
   const [diagnosticHistory, setDiagnosticHistory] = useState<SourceDiagnosticRecord[]>([]);
   const [liveBufferAheadSec, setLiveBufferAheadSec] = useState<number | null>(null);
+  const [dataBudget, setDataBudget] = useState<DataBudgetPreset>(getSavedDataBudget);
+  const handleDataBudgetChange = useCallback((next: DataBudgetPreset) => {
+    setDataBudget(next);
+    setSavedDataBudget(next);
+    const maxH = getMaxHeightForBudget(Boolean(dataSaver), next);
+    if (next !== 'unlimited' && maxH <= 480) {
+      setPreferredQualityHeight(String(maxH));
+    }
+  }, [dataSaver]);
   const codecSummaryLabel = useMemo(() => {
     const caps = getBrowserCodecCapabilities();
     const parts: string[] = ['H.264'];
@@ -2041,7 +2062,7 @@ export function TheaterPlayer({
       }
       setPlaybackPhase('ERROR');
       setEmbedBlocked(true);
-      setFallbackNotice('All authorized sources failed right now — tap Retry or Auto-Fix.');
+      setFallbackNotice('Currently unavailable. We are checking for another source.');
     }
   }, [activeServer, proxyFallbackUrl, allServers, runStreamResolver, isLiveSportsMatch, isFallbackTvServer, video.id, video.category]);
 
@@ -2407,21 +2428,33 @@ export function TheaterPlayer({
     activeDirectSrc,
     activeServer?.kind === 'video',
     (fatalTimeSec, diag?: HlsDiagnosticError) => {
+      const decision = classifyPlaybackFailure({
+        httpStatus: diag?.httpStatus,
+        errorType: diag?.type,
+        message: diag?.message,
+        attemptsSoFar: autoHopCountRef.current,
+      });
+      performanceEngine.recordPlaybackFailure();
+      if (decision.category === 'network_timeout' || decision.category === 'network_offline') {
+        performanceEngine.recordNetworkFailure();
+      }
       if (activeServer) {
-        const failedStatus: SourceHealthStatus =
-          diag?.httpStatus === 401 || diag?.httpStatus === 403
-            ? 'auth_required'
-            : diag?.type === 'mediaError' && /codec|unsupported/i.test(diag?.message || '')
-              ? 'unsupported'
-              : 'unavailable';
+        const host = activeServer.sourceHost || extractHost(activeServer.embedUrl);
+        recordPlaybackOutcome({
+          providerHost: host,
+          format: isActiveDirectHls ? 'hls' : 'mp4',
+          networkBucket: detectNetworkBucket(effectivePlayerSaver),
+          success: false,
+          failureCategory: decision.category,
+        });
         recordDiagnostic({
           sourceId: activeServer.id,
-          sourceName: activeServer.label || activeServer.sourceHost || 'Direct Stream',
-          status: failedStatus,
+          sourceName: activeServer.label || host || 'Direct Stream',
+          status: decision.status,
           httpStatus: diag?.httpStatus,
           format: isActiveDirectHls ? 'HLS (.m3u8)' : 'Direct Video',
           bufferSeconds: diag?.bufferSeconds ?? liveBufferAheadSec ?? undefined,
-          lastError: diag?.message || 'Stream failed to initialize',
+          lastError: decision.userMessage,
         });
       }
       setPlaybackPhase('SOURCE_FAILED');
@@ -2584,10 +2617,11 @@ export function TheaterPlayer({
 
   useEffect(() => {
     if (!activeServer) return;
+    preconnectAuthorizedOrigin(activeServer.embedUrl);
     recordDiagnostic({
       sourceId: activeServer.id,
       sourceName: activeServer.label || activeServer.sourceHost || 'Player Source',
-      status: activeServer.kind === 'iframe' ? 'checking' : 'checking',
+      status: 'checking',
       format:
         activeServer.kind === 'iframe'
           ? 'Embedded Player'
@@ -3047,6 +3081,19 @@ export function TheaterPlayer({
                 setIsBuffering(false);
                 setIsVideoPaused(false);
                 setPlaybackPhase('PLAYING');
+                const bufDur = performanceEngine.markBufferEnd();
+                const firstFrameMs = performanceEngine.markFirstVideoFrame();
+                if (activeServer && firstFrameMs !== null) {
+                  recordPlaybackOutcome({
+                    providerHost: activeServer.sourceHost || extractHost(activeServer.embedUrl),
+                    format: isActiveDirectHls ? 'hls' : 'mp4',
+                    networkBucket: detectNetworkBucket(effectivePlayerSaver),
+                    startupMs: firstFrameMs,
+                    bufferDurationMs: bufDur || undefined,
+                    success: true,
+                    height: videoElRef.current?.videoHeight || undefined,
+                  });
+                }
                 const el = videoElRef.current;
                 if (el && !el.muted) {
                   setNeedsSoundTap(false);
@@ -3058,6 +3105,7 @@ export function TheaterPlayer({
               }}
               onWaiting={() => {
                 setIsBuffering(true);
+                performanceEngine.markBufferStart();
                 const startEl = videoElRef.current;
                 waitStartTimeRef.current = startEl && Number.isFinite(startEl.currentTime) ? startEl.currentTime : 0;
                 if (!qualityAutoMode) return;
@@ -3920,6 +3968,9 @@ export function TheaterPlayer({
             : null
         }
         history={diagnosticHistory}
+        performanceSnapshot={performanceEngine.getSnapshot()}
+        dataBudget={dataBudget}
+        onDataBudgetChange={handleDataBudgetChange}
         retryBusy={resolvingMirror}
         reportBusy={reportBusy}
         onRetry={() => {
