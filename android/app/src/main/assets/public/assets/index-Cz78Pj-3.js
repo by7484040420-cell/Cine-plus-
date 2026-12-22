@@ -1422,7 +1422,7 @@ function getNativeOtaBuildNumber() {
 	}
 }
 function getInstalledBuildNumber() {
-	return Math.max(250, getNativeOtaBuildNumber());
+	return Math.max(251, getNativeOtaBuildNumber());
 }
 function triggerNativeOtaUpdate(release, onProgress) {
 	const bridge = getNativeBridge();
@@ -1543,23 +1543,23 @@ function ensureBootCacheCoherence() {
 		if (savedBackend && LEGACY_CLOUD_API_ORIGINS.has(savedBackend.replace(/\/+$/, ""))) localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
 		const savedDomain = localStorage.getItem(SHARED_DOMAIN_STORAGE_KEY)?.trim() ?? "";
 		if (savedDomain && LEGACY_CLOUD_API_ORIGINS.has(savedDomain.replace(/\/+$/, ""))) localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
-		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(250)) {
+		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(251)) {
 			clearCatalogApiCaches();
-			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(250));
+			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(251));
 		}
 	} catch {}
 }
 function getSeenAppBuild() {
 	try {
 		const raw = Number(localStorage.getItem(SEEN_BUILD_STORAGE_KEY) || "0");
-		return Math.max(250, Number.isFinite(raw) ? raw : 0);
+		return Math.max(251, Number.isFinite(raw) ? raw : 0);
 	} catch {
-		return 250;
+		return 251;
 	}
 }
 function setSeenAppBuild(buildNumber) {
 	try {
-		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(250, buildNumber)));
+		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(251, buildNumber)));
 	} catch {}
 }
 function getAppliedDistHash() {
@@ -2875,7 +2875,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 			active = false;
 		};
 	}, []);
-	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.250");
+	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.251");
 	const [relTitle, setRelTitle] = import_react.useState("New Movies, TV Shows & Features Update");
 	const [relNotes, setRelNotes] = import_react.useState("New movies, live TV shows (Bigg Boss, Kapil Comedy, CID), and app enhancements are live!");
 	const [relApkUrl, setRelApkUrl] = import_react.useState(currentRelease?.apkUrl || "");
@@ -3331,7 +3331,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
-					version: relVersion.trim() || "3.3.250",
+					version: relVersion.trim() || "3.3.251",
 					title: relTitle.trim(),
 					notes: relNotes.trim(),
 					apkUrl: relApkUrl.trim() || void 0,
@@ -4960,7 +4960,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 									className: "text-emerald-400 font-semibold",
 									children: [
 										"v",
-										currentRelease?.version || "3.3.250",
+										currentRelease?.version || "3.3.251",
 										" (#",
 										currentRelease?.buildNumber || 200,
 										")"
@@ -15697,6 +15697,8 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 	const watchSecondsSinceLastAdRef = import_react.useRef(0);
 	const [bufferedEndSec, setBufferedEndSec] = import_react.useState(0);
 	const [videoDurationSec, setVideoDurationSec] = import_react.useState(0);
+	const [remuxDurationSec, setRemuxDurationSec] = import_react.useState(0);
+	const [remuxSeekBaseSec, setRemuxSeekBaseSec] = import_react.useState(0);
 	const [isMuted, setIsMuted] = import_react.useState(false);
 	const [ytControlsVisible, setYtControlsVisible] = import_react.useState(true);
 	const [reportMenuOpen, setReportMenuOpen] = import_react.useState(false);
@@ -16175,6 +16177,8 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		watchSecondsSinceLastAdRef.current = 0;
 		setBufferedEndSec(0);
 		setVideoDurationSec(0);
+		setRemuxDurationSec(0);
+		setRemuxSeekBaseSec(0);
 		adCountdownValRef.current = null;
 		setAdCountdownSec(null);
 		if (initCanShowVastRef.current && !initIsLiveSportsRef.current) {
@@ -17403,6 +17407,28 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		isAnyAdVisible,
 		handleVideoElementError
 	]);
+	const isActiveRemux = Boolean(proxyFallbackUrl && proxyFallbackUrl.includes("/api/stream/remux"));
+	import_react.useEffect(() => {
+		if (!isActiveRemux || !activeServer) {
+			setRemuxDurationSec(0);
+			setRemuxSeekBaseSec(0);
+			return;
+		}
+		if (!/^\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i.test(activeServer.embedUrl)) return;
+		let cancelled = false;
+		fetch(apiUrl(`/api/stream/duration?src=${encodeURIComponent(activeServer.embedUrl)}`), { signal: AbortSignal.timeout(9e3) }).then((r) => r.ok ? r.json() : null).then((d) => {
+			if (cancelled || !d || typeof d.durationSec !== "number" || !Number.isFinite(d.durationSec) || d.durationSec <= 0) return;
+			setRemuxDurationSec(d.durationSec);
+			lastDurationRef.current = d.durationSec;
+		}).catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		isActiveRemux,
+		activeServer?.id,
+		activeServer?.embedUrl
+	]);
 	const currentQualityButtonLabel = import_react.useMemo(() => {
 		if (isActiveDirectHls && hlsLevels.length > 0) {
 			if (selectedHlsLevel === -2) return "240p Lite";
@@ -17819,7 +17845,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 									const clk = d.match(/^(\d{1,3}):(\d{2})$/);
 									return clk ? Number(clk[1]) : 0;
 								})();
-								if (isFullMovieCat && curDur > 0 && curDur < 480 && (declaredDurMin >= 45 || /^(Hindi Dub|Sci-Fi|Action|Drama|Horror|Comedy|Thriller)$/i.test(video.category || ""))) {
+								if (!isActiveRemux && isFullMovieCat && curDur > 0 && curDur < 480 && (declaredDurMin >= 45 || /^(Hindi Dub|Sci-Fi|Action|Drama|Horror|Comedy|Thriller)$/i.test(video.category || ""))) {
 									setFallbackNotice("Skipped short clip/song — switching to full movie feed...");
 									handleVideoElementError(0);
 									return;
@@ -17953,8 +17979,9 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 								const el = videoElRef.current;
 								const dur = el && Number.isFinite(el.duration) ? el.duration : 0;
 								const cur = el && Number.isFinite(el.currentTime) ? el.currentTime : 0;
-								if (dur > 30 && cur >= dur - 2.5 && autoPlayNext && relatedItems.length > 0 && onPlayVideo) onPlayVideo(relatedItems[0]);
-								else if (dur > 0 && dur <= 30 && activeServer?.kind === "video") handleVideoElementError(lastKnownPlaybackSecRef.current);
+								if (!isActiveRemux && dur > 30 && cur >= dur - 2.5 && autoPlayNext && relatedItems.length > 0 && onPlayVideo) onPlayVideo(relatedItems[0]);
+								else if (isActiveRemux && remuxDurationSec > 30 && remuxSeekBaseSec + cur >= remuxDurationSec - 5 && autoPlayNext && relatedItems.length > 0 && onPlayVideo) onPlayVideo(relatedItems[0]);
+								else if (!isActiveRemux && dur > 0 && dur <= 30 && activeServer?.kind === "video") handleVideoElementError(lastKnownPlaybackSecRef.current);
 							},
 							onSeeked: stopSpeech,
 							style: { filter: playerBrightness !== 1 ? `brightness(${playerBrightness.toFixed(2)})` : void 0 },
@@ -18165,9 +18192,11 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 							onPointerDown: revealYtControls,
 							className: "absolute inset-x-0 bottom-0 z-25 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3 pb-2 pt-8 sm:px-4",
 							children: (() => {
-								const effDur = videoDurationSec > 0 ? videoDurationSec : 0;
-								const playedPct = effDur > 0 ? Math.min(100, Math.max(0, currentTimeSec / effDur * 100)) : 0;
-								const bufferedPct = effDur > 0 ? Math.min(100, Math.max(playedPct, bufferedEndSec / effDur * 100)) : 0;
+								const effDur = isActiveRemux && remuxDurationSec > 0 ? remuxDurationSec : videoDurationSec > 0 ? videoDurationSec : 0;
+								const displayCur = currentTimeSec + (isActiveRemux ? remuxSeekBaseSec : 0);
+								const displayBuf = bufferedEndSec + (isActiveRemux ? remuxSeekBaseSec : 0);
+								const playedPct = effDur > 0 ? Math.min(100, Math.max(0, displayCur / effDur * 100)) : 0;
+								const bufferedPct = effDur > 0 ? Math.min(100, Math.max(playedPct, displayBuf / effDur * 100)) : 0;
 								const fmtClock = (sec) => {
 									const s = Math.max(0, Math.floor(sec || 0));
 									const h = Math.floor(s / 3600);
@@ -18182,15 +18211,27 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 										"aria-label": "Seek timeline",
 										"aria-valuemin": 0,
 										"aria-valuemax": Math.round(effDur),
-										"aria-valuenow": Math.round(currentTimeSec),
+										"aria-valuenow": Math.round(displayCur),
 										tabIndex: 0,
 										onClick: (e) => {
 											const el = videoElRef.current;
 											if (!el || effDur <= 0) return;
 											const rect = e.currentTarget.getBoundingClientRect();
-											const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-											el.currentTime = ratio * effDur;
-											setCurrentTimeSec(ratio * effDur);
+											const targetSec = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * effDur;
+											if (isActiveRemux && activeServer) {
+												const localTarget = targetSec - remuxSeekBaseSec;
+												if (localTarget >= 0 && localTarget <= bufferedEndSec + 2) {
+													el.currentTime = localTarget;
+													setCurrentTimeSec(localTarget);
+												} else {
+													setRemuxSeekBaseSec(targetSec);
+													setCurrentTimeSec(0);
+													setProxyFallbackUrl(apiUrl(`/api/stream/remux?src=${encodeURIComponent(activeServer.embedUrl)}&ss=${Math.floor(targetSec)}`));
+												}
+											} else {
+												el.currentTime = targetSec;
+												setCurrentTimeSec(targetSec);
+											}
 											revealYtControls();
 										},
 										className: "group relative flex h-4 w-full cursor-pointer items-center",
@@ -18287,7 +18328,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 												}),
 												/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 													className: "font-mono-tabular text-[11px] sm:text-xs text-zinc-200 whitespace-nowrap select-none",
-													children: [fmtClock(currentTimeSec), effDur > 0 ? ` / ${fmtClock(effDur)}` : ""]
+													children: [fmtClock(displayCur), effDur > 0 ? ` / ${fmtClock(effDur)}` : ""]
 												})
 											]
 										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {

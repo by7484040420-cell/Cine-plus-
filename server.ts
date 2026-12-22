@@ -7518,6 +7518,90 @@ async function startServer() {
     });
   });
 
+  // Fast cached real duration probe (ffprobe, loopback-only, zero shell) for live-remuxed fMP4 movies
+  const streamDurationCache = new Map<string, { expiresAt: number; durationSec: number; videoCodec: string; audioCodec: string }>();
+  app.get('/api/stream/duration', (req: Request, res: Response) => {
+    const rawSrc = typeof req.query.src === 'string' ? req.query.src.trim() : '';
+    const isAllowedLocal = /^\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i.test(rawSrc) && !rawSrc.includes('..');
+    if (!isAllowedLocal || rawSrc.length > 1000) {
+      res.status(400).json({ error: 'Invalid duration probe source.' });
+      return;
+    }
+    const cached = streamDurationCache.get(rawSrc);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({
+        durationSec: cached.durationSec,
+        videoCodec: cached.videoCodec,
+        audioCodec: cached.audioCodec,
+        cached: true,
+      });
+      return;
+    }
+    const localPort = Number(process.env.PORT) || 3000;
+    const inputUrl = `http://127.0.0.1:${localPort}${rawSrc}`;
+    const ff = spawn(
+      'ffprobe',
+      [
+        '-v', 'error',
+        '-show_entries', 'format=duration',
+        '-show_entries', 'stream=codec_name,codec_type',
+        '-of', 'json',
+        inputUrl,
+      ],
+      { stdio: ['ignore', 'pipe', 'ignore'] }
+    );
+    let out = '';
+    let settled = false;
+    const finish = (cb: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cb();
+    };
+    const timer = setTimeout(() => {
+      try { ff.kill('SIGKILL'); } catch {}
+      finish(() => {
+        if (!res.headersSent) res.status(504).json({ error: 'Duration probe timed out.' });
+      });
+    }, 8000);
+    ff.stdout.on('data', (chunk: Buffer) => {
+      if (out.length < 32768) out += chunk.toString('utf8');
+    });
+    ff.on('error', () => {
+      finish(() => {
+        if (!res.headersSent) res.status(502).json({ error: 'Duration probe unavailable.' });
+      });
+    });
+    ff.on('close', () => {
+      finish(() => {
+        try {
+          const parsed = JSON.parse(out) as {
+            format?: { duration?: string };
+            streams?: Array<{ codec_name?: string; codec_type?: string }>;
+          };
+          const dur = Number(parsed.format?.duration ?? 0);
+          const videoCodec = parsed.streams?.find((s) => s.codec_type === 'video')?.codec_name || '';
+          const audioCodec = parsed.streams?.find((s) => s.codec_type === 'audio')?.codec_name || '';
+          if (Number.isFinite(dur) && dur > 0) {
+            if (streamDurationCache.size >= 400) {
+              const oldest = streamDurationCache.keys().next().value;
+              if (oldest) streamDurationCache.delete(oldest);
+            }
+            streamDurationCache.set(rawSrc, {
+              expiresAt: Date.now() + 6 * 60 * 60 * 1000,
+              durationSec: dur,
+              videoCodec,
+              audioCodec,
+            });
+            res.json({ durationSec: dur, videoCodec, audioCodec, cached: false });
+            return;
+          }
+        } catch {}
+        if (!res.headersSent) res.status(404).json({ error: 'Duration unavailable.' });
+      });
+    });
+  });
+
   function matchesAZLetter(title: string, letter: string): boolean {
     const cleanLetter = letter.trim().toUpperCase();
     if (!cleanLetter || cleanLetter === 'ALL') return true;

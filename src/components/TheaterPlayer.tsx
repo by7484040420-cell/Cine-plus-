@@ -340,6 +340,8 @@ export function TheaterPlayer({
   const watchSecondsSinceLastAdRef = useRef(0);
   const [bufferedEndSec, setBufferedEndSec] = useState(0);
   const [videoDurationSec, setVideoDurationSec] = useState(0);
+  const [remuxDurationSec, setRemuxDurationSec] = useState(0);
+  const [remuxSeekBaseSec, setRemuxSeekBaseSec] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [ytControlsVisible, setYtControlsVisible] = useState(true);
   const [reportMenuOpen, setReportMenuOpen] = useState(false);
@@ -920,6 +922,8 @@ export function TheaterPlayer({
     watchSecondsSinceLastAdRef.current = 0;
     setBufferedEndSec(0);
     setVideoDurationSec(0);
+    setRemuxDurationSec(0);
+    setRemuxSeekBaseSec(0);
     adCountdownValRef.current = null;
     setAdCountdownSec(null);
     if (initCanShowVastRef.current && !initIsLiveSportsRef.current) {
@@ -2696,6 +2700,33 @@ export function TheaterPlayer({
     };
   }, [activeServer, activeDirectSrc, dataSaver, isAnyAdVisible, handleVideoElementError]);
 
+  // Fetch real total movie length (via ffprobe) when playing live-remuxed fMP4 streams so scrub bar shows full 2h+ runtime instead of buffer length!
+  const isActiveRemux = Boolean(proxyFallbackUrl && proxyFallbackUrl.includes('/api/stream/remux'));
+  useEffect(() => {
+    if (!isActiveRemux || !activeServer) {
+      setRemuxDurationSec(0);
+      setRemuxSeekBaseSec(0);
+      return;
+    }
+    if (!/^\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i.test(activeServer.embedUrl)) return;
+    let cancelled = false;
+    fetch(apiUrl(`/api/stream/duration?src=${encodeURIComponent(activeServer.embedUrl)}`), {
+      signal: AbortSignal.timeout(9000),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { durationSec?: number } | null) => {
+        if (cancelled || !d || typeof d.durationSec !== 'number' || !Number.isFinite(d.durationSec) || d.durationSec <= 0) {
+          return;
+        }
+        setRemuxDurationSec(d.durationSec);
+        lastDurationRef.current = d.durationSec;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isActiveRemux, activeServer?.id, activeServer?.embedUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const currentQualityButtonLabel = useMemo(() => {
     if (isActiveDirectHls && hlsLevels.length > 0) {
       if (selectedHlsLevel === -2) return '240p Lite';
@@ -3167,7 +3198,10 @@ export function TheaterPlayer({
                   const clk = d.match(/^(\d{1,3}):(\d{2})$/);
                   return clk ? Number(clk[1]) : 0;
                 })();
+                // Live fMP4 remux streams report only the currently buffered seconds (e.g. 19s) as el.duration —
+                // NEVER treat a live remuxed full movie as a short clip/song!
                 if (
+                  !isActiveRemux &&
                   isFullMovieCat &&
                   curDur > 0 &&
                   curDur < 480 &&
@@ -3359,10 +3393,12 @@ export function TheaterPlayer({
                 const el = videoElRef.current;
                 const dur = el && Number.isFinite(el.duration) ? el.duration : 0;
                 const cur = el && Number.isFinite(el.currentTime) ? el.currentTime : 0;
-                // Only advance to Next Video if the movie actually finished (prevents broken/truncated streams from jumping away!)
-                if (dur > 30 && cur >= dur - 2.5 && autoPlayNext && relatedItems.length > 0 && onPlayVideo) {
+                // Only advance to Next Video if the movie actually finished (prevents broken/truncated or live-remux streams from jumping away!)
+                if (!isActiveRemux && dur > 30 && cur >= dur - 2.5 && autoPlayNext && relatedItems.length > 0 && onPlayVideo) {
                   onPlayVideo(relatedItems[0]);
-                } else if (dur > 0 && dur <= 30 && activeServer?.kind === 'video') {
+                } else if (isActiveRemux && remuxDurationSec > 30 && remuxSeekBaseSec + cur >= remuxDurationSec - 5 && autoPlayNext && relatedItems.length > 0 && onPlayVideo) {
+                  onPlayVideo(relatedItems[0]);
+                } else if (!isActiveRemux && dur > 0 && dur <= 30 && activeServer?.kind === 'video') {
                   handleVideoElementError(lastKnownPlaybackSecRef.current);
                 }
               }}
@@ -3583,9 +3619,11 @@ export function TheaterPlayer({
               >
                 {/* Interactive Seekbar with translucent WHITE buffered progress (like YouTube!) */}
                 {(() => {
-                  const effDur = videoDurationSec > 0 ? videoDurationSec : 0;
-                  const playedPct = effDur > 0 ? Math.min(100, Math.max(0, (currentTimeSec / effDur) * 100)) : 0;
-                  const bufferedPct = effDur > 0 ? Math.min(100, Math.max(playedPct, (bufferedEndSec / effDur) * 100)) : 0;
+                  const effDur = isActiveRemux && remuxDurationSec > 0 ? remuxDurationSec : videoDurationSec > 0 ? videoDurationSec : 0;
+                  const displayCur = currentTimeSec + (isActiveRemux ? remuxSeekBaseSec : 0);
+                  const displayBuf = bufferedEndSec + (isActiveRemux ? remuxSeekBaseSec : 0);
+                  const playedPct = effDur > 0 ? Math.min(100, Math.max(0, (displayCur / effDur) * 100)) : 0;
+                  const bufferedPct = effDur > 0 ? Math.min(100, Math.max(playedPct, (displayBuf / effDur) * 100)) : 0;
                   const fmtClock = (sec: number) => {
                     const s = Math.max(0, Math.floor(sec || 0));
                     const h = Math.floor(s / 3600);
@@ -3602,15 +3640,30 @@ export function TheaterPlayer({
                         aria-label="Seek timeline"
                         aria-valuemin={0}
                         aria-valuemax={Math.round(effDur)}
-                        aria-valuenow={Math.round(currentTimeSec)}
+                        aria-valuenow={Math.round(displayCur)}
                         tabIndex={0}
                         onClick={(e) => {
                           const el = videoElRef.current;
                           if (!el || effDur <= 0) return;
                           const rect = e.currentTarget.getBoundingClientRect();
                           const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-                          el.currentTime = ratio * effDur;
-                          setCurrentTimeSec(ratio * effDur);
+                          const targetSec = ratio * effDur;
+                          if (isActiveRemux && activeServer) {
+                            const localTarget = targetSec - remuxSeekBaseSec;
+                            if (localTarget >= 0 && localTarget <= bufferedEndSec + 2) {
+                              el.currentTime = localTarget;
+                              setCurrentTimeSec(localTarget);
+                            } else {
+                              setRemuxSeekBaseSec(targetSec);
+                              setCurrentTimeSec(0);
+                              setProxyFallbackUrl(
+                                apiUrl(`/api/stream/remux?src=${encodeURIComponent(activeServer.embedUrl)}&ss=${Math.floor(targetSec)}`)
+                              );
+                            }
+                          } else {
+                            el.currentTime = targetSec;
+                            setCurrentTimeSec(targetSec);
+                          }
                           revealYtControls();
                         }}
                         className="group relative flex h-4 w-full cursor-pointer items-center"
@@ -3704,7 +3757,7 @@ export function TheaterPlayer({
                           </button>
 
                           <span className="font-mono-tabular text-[11px] sm:text-xs text-zinc-200 whitespace-nowrap select-none">
-                            {fmtClock(currentTimeSec)}{effDur > 0 ? ` / ${fmtClock(effDur)}` : ''}
+                            {fmtClock(displayCur)}{effDur > 0 ? ` / ${fmtClock(effDur)}` : ''}
                           </span>
                         </div>
 
