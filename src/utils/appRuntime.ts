@@ -246,102 +246,102 @@ export function buildVerifiedMovieMirrors(
   return [
     {
       id: `srv-ae-${cleanImdb}`,
-      label: 'Feed 1 · Fast HD',
+      label: 'Mirror 1 · AutoEmbed',
       embedUrl: isSeries
         ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}`
         : `https://autoembed.me/movie/imdb/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'stream-1',
+      sourceHost: 'autoembed.me',
       kind: 'iframe',
-      quality: '1080p',
+      quality: 'Auto',
     },
     {
       id: `srv-rive-${cleanImdb}`,
-      label: 'Feed 2 · RiveStream HD',
+      label: 'Mirror 2 · RiveStream',
       embedUrl: isSeries
         ? `https://rivestream.app/embed?type=tv&id=${cleanImdb}&season=${season}&episode=${episode}`
         : `https://rivestream.app/embed?type=movie&id=${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'stream-2',
+      sourceHost: 'rivestream.app',
       kind: 'iframe',
-      quality: '1080p',
+      quality: 'Auto',
     },
     {
       id: `srv-mapi-${cleanImdb}`,
-      label: 'Feed 3 · MoviesAPI HD',
+      label: 'Mirror 3 · MoviesAPI',
       embedUrl: isSeries
         ? `https://moviesapi.club/tv/${cleanImdb}-${season}-${episode}`
         : `https://moviesapi.club/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'stream-3',
+      sourceHost: 'moviesapi.club',
       kind: 'iframe',
-      quality: '1080p',
+      quality: 'Auto',
     },
     {
       id: `srv-esu-${cleanImdb}`,
-      label: 'Feed 4 · EmbedSU HD',
+      label: 'Mirror 4 · EmbedSU',
       embedUrl: isSeries
         ? `https://embed.su/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://embed.su/embed/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'stream-4',
+      sourceHost: 'embed.su',
       kind: 'iframe',
-      quality: '1080p',
+      quality: 'Auto',
     },
     {
       id: `srv-me-${cleanImdb}`,
-      label: 'Feed 5 · MultiEmbed HD',
+      label: 'Mirror 5 · MultiEmbed',
       embedUrl: isSeries
         ? `https://multiembed.mov/?video_id=${cleanImdb}&s=${season}&e=${episode}`
         : `https://multiembed.mov/?video_id=${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'stream-5',
+      sourceHost: 'multiembed.mov',
       kind: 'iframe',
-      quality: '1080p',
+      quality: 'Auto',
     },
     {
       id: `srv-vpr-${cleanImdb}`,
-      label: 'Feed 6 · Mirror HD',
+      label: 'Mirror 6 · VidPrime',
       embedUrl: isSeries
         ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://vidprime.top/embed/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'stream-6',
+      sourceHost: 'vidprime.top',
       kind: 'iframe',
-      quality: '1080p',
+      quality: 'Auto',
     },
     {
       id: `srv-ftv-${cleanImdb}`,
-      label: 'Feed 7 · Backup HD',
+      label: 'Mirror 7 · FrameXTV',
       embedUrl: isSeries
         ? `https://framextv.app/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://framextv.app/embed/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'stream-7',
+      sourceHost: 'framextv.app',
       kind: 'iframe',
-      quality: '1080p',
+      quality: 'Auto',
     },
     {
       id: `srv-vsto-${cleanImdb}`,
-      label: 'Mirror 8 · Backup',
+      label: 'Mirror 8 · VidSrc',
       embedUrl: isSeries
         ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://vidsrc.to/embed/movie/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'stream-8',
+      sourceHost: 'vidsrc.to',
       kind: 'iframe',
-      quality: '1080p',
+      quality: 'Auto',
     },
     {
       id: `srv-vssh-${cleanImdb}`,
-      label: 'Mirror 9 · Verified HD',
+      label: 'Mirror 9 · Backup',
       embedUrl: isSeries
         ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}`
         : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'stream-9',
+      sourceHost: 'vidsrc.sh',
       kind: 'iframe',
-      quality: '1080p',
+      quality: 'Auto',
     },
   ];
 }
@@ -781,8 +781,18 @@ export function prewarmStreamForVideo(
 
 export function buildInviteUrl(params: Record<string, string | undefined>): string {
   const base = getInviteBaseOrigin();
-  const url = new URL('/', base);
+  const partyCode = params.party?.trim();
+  const watchId = params.watch?.trim();
+  let pathname = '/';
+  if (partyCode) {
+    pathname = `/party/${encodeURIComponent(partyCode)}`;
+  } else if (watchId) {
+    pathname = `/watch/${encodeURIComponent(watchId)}`;
+  }
+  const url = new URL(pathname, base);
   for (const [k, v] of Object.entries(params)) {
+    if (partyCode && k === 'party') continue;
+    if (watchId && !partyCode && k === 'watch') continue;
     if (typeof v === 'string' && v.trim()) {
       url.searchParams.set(k, v.trim());
     }
@@ -790,39 +800,118 @@ export function buildInviteUrl(params: Record<string, string | undefined>): stri
   return url.toString();
 }
 
-export function parseAppInviteLink(rawInput: string): {
+export interface ParsedAppInviteLink {
   partyCode?: string;
+  movieId?: string;
+  movieTitle?: string;
   connectUserId?: string;
   connectName?: string;
-} | null {
+}
+
+export function isWatchPartySyncSupported(kind: 'video' | 'iframe', embedUrl?: string): {
+  supported: boolean;
+  mode: 'direct' | 'youtube-api' | 'unsupported-iframe';
+  reason: string;
+} {
+  if (kind === 'video') {
+    return {
+      supported: true,
+      mode: 'direct',
+      reason: 'Real-time play, pause, and seek sync is active.',
+    };
+  }
+  const raw = (embedUrl || '').trim().toLowerCase();
+  if (raw.includes('youtube.com/embed/') || raw.includes('youtube-nocookie.com/embed/')) {
+    return {
+      supported: true,
+      mode: 'youtube-api',
+      reason: 'Official YouTube IFrame API sync enabled when JS API is allowed.',
+    };
+  }
+  return {
+    supported: false,
+    mode: 'unsupported-iframe',
+    reason: 'This cross-origin embed player does not expose playback controls for automatic sync. Chat, voice, and video call remain synced.',
+  };
+}
+
+export function parseAppInviteLink(rawInput: string): ParsedAppInviteLink | null {
   const trimmed = rawInput.trim();
   if (!trimmed) return null;
 
-  // Quick regex extraction handles full URLs (even https://localhost/?party=277615),
-  // bare domain/query strings (localhost/?party=277615), or messages containing an invite URL
-  const partyQueryMatch = trimmed.match(/[?&]party=([A-Za-z0-9_-]{4,16})/i);
-  if (partyQueryMatch?.[1]) {
-    const cleanParty = partyQueryMatch[1].toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
-    if (cleanParty.length >= 4) {
-      return { partyCode: cleanParty };
+  const normalizeParty = (raw: string | null | undefined): string | undefined => {
+    if (!raw) return undefined;
+    const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    return clean.length >= 4 ? clean : undefined;
+  };
+  const normalizeMovieId = (raw: string | null | undefined): string | undefined => {
+    if (!raw) return undefined;
+    const clean = raw.trim().slice(0, 180);
+    return clean.length >= 2 && /^[a-zA-Z0-9._:-]+$/.test(clean) ? clean : undefined;
+  };
+  const normalizeTitle = (raw: string | null | undefined): string | undefined => {
+    if (!raw) return undefined;
+    const clean = raw.trim().slice(0, 120);
+    return clean.length >= 1 ? clean : undefined;
+  };
+
+  // Support custom scheme links: cinepulse://party/CODE?movie=ID or cinepulse://watch/ID
+  const customSchemeMatch = trimmed.match(/^cinepulse:\/\/(party|watch)\/([A-Za-z0-9._:-]+)(?:\?(.*))?$/i);
+  if (customSchemeMatch) {
+    const action = customSchemeMatch[1].toLowerCase();
+    const target = customSchemeMatch[2];
+    const sp = new URLSearchParams(customSchemeMatch[3] || '');
+    if (action === 'party') {
+      const partyCode = normalizeParty(target);
+      if (partyCode) {
+        return {
+          partyCode,
+          movieId: normalizeMovieId(sp.get('movie') || sp.get('watch') || sp.get('m')),
+          movieTitle: normalizeTitle(sp.get('title')),
+        };
+      }
+    } else if (action === 'watch') {
+      const movieId = normalizeMovieId(target);
+      if (movieId) return { movieId, movieTitle: normalizeTitle(sp.get('title')) };
     }
   }
 
+  // Try structured URL parsing first (handles HTTPS App Links, /party/CODE, ?party=...&movie=...&title=...)
   try {
     const candidateUrl = trimmed.startsWith('?')
       ? `${getInviteBaseOrigin()}/${trimmed}`
       : /^https?:\/\//i.test(trimmed)
       ? trimmed
-      : trimmed.includes('?') || trimmed.includes('localhost/')
+      : trimmed.includes('?') || trimmed.includes('localhost/') || trimmed.startsWith('/')
       ? `https://${trimmed.replace(/^\/+/, '')}`
       : trimmed;
     const parsed = new URL(candidateUrl, getInviteBaseOrigin());
-    const party = parsed.searchParams.get('party')?.trim();
+
+    const pathPartyMatch = parsed.pathname.match(/^\/party\/([A-Za-z0-9_-]{4,16})\/?$/i);
+    const pathWatchMatch = parsed.pathname.match(/^\/watch\/([A-Za-z0-9._:-]{2,180})\/?$/i);
+    const partyCode = normalizeParty(parsed.searchParams.get('party') || pathPartyMatch?.[1]);
+    const movieId = normalizeMovieId(
+      parsed.searchParams.get('movie') ||
+        parsed.searchParams.get('watch') ||
+        parsed.searchParams.get('m') ||
+        pathWatchMatch?.[1]
+    );
+    const movieTitle = normalizeTitle(parsed.searchParams.get('title'));
     const connect = parsed.searchParams.get('connect')?.trim();
     const connectName = parsed.searchParams.get('name')?.trim();
-    if (party && party.length >= 4) {
-      const cleanParty = party.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
-      if (cleanParty.length >= 4) return { partyCode: cleanParty };
+
+    if (partyCode) {
+      return {
+        partyCode,
+        ...(movieId ? { movieId } : {}),
+        ...(movieTitle ? { movieTitle } : {}),
+      };
+    }
+    if (movieId && (parsed.searchParams.has('watch') || parsed.searchParams.has('movie') || pathWatchMatch)) {
+      return {
+        movieId,
+        ...(movieTitle ? { movieTitle } : {}),
+      };
     }
     if (connect && connect.length >= 3 && connect.length <= 64) {
       return {
@@ -831,7 +920,27 @@ export function parseAppInviteLink(rawInput: string): {
       };
     }
   } catch {
-    // Allow direct room code or friend ID entry too
+    // Allow fallback regex / direct code entry
+  }
+
+  const partyQueryMatch = trimmed.match(/[?&]party=([A-Za-z0-9_-]{4,16})/i);
+  if (partyQueryMatch?.[1]) {
+    const cleanParty = normalizeParty(partyQueryMatch[1]);
+    const movieMatch = trimmed.match(/[?&](?:movie|watch|m)=([A-Za-z0-9._:-]{2,180})/i);
+    const titleMatch = trimmed.match(/[?&]title=([^&\s]+)/i);
+    let decodedTitle: string | undefined;
+    if (titleMatch?.[1]) {
+      try {
+        decodedTitle = decodeURIComponent(titleMatch[1].replace(/\+/g, ' ')).slice(0, 120);
+      } catch {}
+    }
+    if (cleanParty) {
+      return {
+        partyCode: cleanParty,
+        movieId: normalizeMovieId(movieMatch?.[1]),
+        movieTitle: decodedTitle,
+      };
+    }
   }
 
   const connectQueryMatch = trimmed.match(/[?&]connect=([A-Za-z0-9_-]{3,64})/i);
@@ -1101,11 +1210,21 @@ interface OpenFrameNativeBridge {
   openYoutubeLogin?: () => void;
   openFullYoutubeBackup?: (queryOrVideoId: string) => void;
   launchExternalYoutubeApp?: (videoId: string) => void;
+  consumePendingDeepLink?: () => string;
 }
 
 function getNativeBridge(): OpenFrameNativeBridge | undefined {
   if (typeof window === 'undefined') return undefined;
   return (window as unknown as { OpenFrameNative?: OpenFrameNativeBridge }).OpenFrameNative;
+}
+
+export function consumePendingNativeDeepLink(): string | null {
+  try {
+    const val = getNativeBridge()?.consumePendingDeepLink?.()?.trim();
+    return val ? val : null;
+  } catch {
+    return null;
+  }
 }
 
 export function getNativeLocalStreamBaseUrl(): string {

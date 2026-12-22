@@ -65,6 +65,9 @@ jobs:
             console.log("Aligned APK build to v" + ver + " (#" + num + ")");
           '
 
+      - name: Type-check web bundle
+        run: npm run lint
+
       - name: Build web bundle and sync Android assets
         env:
           VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://cine-plus.ai.studio' }}

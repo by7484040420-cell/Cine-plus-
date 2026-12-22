@@ -115,6 +115,9 @@ public class MainActivity extends BridgeActivity {
     private String currentYoutubeVideoId = "";
     private volatile boolean activePlaybackForPip = false;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private volatile String pendingDeepLink = null;
+    private String lastHandledDeepLink = "";
+    private long lastHandledDeepLinkMs = 0L;
 
     // Built-in Local Direct Stream & HLS Proxy Server (127.0.0.1) so Bigg Boss Direct HLS works offline from cloud proxy
     private ServerSocket localProxySocket = null;
@@ -464,7 +467,7 @@ public class MainActivity extends BridgeActivity {
         ws.setJavaScriptCanOpenWindowsAutomatically(false);
         ws.setUserAgentString(MOBILE_CHROME_UA);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+            ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         }
 
         ytWebView.addJavascriptInterface(new YoutubeEventsBridge(), "OpenFrameYtEvents");
@@ -1802,6 +1805,13 @@ public class MainActivity extends BridgeActivity {
 
     public class OpenFrameNativeBridge {
         @JavascriptInterface
+        public String consumePendingDeepLink() {
+            String link = pendingDeepLink;
+            pendingDeepLink = null;
+            return link != null ? link : "";
+        }
+
+        @JavascriptInterface
         public boolean hasAdmobEngine() {
             return true;
         }
@@ -2192,6 +2202,7 @@ public class MainActivity extends BridgeActivity {
         verifyOrRecoverOtaBundleBeforeLoad();
         startLocalStreamServer();
         super.onCreate(savedInstanceState);
+        captureIncomingDeepLink(getIntent(), false);
         applyCinemaWindowChrome(false);
         try {
             MobileAds.initialize(this, initializationStatus ->
@@ -2211,6 +2222,8 @@ public class MainActivity extends BridgeActivity {
         if (webView != null) {
             webView.setBackgroundColor(Color.BLACK);
             WebSettings settings = webView.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
             settings.setSupportMultipleWindows(false);
             settings.setJavaScriptCanOpenWindowsAutomatically(false);
             settings.setMediaPlaybackRequiresUserGesture(false);
@@ -2220,7 +2233,7 @@ public class MainActivity extends BridgeActivity {
             settings.setBuiltInZoomControls(true);
             settings.setDisplayZoomControls(false);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
                 CookieManager.getInstance().setAcceptCookie(true);
                 CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
             }
@@ -2573,8 +2586,43 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    private void captureIncomingDeepLink(Intent intent, boolean dispatchImmediately) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        Uri data = intent.getData();
+        if (data == null) return;
+        String scheme = data.getScheme() != null ? data.getScheme().toLowerCase() : "";
+        if (!"https".equals(scheme) && !"http".equals(scheme) && !"cinepulse".equals(scheme)) return;
+        String urlStr = data.toString();
+        long now = System.currentTimeMillis();
+        if (urlStr.equals(lastHandledDeepLink) && (now - lastHandledDeepLinkMs) < 2500L) {
+            return;
+        }
+        lastHandledDeepLink = urlStr;
+        lastHandledDeepLinkMs = now;
+        pendingDeepLink = urlStr;
+        if (dispatchImmediately) {
+            mainHandler.post(() -> {
+                Bridge capBridge = getBridge();
+                if (capBridge == null || capBridge.getWebView() == null) return;
+                String escaped = JSONObject.quote(urlStr);
+                capBridge.getWebView().evaluateJavascript(
+                    "if (typeof window.__openframeDeepLink === 'function') { window.__openframeDeepLink(" + escaped + "); }",
+                    null
+                );
+            });
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        captureIncomingDeepLink(intent, true);
+    }
+
     @Override
     public void onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null);
         closeYoutubeOverlayInternal();
         stopLocalStreamServer();
         if (otaExecutor != null) otaExecutor.shutdownNow();

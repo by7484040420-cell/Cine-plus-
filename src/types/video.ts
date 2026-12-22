@@ -30,6 +30,29 @@ export interface AppReleaseInfo {
   updatedAt: number;
 }
 
+export type SourceHealthStatus =
+  | 'available'
+  | 'checking'
+  | 'slow'
+  | 'unavailable'
+  | 'unsupported'
+  | 'auth_required';
+
+export interface SourceDiagnosticRecord {
+  sourceId: string;
+  sourceName: string;
+  sourceHost: string;
+  format: string;
+  status: SourceHealthStatus;
+  httpStatus?: number;
+  latencyMs?: number;
+  codecSupport?: string;
+  bufferSeconds?: number;
+  networkState?: 'online' | 'slow' | 'offline';
+  lastError?: string;
+  checkedAt: number;
+}
+
 export interface EmbedServer {
   id: string;
   label: string;
@@ -43,6 +66,10 @@ export interface EmbedServer {
   isFallbackTv?: boolean;
   verified?: boolean;
   latencyMs?: number;
+  healthStatus?: SourceHealthStatus;
+  lastCheckedAt?: number;
+  lastError?: string;
+  syncSupported?: boolean;
 }
 
 export interface DownloadOption {

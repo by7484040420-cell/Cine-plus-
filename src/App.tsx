@@ -75,6 +75,7 @@ import {
   apiUrl,
   applyAppUpdateReload,
   applyViewportMode,
+  consumePendingNativeDeepLink,
   ensureBootCacheCoherence,
   fetchDirectHdPlayFallback,
   getAppliedDistHash,
@@ -415,6 +416,10 @@ const GLOWING_CATEGORIES: Array<{
 
 function getInitialPartyCode(): string | null {
   try {
+    const parsed = parseAppInviteLink(window.location.href);
+    if (parsed?.partyCode && parsed.partyCode.length >= 4) {
+      return parsed.partyCode.toUpperCase();
+    }
     const code = new URLSearchParams(window.location.search).get('party')?.trim();
     return code && code.length >= 4 ? code.toUpperCase() : null;
   } catch {
@@ -424,6 +429,10 @@ function getInitialPartyCode(): string | null {
 
 function getInitialWatchVideoId(): string | null {
   try {
+    const parsed = parseAppInviteLink(window.location.href);
+    if (parsed && !parsed.partyCode && parsed.movieId && parsed.movieId.length >= 2) {
+      return parsed.movieId;
+    }
     const id = new URLSearchParams(window.location.search).get('watch')?.trim();
     return id && id.length >= 2 && id.length <= 180 ? id : null;
   } catch {
@@ -1223,12 +1232,30 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const lastHandledDeepLinkRef = useRef<{ url: string; at: number }>({ url: '', at: 0 });
+
   const handleOpenAppInvite = useCallback(
-    (parsed: { partyCode?: string; connectUserId?: string; connectName?: string }) => {
+    (parsed: {
+      partyCode?: string;
+      movieId?: string;
+      movieTitle?: string;
+      connectUserId?: string;
+      connectName?: string;
+    }) => {
       if (parsed.partyCode) {
+        if (parsed.movieId) {
+          const match = videos.find((v) => v.id === parsed.movieId);
+          if (match) setPartyTargetVideo(match);
+        }
         setActivePartyCode(parsed.partyCode);
         setActiveVideoId(null);
         setActiveTab('party');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (parsed.movieId) {
+        setActiveVideoId(parsed.movieId);
+        setActiveTab('browse');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
@@ -1241,8 +1268,41 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     },
-    [social]
+    [social, videos]
   );
+
+  useEffect(() => {
+    const dispatchDeepLinkUrl = (rawUrl: string | null) => {
+      if (!rawUrl || typeof rawUrl !== 'string') return;
+      const clean = rawUrl.trim();
+      if (!clean) return;
+      const now = Date.now();
+      if (
+        lastHandledDeepLinkRef.current.url === clean &&
+        now - lastHandledDeepLinkRef.current.at < 2500
+      ) {
+        return;
+      }
+      lastHandledDeepLinkRef.current = { url: clean, at: now };
+      const parsed = parseAppInviteLink(clean);
+      if (parsed && (parsed.partyCode || parsed.movieId || parsed.connectUserId)) {
+        handleOpenAppInvite(parsed);
+      }
+    };
+
+    const win = window as Window & { __openframeDeepLink?: (url: string) => void };
+    win.__openframeDeepLink = (url: string) => dispatchDeepLinkUrl(url);
+
+    // Cold-start native Android App Link / cinepulse:// intent check
+    const pending = consumePendingNativeDeepLink();
+    if (pending) dispatchDeepLinkUrl(pending);
+
+    return () => {
+      if (win.__openframeDeepLink) {
+        delete win.__openframeDeepLink;
+      }
+    };
+  }, [handleOpenAppInvite]);
 
   useEffect(() => {
     if (activeTab !== 'party') {

@@ -198,11 +198,20 @@ export function findPreferredCappedLevel(
   return bestIdx >= 0 ? bestIdx : lowestIdx;
 }
 
+export interface HlsDiagnosticError {
+  type: string;
+  details: string;
+  httpStatus?: number;
+  url?: string;
+  message: string;
+  bufferSeconds?: number;
+}
+
 export function useHlsVideo(
   videoRef: RefObject<HTMLVideoElement | null>,
   streamUrl: string,
   enabled: boolean,
-  onFatalHlsError?: (lastTimeSec?: number) => void,
+  onFatalHlsError?: (lastTimeSec?: number, diag?: HlsDiagnosticError) => void,
   options?: {
     dataSaver?: boolean;
     selectedLevel?: number;
@@ -214,6 +223,7 @@ export function useHlsVideo(
     onAudioTracksLoaded?: (tracks: HlsAudioTrackInfo[]) => void;
     onActiveAudioTrackChanged?: (trackIndex: number) => void;
     onSubtitleTracksLoaded?: (tracks: HlsSubtitleTrackInfo[]) => void;
+    onBufferStatusChanged?: (bufferedAheadSec: number) => void;
   }
 ) {
   const hlsRef = useRef<Hls | null>(null);
@@ -223,6 +233,7 @@ export function useHlsVideo(
   const onAudioTracksRef = useRef(options?.onAudioTracksLoaded);
   const onActiveAudioTrackRef = useRef(options?.onActiveAudioTrackChanged);
   const onSubtitleTracksRef = useRef(options?.onSubtitleTracksLoaded);
+  const onBufferStatusRef = useRef(options?.onBufferStatusChanged);
   const selectedLevelRef = useRef<number>(options?.selectedLevel ?? -1);
   const selectedAudioTrackRef = useRef<number>(options?.selectedAudioTrack ?? -1);
   const selectedSubtitleTrackRef = useRef<number>(options?.selectedSubtitleTrack ?? -1);
@@ -256,6 +267,10 @@ export function useHlsVideo(
   useEffect(() => {
     onSubtitleTracksRef.current = options?.onSubtitleTracksLoaded;
   }, [options?.onSubtitleTracksLoaded]);
+
+  useEffect(() => {
+    onBufferStatusRef.current = options?.onBufferStatusChanged;
+  }, [options?.onBufferStatusChanged]);
 
   useEffect(() => {
     selectedLevelRef.current = selectedLevel;
@@ -335,6 +350,18 @@ export function useHlsVideo(
         if (el && Number.isFinite(el.currentTime) && el.currentTime > 1) {
           lastKnownTimeSec = el.currentTime;
         }
+        try {
+          if (el && onBufferStatusRef.current) {
+            const cur = Number.isFinite(el.currentTime) ? el.currentTime : 0;
+            let ahead = 0;
+            for (let i = 0; i < el.buffered.length; i += 1) {
+              if (el.buffered.start(i) <= cur + 1 && el.buffered.end(i) > cur) {
+                ahead = Math.max(ahead, el.buffered.end(i) - cur);
+              }
+            }
+            onBufferStatusRef.current(Number(ahead.toFixed(1)));
+          }
+        } catch {}
       };
       el.addEventListener('timeupdate', trackPlaybackPos);
 
@@ -505,7 +532,35 @@ export function useHlsVideo(
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (data.fatal) {
           const savedTime = Math.max(lastKnownTimeSec, el.currentTime > 1 ? el.currentTime : 0);
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 4) {
+          let bufAhead = 0;
+          try {
+            for (let i = 0; i < el.buffered.length; i += 1) {
+              if (el.buffered.start(i) <= el.currentTime + 1 && el.buffered.end(i) > el.currentTime) {
+                bufAhead = Math.max(bufAhead, el.buffered.end(i) - el.currentTime);
+              }
+            }
+          } catch {}
+          const httpCode = Number(data.response?.code) || undefined;
+          const diag: HlsDiagnosticError = {
+            type: String(data.type || 'UNKNOWN'),
+            details: String(data.details || 'unknownError'),
+            httpStatus: httpCode && httpCode >= 100 ? httpCode : undefined,
+            url: typeof data.url === 'string' ? data.url : undefined,
+            bufferSeconds: Number(bufAhead.toFixed(1)),
+            message:
+              httpCode === 401 || httpCode === 403
+                ? `Authorization required (HTTP ${httpCode}) for this stream.`
+                : httpCode === 404 || httpCode === 410
+                ? `Media manifest or segment not found (HTTP ${httpCode}).`
+                : httpCode && httpCode >= 500
+                ? `Streaming server error (HTTP ${httpCode}).`
+                : data.type === Hls.ErrorTypes.NETWORK_ERROR
+                ? `Network error loading stream (${data.details}).`
+                : data.type === Hls.ErrorTypes.MEDIA_ERROR
+                ? `Media decode or codec error (${data.details}).`
+                : `Playback error (${data.details}).`,
+          };
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 4 && httpCode !== 401 && httpCode !== 403 && httpCode !== 404 && httpCode !== 410) {
             networkRetries += 1;
             const delay = Math.min(2500, networkRetries * 500);
             window.setTimeout(() => {
@@ -540,12 +595,12 @@ export function useHlsVideo(
             } catch {
               hls.destroy();
               hlsRef.current = null;
-              onFatalRef.current?.(savedTime);
+              onFatalRef.current?.(savedTime, diag);
             }
           } else {
             hls.destroy();
             hlsRef.current = null;
-            onFatalRef.current?.(savedTime);
+            onFatalRef.current?.(savedTime, diag);
           }
         }
       });
@@ -602,21 +657,25 @@ export function useHlsVideo(
     const cap480Idx = findPreferredCappedLevel(rawLevels, 480);
     if (selectedLevel === -2) {
       const lowestIdx = findPreferredCappedLevel(rawLevels, 240);
+      hls.config.capLevelToPlayerSize = true;
       hls.autoLevelCapping = lowestIdx;
       hls.currentLevel = lowestIdx;
       hls.nextLevel = lowestIdx;
       hls.loadLevel = lowestIdx;
     } else if (selectedLevel === -3) {
-      // Auto mode strictly capped at <=480p (or data-saver cap) — smooth like YouTube on slow net
+      // Auto adaptive mode — respects Data Saver on slow/metered connections
       const caps = getBrowserCodecCapabilities();
-      const capIdx = dataSaver || isSlowNetworkConnection(false)
-        ? pickDataSaverCapLevel(rawLevels, caps)
-        : cap480Idx;
-      hls.autoLevelCapping = capIdx;
+      hls.config.capLevelToPlayerSize = true;
+      if (dataSaver || isSlowNetworkConnection(false)) {
+        hls.autoLevelCapping = pickDataSaverCapLevel(rawLevels, caps);
+      } else {
+        hls.autoLevelCapping = -1;
+      }
       hls.currentLevel = -1;
       hls.nextLevel = -1;
     } else if (selectedLevel < 0) {
-      // Locked <=480p default (360p on slow net)
+      // Default start cap <=480p for fast startup on mobile (user can raise to 720p/1080p manually)
+      hls.config.capLevelToPlayerSize = true;
       const startCap = isSlowNetworkConnection(dataSaver)
         ? findPreferredCappedLevel(rawLevels, 360)
         : cap480Idx;
@@ -625,7 +684,8 @@ export function useHlsVideo(
       hls.nextLevel = startCap;
       hls.loadLevel = startCap;
     } else if (selectedLevel < rawLevels.length) {
-      // Strict manual lock to exact chosen resolution (144p/240p/360p/480p/720p/1080p)
+      // Strict manual lock to exact chosen real resolution without shrinking to portrait player size
+      hls.config.capLevelToPlayerSize = false;
       hls.autoLevelCapping = selectedLevel;
       hls.currentLevel = selectedLevel;
       hls.nextLevel = selectedLevel;

@@ -53,6 +53,7 @@ import {
   buildInviteUrl,
   copyTextSafe,
   detectSlowNetwork,
+  isWatchPartySyncSupported,
   parseAppInviteLink,
   prewarmStreamForVideo,
   resolveMediaUrl,
@@ -79,6 +80,7 @@ interface PartyMember {
   color: string;
   micEnabled: boolean;
   camEnabled: boolean;
+  isHost?: boolean;
   joinedAt: number;
 }
 
@@ -203,6 +205,9 @@ export function WatchPartyRoom({
   );
 
   const [members, setMembers] = useState<PartyMember[]>([]);
+  const [hostPeerId, setHostPeerId] = useState<string | null>(null);
+  const [hostControlOnly, setHostControlOnly] = useState<boolean>(true);
+  const hostTokenRef = useRef<string | null>(null);
   const [messages, setMessages] = useState<PartyChatMessage[]>([]);
   const [typingPeers, setTypingPeers] = useState<Record<string, string>>({});
   const [chatInput, setChatInput] = useState('');
@@ -429,7 +434,21 @@ export function WatchPartyRoom({
     onRoomCodeChange?.(activeRoomId);
   }, [activeRoomId, onRoomCodeChange]);
 
-  const inviteUrl = useMemo(() => buildInviteUrl({ party: activeRoomId }), [activeRoomId]);
+  const inviteUrl = useMemo(
+    () =>
+      buildInviteUrl({
+        party: activeRoomId,
+        movie: roomVideoId || undefined,
+        title: roomVideoTitle || undefined,
+      }),
+    [activeRoomId, roomVideoId, roomVideoTitle]
+  );
+
+  const isLocalHost = Boolean(hostPeerId && hostPeerId === myPeerId);
+  const syncSupport = useMemo(
+    () => isWatchPartySyncSupported(roomKind, roomEmbedUrl),
+    [roomKind, roomEmbedUrl]
+  );
 
   const whatsappHref = useMemo(() => {
     const text = `Join my Watch Party on CinePulse!\nMovie: ${roomVideoTitle}\nRoom Code: ${activeRoomId}\nTap to watch, video call & chat together: ${inviteUrl}`;
@@ -490,8 +509,13 @@ export function WatchPartyRoom({
 
   const sendPartyAction = useCallback(
     (payload: Record<string, unknown>): boolean => {
+      const actionType = typeof payload.type === 'string' ? payload.type : '';
+      const withAuth =
+        (actionType === 'video:sync' || actionType === 'party:host-control') && hostTokenRef.current
+          ? { ...payload, hostToken: hostTokenRef.current }
+          : payload;
       if (wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify(payload));
+        wsRef.current.send(JSON.stringify(withAuth));
         return true;
       }
       if (transportModeRef.current === 'http') {
@@ -501,9 +525,16 @@ export function WatchPartyRoom({
           body: JSON.stringify({
             roomId: activeRoomIdRef.current,
             peerId: myPeerId,
-            ...payload,
+            ...withAuth,
           }),
-        }).catch(() => {});
+        })
+          .then(async (res) => {
+            if (res.status === 403) {
+              const errData = (await res.json().catch(() => ({}))) as { error?: string };
+              if (errData.error) setPartyError(errData.error);
+            }
+          })
+          .catch(() => {});
         return true;
       }
       return false;
@@ -687,11 +718,34 @@ export function WatchPartyRoom({
         return;
       }
 
+      if (type === 'party:host-promoted') {
+        if (typeof msg.hostPeerId === 'string') setHostPeerId(msg.hostPeerId);
+        if (typeof msg.hostControlOnly === 'boolean') setHostControlOnly(msg.hostControlOnly);
+        if (typeof msg.hostToken === 'string' && msg.hostToken) {
+          hostTokenRef.current = msg.hostToken;
+          try {
+            sessionStorage.setItem(`cp_wp_host_${activeRoomIdRef.current}`, msg.hostToken);
+          } catch {}
+        }
+        setSyncNotice('You are now the Watch Party host.');
+        return;
+      }
+
       if (type === 'party:state') {
         if (typeof msg.videoId === 'string') setRoomVideoId(msg.videoId);
         if (typeof msg.videoTitle === 'string') setRoomVideoTitle(msg.videoTitle);
         if (typeof msg.embedUrl === 'string') setRoomEmbedUrl(msg.embedUrl);
         if (msg.kind === 'video' || msg.kind === 'iframe') setRoomKind(msg.kind);
+        if (typeof msg.hostPeerId === 'string') setHostPeerId(msg.hostPeerId);
+        if (typeof msg.hostControlOnly === 'boolean') setHostControlOnly(msg.hostControlOnly);
+        if (typeof msg.hostToken === 'string' && msg.hostToken) {
+          hostTokenRef.current = msg.hostToken;
+          try {
+            sessionStorage.setItem(`cp_wp_host_${activeRoomIdRef.current}`, msg.hostToken);
+          } catch {}
+        } else if (typeof msg.isHost === 'boolean' && !msg.isHost) {
+          hostTokenRef.current = null;
+        }
 
         const nextMembers = Array.isArray(msg.members) ? (msg.members as PartyMember[]) : [];
         setMembers(nextMembers);
@@ -720,6 +774,8 @@ export function WatchPartyRoom({
       }
 
       if (type === 'party:presence') {
+        if (typeof msg.hostPeerId === 'string') setHostPeerId(msg.hostPeerId);
+        if (typeof msg.hostControlOnly === 'boolean') setHostControlOnly(msg.hostControlOnly);
         const nextMembers = Array.isArray(msg.members) ? (msg.members as PartyMember[]) : [];
         setMembers(nextMembers);
 
@@ -905,6 +961,8 @@ export function WatchPartyRoom({
             }
             if (!res.ok) return;
             const data = (await res.json()) as {
+              hostPeerId?: string;
+              hostControlOnly?: boolean;
               videoId?: string;
               videoTitle?: string;
               embedUrl?: string;
@@ -937,7 +995,12 @@ export function WatchPartyRoom({
               });
             }
             if (Array.isArray(data.members)) {
-              await handleIncomingPartyMessage({ type: 'party:presence', members: data.members });
+              await handleIncomingPartyMessage({
+                type: 'party:presence',
+                hostPeerId: data.hostPeerId,
+                hostControlOnly: data.hostControlOnly,
+                members: data.members,
+              });
             }
             if (Array.isArray(data.messages)) setMessages(data.messages);
             if (Array.isArray(data.events)) {
@@ -1895,6 +1958,31 @@ export function WatchPartyRoom({
             {partyError}
           </p>
         )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2 text-[11px]">
+          <span className="text-zinc-400">
+            {isLocalHost
+              ? hostControlOnly
+                ? 'Host mode: only you control playback'
+                : 'Open mode: everyone can control playback'
+              : hostControlOnly
+                ? 'Playback controlled by the room host'
+                : 'Open room: anyone can sync playback'}
+          </span>
+          {isLocalHost && (
+            <button
+              type="button"
+              onClick={() => {
+                const next = !hostControlOnly;
+                setHostControlOnly(next);
+                sendPartyAction({ type: 'party:host-control', hostControlOnly: next });
+              }}
+              className="rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800"
+            >
+              {hostControlOnly ? 'Allow Guests to Control' : 'Lock to Host Only'}
+            </button>
+          )}
+        </div>
         {syncNotice && <p className="text-xs text-zinc-400">{syncNotice}</p>}
       </section>
 
@@ -2009,21 +2097,28 @@ export function WatchPartyRoom({
                     )}
                   </>
                 ) : (
-                  <CleanCinemaFrame
-                    embedUrl={roomEmbedUrl}
-                    title={roomVideoTitle}
-                    posterUrl={activeCatalogItem?.posterUrl}
-                    dataSaver={lowDataParty}
-                    compact
-                    isFullDisplay={isFullDisplay}
-                    controlsVisible={hudVisible}
-                    fillCover={fillCover}
-                    disableNativeOverlay
-                    volumePercent={movieVolume}
-                    muted={movieMuted}
-                    onRevealControls={scheduleHudAutoHide}
-                    onToggleFullDisplay={isFullDisplay ? exitFullDisplay : enterFullDisplay}
-                  />
+                  <div className="relative h-full w-full">
+                    {!syncSupport.supported && (
+                      <div className="pointer-events-none absolute inset-x-2 top-2 z-20 rounded-lg border border-amber-500/40 bg-black/85 px-2.5 py-1.5 text-[11px] text-amber-200 backdrop-blur-sm">
+                        Cross-origin embed cannot auto-sync play/pause/seek. Voice, video call, and chat remain synced.
+                      </div>
+                    )}
+                    <CleanCinemaFrame
+                      embedUrl={roomEmbedUrl}
+                      title={roomVideoTitle}
+                      posterUrl={activeCatalogItem?.posterUrl}
+                      dataSaver={lowDataParty}
+                      compact
+                      isFullDisplay={isFullDisplay}
+                      controlsVisible={hudVisible}
+                      fillCover={fillCover}
+                      disableNativeOverlay
+                      volumePercent={movieVolume}
+                      muted={movieMuted}
+                      onRevealControls={scheduleHudAutoHide}
+                      onToggleFullDisplay={isFullDisplay ? exitFullDisplay : enterFullDisplay}
+                    />
+                  </div>
                 )}
 
                 {/* Normal Mode Corner Chat Overlay */}

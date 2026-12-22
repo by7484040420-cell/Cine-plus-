@@ -9,7 +9,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
-        android:usesCleartextTraffic="true">
+        android:networkSecurityConfig="@xml/network_security_config">
 
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
@@ -29,6 +29,30 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Verified HTTPS Android App Links (requires /.well-known/assetlinks.json with your real signing SHA-256) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="cine-plus.ai.studio"
+                    android:pathPrefix="/party" />
+                <data
+                    android:scheme="https"
+                    android:host="cine-plus.ai.studio"
+                    android:pathPrefix="/watch" />
+            </intent-filter>
+
+            <!-- Custom scheme fallback for direct launches from landing page or external apps -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="cinepulse" android:host="party" />
+                <data android:scheme="cinepulse" android:host="watch" />
             </intent-filter>
 
         </activity>

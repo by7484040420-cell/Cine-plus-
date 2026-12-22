@@ -20234,18 +20234,103 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
   interface PartyRoomState {
     roomId: string;
+    hostPeerId: string;
+    hostToken: string;
+    hostControlOnly: boolean;
     videoId: string;
     videoTitle: string;
     embedUrl: string;
     kind: 'video' | 'iframe';
     isPlaying: boolean;
     currentTime: number;
+    createdAt: number;
+    expiresAt: number;
     updatedAt: number;
     members: Map<string, PartyMemberRecord>;
     messages: PartyChatMessage[];
   }
 
+  const PARTY_TTL_MS = 6 * 60 * 60 * 1000;
+  const MAX_PARTY_ROOMS = 300;
   const partyRooms = new Map<string, PartyRoomState>();
+
+  const apiRateBuckets = new Map<string, { count: number; resetAt: number }>();
+  function checkRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
+    const now = Date.now();
+    if (apiRateBuckets.size > 4000) {
+      for (const [k, v] of apiRateBuckets.entries()) {
+        if (v.resetAt <= now) apiRateBuckets.delete(k);
+      }
+      if (apiRateBuckets.size > 4000) apiRateBuckets.clear();
+    }
+    const existing = apiRateBuckets.get(key);
+    if (!existing || existing.resetAt <= now) {
+      apiRateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      return true;
+    }
+    if (existing.count >= maxRequests) return false;
+    existing.count += 1;
+    return true;
+  }
+
+  function getClientIp(req: Request): string {
+    const fwd = req.headers['x-forwarded-for'];
+    if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim().slice(0, 64);
+    return (req.socket.remoteAddress || 'unknown').slice(0, 64);
+  }
+
+  function isSafePartyEmbedUrl(raw: string): boolean {
+    const trimmed = raw.trim();
+    if (!trimmed) return false;
+    if (trimmed.startsWith('/api/')) return true;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  }
+
+  function escapeHtmlText(input: string): string {
+    return input
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function isHostAuthorized(room: PartyRoomState, peerId: string, providedToken: unknown): boolean {
+    if (peerId !== room.hostPeerId) return false;
+    if (typeof providedToken !== 'string' || !providedToken) return false;
+    const expected = Buffer.from(room.hostToken, 'utf8');
+    const actual = Buffer.from(providedToken, 'utf8');
+    if (expected.length !== actual.length) return false;
+    return crypto.timingSafeEqual(expected, actual);
+  }
+
+  function promoteNextHostIfNeeded(room: PartyRoomState): void {
+    if (room.members.has(room.hostPeerId)) return;
+    const next = room.members.values().next().value as PartyMemberRecord | undefined;
+    if (!next) return;
+    room.hostPeerId = next.peerId;
+    room.hostToken = crypto.randomBytes(16).toString('hex');
+    deliverToMember(next, {
+      type: 'party:host-promoted',
+      hostPeerId: room.hostPeerId,
+      hostToken: room.hostToken,
+      hostControlOnly: room.hostControlOnly,
+    });
+  }
+
+  function cleanupExpiredPartyRooms(): void {
+    const now = Date.now();
+    for (const [id, r] of partyRooms.entries()) {
+      if (r.expiresAt <= now || (r.members.size === 0 && now - r.updatedAt > 15 * 60 * 1000)) {
+        partyRooms.delete(id);
+      }
+    }
+  }
 
   function sanitizeRoomCode(raw: string): string {
     const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
@@ -20264,8 +20349,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     if (room.members.size === 0) {
       partyRooms.delete(room.roomId);
     } else if (changed) {
+      promoteNextHostIfNeeded(room);
       broadcastToRoom(room, {
         type: 'party:presence',
+        hostPeerId: room.hostPeerId,
+        hostControlOnly: room.hostControlOnly,
         members: serializeMembers(room),
       });
     }
@@ -20278,6 +20366,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       color: m.color,
       micEnabled: m.micEnabled,
       camEnabled: m.camEnabled,
+      isHost: m.peerId === room.hostPeerId,
       joinedAt: m.joinedAt,
     }));
   }
@@ -20308,6 +20397,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
   // HTTP Fallback Endpoints for Watch Party (Works even when WebSocket is blocked on mobile networks!)
   app.post('/api/party/join', (req: Request, res: Response) => {
+    if (!checkRateLimit(`party-join:${getClientIp(req)}`, 30, 60_000)) {
+      res.status(429).json({ error: 'Too many join attempts. Please wait a moment.' });
+      return;
+    }
+    cleanupExpiredPartyRooms();
     const body = (req.body ?? {}) as Record<string, unknown>;
     const roomId = sanitizeRoomCode(typeof body.roomId === 'string' ? body.roomId : 'PARTY1');
     const peerId =
@@ -20318,8 +20412,13 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       typeof body.name === 'string' && body.name.trim()
         ? body.name.trim().slice(0, 24)
         : 'Guest';
+    const allowCreate = body.create !== false;
 
     let room = partyRooms.get(roomId);
+    if (room && room.expiresAt <= Date.now()) {
+      partyRooms.delete(roomId);
+      room = undefined;
+    }
     if (!room) {
       const snap = (body.videoSnapshot ?? {}) as {
         videoId?: string;
@@ -20327,18 +20426,31 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         embedUrl?: string;
         kind?: 'video' | 'iframe';
       };
+      if (!allowCreate && !snap.videoId) {
+        res.status(404).json({ error: `Room ${roomId} has expired or does not exist.`, expired: true });
+        return;
+      }
+      if (partyRooms.size >= MAX_PARTY_ROOMS) {
+        res.status(503).json({ error: 'Watch Party server is at capacity. Please retry shortly.' });
+        return;
+      }
+      const now = Date.now();
+      const rawEmbed = typeof snap.embedUrl === 'string' ? snap.embedUrl : '/api/dub/demo-video.mp4';
+      const safeEmbed = isSafePartyEmbedUrl(rawEmbed) ? rawEmbed : '/api/dub/demo-video.mp4';
       room = {
         roomId,
-        videoId: typeof snap.videoId === 'string' ? snap.videoId : 'open-sintel',
-        videoTitle: typeof snap.videoTitle === 'string' ? snap.videoTitle : 'Sintel',
-        embedUrl:
-          typeof snap.embedUrl === 'string' && snap.embedUrl
-            ? snap.embedUrl
-            : '/api/dub/demo-video.mp4',
+        hostPeerId: peerId,
+        hostToken: crypto.randomBytes(16).toString('hex'),
+        hostControlOnly: true,
+        videoId: typeof snap.videoId === 'string' && snap.videoId.trim() ? snap.videoId.trim().slice(0, 80) : 'open-sintel',
+        videoTitle: typeof snap.videoTitle === 'string' && snap.videoTitle.trim() ? snap.videoTitle.trim().slice(0, 120) : 'Sintel',
+        embedUrl: safeEmbed,
         kind: snap.kind === 'iframe' ? 'iframe' : 'video',
         isPlaying: false,
         currentTime: 0,
-        updatedAt: Date.now(),
+        createdAt: now,
+        expiresAt: now + PARTY_TTL_MS,
+        updatedAt: now,
         members: new Map(),
         messages: [],
       };
@@ -20366,11 +20478,14 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       pendingEvents: existing?.pendingEvents ?? [],
     };
     room.members.set(peerId, memberRecord);
+    const isHost = peerId === room.hostPeerId;
 
     broadcastToRoom(
       room,
       {
         type: 'party:presence',
+        hostPeerId: room.hostPeerId,
+        hostControlOnly: room.hostControlOnly,
         members: serializeMembers(room),
       },
       peerId
@@ -20380,6 +20495,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       ok: true,
       roomId: room.roomId,
       peerId,
+      isHost,
+      hostPeerId: room.hostPeerId,
+      hostControlOnly: room.hostControlOnly,
+      ...(isHost ? { hostToken: room.hostToken } : {}),
+      expiresAt: room.expiresAt,
       videoId: room.videoId,
       videoTitle: room.videoTitle,
       embedUrl: room.embedUrl,
@@ -20396,8 +20516,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     const roomId = sanitizeRoomCode(typeof req.query.roomId === 'string' ? req.query.roomId : '');
     const peerId = typeof req.query.peerId === 'string' ? req.query.peerId.trim().slice(0, 32) : '';
     const room = partyRooms.get(roomId);
-    if (!room) {
-      res.status(404).json({ error: 'Room not found yet.' });
+    if (!room || room.expiresAt <= Date.now()) {
+      if (room) partyRooms.delete(roomId);
+      res.status(404).json({ error: 'Room expired or not found.', expired: true });
       return;
     }
     pruneInactiveHttpMembers(room);
@@ -20410,6 +20531,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     res.json({
       ok: true,
       roomId: room.roomId,
+      hostPeerId: room.hostPeerId,
+      hostControlOnly: room.hostControlOnly,
+      expiresAt: room.expiresAt,
       videoId: room.videoId,
       videoTitle: room.videoTitle,
       embedUrl: room.embedUrl,
@@ -20427,9 +20551,14 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     const roomId = sanitizeRoomCode(typeof body.roomId === 'string' ? body.roomId : '');
     const peerId = typeof body.peerId === 'string' ? body.peerId.trim().slice(0, 32) : '';
     const type = typeof body.type === 'string' ? body.type : '';
+    if (!checkRateLimit(`party-act:${getClientIp(req)}:${peerId || 'anon'}`, 120, 60_000)) {
+      res.status(429).json({ error: 'Too many room actions. Slow down slightly.' });
+      return;
+    }
     const room = partyRooms.get(roomId);
-    if (!room) {
-      res.status(404).json({ error: 'Room closed or expired.' });
+    if (!room || room.expiresAt <= Date.now()) {
+      if (room) partyRooms.delete(roomId);
+      res.status(404).json({ error: 'Room closed or expired.', expired: true });
       return;
     }
     const sender = room.members.get(peerId);
@@ -20439,10 +20568,34 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     }
     sender.lastSeenAt = Date.now();
 
+    if (type === 'party:host-control') {
+      if (!isHostAuthorized(room, peerId, body.hostToken)) {
+        res.status(403).json({ error: 'Only the Watch Party host can change room permissions.' });
+        return;
+      }
+      room.hostControlOnly = Boolean(body.hostControlOnly);
+      broadcastToRoom(room, {
+        type: 'party:presence',
+        hostPeerId: room.hostPeerId,
+        hostControlOnly: room.hostControlOnly,
+        members: serializeMembers(room),
+      });
+      res.json({ ok: true, hostControlOnly: room.hostControlOnly });
+      return;
+    }
+
     if (type === 'video:sync') {
+      if (room.hostControlOnly && !isHostAuthorized(room, peerId, body.hostToken)) {
+        res.status(403).json({ error: 'Only the Watch Party host can control playback.' });
+        return;
+      }
       if (typeof body.videoId === 'string' && typeof body.embedUrl === 'string') {
-        room.videoId = body.videoId;
-        room.videoTitle = typeof body.videoTitle === 'string' ? body.videoTitle : room.videoTitle;
+        if (!isSafePartyEmbedUrl(body.embedUrl)) {
+          res.status(400).json({ error: 'Unsupported media URL scheme.' });
+          return;
+        }
+        room.videoId = body.videoId.slice(0, 80);
+        room.videoTitle = typeof body.videoTitle === 'string' ? body.videoTitle.slice(0, 120) : room.videoTitle;
         room.embedUrl = body.embedUrl;
         room.kind = body.kind === 'iframe' ? 'iframe' : 'video';
       }
@@ -20853,6 +21006,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       }
 
       if (type === 'party:join') {
+        cleanupExpiredPartyRooms();
         const roomId = sanitizeRoomCode(typeof msg.roomId === 'string' ? msg.roomId : 'PARTY1');
         const requestedPeerId =
           typeof msg.peerId === 'string' && msg.peerId.trim()
@@ -20860,8 +21014,13 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
             : `peer-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
         const rawName = typeof msg.name === 'string' ? msg.name.trim().slice(0, 24) : '';
         const cleanName = rawName || 'Guest';
+        const allowCreate = msg.create !== false;
 
         let room = partyRooms.get(roomId);
+        if (room && room.expiresAt <= Date.now()) {
+          partyRooms.delete(roomId);
+          room = undefined;
+        }
         if (!room) {
           const snap = (msg.videoSnapshot ?? {}) as {
             videoId?: string;
@@ -20869,18 +21028,42 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
             embedUrl?: string;
             kind?: 'video' | 'iframe';
           };
+          if (!allowCreate && !snap.videoId) {
+            ws.send(
+              JSON.stringify({
+                type: 'party:error',
+                expired: true,
+                error: `Room ${roomId} has expired or does not exist.`,
+              })
+            );
+            return;
+          }
+          if (partyRooms.size >= MAX_PARTY_ROOMS) {
+            ws.send(
+              JSON.stringify({
+                type: 'party:error',
+                error: 'Watch Party server is at capacity. Please retry shortly.',
+              })
+            );
+            return;
+          }
+          const now = Date.now();
+          const rawEmbed = typeof snap.embedUrl === 'string' ? snap.embedUrl : '/api/dub/demo-video.mp4';
+          const safeEmbed = isSafePartyEmbedUrl(rawEmbed) ? rawEmbed : '/api/dub/demo-video.mp4';
           room = {
             roomId,
-            videoId: typeof snap.videoId === 'string' ? snap.videoId : 'open-sintel',
-            videoTitle: typeof snap.videoTitle === 'string' ? snap.videoTitle : 'Sintel',
-            embedUrl:
-              typeof snap.embedUrl === 'string' && snap.embedUrl
-                ? snap.embedUrl
-                : '/api/dub/demo-video.mp4',
+            hostPeerId: requestedPeerId,
+            hostToken: crypto.randomBytes(16).toString('hex'),
+            hostControlOnly: true,
+            videoId: typeof snap.videoId === 'string' && snap.videoId.trim() ? snap.videoId.trim().slice(0, 80) : 'open-sintel',
+            videoTitle: typeof snap.videoTitle === 'string' && snap.videoTitle.trim() ? snap.videoTitle.trim().slice(0, 120) : 'Sintel',
+            embedUrl: safeEmbed,
             kind: snap.kind === 'iframe' ? 'iframe' : 'video',
             isPlaying: false,
             currentTime: 0,
-            updatedAt: Date.now(),
+            createdAt: now,
+            expiresAt: now + PARTY_TTL_MS,
+            updatedAt: now,
             members: new Map(),
             messages: [],
           };
@@ -20900,8 +21083,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         // Clean up previous room if switching rooms
         if (joinedRoom && joinedRoom.roomId !== roomId && myPeerId) {
           joinedRoom.members.delete(myPeerId);
+          promoteNextHostIfNeeded(joinedRoom);
           broadcastToRoom(joinedRoom, {
             type: 'party:presence',
+            hostPeerId: joinedRoom.hostPeerId,
+            hostControlOnly: joinedRoom.hostControlOnly,
             members: serializeMembers(joinedRoom),
           });
         }
@@ -20923,6 +21109,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
           pendingEvents: existingMember?.pendingEvents ?? [],
         };
         room.members.set(myPeerId, memberRecord);
+        const isHost = myPeerId === room.hostPeerId;
 
         // Send authoritative full state to joining/reconnecting peer
         ws.send(
@@ -20930,6 +21117,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
             type: 'party:state',
             roomId: room.roomId,
             peerId: myPeerId,
+            isHost,
+            hostPeerId: room.hostPeerId,
+            hostControlOnly: room.hostControlOnly,
+            ...(isHost ? { hostToken: room.hostToken } : {}),
+            expiresAt: room.expiresAt,
             videoId: room.videoId,
             videoTitle: room.videoTitle,
             embedUrl: room.embedUrl,
@@ -20945,6 +21137,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
           room,
           {
             type: 'party:presence',
+            hostPeerId: room.hostPeerId,
+            hostControlOnly: room.hostControlOnly,
             members: serializeMembers(room),
           },
           myPeerId
@@ -20957,11 +21151,44 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       const sender = room.members.get(myPeerId);
       if (!sender) return;
 
+      if (type === 'party:host-control') {
+        if (!isHostAuthorized(room, myPeerId, msg.hostToken)) {
+          ws.send(
+            JSON.stringify({
+              type: 'party:error',
+              error: 'Only the Watch Party host can change room permissions.',
+            })
+          );
+          return;
+        }
+        room.hostControlOnly = Boolean(msg.hostControlOnly);
+        broadcastToRoom(room, {
+          type: 'party:presence',
+          hostPeerId: room.hostPeerId,
+          hostControlOnly: room.hostControlOnly,
+          members: serializeMembers(room),
+        });
+        return;
+      }
+
       if (type === 'video:sync') {
+        if (room.hostControlOnly && !isHostAuthorized(room, myPeerId, msg.hostToken)) {
+          ws.send(
+            JSON.stringify({
+              type: 'party:error',
+              error: 'Only the Watch Party host can control playback.',
+            })
+          );
+          return;
+        }
         if (typeof msg.videoId === 'string' && typeof msg.embedUrl === 'string') {
-          room.videoId = msg.videoId;
+          if (!isSafePartyEmbedUrl(msg.embedUrl)) {
+            ws.send(JSON.stringify({ type: 'party:error', error: 'Unsupported media URL scheme.' }));
+            return;
+          }
+          room.videoId = msg.videoId.slice(0, 80);
           room.videoTitle =
-            typeof msg.videoTitle === 'string' ? msg.videoTitle : room.videoTitle;
+            typeof msg.videoTitle === 'string' ? msg.videoTitle.slice(0, 120) : room.videoTitle;
           room.embedUrl = msg.embedUrl;
           room.kind = msg.kind === 'iframe' ? 'iframe' : 'video';
         }
@@ -21065,8 +21292,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       if (joinedRoom.members.size === 0) {
         partyRooms.delete(joinedRoom.roomId);
       } else {
+        promoteNextHostIfNeeded(joinedRoom);
         broadcastToRoom(joinedRoom, {
           type: 'party:presence',
+          hostPeerId: joinedRoom.hostPeerId,
+          hostControlOnly: joinedRoom.hostControlOnly,
           members: serializeMembers(joinedRoom),
         });
       }
@@ -21582,15 +21812,37 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     res.json({ ok: true, started: true, catalogSize: sharedState.sharedCatalog.length });
   });
 
-  // Fast mirror health probe to skip "Media not found" / 404 iframe players automatically
-  const mirrorProbeCache = new Map<string, { expiresAt: number; payload: { ok: boolean; dead: boolean; status: number; reason?: string } }>();
+  // Fast, honest mirror health probe with capped cache & frame-header inspection
+  type MirrorProbePayload = {
+    ok: boolean;
+    dead: boolean;
+    status: number;
+    statusLabel: 'available' | 'slow' | 'unavailable' | 'unsupported' | 'auth_required';
+    latencyMs: number;
+    embeddable?: boolean;
+    contentType?: string;
+    reason?: string;
+  };
+  const MAX_MIRROR_PROBE_CACHE = 500;
+  const mirrorProbeCache = new Map<string, { expiresAt: number; payload: MirrorProbePayload }>();
   const DEAD_MIRROR_BODY_RE =
     /(media not found|this title isn['’]?t available|movie not found|video not found|file not found|no video found|content not available|content has been removed|has been deleted|not available yet|error\s*404|404\s*not\s*found|page not found)/i;
 
   app.get('/api/stream/probe-mirror', async (req: Request, res: Response) => {
+    if (!checkRateLimit(`probe:${getClientIp(req)}`, 80, 60_000)) {
+      res.status(429).json({ error: 'Probe rate limit exceeded.' });
+      return;
+    }
     const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
     if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
-      res.json({ ok: true, dead: false, status: 200 });
+      res.status(400).json({
+        ok: false,
+        dead: true,
+        status: 0,
+        statusLabel: 'unsupported',
+        latencyMs: 0,
+        reason: 'invalid_url',
+      });
       return;
     }
     const now = Date.now();
@@ -21599,6 +21851,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       res.json({ ...cached.payload, cached: true });
       return;
     }
+    const startedAt = Date.now();
     try {
       const target = await assertSafeExternalUrl(rawUrl);
       const probeRes = await safeExternalFetch(
@@ -21606,33 +21859,91 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         {
           headers: {
             'User-Agent': DM_UA,
-            Accept: 'text/html,application/xhtml+xml,*/*',
+            Accept: 'text/html,application/xhtml+xml,application/vnd.apple.mpegurl,*/*',
           },
-          signal: AbortSignal.timeout(2800),
+          signal: AbortSignal.timeout(3500),
         },
         3
       );
-      let dead = probeRes.status === 404 || probeRes.status === 410 || probeRes.status >= 500;
-      let reason: string | undefined = dead ? `HTTP ${probeRes.status}` : undefined;
-      if (!dead && probeRes.ok) {
-        const ct = (probeRes.headers.get('content-type') || '').toLowerCase();
-        if (ct.includes('text/html')) {
+      const latencyMs = Date.now() - startedAt;
+      const ct = (probeRes.headers.get('content-type') || '').toLowerCase();
+      const xfo = (probeRes.headers.get('x-frame-options') || '').toLowerCase();
+      const csp = (probeRes.headers.get('content-security-policy') || '').toLowerCase();
+
+      let statusLabel: MirrorProbePayload['statusLabel'] = 'available';
+      let dead = false;
+      let embeddable = true;
+      let reason: string | undefined;
+
+      if (probeRes.status === 401 || probeRes.status === 403) {
+        statusLabel = 'auth_required';
+        reason = `HTTP ${probeRes.status} (authorization required)`;
+      } else if (probeRes.status === 404 || probeRes.status === 410 || probeRes.status >= 500) {
+        statusLabel = 'unavailable';
+        dead = true;
+        reason = `HTTP ${probeRes.status}`;
+      } else if (ct.includes('text/html')) {
+        if (xfo.includes('deny') || xfo.includes('sameorigin')) {
+          statusLabel = 'unsupported';
+          embeddable = false;
+          dead = true;
+          reason = 'Embedding blocked by provider (X-Frame-Options)';
+        } else if (/frame-ancestors\s+('none'|'self')(\s*;|$)/i.test(csp)) {
+          statusLabel = 'unsupported';
+          embeddable = false;
+          dead = true;
+          reason = 'Embedding blocked by provider (CSP frame-ancestors)';
+        } else if (probeRes.ok) {
           const text = (await probeRes.text()).slice(0, 12000);
           if (DEAD_MIRROR_BODY_RE.test(text)) {
+            statusLabel = 'unavailable';
             dead = true;
             reason = 'media_not_found';
           }
         }
+      } else if (probeRes.ok && (rawUrl.includes('.m3u8') || ct.includes('mpegurl'))) {
+        const text = (await probeRes.text()).slice(0, 1024);
+        if (!text.includes('#EXTM3U')) {
+          statusLabel = 'unsupported';
+          dead = true;
+          reason = 'Invalid HLS playlist header';
+        }
       }
-      const payload = { ok: !dead, dead, status: probeRes.status, ...(reason ? { reason } : {}) };
+
+      if (!dead && statusLabel === 'available' && latencyMs > 2500) {
+        statusLabel = 'slow';
+      }
+
+      const payload: MirrorProbePayload = {
+        ok: !dead && statusLabel !== 'auth_required',
+        dead,
+        status: probeRes.status,
+        statusLabel,
+        latencyMs,
+        embeddable,
+        contentType: ct.split(';')[0] || undefined,
+        ...(reason ? { reason } : {}),
+      };
+      if (mirrorProbeCache.size >= MAX_MIRROR_PROBE_CACHE) {
+        const oldestKey = mirrorProbeCache.keys().next().value;
+        if (oldestKey) mirrorProbeCache.delete(oldestKey);
+      }
       mirrorProbeCache.set(rawUrl, {
         expiresAt: now + (dead ? 10 * 60 * 1000 : 4 * 60 * 1000),
         payload,
       });
       res.json(payload);
     } catch {
-      // Network timeout/block on server shouldn't falsely kill mirrors that work in user's browser
-      res.json({ ok: true, dead: false, status: 0, reason: 'probe_skipped' });
+      const latencyMs = Date.now() - startedAt;
+      // Honest timeout result: do not claim ok:true when probe failed
+      res.json({
+        ok: false,
+        dead: false,
+        status: 0,
+        statusLabel: 'slow',
+        latencyMs,
+        reason: 'probe_timeout',
+      });
     }
   });
 
@@ -21818,6 +22129,211 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         .catch(() => {});
     }
     res.json({ ok: true, request: created, duplicate: false });
+  });
+
+  // Server health check for diagnostics and uptime monitoring
+  app.get('/api/health', (_req: Request, res: Response) => {
+    cleanupExpiredPartyRooms();
+    res.json({
+      ok: true,
+      status: 'healthy',
+      uptimeSec: Math.round(process.uptime()),
+      activeRooms: partyRooms.size,
+      catalogCount: sharedState.sharedCatalog.length,
+      timestamp: Date.now(),
+    });
+  });
+
+  // Android Digital Asset Links for verified HTTPS App Links
+  // Requires ANDROID_APP_LINK_SHA256 (comma-separated SHA-256 cert fingerprints) in environment.
+  app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
+    const packageName = (process.env.ANDROID_PACKAGE_NAME || 'app.openframe.cinema').trim();
+    const rawFingerprints = (process.env.ANDROID_APP_LINK_SHA256 || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => /^[A-F0-9]{2}(:[A-F0-9]{2}){31}$/i.test(s));
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('X-CinePulse-AppLinks-Configured', rawFingerprints.length > 0 ? 'true' : 'false');
+    if (rawFingerprints.length === 0) {
+      res.json([]);
+      return;
+    }
+    res.json([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: {
+          namespace: 'android_app',
+          package_name: packageName,
+          sha256_cert_fingerprints: rawFingerprints,
+        },
+      },
+    ]);
+  });
+
+  // Minimal Invite & Install Landing Pages for /party/:code and /watch/:id
+  // Preserves room code & movie info when opened from WhatsApp/SMS/etc. Pass ?web=1 to jump directly into the SPA.
+  const renderInviteLandingHtml = (opts: {
+    heading: string;
+    subtitle: string;
+    roomCode?: string;
+    movieId?: string;
+    movieTitle?: string;
+    canonicalUrl: string;
+    webUrl: string;
+    customSchemeUrl: string;
+    intentUrl: string;
+  }): string => {
+    const apkUrl = (process.env.ANDROID_APK_DOWNLOAD_URL || '').trim();
+    const safeApkUrl = /^https:\/\//i.test(apkUrl) ? escapeHtmlText(apkUrl) : '';
+    const title = escapeHtmlText(opts.heading);
+    const desc = escapeHtmlText(opts.subtitle);
+    const safeCanonical = escapeHtmlText(opts.canonicalUrl);
+    const safeWebUrl = escapeHtmlText(opts.webUrl);
+    const safeIntentUrl = escapeHtmlText(opts.intentUrl);
+    const safeSchemeUrl = escapeHtmlText(opts.customSchemeUrl);
+    const safeRoom = opts.roomCode ? escapeHtmlText(opts.roomCode) : '';
+    const safeMovie = opts.movieTitle ? escapeHtmlText(opts.movieTitle) : '';
+
+    return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>${title}</title>
+  <meta name="description" content="${desc}" />
+  <meta property="og:title" content="${title}" />
+  <meta property="og:description" content="${desc}" />
+  <meta property="og:url" content="${safeCanonical}" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0a0a0c" />
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0a0a0c;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+    .card{width:100%;max-width:440px;background:#141418;border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:28px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.6)}
+    .brand{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:15px;letter-spacing:0.06em;color:#f43f5e;text-transform:uppercase;margin-bottom:18px}
+    h1{font-size:22px;line-height:1.25;font-weight:800;margin-bottom:8px;color:#fff}
+    p{font-size:14px;line-height:1.5;color:#a1a1aa;margin-bottom:20px}
+    .meta{background:#0d0d10;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px;margin-bottom:20px;text-align:left;font-size:13px}
+    .meta-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
+    .label{color:#71717a;font-size:11px;text-transform:uppercase;letter-spacing:0.06em;font-weight:700}
+    .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;color:#fff;letter-spacing:0.1em}
+    .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;border-radius:12px;font-size:14px;font-weight:700;text-decoration:none;border:none;cursor:pointer;margin-bottom:10px;transition:opacity .15s}
+    .btn:active{opacity:.85}
+    .btn-primary{background:#e11d48;color:#fff}
+    .btn-secondary{background:#27272a;color:#f4f4f5;border:1px solid rgba(255,255,255,0.1)}
+    .btn-ghost{background:transparent;color:#a1a1aa;font-weight:600;font-size:13px;margin-bottom:0}
+    .note{margin-top:14px;font-size:12px;color:#71717a;line-height:1.45}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">CinePulse</div>
+    <h1>${title}</h1>
+    <p>${desc}</p>
+    ${
+      safeRoom || safeMovie
+        ? `<div class="meta">
+      ${safeRoom ? `<div class="meta-row"><span class="label">Room Code</span><span class="code">${safeRoom}</span></div>` : ''}
+      ${safeMovie ? `<div class="meta-row"><span class="label">Title</span><span>${safeMovie}</span></div>` : ''}
+    </div>`
+        : ''
+    }
+    <a class="btn btn-primary" href="${safeIntentUrl}">Open in CinePulse App</a>
+    <a class="btn btn-secondary" href="${safeWebUrl}">Continue in Web Browser</a>
+    ${safeApkUrl ? `<a class="btn btn-secondary" href="${safeApkUrl}">Download Android APK</a>` : ''}
+    <a class="btn btn-ghost" href="${safeSchemeUrl}">Launch via cinepulse:// link</a>
+    ${
+      safeRoom
+        ? `<button class="btn btn-ghost" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('${safeRoom}').then(function(){this.textContent='Room code copied!'}.bind(this))">Copy Room Code</button>`
+        : ''
+    }
+    <div class="note">If CinePulse is installed on Android, it will open straight to this ${safeRoom ? 'Watch Party room' : 'title'}.</div>
+  </main>
+</body>
+</html>`;
+  };
+
+  app.get('/party/:code', (req: Request, res: Response, next) => {
+    if (req.query.web === '1') {
+      next();
+      return;
+    }
+    const code = sanitizeRoomCode(String(req.params.code || 'PARTY1'));
+    const movieId = typeof req.query.movie === 'string' ? req.query.movie.trim().slice(0, 80) : '';
+    const movieTitle = typeof req.query.title === 'string' ? req.query.title.trim().slice(0, 120) : '';
+    const liveRoom = partyRooms.get(code);
+    const resolvedMovieId = movieId || liveRoom?.videoId || '';
+    const resolvedTitle = movieTitle || liveRoom?.videoTitle || '';
+
+    const origin = (process.env.APP_PUBLIC_ORIGIN || `${req.protocol}://${req.get('host') || 'cine-plus.ai.studio'}`).replace(/\/+$/, '');
+    const qs = new URLSearchParams();
+    if (resolvedMovieId) qs.set('movie', resolvedMovieId);
+    if (resolvedTitle) qs.set('title', resolvedTitle);
+    const qsStr = qs.toString() ? `?${qs.toString()}` : '';
+
+    const webQs = new URLSearchParams({ party: code, web: '1' });
+    if (resolvedMovieId) webQs.set('movie', resolvedMovieId);
+    if (resolvedTitle) webQs.set('title', resolvedTitle);
+
+    const webUrl = `/?${webQs.toString()}`;
+    const canonicalUrl = `${origin}/party/${encodeURIComponent(code)}${qsStr}`;
+    const customSchemeUrl = `cinepulse://party/${encodeURIComponent(code)}${qsStr}`;
+    const packageName = (process.env.ANDROID_PACKAGE_NAME || 'app.openframe.cinema').trim();
+    const host = new URL(origin).host;
+    const intentUrl = `intent://${host}/party/${encodeURIComponent(code)}${qsStr}#Intent;scheme=https;package=${packageName};S.browser_fallback_url=${encodeURIComponent(`${origin}${webUrl}`)};end`;
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(
+      renderInviteLandingHtml({
+        heading: resolvedTitle ? `Join Watch Party: ${resolvedTitle}` : `Join CinePulse Watch Party ${code}`,
+        subtitle: `Watch together in room ${code} with live chat and voice on CinePulse.`,
+        roomCode: code,
+        movieId: resolvedMovieId || undefined,
+        movieTitle: resolvedTitle || undefined,
+        canonicalUrl,
+        webUrl,
+        customSchemeUrl,
+        intentUrl,
+      })
+    );
+  });
+
+  app.get('/watch/:id', (req: Request, res: Response, next) => {
+    if (req.query.web === '1') {
+      next();
+      return;
+    }
+    const movieId = String(req.params.id || '').trim().slice(0, 80);
+    const movieTitle = typeof req.query.title === 'string' ? req.query.title.trim().slice(0, 120) : '';
+    const origin = (process.env.APP_PUBLIC_ORIGIN || `${req.protocol}://${req.get('host') || 'cine-plus.ai.studio'}`).replace(/\/+$/, '');
+    const qs = new URLSearchParams();
+    if (movieTitle) qs.set('title', movieTitle);
+    const qsStr = qs.toString() ? `?${qs.toString()}` : '';
+
+    const webQs = new URLSearchParams({ watch: movieId, web: '1' });
+    if (movieTitle) webQs.set('title', movieTitle);
+
+    const webUrl = `/?${webQs.toString()}`;
+    const canonicalUrl = `${origin}/watch/${encodeURIComponent(movieId)}${qsStr}`;
+    const customSchemeUrl = `cinepulse://watch/${encodeURIComponent(movieId)}${qsStr}`;
+    const packageName = (process.env.ANDROID_PACKAGE_NAME || 'app.openframe.cinema').trim();
+    const host = new URL(origin).host;
+    const intentUrl = `intent://${host}/watch/${encodeURIComponent(movieId)}${qsStr}#Intent;scheme=https;package=${packageName};S.browser_fallback_url=${encodeURIComponent(`${origin}${webUrl}`)};end`;
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(
+      renderInviteLandingHtml({
+        heading: movieTitle ? `Watch ${movieTitle} on CinePulse` : 'Open on CinePulse',
+        subtitle: 'Stream together with adaptive playback, diagnostics, and Watch Party.',
+        movieId,
+        movieTitle: movieTitle || undefined,
+        canonicalUrl,
+        webUrl,
+        customSchemeUrl,
+        intentUrl,
+      })
+    );
   });
 
   if (process.env.NODE_ENV !== 'production') {

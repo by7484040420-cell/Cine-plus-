@@ -40,8 +40,16 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import type { AdConfig, CastMember, EmbedServer, VideoItem } from '../types/video.ts';
+import type {
+  AdConfig,
+  CastMember,
+  EmbedServer,
+  SourceDiagnosticRecord,
+  SourceHealthStatus,
+  VideoItem,
+} from '../types/video.ts';
 import { CleanCinemaFrame } from './CleanCinemaFrame.tsx';
+import { PlaybackDiagnosticsPanel } from './PlaybackDiagnosticsPanel.tsx';
 import { VastPreRollPlayer } from './VastPreRollPlayer.tsx';
 import { VideoCard } from './VideoCard.tsx';
 import {
@@ -99,6 +107,7 @@ import {
   isSlowNetworkConnection,
   useHlsVideo,
   type HlsAudioTrackInfo,
+  type HlsDiagnosticError,
   type HlsQualityLevel,
   type HlsSubtitleTrackInfo,
 } from '../utils/useHlsVideo.ts';
@@ -408,6 +417,39 @@ export function TheaterPlayer({
     if (!navigator.onLine) return 'offline';
     return isSlowNetworkConnection(false) ? 'slow' : 'online';
   });
+  const [currentDiagnostic, setCurrentDiagnostic] = useState<SourceDiagnosticRecord | null>(null);
+  const [diagnosticHistory, setDiagnosticHistory] = useState<SourceDiagnosticRecord[]>([]);
+  const [liveBufferAheadSec, setLiveBufferAheadSec] = useState<number | null>(null);
+  const codecSummaryLabel = useMemo(() => {
+    const caps = getBrowserCodecCapabilities();
+    const parts: string[] = ['H.264'];
+    if (caps.hevc) parts.push('HEVC');
+    if (caps.av1) parts.push('AV1');
+    if (caps.vp9) parts.push('VP9');
+    return parts.join(' / ');
+  }, []);
+  const recordDiagnostic = useCallback(
+    (
+      entry: Omit<SourceDiagnosticRecord, 'checkedAt' | 'codecSupport' | 'networkState' | 'sourceHost'> &
+        Partial<Pick<SourceDiagnosticRecord, 'codecSupport' | 'networkState' | 'sourceHost'>>
+    ) => {
+      const full: SourceDiagnosticRecord = {
+        ...entry,
+        sourceHost: entry.sourceHost ?? '',
+        codecSupport: entry.codecSupport ?? codecSummaryLabel,
+        networkState: entry.networkState ?? networkState,
+        checkedAt: Date.now(),
+      };
+      setCurrentDiagnostic(full);
+      if (entry.status !== 'checking') {
+        setDiagnosticHistory((prev) => {
+          const filtered = prev.filter((item) => item.sourceId !== full.sourceId);
+          return [full, ...filtered].slice(0, 12);
+        });
+      }
+    },
+    [codecSummaryLabel, networkState]
+  );
 
   // Adaptive & Manual Quality State (HLS + Multi-Quality MP4) + Hindi Audio Track Lock + Subtitle Tracks
   const [hlsLevels, setHlsLevels] = useState<HlsQualityLevel[]>([]);
@@ -473,7 +515,7 @@ export function TheaterPlayer({
   }, []);
 
   const handleCopyAppShareLink = useCallback(async () => {
-    const shareUrl = buildInviteUrl({ watch: video.id });
+    const shareUrl = buildInviteUrl({ watch: video.id, title: sanitizeDisplayTitle(video.title) });
     try {
       if (navigator.share) {
         await navigator.share({
@@ -547,13 +589,13 @@ export function TheaterPlayer({
           const epPath = isSeriesItem ? '/1/1' : '';
           const epDash = isSeriesItem ? '-1-1' : '';
           baseList.push(
-            { id: `srv-syn-ae-${tmdbId}`, label: 'AutoEmbed · Fast HD', embedUrl: isSeriesItem ? `https://autoembed.me/tv/tmdb/${tmdbId}${epDash}` : `https://autoembed.me/movie/tmdb/${tmdbId}`, sourceUrl: `https://autoembed.me/${p}/tmdb/${tmdbId}`, sourceHost: 'autoembed.me', kind: 'iframe', quality: '1080p' },
-            { id: `srv-syn-vr-${tmdbId}`, label: 'VidRift · Verified HD', embedUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`, sourceHost: 'embed.vidrift.net', kind: 'iframe', quality: '1080p' },
-            { id: `srv-syn-rv-${tmdbId}`, label: 'RiveStream · Fast HD', embedUrl: isSeriesItem ? `https://rivestream.app/embed?type=tv&id=${tmdbId}&season=1&episode=1` : `https://rivestream.app/embed?type=movie&id=${tmdbId}`, sourceUrl: `https://rivestream.app/`, sourceHost: 'rivestream.app', kind: 'iframe', quality: '1080p' },
-            { id: `srv-syn-ma-${tmdbId}`, label: 'MoviesAPI · Fast HD', embedUrl: isSeriesItem ? `https://moviesapi.club/tv/${tmdbId}${epDash}` : `https://moviesapi.club/movie/${tmdbId}`, sourceUrl: `https://moviesapi.club/`, sourceHost: 'moviesapi.club', kind: 'iframe', quality: '1080p' },
-            { id: `srv-syn-es-${tmdbId}`, label: 'EmbedSU · Multi-Audio', embedUrl: `https://embed.su/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://embed.su/`, sourceHost: 'embed.su', kind: 'iframe', quality: '1080p' },
-            { id: `srv-syn-me-${tmdbId}`, label: 'MultiEmbed · HD Backup', embedUrl: isSeriesItem ? `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=1&e=1` : `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1`, sourceUrl: `https://multiembed.mov/`, sourceHost: 'multiembed.mov', kind: 'iframe', quality: '1080p' },
-            { id: `srv-syn-vp-${tmdbId}`, label: 'VidPrime · Backup HD', embedUrl: `https://vidprime.top/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://vidprime.top/`, sourceHost: 'vidprime.top', kind: 'iframe', quality: '1080p' }
+            { id: `srv-syn-ae-${tmdbId}`, label: 'Mirror · AutoEmbed', embedUrl: isSeriesItem ? `https://autoembed.me/tv/tmdb/${tmdbId}${epDash}` : `https://autoembed.me/movie/tmdb/${tmdbId}`, sourceUrl: `https://autoembed.me/${p}/tmdb/${tmdbId}`, sourceHost: 'autoembed.me', kind: 'iframe', quality: 'Auto' },
+            { id: `srv-syn-vr-${tmdbId}`, label: 'Mirror · VidRift', embedUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`, sourceHost: 'embed.vidrift.net', kind: 'iframe', quality: 'Auto' },
+            { id: `srv-syn-rv-${tmdbId}`, label: 'Mirror · RiveStream', embedUrl: isSeriesItem ? `https://rivestream.app/embed?type=tv&id=${tmdbId}&season=1&episode=1` : `https://rivestream.app/embed?type=movie&id=${tmdbId}`, sourceUrl: `https://rivestream.app/`, sourceHost: 'rivestream.app', kind: 'iframe', quality: 'Auto' },
+            { id: `srv-syn-ma-${tmdbId}`, label: 'Mirror · MoviesAPI', embedUrl: isSeriesItem ? `https://moviesapi.club/tv/${tmdbId}${epDash}` : `https://moviesapi.club/movie/${tmdbId}`, sourceUrl: `https://moviesapi.club/`, sourceHost: 'moviesapi.club', kind: 'iframe', quality: 'Auto' },
+            { id: `srv-syn-es-${tmdbId}`, label: 'Mirror · EmbedSU', embedUrl: `https://embed.su/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://embed.su/`, sourceHost: 'embed.su', kind: 'iframe', quality: 'Auto' },
+            { id: `srv-syn-me-${tmdbId}`, label: 'Mirror · MultiEmbed', embedUrl: isSeriesItem ? `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=1&e=1` : `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1`, sourceUrl: `https://multiembed.mov/`, sourceHost: 'multiembed.mov', kind: 'iframe', quality: 'Auto' },
+            { id: `srv-syn-vp-${tmdbId}`, label: 'Mirror · VidPrime', embedUrl: `https://vidprime.top/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://vidprime.top/`, sourceHost: 'vidprime.top', kind: 'iframe', quality: 'Auto' }
           );
         }
       }
@@ -1977,14 +2019,14 @@ export function TheaterPlayer({
         const isSeriesItem = video.category.toLowerCase() === 'series';
         const emergencyVidRift: EmbedServer = {
           id: `srv-emergency-vr-${quickTmdb}`,
-          label: 'VidRift · Verified HD',
+          label: 'Mirror · VidRift',
           embedUrl: isSeriesItem
             ? `https://embed.vidrift.net/embed/tv/${quickTmdb}/1/1`
             : `https://embed.vidrift.net/embed/movie/${quickTmdb}`,
           sourceUrl: `https://embed.vidrift.net/embed/${isSeriesItem ? 'tv' : 'movie'}/${quickTmdb}`,
           sourceHost: 'embed.vidrift.net',
           kind: 'iframe',
-          quality: '1080p',
+          quality: 'Auto',
         };
         if (!autoBlockedIdsRef.current.has(emergencyVidRift.embedUrl)) {
           setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
@@ -1993,7 +2035,7 @@ export function TheaterPlayer({
           );
           setSelectedServerId(emergencyVidRift.id);
           setEmbedBlocked(false);
-          setFallbackNotice('Switched to verified VidRift HD player.');
+          setFallbackNotice('Switched to backup VidRift player.');
           return;
         }
       }
@@ -2301,7 +2343,7 @@ export function TheaterPlayer({
   };
 
   const handleCycleSpeed = () => {
-    const speeds = [0.75, 1, 1.25, 1.5, 2];
+    const speeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
     const next = speeds[(speeds.indexOf(playbackSpeed) + 1) % speeds.length] ?? 1;
     setPlaybackSpeed(next);
     if (videoElRef.current) {
@@ -2364,7 +2406,24 @@ export function TheaterPlayer({
     videoElRef,
     activeDirectSrc,
     activeServer?.kind === 'video',
-    (fatalTimeSec) => {
+    (fatalTimeSec, diag?: HlsDiagnosticError) => {
+      if (activeServer) {
+        const failedStatus: SourceHealthStatus =
+          diag?.httpStatus === 401 || diag?.httpStatus === 403
+            ? 'auth_required'
+            : diag?.type === 'mediaError' && /codec|unsupported/i.test(diag?.message || '')
+              ? 'unsupported'
+              : 'unavailable';
+        recordDiagnostic({
+          sourceId: activeServer.id,
+          sourceName: activeServer.label || activeServer.sourceHost || 'Direct Stream',
+          status: failedStatus,
+          httpStatus: diag?.httpStatus,
+          format: isActiveDirectHls ? 'HLS (.m3u8)' : 'Direct Video',
+          bufferSeconds: diag?.bufferSeconds ?? liveBufferAheadSec ?? undefined,
+          lastError: diag?.message || 'Stream failed to initialize',
+        });
+      }
       setPlaybackPhase('SOURCE_FAILED');
       handleVideoElementError(fatalTimeSec);
     },
@@ -2376,6 +2435,15 @@ export function TheaterPlayer({
       startPosition: pendingResumeSecRef.current ?? lastKnownPlaybackSecRef.current,
       onLevelsLoaded: (levels) => {
         setHlsLevels(levels);
+        if (activeServer) {
+          recordDiagnostic({
+            sourceId: activeServer.id,
+            sourceName: activeServer.label || activeServer.sourceHost || 'HLS Stream',
+            status: 'available',
+            format: 'HLS (.m3u8)',
+            bufferSeconds: liveBufferAheadSec ?? undefined,
+          });
+        }
         const prefQ = preferredQualityRef.current;
         if (prefQ === 'auto') {
           setSelectedHlsLevel(-3);
@@ -2396,6 +2464,7 @@ export function TheaterPlayer({
       onAudioTracksLoaded: (tracks) => setHlsAudioTracks(tracks),
       onActiveAudioTrackChanged: (idx) => setActiveHlsAudioTrack(idx),
       onSubtitleTracksLoaded: (tracks) => setHlsSubtitleTracks(tracks),
+      onBufferStatusChanged: (ahead) => setLiveBufferAheadSec(ahead),
     }
   );
 
@@ -2506,7 +2575,30 @@ export function TheaterPlayer({
     };
   }, []);
 
-  // Automatically probe active movie iframe mirrors so "Media not found" / 404 embeds are skipped silently!
+  // Track initial diagnostic state whenever the active source or movie changes
+  useEffect(() => {
+    setDiagnosticHistory([]);
+    setCurrentDiagnostic(null);
+    setLiveBufferAheadSec(null);
+  }, [video.id]);
+
+  useEffect(() => {
+    if (!activeServer) return;
+    recordDiagnostic({
+      sourceId: activeServer.id,
+      sourceName: activeServer.label || activeServer.sourceHost || 'Player Source',
+      status: activeServer.kind === 'iframe' ? 'checking' : 'checking',
+      format:
+        activeServer.kind === 'iframe'
+          ? 'Embedded Player'
+          : isActiveDirectHls
+            ? 'HLS (.m3u8)'
+            : 'Direct Video',
+      bufferSeconds: activeServer.kind === 'video' ? liveBufferAheadSec ?? undefined : undefined,
+    });
+  }, [activeServer?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Automatically probe active movie iframe mirrors so unavailable / blocked embeds are classified honestly!
   useEffect(() => {
     if (isLiveSportsMatch || !activeServer || activeServer.kind !== 'iframe') return;
     const rawUrl = (activeServer.embedUrl || '').trim();
@@ -2515,23 +2607,74 @@ export function TheaterPlayer({
     probedMirrorUrlsRef.current.add(rawUrl);
 
     let cancelled = false;
+    recordDiagnostic({
+      sourceId: activeServer.id,
+      sourceName: activeServer.label || activeServer.sourceHost || 'Embed Mirror',
+      status: 'checking',
+      format: 'Embedded Player',
+    });
     fetch(apiUrl(`/api/stream/probe-mirror?url=${encodeURIComponent(rawUrl)}`), {
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(5500),
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { ok?: boolean; dead?: boolean; reason?: string } | null) => {
-        if (cancelled || !data || !data.dead) return;
-        if (activeServer.embedUrl === rawUrl) {
-          setFallbackNotice('Skipped unavailable mirror — switching to working Hindi HD feed...');
-          handleVideoElementError();
+      .then(
+        (
+          data: {
+            ok?: boolean;
+            dead?: boolean;
+            status?: number;
+            statusLabel?: SourceHealthStatus;
+            latencyMs?: number;
+            reason?: string;
+            embeddable?: boolean;
+          } | null
+        ) => {
+          if (cancelled || !data) return;
+          const statusLabel: SourceHealthStatus =
+            data.statusLabel ??
+            (data.status === 401 || data.status === 403
+              ? 'auth_required'
+              : data.embeddable === false
+                ? 'unsupported'
+                : data.dead
+                  ? 'unavailable'
+                  : typeof data.latencyMs === 'number' && data.latencyMs > 2500
+                    ? 'slow'
+                    : 'available');
+          recordDiagnostic({
+            sourceId: activeServer.id,
+            sourceName: activeServer.label || activeServer.sourceHost || 'Embed Mirror',
+            status: statusLabel,
+            httpStatus: data.status || undefined,
+            latencyMs: data.latencyMs,
+            format: 'Embedded Player',
+            lastError:
+              statusLabel === 'available' || statusLabel === 'slow'
+                ? undefined
+                : data.reason || `Source returned ${statusLabel.replace('_', ' ')}`,
+          });
+          if (!data.dead) return;
+          if (activeServer.embedUrl === rawUrl) {
+            setFallbackNotice(`Skipped unavailable mirror (${data.reason || 'unavailable'}) — switching source...`);
+            handleVideoElementError();
+          }
         }
-      })
-      .catch(() => {});
+      )
+      .catch(() => {
+        if (cancelled) return;
+        recordDiagnostic({
+          sourceId: activeServer.id,
+          sourceName: activeServer.label || activeServer.sourceHost || 'Embed Mirror',
+          status: 'available',
+          format: 'Embedded Player',
+          lastError: 'Probe timed out — browser embed still attempting playback',
+        });
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [activeServer, isLiveSportsMatch, handleVideoElementError]);
+  }, [activeServer, isLiveSportsMatch, handleVideoElementError, recordDiagnostic]);
 
   const showGestureHud = useCallback((kind: 'brightness' | 'volume', percent: number) => {
     setGestureHud({ kind, percent: Math.round(percent) });
@@ -3762,6 +3905,47 @@ export function TheaterPlayer({
           </button>
         </div>
       )}
+
+      <PlaybackDiagnosticsPanel
+        current={
+          currentDiagnostic
+            ? {
+                ...currentDiagnostic,
+                bufferSeconds:
+                  activeServer?.kind === 'video'
+                    ? liveBufferAheadSec ?? currentDiagnostic.bufferSeconds
+                    : undefined,
+                networkState,
+              }
+            : null
+        }
+        history={diagnosticHistory}
+        retryBusy={resolvingMirror}
+        reportBusy={reportBusy}
+        onRetry={() => {
+          if (activeServer) {
+            probedMirrorUrlsRef.current.delete((activeServer.embedUrl || '').trim());
+            autoBlockedIdsRef.current.delete(activeServer.id);
+            autoBlockedIdsRef.current.delete(activeServer.embedUrl);
+            autoHopCountRef.current = 0;
+            setEmbedBlocked(false);
+            setProxyFallbackUrl(null);
+            recordDiagnostic({
+              sourceId: activeServer.id,
+              sourceName: activeServer.label || activeServer.sourceHost || 'Player Source',
+              status: 'checking',
+              format:
+                activeServer.kind === 'iframe'
+                  ? 'Embedded Player'
+                  : isActiveDirectHls
+                    ? 'HLS (.m3u8)'
+                    : 'Direct Video',
+            });
+            void runStreamResolver(activeServer, true);
+          }
+        }}
+        onReportProblem={(reason) => void handleSubmitCrowdReport(reason)}
+      />
 
       {/* Live Cricket Commentary Language & Quality Bar (Clean & Source-Free) */}
       {isLiveSportsMatch && activeServer && (
