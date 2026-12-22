@@ -1966,7 +1966,11 @@ public class MainActivity extends BridgeActivity {
                 if (wv == null) return;
                 WebSettings ws = wv.getSettings();
                 ws.setUseWideViewPort(true);
-                ws.setLoadWithOverviewMode(enabled);
+                ws.setLoadWithOverviewMode(true);
+                ws.setSupportZoom(false);
+                ws.setBuiltInZoomControls(false);
+                ws.setDisplayZoomControls(false);
+                ws.setTextZoom(100);
                 wv.setInitialScale(0);
             });
         }
@@ -2229,9 +2233,11 @@ public class MainActivity extends BridgeActivity {
             settings.setMediaPlaybackRequiresUserGesture(false);
             settings.setCacheMode(WebSettings.LOAD_DEFAULT);
             settings.setUseWideViewPort(true);
-            settings.setLoadWithOverviewMode(false);
-            settings.setBuiltInZoomControls(true);
+            settings.setLoadWithOverviewMode(true);
+            settings.setSupportZoom(false);
+            settings.setBuiltInZoomControls(false);
             settings.setDisplayZoomControls(false);
+            settings.setTextZoom(100);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
                 CookieManager.getInstance().setAcceptCookie(true);

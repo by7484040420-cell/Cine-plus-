@@ -1519,24 +1519,20 @@ function enterNativeSystemPip() {
 	}
 }
 function getSavedDesktopMode() {
-	try {
-		return localStorage.getItem(DESKTOP_MODE_STORAGE_KEY) === "1";
-	} catch {
-		return false;
-	}
+	return true;
 }
-function setSavedDesktopMode(enabled) {
+function setSavedDesktopMode(_enabled) {
 	try {
-		localStorage.setItem(DESKTOP_MODE_STORAGE_KEY, enabled ? "1" : "0");
+		localStorage.setItem(DESKTOP_MODE_STORAGE_KEY, "1");
 	} catch {}
 }
-function applyViewportMode(options) {
+function applyViewportMode(_options) {
 	if (typeof document === "undefined") return;
 	const meta = document.querySelector("meta[name=\"viewport\"]");
-	const targetContent = options.desktopMode ? "width=1280, initial-scale=1.0, viewport-fit=cover" : "width=device-width, initial-scale=1.0, viewport-fit=cover";
-	if (meta && meta.content !== targetContent) meta.content = targetContent;
+	const lockedContent = "width=600, user-scalable=no, viewport-fit=cover";
+	if (meta && meta.content !== lockedContent) meta.content = lockedContent;
 	try {
-		getNativeBridge()?.setDesktopMode?.(Boolean(options.desktopMode));
+		getNativeBridge()?.setDesktopMode?.(true);
 	} catch {}
 }
 var SEEN_BUILD_STORAGE_KEY = "openframe_seen_build_v1";
@@ -24795,21 +24791,21 @@ function App() {
 		handleApplyAppUpdate
 	]);
 	import_react.useEffect(() => {
-		const syncViewport = () => {
-			setSavedDesktopMode(desktopMode);
+		const lockDesktopViewport = () => {
+			setSavedDesktopMode(true);
 			applyViewportMode({
-				desktopMode,
+				desktopMode: true,
 				isFullDisplay: playerFullDisplay
 			});
 		};
-		syncViewport();
-		document.addEventListener("fullscreenchange", syncViewport);
-		window.addEventListener("orientationchange", syncViewport);
-		window.addEventListener("resize", syncViewport);
+		lockDesktopViewport();
+		document.addEventListener("fullscreenchange", lockDesktopViewport);
+		window.addEventListener("orientationchange", lockDesktopViewport);
+		window.addEventListener("resize", lockDesktopViewport);
 		return () => {
-			document.removeEventListener("fullscreenchange", syncViewport);
-			window.removeEventListener("orientationchange", syncViewport);
-			window.removeEventListener("resize", syncViewport);
+			document.removeEventListener("fullscreenchange", lockDesktopViewport);
+			window.removeEventListener("orientationchange", lockDesktopViewport);
+			window.removeEventListener("resize", lockDesktopViewport);
 		};
 	}, [
 		desktopMode,
