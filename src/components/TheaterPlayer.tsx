@@ -2169,6 +2169,7 @@ export function TheaterPlayer({
         !proxyFallbackUrl &&
         /^https?:\/\//i.test(raw) &&
         !raw.includes('/api/stream/proxy') &&
+        !raw.includes('/api/stream/remux') &&
         !raw.includes('/api/stream/dm-hls/') &&
         !raw.includes('/api/stream/vidaraa/') &&
         !raw.includes('/api/stream/hdplay/') &&
@@ -2179,6 +2180,16 @@ export function TheaterPlayer({
       ) {
         setProxyFallbackUrl(apiUrl(`/api/stream/proxy?url=${encodeURIComponent(raw)}`));
         setFallbackNotice('Direct CDN blocked cross-origin access — streaming through CinePulse Proxy.');
+        return;
+      }
+      // Step 1c: Many VegaMovies/FilmyFly/HDHub4u streams are H.264/HEVC inside MKV labeled video/webm, which Chrome/Android WebView rejects.
+      // Automatically retry once through our live fragmented MP4 + AAC remuxer before jumping to any iframe mirror!
+      if (
+        (!proxyFallbackUrl || !proxyFallbackUrl.includes('/api/stream/remux')) &&
+        /^\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i.test(activeServer.embedUrl)
+      ) {
+        setProxyFallbackUrl(apiUrl(`/api/stream/remux?src=${encodeURIComponent(activeServer.embedUrl)}`));
+        setFallbackNotice('Converting MKV stream to browser-ready MP4 automatically...');
         return;
       }
       handleAdvanceFromDeadServer(activeServer);

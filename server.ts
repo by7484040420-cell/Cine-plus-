@@ -8,6 +8,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { spawn } from 'node:child_process';
 import { GoogleGenAI, LiveServerMessage, Modality, Type } from '@google/genai';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { deduplicateCinemaItems, getCanonicalMovieTitleKey } from './src/utils/movieDedupe.ts';
@@ -7406,6 +7407,115 @@ async function startServer() {
         res.status(502).json({ error: getErrorMessage(err) });
       }
     }
+  });
+
+  // Live zero-video-reencode MKV -> fragmented MP4 remuxer for Chrome & Android WebView compatibility
+  // Strictly restricted to internal loopback /api/(vegamovies|filmyfly|hdhub4u)/stream paths (SSRF-safe, no shell)
+  let activeRemuxCount = 0;
+  const MAX_CONCURRENT_REMUX = 4;
+  app.get('/api/stream/remux', (req: Request, res: Response) => {
+    const rawSrc = typeof req.query.src === 'string' ? req.query.src.trim() : '';
+    const isAllowedLocal = /^\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i.test(rawSrc) && !rawSrc.includes('..');
+    if (!isAllowedLocal || rawSrc.length > 1000) {
+      res.status(400).json({ error: 'Invalid remux source path.' });
+      return;
+    }
+    if (activeRemuxCount >= MAX_CONCURRENT_REMUX) {
+      res.status(503).json({ error: 'Remux service busy; please retry shortly.' });
+      return;
+    }
+    const rawStart = Number(req.query.ss);
+    const startSec = Number.isFinite(rawStart) && rawStart > 0 && rawStart <= 18000 ? rawStart : 0;
+    const localPort = Number(process.env.PORT) || 3000;
+    const inputUrl = `http://127.0.0.1:${localPort}${rawSrc}`;
+
+    const args: string[] = [
+      '-hide_banner',
+      '-loglevel', 'error',
+      '-reconnect', '1',
+      '-reconnect_streamed', '1',
+      '-reconnect_delay_max', '2',
+      ...(startSec > 0 ? ['-ss', startSec.toFixed(2)] : []),
+      '-i', inputUrl,
+      '-map', '0:v:0',
+      '-map', '0:a:0?',
+      '-c:v', 'copy',
+      '-c:a', 'aac',
+      '-ac', '2',
+      '-b:a', '128k',
+      '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
+      '-f', 'mp4',
+      'pipe:1',
+    ];
+
+    activeRemuxCount += 1;
+    let released = false;
+    let sentHeaders = false;
+    const releaseSlot = () => {
+      if (released) return;
+      released = true;
+      activeRemuxCount = Math.max(0, activeRemuxCount - 1);
+    };
+
+    const ff = spawn('ffmpeg', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let killTimer: ReturnType<typeof setTimeout> | null = null;
+    const stopChild = () => {
+      if (!ff.killed) {
+        try {
+          ff.kill('SIGTERM');
+        } catch {}
+        killTimer = setTimeout(() => {
+          try {
+            ff.kill('SIGKILL');
+          } catch {}
+        }, 1200);
+      }
+      releaseSlot();
+    };
+
+    req.on('aborted', stopChild);
+    res.on('close', stopChild);
+
+    ff.stdout.on('data', (chunk: Buffer) => {
+      if (!sentHeaders && !res.headersSent) {
+        sentHeaders = true;
+        res.status(200);
+        res.setHeader('Content-Type', 'video/mp4');
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+      }
+      if (!res.writableEnded && !res.destroyed) {
+        const ok = res.write(chunk);
+        if (!ok) {
+          ff.stdout.pause();
+          res.once('drain', () => {
+            if (!ff.killed && !res.destroyed) {
+              ff.stdout.resume();
+            }
+          });
+        }
+      }
+    });
+
+    ff.on('error', () => {
+      if (killTimer) clearTimeout(killTimer);
+      releaseSlot();
+      if (!res.headersSent) {
+        res.status(502).json({ error: 'Stream remuxer unavailable.' });
+      } else if (!res.writableEnded) {
+        res.end();
+      }
+    });
+
+    ff.on('close', (code) => {
+      if (killTimer) clearTimeout(killTimer);
+      releaseSlot();
+      if (!res.headersSent) {
+        res.status(code === 0 ? 404 : 502).json({ error: 'Unable to remux this stream.' });
+      } else if (!res.writableEnded) {
+        res.end();
+      }
+    });
   });
 
   function matchesAZLetter(title: string, letter: string): boolean {

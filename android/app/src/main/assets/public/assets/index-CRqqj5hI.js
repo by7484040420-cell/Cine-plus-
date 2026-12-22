@@ -1422,7 +1422,7 @@ function getNativeOtaBuildNumber() {
 	}
 }
 function getInstalledBuildNumber() {
-	return Math.max(249, getNativeOtaBuildNumber());
+	return Math.max(250, getNativeOtaBuildNumber());
 }
 function triggerNativeOtaUpdate(release, onProgress) {
 	const bridge = getNativeBridge();
@@ -1543,23 +1543,23 @@ function ensureBootCacheCoherence() {
 		if (savedBackend && LEGACY_CLOUD_API_ORIGINS.has(savedBackend.replace(/\/+$/, ""))) localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
 		const savedDomain = localStorage.getItem(SHARED_DOMAIN_STORAGE_KEY)?.trim() ?? "";
 		if (savedDomain && LEGACY_CLOUD_API_ORIGINS.has(savedDomain.replace(/\/+$/, ""))) localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
-		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(249)) {
+		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(250)) {
 			clearCatalogApiCaches();
-			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(249));
+			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(250));
 		}
 	} catch {}
 }
 function getSeenAppBuild() {
 	try {
 		const raw = Number(localStorage.getItem(SEEN_BUILD_STORAGE_KEY) || "0");
-		return Math.max(249, Number.isFinite(raw) ? raw : 0);
+		return Math.max(250, Number.isFinite(raw) ? raw : 0);
 	} catch {
-		return 249;
+		return 250;
 	}
 }
 function setSeenAppBuild(buildNumber) {
 	try {
-		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(249, buildNumber)));
+		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(250, buildNumber)));
 	} catch {}
 }
 function getAppliedDistHash() {
@@ -2875,7 +2875,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 			active = false;
 		};
 	}, []);
-	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.249");
+	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.250");
 	const [relTitle, setRelTitle] = import_react.useState("New Movies, TV Shows & Features Update");
 	const [relNotes, setRelNotes] = import_react.useState("New movies, live TV shows (Bigg Boss, Kapil Comedy, CID), and app enhancements are live!");
 	const [relApkUrl, setRelApkUrl] = import_react.useState(currentRelease?.apkUrl || "");
@@ -3331,7 +3331,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
-					version: relVersion.trim() || "3.3.249",
+					version: relVersion.trim() || "3.3.250",
 					title: relTitle.trim(),
 					notes: relNotes.trim(),
 					apkUrl: relApkUrl.trim() || void 0,
@@ -4960,7 +4960,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 									className: "text-emerald-400 font-semibold",
 									children: [
 										"v",
-										currentRelease?.version || "3.3.249",
+										currentRelease?.version || "3.3.250",
 										" (#",
 										currentRelease?.buildNumber || 200,
 										")"
@@ -17001,9 +17001,14 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			setFallbackNotice("Switching stream from local device proxy to CinePulse Cloud Server...");
 			return;
 		}
-		if (!proxyFallbackUrl && /^https?:\/\//i.test(raw) && !raw.includes("/api/stream/proxy") && !raw.includes("/api/stream/dm-hls/") && !raw.includes("/api/stream/vidaraa/") && !raw.includes("/api/stream/hdplay/") && !raw.includes("/api/vegamovies/stream") && !raw.includes("/api/filmyfly/stream") && !raw.includes("/api/hdhub4u/stream") && !raw.startsWith("http://127.0.0.1:")) {
+		if (!proxyFallbackUrl && /^https?:\/\//i.test(raw) && !raw.includes("/api/stream/proxy") && !raw.includes("/api/stream/remux") && !raw.includes("/api/stream/dm-hls/") && !raw.includes("/api/stream/vidaraa/") && !raw.includes("/api/stream/hdplay/") && !raw.includes("/api/vegamovies/stream") && !raw.includes("/api/filmyfly/stream") && !raw.includes("/api/hdhub4u/stream") && !raw.startsWith("http://127.0.0.1:")) {
 			setProxyFallbackUrl(apiUrl(`/api/stream/proxy?url=${encodeURIComponent(raw)}`));
 			setFallbackNotice("Direct CDN blocked cross-origin access — streaming through CinePulse Proxy.");
+			return;
+		}
+		if ((!proxyFallbackUrl || !proxyFallbackUrl.includes("/api/stream/remux")) && /^\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i.test(activeServer.embedUrl)) {
+			setProxyFallbackUrl(apiUrl(`/api/stream/remux?src=${encodeURIComponent(activeServer.embedUrl)}`));
+			setFallbackNotice("Converting MKV stream to browser-ready MP4 automatically...");
 			return;
 		}
 		handleAdvanceFromDeadServer(activeServer);
