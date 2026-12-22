@@ -16077,28 +16077,32 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			const exactPick = initialServers.find((s) => !initIsFallbackTvRef.current(s) && s.verified && s.isExactMatch && s.kind === "video") ?? initialServers.find((s) => !initIsFallbackTvRef.current(s) && (s.isExactMatch || /\/api\/sports\/embed\?.*slug=/i.test(s.embedUrl))) ?? initialServers.find((s) => !initIsFallbackTvRef.current(s)) ?? initialServers[0];
 			if (exactPick) initialPick = exactPick;
 		} else if (!requestedServer) {
+			const hdPlayDirect = directCandidates.filter((s) => /^\/api\/stream\/hdplay\//i.test(s.embedUrl));
 			const reliableDirect = directCandidates.filter((s) => !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl));
 			const isDeadHost = (u) => /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.(?:pro|vc|in|me)|rozgarlelo\.modiplay\.xyz)/i.test(u || "");
-			const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
-			const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
 			const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
+			const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
+			const frameXPick = initialServers.find((s) => /framextv\.app/i.test(s.embedUrl));
 			const rivePick = initialServers.find((s) => /rivestream\.app/i.test(s.embedUrl));
 			const moviesApiPick = initialServers.find((s) => /moviesapi\.club/i.test(s.embedUrl));
 			const embedSuPick = initialServers.find((s) => /embed\.su/i.test(s.embedUrl));
 			const multiEmbedPick = initialServers.find((s) => /multiembed\.mov/i.test(s.embedUrl));
-			const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
+			const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
+			const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
 			const safeCleanIframePick = initialServers.find((s) => s.kind === "iframe" && !isDeadHost(s.embedUrl) && (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl)));
-			if (reliableDirect.length > 0) initialPick = [...reliableDirect].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? reliableDirect[0];
-			else if (autoEmbedPick) initialPick = autoEmbedPick;
-			else if (vidRiftPick) initialPick = vidRiftPick;
+			if (hdPlayDirect.length > 0) initialPick = hdPlayDirect[0];
+			else if (reliableDirect.length > 0) initialPick = [...reliableDirect].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? reliableDirect[0];
+			else if (directCandidates.length > 0) initialPick = [...directCandidates].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? directCandidates[0];
 			else if (neoZenPick) initialPick = neoZenPick;
+			else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) initialPick = vidPrimePick;
+			else if (frameXPick && (!inSandbox || !isKnownSandboxBlockingEmbed(frameXPick.embedUrl))) initialPick = frameXPick;
 			else if (rivePick) initialPick = rivePick;
 			else if (moviesApiPick) initialPick = moviesApiPick;
 			else if (embedSuPick) initialPick = embedSuPick;
 			else if (multiEmbedPick) initialPick = multiEmbedPick;
-			else if (directCandidates.length > 0) initialPick = [...directCandidates].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? directCandidates[0];
-			else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) initialPick = vidPrimePick;
 			else if (safeCleanIframePick) initialPick = safeCleanIframePick;
+			else if (autoEmbedPick) initialPick = autoEmbedPick;
+			else if (vidRiftPick) initialPick = vidRiftPick;
 			else if (inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
 				const nonSandboxPick = initialServers.find((s) => s.kind === "video" || !isDeadHost(s.embedUrl) && !isKnownSandboxBlockingEmbed(s.embedUrl));
 				if (nonSandboxPick) initialPick = nonSandboxPick;
@@ -16573,7 +16577,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			if (extractedImdb) params.set("imdbId", extractedImdb.toLowerCase());
 			if (extractedTmdb) params.set("tmdbId", extractedTmdb);
 			if (forceFindMirrors) params.set("findMirrors", "1");
-			const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`), { signal: AbortSignal.timeout(8500) });
+			const res = await fetch(apiUrl(`/api/stream/resolve?${params.toString()}`), { signal: AbortSignal.timeout(14e3) });
 			if (activeVideoIdRef.current !== targetVideoId) return;
 			if (!res.ok) {
 				await tryHdPlayClientFallback(forceFindMirrors);
@@ -16614,9 +16618,11 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			const inSandbox = isRunningInSandboxedIframe();
 			const freshDirect = data.directServers?.find((d) => isHindiSafeServer(d) && !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl));
 			const isAlreadyPlayingVideo = server.kind === "video" && Boolean(videoElRef.current && (videoElRef.current.currentTime > 1 || videoElRef.current.readyState >= 2));
-			const isManagedDirectMissing = server.kind === "video" && /^\/api\/(?:vegamovies|hdhub4u|filmyfly|stream\/hdplay)\//i.test(server.embedUrl) && Array.isArray(data.directServers) && !data.directServers.some((d) => d.embedUrl === server.embedUrl);
-			if (!isAlreadyPlayingVideo && (forceFindMirrors || isManagedDirectMissing || server.kind === "iframe" && (data.embedAllowed === false || inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)))) {
-				const bestDirect = [...(data.directServers ?? []).filter((d) => isHindiSafeServer(d) && d.embedUrl !== server.embedUrl && !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl))].sort((a, b) => scoreDirectServerForSaver(a, saverFlag) - scoreDirectServerForSaver(b, saverFlag))[0] ?? (freshDirect && freshDirect.embedUrl !== server.embedUrl ? freshDirect : void 0);
+			const hasLiveHdPlayUpgrade = !/^\/api\/stream\/hdplay\//i.test(server.embedUrl) && (data.directServers ?? []).some((d) => /^\/api\/stream\/hdplay\//i.test(d.embedUrl) && isHindiSafeServer(d) && !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl));
+			const isDeadHdHubFileStream = server.kind === "video" && /^\/api\/hdhub4u\/stream/i.test(server.embedUrl) && Array.isArray(data.directServers) && data.directServers.length > 0 && !data.directServers.some((d) => d.embedUrl === server.embedUrl);
+			if (!isAlreadyPlayingVideo && (forceFindMirrors || hasLiveHdPlayUpgrade || isDeadHdHubFileStream || server.kind === "iframe" && (data.embedAllowed === false || inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)))) {
+				const directPool = (data.directServers ?? []).filter((d) => isHindiSafeServer(d) && d.embedUrl !== server.embedUrl && !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl));
+				const bestDirect = directPool.find((d) => /^\/api\/stream\/hdplay\//i.test(d.embedUrl)) ?? [...directPool].sort((a, b) => scoreDirectServerForSaver(a, saverFlag) - scoreDirectServerForSaver(b, saverFlag))[0] ?? (freshDirect && freshDirect.embedUrl !== server.embedUrl ? freshDirect : void 0);
 				const blockedHost = (() => {
 					try {
 						return new URL(server.embedUrl, window.location.origin).hostname.replace(/^www\./, "").toLowerCase();
@@ -16634,7 +16640,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 					} catch {}
 					return true;
 				});
-				const bestBackup = nonSandboxBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.vidrift\.net/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /streams\.theneozen\.com/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /rivestream\.app/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /moviesapi\.club/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.su/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /multiembed\.mov/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ?? nonSandboxBackups[0] ?? (inSandbox ? data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl) && !isKnownSandboxBlockingEmbed(b.embedUrl)) : data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl)));
+				const bestBackup = nonSandboxBackups.find((b) => /streams\.theneozen\.com/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /rivestream\.app/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /moviesapi\.club/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.su/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /multiembed\.mov/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.vidrift\.net/i.test(b.embedUrl)) ?? nonSandboxBackups[0] ?? (inSandbox ? data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl) && !isKnownSandboxBlockingEmbed(b.embedUrl)) : data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl)));
 				const nextPick = bestDirect ?? bestBackup;
 				if (nextPick) {
 					const savedSec = Math.max(videoElRef.current && Number.isFinite(videoElRef.current.currentTime) ? videoElRef.current.currentTime : 0, lastKnownPlaybackSecRef.current || 0);
@@ -16909,7 +16915,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		autoHopCountRef.current += 1;
 		const inSandbox = isRunningInSandboxedIframe();
 		const isPlayableCandidate = (s) => s.id !== failedServer.id && isHindiSafeServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl) && !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) && !(inSandbox && s.kind === "iframe" && isKnownSandboxBlockingEmbed(s.embedUrl));
-		const nextServer = isLiveSportsMatch ? allServers.find((s) => s.id !== failedServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /rivestream\.app/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /moviesapi\.club/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /embed\.su/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /multiembed\.mov/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "iframe") ?? allServers.find((s) => isPlayableCandidate(s));
+		const nextServer = isLiveSportsMatch ? allServers.find((s) => s.id !== failedServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : allServers.find((s) => isPlayableCandidate(s) && /^\/api\/stream\/hdplay\//i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video") ?? allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /rivestream\.app/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /moviesapi\.club/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /embed\.su/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /multiembed\.mov/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "iframe") ?? allServers.find((s) => isPlayableCandidate(s));
 		if (nextServer) {
 			setPlaybackPhase("NEXT_AUTHORIZED_SOURCE");
 			setProxyFallbackUrl(null);
@@ -17374,7 +17380,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		}
 		if (!activeServer || activeServer.kind !== "video" || isAnyAdVisible) return;
 		const isManagedDirect = activeServer.embedUrl.startsWith("/api/stream/hdplay/") || activeServer.embedUrl.startsWith("/api/stream/vidaraa/") || activeServer.embedUrl.startsWith("/api/stream/dm-hls/") || activeServer.embedUrl.startsWith("/api/vegamovies/stream") || activeServer.embedUrl.startsWith("/api/filmyfly/stream") || activeServer.embedUrl.startsWith("/api/hdhub4u/stream");
-		const watchdogMs = isSlowNetworkConnection(dataSaver) ? 7e3 : isManagedDirect ? 4200 : 4800;
+		const watchdogMs = isSlowNetworkConnection(dataSaver) ? 14e3 : isManagedDirect ? 10500 : 8500;
 		loadWatchdogRef.current = window.setTimeout(() => {
 			const el = videoElRef.current;
 			if (el && !isAnyAdVisible && !el.seeking && lastKnownPlaybackSecRef.current <= 1 && (el.error !== null || el.readyState < 2 && el.currentTime === 0)) handleVideoElementError();
@@ -17776,7 +17782,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 						/* @__PURE__ */ import_jsx_runtime.jsx("video", {
 							ref: videoElRef,
 							src: isActiveDirectHls ? void 0 : activeDirectSrc,
-							poster: video.backdropUrl || movieDetails?.backdropUrl || void 0,
+							poster: video.backdropUrl || movieDetails?.backdropUrl || video.posterUrl || void 0,
 							preload: "auto",
 							autoPlay: true,
 							controls: false,
@@ -17949,8 +17955,8 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 							style: { filter: playerBrightness !== 1 ? `brightness(${playerBrightness.toFixed(2)})` : void 0 },
 							className: `h-full w-full ${fillCover ? "object-cover" : "object-contain"}`
 						}, `${activeServer.id}-${proxyFallbackUrl ? "proxy" : "direct"}`),
-						isBuffering && currentTimeSec < .5 && !needsSoundTap && !embedBlocked && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "pointer-events-none absolute inset-0 z-15 flex flex-col items-center justify-center gap-2.5 bg-black/55 backdrop-blur-[2px]",
+						(isBuffering || playbackPhase === "LOADING" || playbackPhase === "NEXT_AUTHORIZED_SOURCE") && currentTimeSec < .5 && !needsSoundTap && !embedBlocked && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "pointer-events-none absolute inset-0 z-15 flex flex-col items-center justify-center gap-2.5 bg-black/75 backdrop-blur-[2px]",
 							children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
 								className: "h-9 w-9 animate-spin text-rose-500",
 								"aria-hidden": "true"

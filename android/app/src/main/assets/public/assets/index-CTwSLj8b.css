@@ -490,6 +490,20 @@
     margin: 0;
   }
 
+  video::-webkit-media-controls-start-playback-button {
+    -webkit-appearance: none;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    display: none !important;
+  }
+
+  video::-webkit-media-controls-overlay-play-button {
+    -webkit-appearance: none;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    display: none !important;
+  }
+
   h1, h2, h3, h4 {
     font-family: var(--font-display);
   }
