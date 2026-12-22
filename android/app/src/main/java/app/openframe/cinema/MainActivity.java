@@ -2229,7 +2229,7 @@ public class MainActivity extends BridgeActivity {
             settings.setMediaPlaybackRequiresUserGesture(false);
             settings.setCacheMode(WebSettings.LOAD_DEFAULT);
             settings.setUseWideViewPort(true);
-            settings.setLoadWithOverviewMode(true);
+            settings.setLoadWithOverviewMode(false);
             settings.setBuiltInZoomControls(true);
             settings.setDisplayZoomControls(false);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {

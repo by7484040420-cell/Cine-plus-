@@ -1573,12 +1573,16 @@ export function enterNativeSystemPip(): boolean {
 }
 
 export function getSavedDesktopMode(): boolean {
-  return true;
+  try {
+    return localStorage.getItem(DESKTOP_MODE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
-export function setSavedDesktopMode(_enabled: boolean): void {
+export function setSavedDesktopMode(enabled: boolean): void {
   try {
-    localStorage.setItem(DESKTOP_MODE_STORAGE_KEY, '1');
+    localStorage.setItem(DESKTOP_MODE_STORAGE_KEY, enabled ? '1' : '0');
   } catch {
     // Ignore storage failure
   }
@@ -1586,14 +1590,15 @@ export function setSavedDesktopMode(_enabled: boolean): void {
 
 export function applyViewportMode(options: { desktopMode: boolean; isFullDisplay?: boolean }): void {
   if (typeof document === 'undefined') return;
-  void options;
   const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-  const lockedContent = 'width=600, viewport-fit=cover';
-  if (meta && meta.content !== lockedContent) {
-    meta.content = lockedContent;
+  const targetContent = options.desktopMode
+    ? 'width=1280, initial-scale=1.0, viewport-fit=cover'
+    : 'width=device-width, initial-scale=1.0, viewport-fit=cover';
+  if (meta && meta.content !== targetContent) {
+    meta.content = targetContent;
   }
   try {
-    getNativeBridge()?.setDesktopMode?.(true);
+    getNativeBridge()?.setDesktopMode?.(Boolean(options.desktopMode));
   } catch {
     // Ignore bridge unavailability on web
   }

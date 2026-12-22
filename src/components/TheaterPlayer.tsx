@@ -362,6 +362,18 @@ export function TheaterPlayer({
   const gestureHudTimerRef = useRef<number | null>(null);
   const doubleTapTimerRef = useRef<number | null>(null);
   const probedMirrorUrlsRef = useRef<Set<string>>(new Set());
+  const probedMirrorResultsRef = useRef<
+    Map<
+      string,
+      {
+        statusLabel: SourceHealthStatus;
+        httpStatus?: number;
+        latencyMs?: number;
+        reason?: string;
+        dead: boolean;
+      }
+    >
+  >(new Map());
   const ytHideTimerRef = useRef<number | null>(null);
 
   const revealYtControls = useCallback(() => {
@@ -844,6 +856,8 @@ export function TheaterPlayer({
     setRemoteRelated([]);
     checkedServerIdsRef.current = new Set();
     autoBlockedIdsRef.current = new Set();
+    probedMirrorUrlsRef.current = new Set();
+    probedMirrorResultsRef.current = new Map();
     autoHopCountRef.current = 0;
     autoResolveAttemptedRef.current = new Set();
     setShowAllServers(false);
@@ -1562,8 +1576,19 @@ export function TheaterPlayer({
           const bestBackup =
             bestNonYtBackup ??
             (inSandbox
-              ? data.backupServers?.find((b) => isHindiSafeServer(b) && !isKnownSandboxBlockingEmbed(b.embedUrl))
-              : data.backupServers?.find((b) => isHindiSafeServer(b)));
+              ? data.backupServers?.find(
+                  (b) =>
+                    isHindiSafeServer(b) &&
+                    !autoBlockedIdsRef.current.has(b.id) &&
+                    !autoBlockedIdsRef.current.has(b.embedUrl) &&
+                    !isKnownSandboxBlockingEmbed(b.embedUrl)
+                )
+              : data.backupServers?.find(
+                  (b) =>
+                    isHindiSafeServer(b) &&
+                    !autoBlockedIdsRef.current.has(b.id) &&
+                    !autoBlockedIdsRef.current.has(b.embedUrl)
+                ));
           const nextPick = bestDirect ?? bestBackup;
 
           if (nextPick) {
@@ -1585,10 +1610,24 @@ export function TheaterPlayer({
             }
           } else {
             const recovered = await tryHdPlayClientFallback(true);
-            if (!recovered && (data.embedAllowed === false || (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)))) {
+            if (
+              !recovered &&
+              (forceFindMirrors ||
+                data.embedAllowed === false ||
+                autoBlockedIdsRef.current.has(server.id) ||
+                autoBlockedIdsRef.current.has(server.embedUrl) ||
+                (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)))
+            ) {
               setPlaybackPhase('ERROR');
               setEmbedBlocked(true);
-              setFallbackNotice('Primary stream unavailable; paste a Direct MP4 / M3U8 link or retry Auto-Fix.');
+              recordDiagnostic({
+                sourceId: server.id,
+                sourceName: server.label || server.sourceHost || 'Player Source',
+                status: data.embedAllowed === false ? 'unsupported' : 'unavailable',
+                format: server.kind === 'iframe' ? 'Embedded Player' : 'Direct Video',
+                lastError: data.reason || 'No verified playable stream responded for this title.',
+              });
+              setFallbackNotice('Currently unavailable across verified feeds. Please check back later or tap Retry.');
             }
           }
         }
@@ -1918,123 +1957,108 @@ export function TheaterPlayer({
     }
   };
 
-  const handleVideoElementError = useCallback((fatalTimeSec?: number) => {
-    if (!activeServer || activeServer.kind !== 'video') return;
-    if (stallTimerRef.current !== null) {
-      window.clearTimeout(stallTimerRef.current);
-      stallTimerRef.current = null;
-    }
-    if (loadWatchdogRef.current !== null) {
-      window.clearTimeout(loadWatchdogRef.current);
-      loadWatchdogRef.current = null;
-    }
-    const savedSec = Math.max(
-      videoElRef.current && Number.isFinite(videoElRef.current.currentTime) ? videoElRef.current.currentTime : 0,
-      lastKnownPlaybackSecRef.current || 0,
-      typeof fatalTimeSec === 'number' && Number.isFinite(fatalTimeSec) ? fatalTimeSec : 0
-    );
-    if (savedSec > 2) {
-      pendingResumeSecRef.current = savedSec;
-    }
-    setIsBuffering(false);
-    const raw = resolveMediaUrl(activeServer.embedUrl);
-    // Step 1a: In native APK, if the phone's 127.0.0.1 local proxy failed (e.g. ISP/geo block or HTTP error), retry through the cloud backend
-    if (
-      !proxyFallbackUrl &&
-      raw.startsWith('http://127.0.0.1:') &&
-      activeServer.embedUrl.startsWith('/api/')
-    ) {
-      setProxyFallbackUrl(apiUrl(activeServer.embedUrl));
-      setFallbackNotice('Switching stream from local device proxy to CinePulse Cloud Server...');
-      return;
-    }
-    // Step 1b: If direct external HTTPS video failed CORS/playback, auto-retry through our SSRF-safe range proxy (never double-proxy /api/stream/*)
-    if (
-      !proxyFallbackUrl &&
-      /^https?:\/\//i.test(raw) &&
-      !raw.includes('/api/stream/proxy') &&
-      !raw.includes('/api/stream/dm-hls/') &&
-      !raw.includes('/api/stream/vidaraa/') &&
-      !raw.includes('/api/stream/hdplay/') &&
-      !raw.includes('/api/vegamovies/stream') &&
-      !raw.includes('/api/filmyfly/stream') &&
-      !raw.includes('/api/hdhub4u/stream') &&
-      !raw.startsWith('http://127.0.0.1:')
-    ) {
-      setProxyFallbackUrl(apiUrl(`/api/stream/proxy?url=${encodeURIComponent(raw)}`));
-      setFallbackNotice('Direct CDN blocked cross-origin access — streaming through CinePulse Proxy.');
-      return;
-    }
-    autoBlockedIdsRef.current.add(activeServer.id);
-    autoBlockedIdsRef.current.add(activeServer.embedUrl);
-    // Auto-hop across ALL available backup servers with zero manual clicks
-    const maxSilentHops = Math.max(allServers.length, 10);
-    if (autoHopCountRef.current >= maxSilentHops) {
-      if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
-        autoResolveAttemptedRef.current.add(video.id);
-        setFallbackNotice('Searching Hindi backup mirrors automatically...');
-        void runStreamResolver(activeServer, true);
+  // Unified failover for BOTH direct video AND iframe sources (never leave dead 404/XFO embeds stuck on screen!)
+  const handleAdvanceFromDeadServer = useCallback(
+    (failedServer: EmbedServer, reason?: string) => {
+      if (stallTimerRef.current !== null) {
+        window.clearTimeout(stallTimerRef.current);
+        stallTimerRef.current = null;
+      }
+      if (loadWatchdogRef.current !== null) {
+        window.clearTimeout(loadWatchdogRef.current);
+        loadWatchdogRef.current = null;
+      }
+      setIsBuffering(false);
+      autoBlockedIdsRef.current.add(failedServer.id);
+      autoBlockedIdsRef.current.add(failedServer.embedUrl);
+
+      const maxSilentHops = Math.max(allServers.length, 10);
+      if (autoHopCountRef.current >= maxSilentHops) {
+        if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
+          autoResolveAttemptedRef.current.add(video.id);
+          setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
+          setFallbackNotice('Searching backup Hindi mirrors automatically...');
+          void runStreamResolver(failedServer, true);
+          return;
+        }
+        setPlaybackPhase('ERROR');
+        setEmbedBlocked(true);
+        recordDiagnostic({
+          sourceId: failedServer.id,
+          sourceName: failedServer.label || failedServer.sourceHost || 'Player Source',
+          status: 'unavailable',
+          format: failedServer.kind === 'iframe' ? 'Embedded Player' : 'Direct Video',
+          lastError: reason || 'No verified playable stream responded for this title.',
+        });
+        setFallbackNotice('Currently unavailable across verified feeds. Please check back later or tap Retry.');
         return;
       }
-      setEmbedBlocked(true);
-      setFallbackNotice('Stream unavailable right now — tap Auto-Fix or choose another Hindi Feed.');
-      return;
-    }
-    autoHopCountRef.current += 1;
-    // Step 2: Try next Hindi-safe server in allServers (prefer non-blocked VidRift/NeoZen over dead/sandbox-blocked hosts)
-    const currentIdx = allServers.findIndex((s) => s.id === activeServer.id);
-    const inSandbox = isRunningInSandboxedIframe();
-    const isPlayableCandidate = (s: EmbedServer, idx: number) =>
-      idx !== currentIdx &&
-      isHindiSafeServer(s) &&
-      !autoBlockedIdsRef.current.has(s.id) &&
-      !autoBlockedIdsRef.current.has(s.embedUrl) &&
-      !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) &&
-      !(inSandbox && s.kind === 'iframe' && isKnownSandboxBlockingEmbed(s.embedUrl));
-    const nextServer = isLiveSportsMatch
-      ? allServers.find(
-          (s, idx) =>
-            idx !== currentIdx &&
-            !isFallbackTvServer(s) &&
-            !autoBlockedIdsRef.current.has(s.id) &&
-            !autoBlockedIdsRef.current.has(s.embedUrl)
-        )
-      : allServers.find((s, idx) => isPlayableCandidate(s, idx) && /autoembed\.me/i.test(s.embedUrl)) ??
-        allServers.find((s, idx) => isPlayableCandidate(s, idx) && /embed\.vidrift\.net/i.test(s.embedUrl)) ??
-        allServers.find((s, idx) => isPlayableCandidate(s, idx) && /streams\.theneozen\.com/i.test(s.embedUrl)) ??
-        allServers.find((s, idx) => isPlayableCandidate(s, idx) && /rivestream\.app/i.test(s.embedUrl)) ??
-        allServers.find((s, idx) => isPlayableCandidate(s, idx) && /moviesapi\.club/i.test(s.embedUrl)) ??
-        allServers.find((s, idx) => isPlayableCandidate(s, idx) && /embed\.su/i.test(s.embedUrl)) ??
-        allServers.find((s, idx) => isPlayableCandidate(s, idx) && /multiembed\.mov/i.test(s.embedUrl)) ??
-        allServers.find(
-          (s, idx) =>
-            isPlayableCandidate(s, idx) &&
-            s.kind === 'video' &&
-            !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)
-        ) ??
-        allServers.find((s, idx) => isPlayableCandidate(s, idx) && s.kind === 'iframe') ??
-        allServers.find((s, idx) => isPlayableCandidate(s, idx));
-    if (nextServer) {
-      setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
-      setProxyFallbackUrl(null);
-      setEmbedBlocked(false);
-      setSelectedServerId(nextServer.id);
-      setFallbackNotice(
-        isLiveSportsMatch
-          ? 'Switched to exact match feed.'
-          : `Trying backup Hindi feed (${nextServer.quality || 'HD'})...`
-      );
-      window.setTimeout(() => setPlaybackPhase('LOADING'), 0);
-    } else if (isLiveSportsMatch) {
-      setPlaybackPhase('ERROR');
-      setEmbedBlocked(true);
-      setFallbackNotice('Exact match stream blocked on this network — switch Language or tap Retry.');
-    } else if (!autoResolveAttemptedRef.current.has(video.id)) {
-      setPlaybackPhase('SOURCE_FAILED');
-      autoResolveAttemptedRef.current.add(video.id);
-      setFallbackNotice('Backup mirrors exhausted — searching live working HD stream...');
-      void runStreamResolver(activeServer, true);
-    } else {
+
+      autoHopCountRef.current += 1;
+      const inSandbox = isRunningInSandboxedIframe();
+      const isPlayableCandidate = (s: EmbedServer) =>
+        s.id !== failedServer.id &&
+        isHindiSafeServer(s) &&
+        !autoBlockedIdsRef.current.has(s.id) &&
+        !autoBlockedIdsRef.current.has(s.embedUrl) &&
+        !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) &&
+        !(inSandbox && s.kind === 'iframe' && isKnownSandboxBlockingEmbed(s.embedUrl));
+
+      const nextServer = isLiveSportsMatch
+        ? allServers.find(
+            (s) =>
+              s.id !== failedServer.id &&
+              !isFallbackTvServer(s) &&
+              !autoBlockedIdsRef.current.has(s.id) &&
+              !autoBlockedIdsRef.current.has(s.embedUrl)
+          )
+        : allServers.find(
+            (s) =>
+              isPlayableCandidate(s) &&
+              s.kind === 'video' &&
+              !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)
+          ) ??
+          allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /rivestream\.app/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /moviesapi\.club/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /embed\.su/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /multiembed\.mov/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && s.kind === 'iframe') ??
+          allServers.find((s) => isPlayableCandidate(s));
+
+      if (nextServer) {
+        setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
+        setProxyFallbackUrl(null);
+        setEmbedBlocked(false);
+        setSelectedServerId(nextServer.id);
+        setFallbackNotice(
+          isLiveSportsMatch
+            ? 'Switched to exact match feed.'
+            : reason
+              ? `Skipped unavailable source (${reason}) — trying backup feed (${nextServer.quality || 'HD'})...`
+              : `Trying backup Hindi feed (${nextServer.quality || 'HD'})...`
+        );
+        window.setTimeout(() => setPlaybackPhase('LOADING'), 0);
+        return;
+      }
+
+      if (isLiveSportsMatch) {
+        setPlaybackPhase('ERROR');
+        setEmbedBlocked(true);
+        setFallbackNotice('Exact match stream blocked on this network — switch Language or tap Retry.');
+        return;
+      }
+
+      if (!autoResolveAttemptedRef.current.has(video.id)) {
+        setPlaybackPhase('SOURCE_FAILED');
+        autoResolveAttemptedRef.current.add(video.id);
+        setFallbackNotice('Backup mirrors unavailable — searching for another verified source...');
+        void runStreamResolver(failedServer, true);
+        return;
+      }
+
       const quickTmdb = video.id.match(/^n27-(\d{2,10})$/i)?.[1];
       if (quickTmdb) {
         const isSeriesItem = video.category.toLowerCase() === 'series';
@@ -2049,7 +2073,10 @@ export function TheaterPlayer({
           kind: 'iframe',
           quality: 'Auto',
         };
-        if (!autoBlockedIdsRef.current.has(emergencyVidRift.embedUrl)) {
+        if (
+          !autoBlockedIdsRef.current.has(emergencyVidRift.id) &&
+          !autoBlockedIdsRef.current.has(emergencyVidRift.embedUrl)
+        ) {
           setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
           setResolvedServers((prev) =>
             prev.some((s) => s.embedUrl === emergencyVidRift.embedUrl) ? prev : [...prev, emergencyVidRift]
@@ -2060,11 +2087,77 @@ export function TheaterPlayer({
           return;
         }
       }
+
       setPlaybackPhase('ERROR');
       setEmbedBlocked(true);
-      setFallbackNotice('Currently unavailable. We are checking for another source.');
-    }
-  }, [activeServer, proxyFallbackUrl, allServers, runStreamResolver, isLiveSportsMatch, isFallbackTvServer, video.id, video.category]);
+      recordDiagnostic({
+        sourceId: failedServer.id,
+        sourceName: failedServer.label || failedServer.sourceHost || 'Player Source',
+        status: 'unavailable',
+        format: failedServer.kind === 'iframe' ? 'Embedded Player' : 'Direct Video',
+        lastError: reason || 'No verified playable stream responded for this title.',
+      });
+      setFallbackNotice('Currently unavailable across verified feeds. Please check back later or tap Retry.');
+    },
+    [allServers, runStreamResolver, isLiveSportsMatch, isFallbackTvServer, video.id, video.category, recordDiagnostic]
+  );
+
+  const handleVideoElementError = useCallback(
+    (fatalTimeSec?: number) => {
+      if (!activeServer) return;
+      if (activeServer.kind !== 'video') {
+        handleAdvanceFromDeadServer(activeServer);
+        return;
+      }
+      if (stallTimerRef.current !== null) {
+        window.clearTimeout(stallTimerRef.current);
+        stallTimerRef.current = null;
+      }
+      if (loadWatchdogRef.current !== null) {
+        window.clearTimeout(loadWatchdogRef.current);
+        loadWatchdogRef.current = null;
+      }
+      const savedSec = Math.max(
+        videoElRef.current && Number.isFinite(videoElRef.current.currentTime) ? videoElRef.current.currentTime : 0,
+        lastKnownPlaybackSecRef.current || 0,
+        typeof fatalTimeSec === 'number' && Number.isFinite(fatalTimeSec) ? fatalTimeSec : 0
+      );
+      if (savedSec > 2) {
+        pendingResumeSecRef.current = savedSec;
+      }
+      setIsBuffering(false);
+      const raw = resolveMediaUrl(activeServer.embedUrl);
+      // Step 1a: In native APK, if the phone's 127.0.0.1 local proxy failed (e.g. ISP/geo block or HTTP error), retry through the cloud backend
+      if (
+        !proxyFallbackUrl &&
+        raw.startsWith('http://127.0.0.1:') &&
+        activeServer.embedUrl.startsWith('/api/')
+      ) {
+        setProxyFallbackUrl(apiUrl(activeServer.embedUrl));
+        setFallbackNotice('Switching stream from local device proxy to CinePulse Cloud Server...');
+        return;
+      }
+      // Step 1b: If direct external HTTPS video failed CORS/playback, auto-retry through our SSRF-safe range proxy (never double-proxy /api/stream/*)
+      if (
+        !proxyFallbackUrl &&
+        /^https?:\/\//i.test(raw) &&
+        !raw.includes('/api/stream/proxy') &&
+        !raw.includes('/api/stream/dm-hls/') &&
+        !raw.includes('/api/stream/vidaraa/') &&
+        !raw.includes('/api/stream/hdplay/') &&
+        !raw.includes('/api/vegamovies/stream') &&
+        !raw.includes('/api/filmyfly/stream') &&
+        !raw.includes('/api/hdhub4u/stream') &&
+        !raw.startsWith('http://127.0.0.1:')
+      ) {
+        setProxyFallbackUrl(apiUrl(`/api/stream/proxy?url=${encodeURIComponent(raw)}`));
+        setFallbackNotice('Direct CDN blocked cross-origin access — streaming through CinePulse Proxy.');
+        return;
+      }
+      handleAdvanceFromDeadServer(activeServer);
+    },
+    [activeServer, proxyFallbackUrl, handleAdvanceFromDeadServer]
+  );
 
   // Active cues for chosen dubbing language
   const activeCues: SubtitleCue[] | null = useMemo(() => {
@@ -2632,11 +2725,32 @@ export function TheaterPlayer({
     });
   }, [activeServer?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Automatically probe active movie iframe mirrors so unavailable / blocked embeds are classified honestly!
+  // Automatically probe active movie iframe mirrors so unavailable / blocked embeds are classified honestly and auto-skipped!
   useEffect(() => {
     if (isLiveSportsMatch || !activeServer || activeServer.kind !== 'iframe') return;
     const rawUrl = (activeServer.embedUrl || '').trim();
     if (!/^https?:\/\//i.test(rawUrl)) return;
+
+    const cachedProbe = probedMirrorResultsRef.current.get(rawUrl);
+    if (cachedProbe) {
+      recordDiagnostic({
+        sourceId: activeServer.id,
+        sourceName: activeServer.label || activeServer.sourceHost || 'Embed Mirror',
+        status: cachedProbe.statusLabel,
+        httpStatus: cachedProbe.httpStatus,
+        latencyMs: cachedProbe.latencyMs,
+        format: 'Embedded Player',
+        lastError:
+          cachedProbe.statusLabel === 'available' || cachedProbe.statusLabel === 'slow'
+            ? undefined
+            : cachedProbe.reason || `Source returned ${cachedProbe.statusLabel.replace('_', ' ')}`,
+      });
+      if (cachedProbe.dead && !embedBlocked) {
+        handleAdvanceFromDeadServer(activeServer, cachedProbe.reason);
+      }
+      return;
+    }
+
     if (probedMirrorUrlsRef.current.has(rawUrl)) return;
     probedMirrorUrlsRef.current.add(rawUrl);
 
@@ -2663,7 +2777,22 @@ export function TheaterPlayer({
             embeddable?: boolean;
           } | null
         ) => {
-          if (cancelled || !data) return;
+          if (cancelled) return;
+          if (!data) {
+            probedMirrorResultsRef.current.set(rawUrl, {
+              statusLabel: 'available',
+              reason: 'Probe unavailable — player still attempting playback',
+              dead: false,
+            });
+            recordDiagnostic({
+              sourceId: activeServer.id,
+              sourceName: activeServer.label || activeServer.sourceHost || 'Embed Mirror',
+              status: 'available',
+              format: 'Embedded Player',
+              lastError: 'Probe unavailable — player still attempting playback',
+            });
+            return;
+          }
           const statusLabel: SourceHealthStatus =
             data.statusLabel ??
             (data.status === 401 || data.status === 403
@@ -2675,6 +2804,14 @@ export function TheaterPlayer({
                   : typeof data.latencyMs === 'number' && data.latencyMs > 2500
                     ? 'slow'
                     : 'available');
+          const isDead = Boolean(data.dead || statusLabel === 'unavailable' || statusLabel === 'unsupported');
+          probedMirrorResultsRef.current.set(rawUrl, {
+            statusLabel,
+            httpStatus: data.status || undefined,
+            latencyMs: data.latencyMs,
+            reason: data.reason,
+            dead: isDead,
+          });
           recordDiagnostic({
             sourceId: activeServer.id,
             sourceName: activeServer.label || activeServer.sourceHost || 'Embed Mirror',
@@ -2687,15 +2824,19 @@ export function TheaterPlayer({
                 ? undefined
                 : data.reason || `Source returned ${statusLabel.replace('_', ' ')}`,
           });
-          if (!data.dead) return;
+          if (!isDead) return;
           if (activeServer.embedUrl === rawUrl) {
-            setFallbackNotice(`Skipped unavailable mirror (${data.reason || 'unavailable'}) — switching source...`);
-            handleVideoElementError();
+            handleAdvanceFromDeadServer(activeServer, data.reason || `HTTP ${data.status || 'error'}`);
           }
         }
       )
       .catch(() => {
         if (cancelled) return;
+        probedMirrorResultsRef.current.set(rawUrl, {
+          statusLabel: 'available',
+          reason: 'Probe timed out — browser embed still attempting playback',
+          dead: false,
+        });
         recordDiagnostic({
           sourceId: activeServer.id,
           sourceName: activeServer.label || activeServer.sourceHost || 'Embed Mirror',
@@ -2708,7 +2849,7 @@ export function TheaterPlayer({
     return () => {
       cancelled = true;
     };
-  }, [activeServer, isLiveSportsMatch, handleVideoElementError, recordDiagnostic]);
+  }, [activeServer, isLiveSportsMatch, embedBlocked, handleAdvanceFromDeadServer, recordDiagnostic]);
 
   const showGestureHud = useCallback((kind: 'brightness' | 'volume', percent: number) => {
     setGestureHud({ kind, percent: Math.round(percent) });
@@ -3810,74 +3951,7 @@ export function TheaterPlayer({
             }
             onAutoBlocked={() => {
               if (!activeServer || autoBlockedIdsRef.current.has(activeServer.id)) return;
-              setPlaybackPhase('SOURCE_FAILED');
-              autoBlockedIdsRef.current.add(activeServer.id);
-              autoBlockedIdsRef.current.add(activeServer.embedUrl);
-              if (autoHopCountRef.current >= Math.max(allServers.length, 10)) {
-                if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
-                  autoResolveAttemptedRef.current.add(video.id);
-                  setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
-                  setFallbackNotice('Searching backup mirrors automatically...');
-                  void runStreamResolver(activeServer, true);
-                  return;
-                }
-                setPlaybackPhase('ERROR');
-                setEmbedBlocked(true);
-                setFallbackNotice('Stream blocked — tap Auto-Fix or choose another Feed.');
-                return;
-              }
-              autoHopCountRef.current += 1;
-              const readyDirect = allServers.find(
-                (s) =>
-                  s.id !== activeServer.id &&
-                  s.kind === 'video' &&
-                  isHindiSafeServer(s) &&
-                  !autoBlockedIdsRef.current.has(s.id) &&
-                  !autoBlockedIdsRef.current.has(s.embedUrl)
-              );
-              const inSandbox = isRunningInSandboxedIframe();
-              const readyNonYt = allServers.find(
-                (s) =>
-                  s.id !== activeServer.id &&
-                  isHindiSafeServer(s) &&
-                  !autoBlockedIdsRef.current.has(s.id) &&
-                  !autoBlockedIdsRef.current.has(s.embedUrl) &&
-                  !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) &&
-                  (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl))
-              );
-              const readyPick = isLiveSportsMatch
-                ? allServers.find(
-                    (s) =>
-                      s.id !== activeServer.id &&
-                      !isFallbackTvServer(s) &&
-                      !autoBlockedIdsRef.current.has(s.id) &&
-                      !autoBlockedIdsRef.current.has(s.embedUrl)
-                  )
-                : readyDirect ?? readyNonYt;
-              if (readyPick) {
-                setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
-                setSelectedServerId(readyPick.id);
-                setEmbedBlocked(false);
-                window.setTimeout(() => setPlaybackPhase('LOADING'), 0);
-                setFallbackNotice(
-                  isLiveSportsMatch
-                    ? 'Switched to verified exact-match stream.'
-                    : readyDirect
-                    ? 'Primary player blocked in this region — switched to CinePulse Direct Player.'
-                    : 'Primary feed blocked — switched automatically to backup mirror.'
-                );
-                return;
-              }
-              if (!isLiveSportsMatch && !autoResolveAttemptedRef.current.has(video.id)) {
-                autoResolveAttemptedRef.current.add(video.id);
-                setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
-                setFallbackNotice('Searching live working mirror automatically...');
-                void runStreamResolver(activeServer, true);
-                return;
-              }
-              setPlaybackPhase('ERROR');
-              setEmbedBlocked(true);
-              setFallbackNotice('Stream unavailable right now — tap Auto-Fix to search exact-match feeds.');
+              handleAdvanceFromDeadServer(activeServer, 'embed blocked');
             }}
           />
         )}
@@ -3975,7 +4049,9 @@ export function TheaterPlayer({
         reportBusy={reportBusy}
         onRetry={() => {
           if (activeServer) {
-            probedMirrorUrlsRef.current.delete((activeServer.embedUrl || '').trim());
+            const retryUrl = (activeServer.embedUrl || '').trim();
+            probedMirrorUrlsRef.current.delete(retryUrl);
+            probedMirrorResultsRef.current.delete(retryUrl);
             autoBlockedIdsRef.current.delete(activeServer.id);
             autoBlockedIdsRef.current.delete(activeServer.embedUrl);
             autoHopCountRef.current = 0;

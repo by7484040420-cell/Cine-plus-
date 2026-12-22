@@ -1199,18 +1199,18 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    const enforceDesktop = () => {
-      setSavedDesktopMode(true);
-      applyViewportMode({ desktopMode: true, isFullDisplay: playerFullDisplay });
+    const syncViewport = () => {
+      setSavedDesktopMode(desktopMode);
+      applyViewportMode({ desktopMode, isFullDisplay: playerFullDisplay });
     };
-    enforceDesktop();
-    document.addEventListener('fullscreenchange', enforceDesktop);
-    window.addEventListener('orientationchange', enforceDesktop);
-    window.addEventListener('resize', enforceDesktop);
+    syncViewport();
+    document.addEventListener('fullscreenchange', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    window.addEventListener('resize', syncViewport);
     return () => {
-      document.removeEventListener('fullscreenchange', enforceDesktop);
-      window.removeEventListener('orientationchange', enforceDesktop);
-      window.removeEventListener('resize', enforceDesktop);
+      document.removeEventListener('fullscreenchange', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+      window.removeEventListener('resize', syncViewport);
     };
   }, [desktopMode, playerFullDisplay, activeVideoId]);
 
