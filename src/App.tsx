@@ -6165,62 +6165,13 @@ export default function App() {
                   </div>
                 </div>
 
-                {slidingShelves.slice(0, Math.min(3, visibleShelfCount)).map((shelf) => (
-                  <CinemaCarouselShelf
-                    key={shelf.title}
-                    title={shelf.title}
-                    items={shelf.items}
-                    activeVideoId={activeVideoId}
-                    watchlistIds={watchlistIds}
-                    watchlistSet={watchlistSet}
-                    dataSaver={effectiveDataSaver}
-                    variant={shelf.variant}
-                    forceAutoSlide={Boolean(shelf.forceAutoSlide)}
-                    rankedTop10={Boolean(shelf.rankedTop10)}
-                    rankedCount={shelf.rankedCount}
-                    maxItems={shelf.maxItems}
-                    onPlay={handleSelectVideo}
-                    onToggleSave={handleToggleSave}
-                    onWatchParty={handleStartWatchParty}
-                    onDownload={handleQuickDownloadVideo}
-                    onRemove={handleRemoveVideo}
-                    onViewAll={shelf.onViewAll}
-                    onLoadMore={shelf.onLoadMore}
-                    loadingMore={shelf.loadingKey ? shelfLoadingMap[shelf.loadingKey] : false}
-                  />
-                ))}
-
-                {historyEntries.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-end">
-                      <button
-                        type="button"
-                        onClick={() => setHistoryEntries(clearWatchHistory())}
-                        className="text-[11px] text-zinc-400 hover:text-zinc-200 whitespace-nowrap"
-                      >
-                        Clear History
-                      </button>
-                    </div>
-                    <CinemaCarouselShelf
-                      title="Continue Watching"
-                      items={continueItems}
-                      activeVideoId={activeVideoId}
-                      watchlistIds={watchlistIds}
-                      watchlistSet={watchlistSet}
-                      dataSaver={effectiveDataSaver}
-                      variant="continue"
-                      progressMap={continueProgressMap}
-                      onPlay={handleContinuePlay}
-                      onToggleSave={handleToggleSave}
-                      onWatchParty={handleStartWatchParty}
-                      onDownload={handleQuickDownloadVideo}
-                      onRemove={handleRemoveVideo}
-                    />
-                  </div>
-                )}
-
-                {visibleShelfCount > 3 &&
-                  slidingShelves.slice(3, visibleShelfCount).map((shelf) => (
+                {(() => {
+                  const trendingIdx = slidingShelves.findIndex((s) => /Trending New Releases/i.test(s.title));
+                  const splitAt = Math.min(
+                    visibleShelfCount,
+                    trendingIdx >= 0 ? trendingIdx + 1 : Math.min(1, slidingShelves.length)
+                  );
+                  const renderShelf = (shelf: (typeof slidingShelves)[number]) => (
                     <CinemaCarouselShelf
                       key={shelf.title}
                       title={shelf.title}
@@ -6243,7 +6194,45 @@ export default function App() {
                       onLoadMore={shelf.onLoadMore}
                       loadingMore={shelf.loadingKey ? shelfLoadingMap[shelf.loadingKey] : false}
                     />
-                  ))}
+                  );
+                  return (
+                    <>
+                      {slidingShelves.slice(0, splitAt).map(renderShelf)}
+
+                      {historyEntries.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setHistoryEntries(clearWatchHistory())}
+                              className="text-[11px] text-zinc-400 hover:text-zinc-200 whitespace-nowrap"
+                            >
+                              Clear History
+                            </button>
+                          </div>
+                          <CinemaCarouselShelf
+                            title="Continue Watching"
+                            items={continueItems}
+                            activeVideoId={activeVideoId}
+                            watchlistIds={watchlistIds}
+                            watchlistSet={watchlistSet}
+                            dataSaver={effectiveDataSaver}
+                            variant="continue"
+                            progressMap={continueProgressMap}
+                            onPlay={handleContinuePlay}
+                            onToggleSave={handleToggleSave}
+                            onWatchParty={handleStartWatchParty}
+                            onDownload={handleQuickDownloadVideo}
+                            onRemove={handleRemoveVideo}
+                          />
+                        </div>
+                      )}
+
+                      {visibleShelfCount > splitAt &&
+                        slidingShelves.slice(splitAt, visibleShelfCount).map(renderShelf)}
+                    </>
+                  );
+                })()}
 
                 {visibleShelfCount < slidingShelves.length && (
                   <div ref={shelfSentinelRef} className="h-6 w-full" aria-hidden="true" />

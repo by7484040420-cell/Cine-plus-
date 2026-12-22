@@ -1422,7 +1422,7 @@ function getNativeOtaBuildNumber() {
 	}
 }
 function getInstalledBuildNumber() {
-	return Math.max(251, getNativeOtaBuildNumber());
+	return Math.max(252, getNativeOtaBuildNumber());
 }
 function triggerNativeOtaUpdate(release, onProgress) {
 	const bridge = getNativeBridge();
@@ -1529,7 +1529,7 @@ function setSavedDesktopMode(_enabled) {
 function applyViewportMode(_options) {
 	if (typeof document === "undefined") return;
 	const meta = document.querySelector("meta[name=\"viewport\"]");
-	const lockedContent = "width=600, user-scalable=no, viewport-fit=cover";
+	const lockedContent = "width=680, user-scalable=no, viewport-fit=cover";
 	if (meta && meta.content !== lockedContent) meta.content = lockedContent;
 	try {
 		getNativeBridge()?.setDesktopMode?.(true);
@@ -1543,23 +1543,23 @@ function ensureBootCacheCoherence() {
 		if (savedBackend && LEGACY_CLOUD_API_ORIGINS.has(savedBackend.replace(/\/+$/, ""))) localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
 		const savedDomain = localStorage.getItem(SHARED_DOMAIN_STORAGE_KEY)?.trim() ?? "";
 		if (savedDomain && LEGACY_CLOUD_API_ORIGINS.has(savedDomain.replace(/\/+$/, ""))) localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
-		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(251)) {
+		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(252)) {
 			clearCatalogApiCaches();
-			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(251));
+			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(252));
 		}
 	} catch {}
 }
 function getSeenAppBuild() {
 	try {
 		const raw = Number(localStorage.getItem(SEEN_BUILD_STORAGE_KEY) || "0");
-		return Math.max(251, Number.isFinite(raw) ? raw : 0);
+		return Math.max(252, Number.isFinite(raw) ? raw : 0);
 	} catch {
-		return 251;
+		return 252;
 	}
 }
 function setSeenAppBuild(buildNumber) {
 	try {
-		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(251, buildNumber)));
+		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(252, buildNumber)));
 	} catch {}
 }
 function getAppliedDistHash() {
@@ -2875,7 +2875,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 			active = false;
 		};
 	}, []);
-	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.251");
+	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.252");
 	const [relTitle, setRelTitle] = import_react.useState("New Movies, TV Shows & Features Update");
 	const [relNotes, setRelNotes] = import_react.useState("New movies, live TV shows (Bigg Boss, Kapil Comedy, CID), and app enhancements are live!");
 	const [relApkUrl, setRelApkUrl] = import_react.useState(currentRelease?.apkUrl || "");
@@ -3331,7 +3331,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
-					version: relVersion.trim() || "3.3.251",
+					version: relVersion.trim() || "3.3.252",
 					title: relTitle.trim(),
 					notes: relNotes.trim(),
 					apkUrl: relApkUrl.trim() || void 0,
@@ -4960,7 +4960,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 									className: "text-emerald-400 font-semibold",
 									children: [
 										"v",
-										currentRelease?.version || "3.3.251",
+										currentRelease?.version || "3.3.252",
 										" (#",
 										currentRelease?.buildNumber || 200,
 										")"
@@ -28559,74 +28559,61 @@ function App() {
 										})
 									]
 								}),
-								slidingShelves.slice(0, Math.min(3, visibleShelfCount)).map((shelf) => /* @__PURE__ */ import_jsx_runtime.jsx(CinemaCarouselShelf, {
-									title: shelf.title,
-									items: shelf.items,
-									activeVideoId,
-									watchlistIds,
-									watchlistSet,
-									dataSaver: effectiveDataSaver,
-									variant: shelf.variant,
-									forceAutoSlide: Boolean(shelf.forceAutoSlide),
-									rankedTop10: Boolean(shelf.rankedTop10),
-									rankedCount: shelf.rankedCount,
-									maxItems: shelf.maxItems,
-									onPlay: handleSelectVideo,
-									onToggleSave: handleToggleSave,
-									onWatchParty: handleStartWatchParty,
-									onDownload: handleQuickDownloadVideo,
-									onRemove: handleRemoveVideo,
-									onViewAll: shelf.onViewAll,
-									onLoadMore: shelf.onLoadMore,
-									loadingMore: shelf.loadingKey ? shelfLoadingMap[shelf.loadingKey] : false
-								}, shelf.title)),
-								historyEntries.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "space-y-2",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "flex items-center justify-end",
-										children: /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-											type: "button",
-											onClick: () => setHistoryEntries(clearWatchHistory()),
-											className: "text-[11px] text-zinc-400 hover:text-zinc-200 whitespace-nowrap",
-											children: "Clear History"
-										})
-									}), /* @__PURE__ */ import_jsx_runtime.jsx(CinemaCarouselShelf, {
-										title: "Continue Watching",
-										items: continueItems,
+								(() => {
+									const trendingIdx = slidingShelves.findIndex((s) => /Trending New Releases/i.test(s.title));
+									const splitAt = Math.min(visibleShelfCount, trendingIdx >= 0 ? trendingIdx + 1 : Math.min(1, slidingShelves.length));
+									const renderShelf = (shelf) => /* @__PURE__ */ import_jsx_runtime.jsx(CinemaCarouselShelf, {
+										title: shelf.title,
+										items: shelf.items,
 										activeVideoId,
 										watchlistIds,
 										watchlistSet,
 										dataSaver: effectiveDataSaver,
-										variant: "continue",
-										progressMap: continueProgressMap,
-										onPlay: handleContinuePlay,
+										variant: shelf.variant,
+										forceAutoSlide: Boolean(shelf.forceAutoSlide),
+										rankedTop10: Boolean(shelf.rankedTop10),
+										rankedCount: shelf.rankedCount,
+										maxItems: shelf.maxItems,
+										onPlay: handleSelectVideo,
 										onToggleSave: handleToggleSave,
 										onWatchParty: handleStartWatchParty,
 										onDownload: handleQuickDownloadVideo,
-										onRemove: handleRemoveVideo
-									})]
-								}),
-								visibleShelfCount > 3 && slidingShelves.slice(3, visibleShelfCount).map((shelf) => /* @__PURE__ */ import_jsx_runtime.jsx(CinemaCarouselShelf, {
-									title: shelf.title,
-									items: shelf.items,
-									activeVideoId,
-									watchlistIds,
-									watchlistSet,
-									dataSaver: effectiveDataSaver,
-									variant: shelf.variant,
-									forceAutoSlide: Boolean(shelf.forceAutoSlide),
-									rankedTop10: Boolean(shelf.rankedTop10),
-									rankedCount: shelf.rankedCount,
-									maxItems: shelf.maxItems,
-									onPlay: handleSelectVideo,
-									onToggleSave: handleToggleSave,
-									onWatchParty: handleStartWatchParty,
-									onDownload: handleQuickDownloadVideo,
-									onRemove: handleRemoveVideo,
-									onViewAll: shelf.onViewAll,
-									onLoadMore: shelf.onLoadMore,
-									loadingMore: shelf.loadingKey ? shelfLoadingMap[shelf.loadingKey] : false
-								}, shelf.title)),
+										onRemove: handleRemoveVideo,
+										onViewAll: shelf.onViewAll,
+										onLoadMore: shelf.onLoadMore,
+										loadingMore: shelf.loadingKey ? shelfLoadingMap[shelf.loadingKey] : false
+									}, shelf.title);
+									return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+										slidingShelves.slice(0, splitAt).map(renderShelf),
+										historyEntries.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "space-y-2",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "flex items-center justify-end",
+												children: /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+													type: "button",
+													onClick: () => setHistoryEntries(clearWatchHistory()),
+													className: "text-[11px] text-zinc-400 hover:text-zinc-200 whitespace-nowrap",
+													children: "Clear History"
+												})
+											}), /* @__PURE__ */ import_jsx_runtime.jsx(CinemaCarouselShelf, {
+												title: "Continue Watching",
+												items: continueItems,
+												activeVideoId,
+												watchlistIds,
+												watchlistSet,
+												dataSaver: effectiveDataSaver,
+												variant: "continue",
+												progressMap: continueProgressMap,
+												onPlay: handleContinuePlay,
+												onToggleSave: handleToggleSave,
+												onWatchParty: handleStartWatchParty,
+												onDownload: handleQuickDownloadVideo,
+												onRemove: handleRemoveVideo
+											})]
+										}),
+										visibleShelfCount > splitAt && slidingShelves.slice(splitAt, visibleShelfCount).map(renderShelf)
+									] });
+								})(),
 								visibleShelfCount < slidingShelves.length && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									ref: shelfSentinelRef,
 									className: "h-6 w-full",

@@ -1587,7 +1587,7 @@ export function setSavedDesktopMode(_enabled: boolean): void {
 export function applyViewportMode(_options: { desktopMode: boolean; isFullDisplay?: boolean }): void {
   if (typeof document === 'undefined') return;
   const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-  const lockedContent = 'width=600, user-scalable=no, viewport-fit=cover';
+  const lockedContent = 'width=680, user-scalable=no, viewport-fit=cover';
   if (meta && meta.content !== lockedContent) {
     meta.content = lockedContent;
   }
@@ -1598,8 +1598,8 @@ export function applyViewportMode(_options: { desktopMode: boolean; isFullDispla
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.251';
-export const OPENFRAME_BUILD_NUMBER = 251;
+export const OPENFRAME_APP_VERSION = '3.3.252';
+export const OPENFRAME_BUILD_NUMBER = 252;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 
