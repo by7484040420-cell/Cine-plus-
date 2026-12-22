@@ -1,8 +1,8 @@
 {
-  "version": "3.3.310",
-  "buildNumber": 310,
-  "commitSha": "6436477",
-  "generatedAt": 1797966130650,
+  "version": "3.3.311",
+  "buildNumber": 311,
+  "commitSha": "a11ec20",
+  "generatedAt": 1797966661081,
   "files": [
     {
       "path": "apple-touch-icon.png",
@@ -220,6 +220,11 @@
       "size": 277298
     },
     {
+      "path": "assets/aistudio/Screenshot_2026-12-23-00-26-35-24_40deb401b9ffe8e1df2f1cc5ba480b12_33918740.jpg",
+      "url": "assets/aistudio/Screenshot_2026-12-23-00-26-35-24_40deb401b9ffe8e1df2f1cc5ba480b12_33918740.jpg",
+      "size": 437310
+    },
+    {
       "path": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "url": "assets/aistudio/file_00000000093082119385d13823f76d26_b2e86498.png",
       "size": 2204605
@@ -240,14 +245,14 @@
       "size": 578195
     },
     {
+      "path": "assets/index-4iDh37T7.js",
+      "url": "assets/index-4iDh37T7.js",
+      "size": 785896
+    },
+    {
       "path": "assets/index-DL5n_7KU.css",
       "url": "assets/index-DL5n_7KU.css",
       "size": 144007
-    },
-    {
-      "path": "assets/index-PiLMCVUZ.js",
-      "url": "assets/index-PiLMCVUZ.js",
-      "size": 784785
     },
     {
       "path": "assets/live_news_desk_1796662538667-zdM8GpeQ.jpg",
@@ -282,7 +287,7 @@
     {
       "path": "index.html",
       "url": "index.html",
-      "size": 3235
+      "size": 3263
     },
     {
       "path": "manifest.webmanifest",
