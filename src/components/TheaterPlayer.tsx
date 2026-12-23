@@ -71,6 +71,7 @@ import {
   closeNativeYoutubePlayer,
   enterNativeSystemPip,
   fetchDirectHdPlayFallback,
+  getNativeLocalStreamBaseUrl,
   hasNativeAdmobEngine,
   isCloudBackendHealthy,
   isKnownSandboxBlockingEmbed,
@@ -803,6 +804,7 @@ export function TheaterPlayer({
       const isDeadHost = (u: string) =>
         /(?:rivestream\.app|moviesapi\.club|embed\.su|nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.(?:pro|vc|in|me)|rozgarlelo\.modiplay\.xyz)/i.test(u || '');
       const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
+      const hdPlayIframePick = initialServers.find((s) => /hdplay4u\.tv/i.test(s.embedUrl));
       const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
       const frameXPick = initialServers.find((s) => /framextv\.app/i.test(s.embedUrl));
       const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
@@ -831,20 +833,22 @@ export function TheaterPlayer({
           )[0] ?? usableDirect[0];
       } else if (neoZenPick) {
         initialPick = neoZenPick;
-      } else if (autoEmbedPick) {
-        initialPick = autoEmbedPick;
+      } else if (hdPlayIframePick) {
+        initialPick = hdPlayIframePick;
       } else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) {
         initialPick = vidPrimePick;
       } else if (frameXPick && (!inSandbox || !isKnownSandboxBlockingEmbed(frameXPick.embedUrl))) {
         initialPick = frameXPick;
-      } else if (vidRiftPick) {
-        initialPick = vidRiftPick;
       } else if (vidSrcToPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcToPick.embedUrl))) {
         initialPick = vidSrcToPick;
-      } else if (vidSrcShPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcShPick.embedUrl))) {
-        initialPick = vidSrcShPick;
+      } else if (autoEmbedPick) {
+        initialPick = autoEmbedPick;
+      } else if (vidRiftPick) {
+        initialPick = vidRiftPick;
       } else if (multiEmbedPick) {
         initialPick = multiEmbedPick;
+      } else if (vidSrcShPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcShPick.embedUrl))) {
+        initialPick = vidSrcShPick;
       } else if (safeCleanIframePick) {
         initialPick = safeCleanIframePick;
       } else if (inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
@@ -2062,13 +2066,14 @@ export function TheaterPlayer({
               (backendReady || !/^\/api\//i.test(s.embedUrl))
           ) ??
           allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /hdplay4u\.tv/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.to/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.sh/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /multiembed\.mov/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.sh/i.test(s.embedUrl)) ??
           allServers.find(
             (s) =>
               isPlayableCandidate(s) &&
@@ -2853,7 +2858,12 @@ export function TheaterPlayer({
       status: 'checking',
       format: 'Embedded Player',
     });
-    fetch(apiUrl(`/api/stream/probe-mirror?url=${encodeURIComponent(rawUrl)}`), {
+    const localProxyBase = getNativeLocalStreamBaseUrl();
+    const probeEndpoint =
+      !isCloudBackendHealthy() && localProxyBase
+        ? `${localProxyBase}/mirror-probe?url=${encodeURIComponent(rawUrl)}`
+        : apiUrl(`/api/stream/probe-mirror?url=${encodeURIComponent(rawUrl)}`);
+    fetch(probeEndpoint, {
       signal: AbortSignal.timeout(5500),
     })
       .then((r) => (r.ok ? r.json() : null))

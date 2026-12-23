@@ -126,7 +126,7 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, DmCacheEntry> dmHlsCache = new HashMap<>();
 
     // Built-in In-App OTA Bundle Updater (Updates UI/Features/TV/Code inside APK with ZERO reinstall)
-    private static final int BUNDLED_APP_BUILD_NUMBER = 336;
+    private static final int BUNDLED_APP_BUILD_NUMBER = 337;
     private static final String OTA_PREFS_NAME = "CinePulseOtaPrefs";
     private static final String OTA_KEY_BUILD = "ota_build_number";
     private static final String OTA_KEY_VERSION = "ota_version";
@@ -1177,6 +1177,105 @@ public class MainActivity extends BridgeActivity {
                     } catch (Exception ignored) {}
                 }
                 writeSimpleResponse(out, 502, "HDPlay API unavailable");
+                return;
+            }
+
+            if (rawTarget.startsWith("/mirror-probe")) {
+                String probeUrl = extractQueryParam(rawTarget, "url");
+                if (probeUrl == null ||
+                    (!probeUrl.startsWith("https://") && !probeUrl.startsWith("http://"))) {
+                    byte[] body = "{\"ok\":false,\"dead\":true,\"status\":0,\"statusLabel\":\"unsupported\",\"reason\":\"invalid_url\"}".getBytes(StandardCharsets.UTF_8);
+                    writeHttpHeaders(out, 400, "Bad Request", "application/json; charset=utf-8", body.length, null, null);
+                    out.write(body);
+                    out.flush();
+                    return;
+                }
+                long t0 = System.currentTimeMillis();
+                HttpURLConnection conn = null;
+                boolean dead = false;
+                boolean embeddable = true;
+                int status = 0;
+                String statusLabel = "available";
+                String reason = "";
+                try {
+                    conn = (HttpURLConnection) new URL(probeUrl).openConnection();
+                    conn.setInstanceFollowRedirects(true);
+                    conn.setConnectTimeout(4000);
+                    conn.setReadTimeout(4500);
+                    conn.setRequestProperty("User-Agent", MOBILE_CHROME_UA);
+                    conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/vnd.apple.mpegurl,*/*");
+                    status = conn.getResponseCode();
+                    String xfo = conn.getHeaderField("X-Frame-Options");
+                    String csp = conn.getHeaderField("Content-Security-Policy");
+                    String ct = conn.getHeaderField("Content-Type");
+                    String xfoL = xfo != null ? xfo.toLowerCase(Locale.ROOT) : "";
+                    String cspL = csp != null ? csp.toLowerCase(Locale.ROOT) : "";
+                    String ctL = ct != null ? ct.toLowerCase(Locale.ROOT) : "";
+                    if (status == 401 || status == 403) {
+                        statusLabel = "auth_required";
+                        dead = true;
+                        reason = "HTTP " + status;
+                    } else if (status == 404 || status == 410 || status >= 500) {
+                        statusLabel = "unavailable";
+                        dead = true;
+                        reason = "HTTP " + status;
+                    } else if (xfoL.contains("deny") || xfoL.contains("sameorigin")) {
+                        statusLabel = "unsupported";
+                        embeddable = false;
+                        dead = true;
+                        reason = "X-Frame-Options blocked";
+                    } else if (cspL.contains("frame-ancestors 'none'") || cspL.contains("frame-ancestors 'self'")) {
+                        statusLabel = "unsupported";
+                        embeddable = false;
+                        dead = true;
+                        reason = "CSP blocked";
+                    } else if (ctL.contains("text/html") && status >= 200 && status < 300) {
+                        InputStream is = conn.getInputStream();
+                        byte[] buf = new byte[14000];
+                        int total = 0;
+                        int n;
+                        while (total < buf.length && (n = is.read(buf, total, buf.length - total)) != -1) {
+                            total += n;
+                        }
+                        String snippet = new String(buf, 0, Math.max(0, total), StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
+                        if (snippet.contains("media not found")
+                            || snippet.contains("this title isn't available")
+                            || snippet.contains("this title isn’t available")
+                            || snippet.contains("movie not found")
+                            || snippet.contains("video not found")
+                            || snippet.contains("file not found")
+                            || snippet.contains("not available yet")
+                            || snippet.contains("<title>404")
+                            || snippet.contains("404 not found")
+                            || snippet.contains("page not found")) {
+                            statusLabel = "unavailable";
+                            dead = true;
+                            reason = "media_not_found";
+                        }
+                    }
+                } catch (Exception ex) {
+                    statusLabel = "unavailable";
+                    dead = false;
+                    reason = "probe_timeout";
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+                long latencyMs = Math.max(0L, System.currentTimeMillis() - t0);
+                if (!dead && "available".equals(statusLabel) && latencyMs > 2500L) {
+                    statusLabel = "slow";
+                }
+                String json = "{\"ok\":" + (!dead)
+                    + ",\"dead\":" + dead
+                    + ",\"status\":" + status
+                    + ",\"statusLabel\":\"" + statusLabel + "\""
+                    + ",\"latencyMs\":" + latencyMs
+                    + ",\"embeddable\":" + embeddable
+                    + (reason.isEmpty() ? "" : ",\"reason\":\"" + reason.replace("\"", "") + "\"")
+                    + "}";
+                byte[] body = json.getBytes(StandardCharsets.UTF_8);
+                writeHttpHeaders(out, 200, "OK", "application/json; charset=utf-8", body.length, null, null);
+                out.write(body);
+                out.flush();
                 return;
             }
 

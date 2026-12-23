@@ -647,7 +647,7 @@ function isRunningInSandboxedIframe() {
 	}
 }
 function isKnownSandboxBlockingEmbed(rawUrl) {
-	return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in|cc|pm)|vidlink\.pro|2embed\.|hdplay4u\.)/i.test(rawUrl || "");
+	return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in|cc|pm)|vidlink\.pro|2embed\.)/i.test(rawUrl || "");
 }
 var DEAD_EMBED_HOST_RE = /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.pro|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i;
 function extractImdbAndSeriesInfo(rawUrl, fallbackImdbId) {
@@ -667,13 +667,13 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 	const srcUrl = `https://www.imdb.com/title/${cleanImdb}/`;
 	return [
 		{
-			id: `srv-ae-${cleanImdb}`,
-			label: "Mirror 1 · AutoEmbed",
-			embedUrl: isSeries ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}` : `https://autoembed.me/movie/imdb/${cleanImdb}`,
-			sourceUrl: srcUrl,
-			sourceHost: "autoembed.me",
+			id: `srv-hp4u-hi-${cleanImdb}`,
+			label: "HDPlay4u · Hindi Dub HD",
+			embedUrl: `https://hdplay4u.tv/${cleanImdb}`,
+			sourceUrl: `https://hdplay4u.tv/${cleanImdb}`,
+			sourceHost: "hdplay4u.tv",
 			kind: "iframe",
-			quality: "Auto"
+			quality: "1080p"
 		},
 		{
 			id: `srv-vpr-${cleanImdb}`,
@@ -703,11 +703,11 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 			quality: "Auto"
 		},
 		{
-			id: `srv-vssh-${cleanImdb}`,
-			label: "Mirror 5 · Backup",
-			embedUrl: isSeries ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}` : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
+			id: `srv-ae-${cleanImdb}`,
+			label: "Mirror 5 · AutoEmbed",
+			embedUrl: isSeries ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}` : `https://autoembed.me/movie/imdb/${cleanImdb}`,
 			sourceUrl: srcUrl,
-			sourceHost: "vidsrc.sh",
+			sourceHost: "autoembed.me",
 			kind: "iframe",
 			quality: "Auto"
 		},
@@ -717,6 +717,15 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 			embedUrl: isSeries ? `https://multiembed.mov/?video_id=${cleanImdb}&s=${season}&e=${episode}` : `https://multiembed.mov/?video_id=${cleanImdb}`,
 			sourceUrl: srcUrl,
 			sourceHost: "multiembed.mov",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-vssh-${cleanImdb}`,
+			label: "Mirror 7 · Backup",
+			embedUrl: isSeries ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}` : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
+			sourceUrl: srcUrl,
+			sourceHost: "vidsrc.sh",
 			kind: "iframe",
 			quality: "Auto"
 		}
@@ -1456,7 +1465,7 @@ function getNativeOtaBuildNumber() {
 	}
 }
 function getInstalledBuildNumber() {
-	return Math.max(336, getNativeOtaBuildNumber());
+	return Math.max(337, getNativeOtaBuildNumber());
 }
 function triggerNativeOtaUpdate(release, onProgress) {
 	const bridge = getNativeBridge();
@@ -1577,11 +1586,11 @@ function ensureBootCacheCoherence() {
 		if (savedBackend && LEGACY_CLOUD_API_ORIGINS.has(savedBackend.replace(/\/+$/, ""))) localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
 		const savedDomain = localStorage.getItem(SHARED_DOMAIN_STORAGE_KEY)?.trim() ?? "";
 		if (savedDomain && LEGACY_CLOUD_API_ORIGINS.has(savedDomain.replace(/\/+$/, ""))) localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
-		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(336)) {
+		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(337)) {
 			clearCatalogApiCaches();
 			localStorage.removeItem(APPLIED_DIST_HASH_KEY);
-			localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(336));
-			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(336));
+			localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(337));
+			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(337));
 			if (typeof window !== "undefined" && "caches" in window) caches.keys().then((names) => Promise.all(names.filter((n) => n.includes("openframe") || n.includes("workbox")).map((n) => caches.delete(n).catch(() => false)))).catch(() => {});
 		}
 	} catch {}
@@ -1589,14 +1598,14 @@ function ensureBootCacheCoherence() {
 function getSeenAppBuild() {
 	try {
 		const raw = Number(localStorage.getItem(SEEN_BUILD_STORAGE_KEY) || "0");
-		return Math.max(336, Number.isFinite(raw) ? raw : 0);
+		return Math.max(337, Number.isFinite(raw) ? raw : 0);
 	} catch {
-		return 336;
+		return 337;
 	}
 }
 function setSeenAppBuild(buildNumber) {
 	try {
-		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(336, buildNumber)));
+		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(337, buildNumber)));
 	} catch {}
 }
 function getAppliedDistHash() {
@@ -2912,7 +2921,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 			active = false;
 		};
 	}, []);
-	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.336");
+	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.337");
 	const [relTitle, setRelTitle] = import_react.useState("New Movies, TV Shows & Features Update");
 	const [relNotes, setRelNotes] = import_react.useState("New movies, live TV shows (Bigg Boss, Kapil Comedy, CID), and app enhancements are live!");
 	const [relApkUrl, setRelApkUrl] = import_react.useState(currentRelease?.apkUrl || "");
@@ -3368,7 +3377,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
-					version: relVersion.trim() || "3.3.336",
+					version: relVersion.trim() || "3.3.337",
 					title: relTitle.trim(),
 					notes: relNotes.trim(),
 					apkUrl: relApkUrl.trim() || void 0,
@@ -4997,7 +5006,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 									className: "text-emerald-400 font-semibold",
 									children: [
 										"v",
-										currentRelease?.version || "3.3.336",
+										currentRelease?.version || "3.3.337",
 										" (#",
 										currentRelease?.buildNumber || 200,
 										")"
@@ -16115,6 +16124,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			const reliableDirect = usableDirect.filter((s) => !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl));
 			const isDeadHost = (u) => /(?:rivestream\.app|moviesapi\.club|embed\.su|nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.(?:pro|vc|in|me)|rozgarlelo\.modiplay\.xyz)/i.test(u || "");
 			const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
+			const hdPlayIframePick = initialServers.find((s) => /hdplay4u\.tv/i.test(s.embedUrl));
 			const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
 			const frameXPick = initialServers.find((s) => /framextv\.app/i.test(s.embedUrl));
 			const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
@@ -16127,13 +16137,14 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			else if (reliableDirect.length > 0) initialPick = [...reliableDirect].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? reliableDirect[0];
 			else if (usableDirect.length > 0) initialPick = [...usableDirect].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? usableDirect[0];
 			else if (neoZenPick) initialPick = neoZenPick;
-			else if (autoEmbedPick) initialPick = autoEmbedPick;
+			else if (hdPlayIframePick) initialPick = hdPlayIframePick;
 			else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) initialPick = vidPrimePick;
 			else if (frameXPick && (!inSandbox || !isKnownSandboxBlockingEmbed(frameXPick.embedUrl))) initialPick = frameXPick;
-			else if (vidRiftPick) initialPick = vidRiftPick;
 			else if (vidSrcToPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcToPick.embedUrl))) initialPick = vidSrcToPick;
-			else if (vidSrcShPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcShPick.embedUrl))) initialPick = vidSrcShPick;
+			else if (autoEmbedPick) initialPick = autoEmbedPick;
+			else if (vidRiftPick) initialPick = vidRiftPick;
 			else if (multiEmbedPick) initialPick = multiEmbedPick;
+			else if (vidSrcShPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcShPick.embedUrl))) initialPick = vidSrcShPick;
 			else if (safeCleanIframePick) initialPick = safeCleanIframePick;
 			else if (inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
 				const nonSandboxPick = initialServers.find((s) => s.kind === "video" || !isDeadHost(s.embedUrl) && !isKnownSandboxBlockingEmbed(s.embedUrl));
@@ -16950,7 +16961,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		const inSandbox = isRunningInSandboxedIframe();
 		const isPlayableCandidate = (s) => s.id !== failedServer.id && isHindiSafeServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl) && !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) && !(inSandbox && s.kind === "iframe" && isKnownSandboxBlockingEmbed(s.embedUrl));
 		const backendReady = isCloudBackendHealthy();
-		const nextServer = isLiveSportsMatch ? allServers.find((s) => s.id !== failedServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : (backendReady ? allServers.find((s) => isPlayableCandidate(s) && /^\/api\/stream\/hdplay\//i.test(s.embedUrl)) : void 0) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl)) && !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.to/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.sh/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /multiembed\.mov/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "iframe" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && (backendReady || !/^\/api\//i.test(s.embedUrl)));
+		const nextServer = isLiveSportsMatch ? allServers.find((s) => s.id !== failedServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : (backendReady ? allServers.find((s) => isPlayableCandidate(s) && /^\/api\/stream\/hdplay\//i.test(s.embedUrl)) : void 0) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl)) && !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /hdplay4u\.tv/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.to/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /multiembed\.mov/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.sh/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "iframe" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && (backendReady || !/^\/api\//i.test(s.embedUrl)));
 		if (nextServer) {
 			setPlaybackPhase("NEXT_AUTHORIZED_SOURCE");
 			setProxyFallbackUrl(null);
@@ -17543,7 +17554,9 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			status: "checking",
 			format: "Embedded Player"
 		});
-		fetch(apiUrl(`/api/stream/probe-mirror?url=${encodeURIComponent(rawUrl)}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : null).then((data) => {
+		const localProxyBase = getNativeLocalStreamBaseUrl();
+		const probeEndpoint = !isCloudBackendHealthy() && localProxyBase ? `${localProxyBase}/mirror-probe?url=${encodeURIComponent(rawUrl)}` : apiUrl(`/api/stream/probe-mirror?url=${encodeURIComponent(rawUrl)}`);
+		fetch(probeEndpoint, { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : null).then((data) => {
 			if (cancelled) return;
 			if (!data) {
 				probedMirrorResultsRef.current.set(rawUrl, {
@@ -22641,11 +22654,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-577922",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/577922",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/577922",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-577922",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/577922",
+					"sourceUrl": "https://vidprime.top/movie/577922",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -22659,15 +22672,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-577922",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/577922",
-					"sourceUrl": "https://arrowtv.net/watch/movie/577922",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-577922",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/577922",
@@ -22677,29 +22681,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-577922",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/577922",
-					"sourceUrl": "https://hnembed.cc/embed/movie/577922",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-577922",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/577922",
-					"sourceUrl": "https://vidprime.top/movie/577922",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-577922",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/577922",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/577922",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-577922",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/577922",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/577922",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-577922",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/577922",
+					"sourceUrl": "https://arrowtv.net/watch/movie/577922",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-577922",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/577922",
+					"sourceUrl": "https://hnembed.cc/embed/movie/577922",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -22723,11 +22736,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1214368",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1214368",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1214368",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1214368",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1214368",
+					"sourceUrl": "https://vidprime.top/movie/1214368",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -22741,15 +22754,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1214368",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1214368",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1214368",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1214368",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1214368",
@@ -22759,29 +22763,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1214368",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1214368",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1214368",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1214368",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1214368",
-					"sourceUrl": "https://vidprime.top/movie/1214368",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1214368",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1214368",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1214368",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1214368",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1214368",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1214368",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1214368",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1214368",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1214368",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1214368",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1214368",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1214368",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -22805,11 +22818,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1440769",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1440769",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1440769",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1440769",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1440769",
+					"sourceUrl": "https://vidprime.top/movie/1440769",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -22823,15 +22836,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1440769",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1440769",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1440769",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1440769",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1440769",
@@ -22841,29 +22845,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1440769",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1440769",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1440769",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1440769",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1440769",
-					"sourceUrl": "https://vidprime.top/movie/1440769",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1440769",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1440769",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1440769",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1440769",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1440769",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1440769",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1440769",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1440769",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1440769",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1440769",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1440769",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1440769",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -22887,11 +22900,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-621304",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/621304",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/621304",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-621304",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/621304",
+					"sourceUrl": "https://vidprime.top/movie/621304",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -22905,15 +22918,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-621304",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/621304",
-					"sourceUrl": "https://arrowtv.net/watch/movie/621304",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-621304",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/621304",
@@ -22923,29 +22927,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-621304",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/621304",
-					"sourceUrl": "https://hnembed.cc/embed/movie/621304",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-621304",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/621304",
-					"sourceUrl": "https://vidprime.top/movie/621304",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-621304",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/621304",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/621304",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-621304",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/621304",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/621304",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-621304",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/621304",
+					"sourceUrl": "https://arrowtv.net/watch/movie/621304",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-621304",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/621304",
+					"sourceUrl": "https://hnembed.cc/embed/movie/621304",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -22969,11 +22982,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1805774",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1805774",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1805774",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1805774",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1805774",
+					"sourceUrl": "https://vidprime.top/movie/1805774",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -22987,15 +23000,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1805774",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1805774",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1805774",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1805774",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1805774",
@@ -23005,29 +23009,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1805774",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1805774",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1805774",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1805774",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1805774",
-					"sourceUrl": "https://vidprime.top/movie/1805774",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1805774",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1805774",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1805774",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1805774",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1805774",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1805774",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1805774",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1805774",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1805774",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1805774",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1805774",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1805774",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23051,11 +23064,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1520592",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1520592",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1520592",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1520592",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1520592",
+					"sourceUrl": "https://vidprime.top/movie/1520592",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23069,15 +23082,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1520592",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1520592",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1520592",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1520592",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1520592",
@@ -23087,29 +23091,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1520592",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1520592",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1520592",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1520592",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1520592",
-					"sourceUrl": "https://vidprime.top/movie/1520592",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1520592",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1520592",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1520592",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1520592",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1520592",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1520592",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1520592",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1520592",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1520592",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1520592",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1520592",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1520592",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23133,11 +23146,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-701244",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/701244",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/701244",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-701244",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/701244",
+					"sourceUrl": "https://vidprime.top/movie/701244",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23151,15 +23164,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-701244",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/701244",
-					"sourceUrl": "https://arrowtv.net/watch/movie/701244",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-701244",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/701244",
@@ -23169,29 +23173,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-701244",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/701244",
-					"sourceUrl": "https://hnembed.cc/embed/movie/701244",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-701244",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/701244",
-					"sourceUrl": "https://vidprime.top/movie/701244",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-701244",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/701244",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/701244",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-701244",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/701244",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/701244",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-701244",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/701244",
+					"sourceUrl": "https://arrowtv.net/watch/movie/701244",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-701244",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/701244",
+					"sourceUrl": "https://hnembed.cc/embed/movie/701244",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23215,11 +23228,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1268053",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1268053",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1268053",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1268053",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1268053",
+					"sourceUrl": "https://vidprime.top/movie/1268053",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23233,15 +23246,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1268053",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1268053",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1268053",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1268053",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1268053",
@@ -23251,29 +23255,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1268053",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1268053",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1268053",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1268053",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1268053",
-					"sourceUrl": "https://vidprime.top/movie/1268053",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1268053",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1268053",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1268053",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1268053",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1268053",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1268053",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1268053",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1268053",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1268053",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1268053",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1268053",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1268053",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23297,11 +23310,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1735284",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1735284",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1735284",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1735284",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1735284",
+					"sourceUrl": "https://vidprime.top/movie/1735284",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23315,15 +23328,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1735284",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1735284",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1735284",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1735284",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1735284",
@@ -23333,29 +23337,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1735284",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1735284",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1735284",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1735284",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1735284",
-					"sourceUrl": "https://vidprime.top/movie/1735284",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1735284",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1735284",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1735284",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1735284",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1735284",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1735284",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1735284",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1735284",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1735284",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1735284",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1735284",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1735284",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23379,11 +23392,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1649659",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1649659",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1649659",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1649659",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1649659",
+					"sourceUrl": "https://vidprime.top/movie/1649659",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23397,15 +23410,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1649659",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1649659",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1649659",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1649659",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1649659",
@@ -23415,29 +23419,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1649659",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1649659",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1649659",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1649659",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1649659",
-					"sourceUrl": "https://vidprime.top/movie/1649659",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1649659",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1649659",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1649659",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1649659",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1649659",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1649659",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1649659",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1649659",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1649659",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1649659",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1649659",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1649659",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23461,11 +23474,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1384758",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1384758",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1384758",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1384758",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1384758",
+					"sourceUrl": "https://vidprime.top/movie/1384758",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23479,15 +23492,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1384758",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1384758",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1384758",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1384758",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1384758",
@@ -23497,29 +23501,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1384758",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1384758",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1384758",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1384758",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1384758",
-					"sourceUrl": "https://vidprime.top/movie/1384758",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1384758",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1384758",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1384758",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1384758",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1384758",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1384758",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1384758",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1384758",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1384758",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1384758",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1384758",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1384758",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23543,11 +23556,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1425859",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1425859",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1425859",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1425859",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1425859",
+					"sourceUrl": "https://vidprime.top/movie/1425859",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23561,15 +23574,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1425859",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1425859",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1425859",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1425859",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1425859",
@@ -23579,29 +23583,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1425859",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1425859",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1425859",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1425859",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1425859",
-					"sourceUrl": "https://vidprime.top/movie/1425859",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1425859",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1425859",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1425859",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1425859",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1425859",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1425859",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1425859",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1425859",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1425859",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1425859",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1425859",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1425859",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23625,11 +23638,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1705955",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1705955",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1705955",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1705955",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1705955",
+					"sourceUrl": "https://vidprime.top/movie/1705955",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23643,15 +23656,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1705955",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1705955",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1705955",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1705955",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1705955",
@@ -23661,29 +23665,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1705955",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1705955",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1705955",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1705955",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1705955",
-					"sourceUrl": "https://vidprime.top/movie/1705955",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1705955",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1705955",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1705955",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1705955",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1705955",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1705955",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1705955",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1705955",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1705955",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1705955",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1705955",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1705955",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23707,11 +23720,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1147572",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1147572",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1147572",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1147572",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1147572",
+					"sourceUrl": "https://vidprime.top/movie/1147572",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23725,15 +23738,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1147572",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1147572",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1147572",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1147572",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1147572",
@@ -23743,29 +23747,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1147572",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1147572",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1147572",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1147572",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1147572",
-					"sourceUrl": "https://vidprime.top/movie/1147572",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1147572",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1147572",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1147572",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1147572",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1147572",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1147572",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1147572",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1147572",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1147572",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1147572",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1147572",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1147572",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23789,11 +23802,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-312359",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/312359/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/312359/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-312359",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/312359/1-1",
+					"sourceUrl": "https://vidprime.top/tv/312359/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23807,15 +23820,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-312359",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/312359/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/312359/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-312359",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/312359",
@@ -23825,29 +23829,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-312359",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/312359/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/312359/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-312359",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/312359/1-1",
-					"sourceUrl": "https://vidprime.top/tv/312359/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-312359",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/312359/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/312359/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-312359",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/312359/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/312359/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-312359",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/312359/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/312359/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-312359",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/312359/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/312359/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23872,11 +23885,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-276161",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/276161/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/276161/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-276161",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/276161/1-1",
+					"sourceUrl": "https://vidprime.top/tv/276161/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23890,15 +23903,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-276161",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/276161/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/276161/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-276161",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/276161",
@@ -23908,29 +23912,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-276161",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/276161/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/276161/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-276161",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/276161/1-1",
-					"sourceUrl": "https://vidprime.top/tv/276161/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-276161",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/276161/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/276161/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-276161",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/276161/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/276161/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-276161",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/276161/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/276161/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-276161",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/276161/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/276161/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23955,11 +23968,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-299167",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/299167/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/299167/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-299167",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/299167/1-1",
+					"sourceUrl": "https://vidprime.top/tv/299167/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23973,15 +23986,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-299167",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/299167/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/299167/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-299167",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/299167",
@@ -23991,29 +23995,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-299167",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/299167/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/299167/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-299167",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/299167/1-1",
-					"sourceUrl": "https://vidprime.top/tv/299167/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-299167",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/299167/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/299167/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-299167",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/299167/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/299167/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-299167",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/299167/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/299167/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-299167",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/299167/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/299167/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24038,11 +24051,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-1396",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/1396/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/1396/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-1396",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/1396/1-1",
+					"sourceUrl": "https://vidprime.top/tv/1396/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24056,15 +24069,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-1396",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/1396/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/1396/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-1396",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/1396",
@@ -24074,29 +24078,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-1396",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/1396/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/1396/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-1396",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/1396/1-1",
-					"sourceUrl": "https://vidprime.top/tv/1396/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-1396",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/1396/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/1396/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-1396",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/1396/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/1396/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-1396",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/1396/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/1396/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-1396",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/1396/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/1396/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24121,11 +24134,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1560520",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1560520",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1560520",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1560520",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1560520",
+					"sourceUrl": "https://vidprime.top/movie/1560520",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24139,15 +24152,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1560520",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1560520",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1560520",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1560520",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1560520",
@@ -24157,29 +24161,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1560520",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1560520",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1560520",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1560520",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1560520",
-					"sourceUrl": "https://vidprime.top/movie/1560520",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1560520",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1560520",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1560520",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1560520",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1560520",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1560520",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1560520",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1560520",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1560520",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1560520",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1560520",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1560520",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24204,11 +24217,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-980431",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/980431",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/980431",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-980431",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/980431",
+					"sourceUrl": "https://vidprime.top/movie/980431",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24222,15 +24235,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-980431",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/980431",
-					"sourceUrl": "https://arrowtv.net/watch/movie/980431",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-980431",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/980431",
@@ -24240,29 +24244,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-980431",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/980431",
-					"sourceUrl": "https://hnembed.cc/embed/movie/980431",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-980431",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/980431",
-					"sourceUrl": "https://vidprime.top/movie/980431",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-980431",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/980431",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/980431",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-980431",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/980431",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/980431",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-980431",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/980431",
+					"sourceUrl": "https://arrowtv.net/watch/movie/980431",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-980431",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/980431",
+					"sourceUrl": "https://hnembed.cc/embed/movie/980431",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24287,11 +24300,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-1457866",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/1457866/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/1457866/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-1457866",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/1457866/1-1",
+					"sourceUrl": "https://vidprime.top/tv/1457866/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24305,15 +24318,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-1457866",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/1457866/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/1457866/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-1457866",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/1457866",
@@ -24323,29 +24327,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-1457866",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/1457866/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/1457866/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-1457866",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/1457866/1-1",
-					"sourceUrl": "https://vidprime.top/tv/1457866/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-1457866",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/1457866/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/1457866/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-1457866",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/1457866/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/1457866/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-1457866",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/1457866/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/1457866/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-1457866",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/1457866/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/1457866/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24370,11 +24383,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1007757",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1007757",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1007757",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1007757",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1007757",
+					"sourceUrl": "https://vidprime.top/movie/1007757",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24388,15 +24401,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1007757",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1007757",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1007757",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1007757",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1007757",
@@ -24406,29 +24410,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1007757",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1007757",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1007757",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1007757",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1007757",
-					"sourceUrl": "https://vidprime.top/movie/1007757",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1007757",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1007757",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1007757",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1007757",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1007757",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1007757",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1007757",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1007757",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1007757",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1007757",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1007757",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1007757",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24453,11 +24466,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-229544",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/229544/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/229544/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-229544",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/229544/1-1",
+					"sourceUrl": "https://vidprime.top/tv/229544/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24471,15 +24484,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-229544",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/229544/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/229544/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-229544",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/229544",
@@ -24489,29 +24493,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-229544",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/229544/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/229544/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-229544",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/229544/1-1",
-					"sourceUrl": "https://vidprime.top/tv/229544/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-229544",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/229544/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/229544/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-229544",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/229544/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/229544/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-229544",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/229544/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/229544/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-229544",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/229544/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/229544/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24536,11 +24549,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-85077",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/85077/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/85077/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-85077",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/85077/1-1",
+					"sourceUrl": "https://vidprime.top/tv/85077/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24554,15 +24567,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-85077",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/85077/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/85077/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-85077",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/85077",
@@ -24572,29 +24576,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-85077",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/85077/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/85077/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-85077",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/85077/1-1",
-					"sourceUrl": "https://vidprime.top/tv/85077/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-85077",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/85077/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/85077/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-85077",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/85077/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/85077/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-85077",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/85077/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/85077/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-85077",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/85077/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/85077/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24619,11 +24632,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-337372",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/337372/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/337372/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-337372",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/337372/1-1",
+					"sourceUrl": "https://vidprime.top/tv/337372/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24637,15 +24650,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-337372",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/337372/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/337372/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-337372",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/337372",
@@ -24655,29 +24659,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-337372",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/337372/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/337372/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-337372",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/337372/1-1",
-					"sourceUrl": "https://vidprime.top/tv/337372/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-337372",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/337372/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/337372/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-337372",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/337372/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/337372/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-337372",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/337372/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/337372/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-337372",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/337372/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/337372/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24702,11 +24715,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-296244",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/296244/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/296244/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-296244",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/296244/1-1",
+					"sourceUrl": "https://vidprime.top/tv/296244/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24720,15 +24733,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-296244",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/296244/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/296244/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-296244",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/296244",
@@ -24738,29 +24742,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-296244",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/296244/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/296244/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-296244",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/296244/1-1",
-					"sourceUrl": "https://vidprime.top/tv/296244/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-296244",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/296244/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/296244/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-296244",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/296244/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/296244/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-296244",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/296244/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/296244/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-296244",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/296244/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/296244/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24785,11 +24798,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1632181",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1632181",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1632181",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1632181",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1632181",
+					"sourceUrl": "https://vidprime.top/movie/1632181",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24803,15 +24816,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1632181",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1632181",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1632181",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1632181",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1632181",
@@ -24821,29 +24825,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1632181",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1632181",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1632181",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1632181",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1632181",
-					"sourceUrl": "https://vidprime.top/movie/1632181",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1632181",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1632181",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1632181",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1632181",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1632181",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1632181",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1632181",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1632181",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1632181",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1632181",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1632181",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1632181",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24868,11 +24881,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1311031",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1311031",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1311031",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1311031",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1311031",
+					"sourceUrl": "https://vidprime.top/movie/1311031",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24886,15 +24899,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1311031",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1311031",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1311031",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1311031",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1311031",
@@ -24904,29 +24908,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1311031",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1311031",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1311031",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1311031",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1311031",
-					"sourceUrl": "https://vidprime.top/movie/1311031",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1311031",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1311031",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1311031",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1311031",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1311031",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1311031",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1311031",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1311031",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1311031",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1311031",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1311031",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1311031",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24951,11 +24964,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-279246",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/279246/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/279246/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-279246",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/279246/1-1",
+					"sourceUrl": "https://vidprime.top/tv/279246/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24969,15 +24982,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-279246",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/279246/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/279246/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-279246",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/279246",
@@ -24987,29 +24991,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-279246",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/279246/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/279246/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-279246",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/279246/1-1",
-					"sourceUrl": "https://vidprime.top/tv/279246/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-279246",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/279246/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/279246/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-279246",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/279246/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/279246/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-279246",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/279246/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/279246/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-279246",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/279246/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/279246/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25034,11 +25047,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-273240",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/273240/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/273240/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-273240",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/273240/1-1",
+					"sourceUrl": "https://vidprime.top/tv/273240/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25052,15 +25065,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-273240",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/273240/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/273240/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-273240",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/273240",
@@ -25070,29 +25074,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-273240",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/273240/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/273240/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-273240",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/273240/1-1",
-					"sourceUrl": "https://vidprime.top/tv/273240/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-273240",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/273240/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/273240/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-273240",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/273240/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/273240/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-273240",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/273240/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/273240/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-273240",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/273240/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/273240/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25117,11 +25130,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-259666",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/259666/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/259666/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-259666",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/259666/1-1",
+					"sourceUrl": "https://vidprime.top/tv/259666/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25135,15 +25148,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-259666",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/259666/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/259666/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-259666",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/259666",
@@ -25153,29 +25157,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-259666",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/259666/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/259666/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-259666",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/259666/1-1",
-					"sourceUrl": "https://vidprime.top/tv/259666/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-259666",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/259666/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/259666/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-259666",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/259666/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/259666/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-259666",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/259666/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/259666/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-259666",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/259666/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/259666/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25200,11 +25213,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-322430",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/322430/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/322430/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-322430",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/322430/1-1",
+					"sourceUrl": "https://vidprime.top/tv/322430/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25218,15 +25231,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-322430",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/322430/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/322430/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-322430",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/322430",
@@ -25236,29 +25240,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-322430",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/322430/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/322430/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-322430",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/322430/1-1",
-					"sourceUrl": "https://vidprime.top/tv/322430/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-322430",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/322430/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/322430/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-322430",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/322430/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/322430/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-322430",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/322430/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/322430/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-322430",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/322430/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/322430/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25283,11 +25296,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-284445",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/284445/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/284445/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-284445",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/284445/1-1",
+					"sourceUrl": "https://vidprime.top/tv/284445/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25301,15 +25314,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-284445",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/284445/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/284445/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-284445",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/284445",
@@ -25319,29 +25323,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-284445",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/284445/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/284445/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-284445",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/284445/1-1",
-					"sourceUrl": "https://vidprime.top/tv/284445/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-284445",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/284445/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/284445/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-284445",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/284445/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/284445/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-284445",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/284445/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/284445/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-284445",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/284445/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/284445/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25366,11 +25379,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-238",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/238",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/238",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-238",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/238",
+					"sourceUrl": "https://vidprime.top/movie/238",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25384,15 +25397,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-238",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/238",
-					"sourceUrl": "https://arrowtv.net/watch/movie/238",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-238",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/238",
@@ -25402,29 +25406,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-238",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/238",
-					"sourceUrl": "https://hnembed.cc/embed/movie/238",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-238",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/238",
-					"sourceUrl": "https://vidprime.top/movie/238",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-238",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/238",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/238",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-238",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/238",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/238",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-238",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/238",
+					"sourceUrl": "https://arrowtv.net/watch/movie/238",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-238",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/238",
+					"sourceUrl": "https://hnembed.cc/embed/movie/238",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25449,11 +25462,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-224377",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/224377/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/224377/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-224377",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/224377/1-1",
+					"sourceUrl": "https://vidprime.top/tv/224377/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25467,15 +25480,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-224377",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/224377/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/224377/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-224377",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/224377",
@@ -25485,29 +25489,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-224377",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/224377/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/224377/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-224377",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/224377/1-1",
-					"sourceUrl": "https://vidprime.top/tv/224377/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-224377",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/224377/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/224377/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-224377",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/224377/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/224377/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-224377",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/224377/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/224377/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-224377",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/224377/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/224377/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25532,11 +25545,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-687163",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/687163",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/687163",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-687163",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/687163",
+					"sourceUrl": "https://vidprime.top/movie/687163",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25550,15 +25563,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-687163",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/687163",
-					"sourceUrl": "https://arrowtv.net/watch/movie/687163",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-687163",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/687163",
@@ -25568,29 +25572,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-687163",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/687163",
-					"sourceUrl": "https://hnembed.cc/embed/movie/687163",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-687163",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/687163",
-					"sourceUrl": "https://vidprime.top/movie/687163",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-687163",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/687163",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/687163",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-687163",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/687163",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/687163",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-687163",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/687163",
+					"sourceUrl": "https://arrowtv.net/watch/movie/687163",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-687163",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/687163",
+					"sourceUrl": "https://hnembed.cc/embed/movie/687163",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25615,11 +25628,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1727734",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1727734",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1727734",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1727734",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1727734",
+					"sourceUrl": "https://vidprime.top/movie/1727734",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25633,15 +25646,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1727734",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1727734",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1727734",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1727734",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1727734",
@@ -25651,29 +25655,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1727734",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1727734",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1727734",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1727734",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1727734",
-					"sourceUrl": "https://vidprime.top/movie/1727734",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1727734",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1727734",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1727734",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1727734",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1727734",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1727734",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1727734",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1727734",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1727734",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1727734",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1727734",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1727734",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25698,11 +25711,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-389",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/389",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/389",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-389",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/389",
+					"sourceUrl": "https://vidprime.top/movie/389",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25716,15 +25729,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-389",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/389",
-					"sourceUrl": "https://arrowtv.net/watch/movie/389",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-389",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/389",
@@ -25734,29 +25738,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-389",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/389",
-					"sourceUrl": "https://hnembed.cc/embed/movie/389",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-389",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/389",
-					"sourceUrl": "https://vidprime.top/movie/389",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-389",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/389",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/389",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-389",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/389",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/389",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-389",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/389",
+					"sourceUrl": "https://arrowtv.net/watch/movie/389",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-389",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/389",
+					"sourceUrl": "https://hnembed.cc/embed/movie/389",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25781,11 +25794,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1301248",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1301248",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1301248",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1301248",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1301248",
+					"sourceUrl": "https://vidprime.top/movie/1301248",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25799,15 +25812,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1301248",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1301248",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1301248",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1301248",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1301248",
@@ -25817,29 +25821,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1301248",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1301248",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1301248",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1301248",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1301248",
-					"sourceUrl": "https://vidprime.top/movie/1301248",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1301248",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1301248",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1301248",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1301248",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1301248",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1301248",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1301248",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1301248",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1301248",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1301248",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1301248",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1301248",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25864,11 +25877,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1813355",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1813355",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1813355",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1813355",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1813355",
+					"sourceUrl": "https://vidprime.top/movie/1813355",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25882,15 +25895,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1813355",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1813355",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1813355",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1813355",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1813355",
@@ -25900,29 +25904,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1813355",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1813355",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1813355",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1813355",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1813355",
-					"sourceUrl": "https://vidprime.top/movie/1813355",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1813355",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1813355",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1813355",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1813355",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1813355",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1813355",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1813355",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1813355",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1813355",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1813355",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1813355",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1813355",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25947,11 +25960,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1232449",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1232449",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1232449",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1232449",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1232449",
+					"sourceUrl": "https://vidprime.top/movie/1232449",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25965,15 +25978,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1232449",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1232449",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1232449",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1232449",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1232449",
@@ -25983,29 +25987,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1232449",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1232449",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1232449",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1232449",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1232449",
-					"sourceUrl": "https://vidprime.top/movie/1232449",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1232449",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1232449",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1232449",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1232449",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1232449",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1232449",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1232449",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1232449",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1232449",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1232449",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1232449",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1232449",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26030,11 +26043,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-337372",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/337372",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/337372",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-337372",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/337372",
+					"sourceUrl": "https://vidprime.top/movie/337372",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26048,15 +26061,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-337372",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/337372",
-					"sourceUrl": "https://arrowtv.net/watch/movie/337372",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-337372",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/337372",
@@ -26066,29 +26070,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-337372",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/337372",
-					"sourceUrl": "https://hnembed.cc/embed/movie/337372",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-337372",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/337372",
-					"sourceUrl": "https://vidprime.top/movie/337372",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-337372",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/337372",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/337372",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-337372",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/337372",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/337372",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-337372",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/337372",
+					"sourceUrl": "https://arrowtv.net/watch/movie/337372",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-337372",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/337372",
+					"sourceUrl": "https://hnembed.cc/embed/movie/337372",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26113,11 +26126,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1584720",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1584720",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1584720",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1584720",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1584720",
+					"sourceUrl": "https://vidprime.top/movie/1584720",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26131,15 +26144,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1584720",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1584720",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1584720",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1584720",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1584720",
@@ -26149,29 +26153,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1584720",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1584720",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1584720",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1584720",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1584720",
-					"sourceUrl": "https://vidprime.top/movie/1584720",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1584720",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1584720",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1584720",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1584720",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1584720",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1584720",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1584720",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1584720",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1584720",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1584720",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1584720",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1584720",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26196,11 +26209,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1457866",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1457866",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1457866",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1457866",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1457866",
+					"sourceUrl": "https://vidprime.top/movie/1457866",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26214,15 +26227,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1457866",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1457866",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1457866",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1457866",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1457866",
@@ -26232,29 +26236,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1457866",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1457866",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1457866",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1457866",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1457866",
-					"sourceUrl": "https://vidprime.top/movie/1457866",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1457866",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1457866",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1457866",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1457866",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1457866",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1457866",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1457866",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1457866",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1457866",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1457866",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1457866",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1457866",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26279,11 +26292,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-254630",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/254630/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/254630/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-254630",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/254630/1-1",
+					"sourceUrl": "https://vidprime.top/tv/254630/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26297,15 +26310,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-254630",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/254630/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/254630/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-254630",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/254630",
@@ -26315,29 +26319,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-254630",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/254630/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/254630/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-254630",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/254630/1-1",
-					"sourceUrl": "https://vidprime.top/tv/254630/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-254630",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/254630/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/254630/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-254630",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/254630/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/254630/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-254630",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/254630/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/254630/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-254630",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/254630/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/254630/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26362,11 +26375,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-224377",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/224377",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/224377",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-224377",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/224377",
+					"sourceUrl": "https://vidprime.top/movie/224377",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26380,15 +26393,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-224377",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/224377",
-					"sourceUrl": "https://arrowtv.net/watch/movie/224377",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-224377",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/224377",
@@ -26398,29 +26402,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-224377",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/224377",
-					"sourceUrl": "https://hnembed.cc/embed/movie/224377",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-224377",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/224377",
-					"sourceUrl": "https://vidprime.top/movie/224377",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-224377",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/224377",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/224377",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-224377",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/224377",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/224377",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-224377",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/224377",
+					"sourceUrl": "https://arrowtv.net/watch/movie/224377",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-224377",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/224377",
+					"sourceUrl": "https://hnembed.cc/embed/movie/224377",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26445,11 +26458,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-158015",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/158015",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/158015",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-158015",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/158015",
+					"sourceUrl": "https://vidprime.top/movie/158015",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26463,15 +26476,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-158015",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/158015",
-					"sourceUrl": "https://arrowtv.net/watch/movie/158015",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-158015",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/158015",
@@ -26481,29 +26485,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-158015",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/158015",
-					"sourceUrl": "https://hnembed.cc/embed/movie/158015",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-158015",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/158015",
-					"sourceUrl": "https://vidprime.top/movie/158015",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-158015",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/158015",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/158015",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-158015",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/158015",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/158015",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-158015",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/158015",
+					"sourceUrl": "https://arrowtv.net/watch/movie/158015",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-158015",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/158015",
+					"sourceUrl": "https://hnembed.cc/embed/movie/158015",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26528,11 +26541,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1480574",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1480574",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1480574",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1480574",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1480574",
+					"sourceUrl": "https://vidprime.top/movie/1480574",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26546,15 +26559,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1480574",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1480574",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1480574",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1480574",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1480574",
@@ -26564,29 +26568,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1480574",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1480574",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1480574",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1480574",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1480574",
-					"sourceUrl": "https://vidprime.top/movie/1480574",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1480574",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1480574",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1480574",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1480574",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1480574",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1480574",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1480574",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1480574",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1480574",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1480574",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1480574",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1480574",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26611,11 +26624,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1058424",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1058424",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1058424",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1058424",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1058424",
+					"sourceUrl": "https://vidprime.top/movie/1058424",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26629,15 +26642,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1058424",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1058424",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1058424",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1058424",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1058424",
@@ -26647,29 +26651,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1058424",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1058424",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1058424",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1058424",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1058424",
-					"sourceUrl": "https://vidprime.top/movie/1058424",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1058424",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1058424",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1058424",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1058424",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1058424",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1058424",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1058424",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1058424",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1058424",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1058424",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1058424",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1058424",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26694,11 +26707,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1465063",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1465063",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1465063",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1465063",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1465063",
+					"sourceUrl": "https://vidprime.top/movie/1465063",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26712,15 +26725,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1465063",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1465063",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1465063",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1465063",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1465063",
@@ -26730,29 +26734,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1465063",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1465063",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1465063",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1465063",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1465063",
-					"sourceUrl": "https://vidprime.top/movie/1465063",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1465063",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1465063",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1465063",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1465063",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1465063",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1465063",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1465063",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1465063",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1465063",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1465063",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1465063",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1465063",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26777,11 +26790,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1483525",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1483525",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1483525",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1483525",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1483525",
+					"sourceUrl": "https://vidprime.top/movie/1483525",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26795,15 +26808,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1483525",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1483525",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1483525",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1483525",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1483525",
@@ -26813,29 +26817,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1483525",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1483525",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1483525",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1483525",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1483525",
-					"sourceUrl": "https://vidprime.top/movie/1483525",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1483525",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1483525",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1483525",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1483525",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1483525",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1483525",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1483525",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1483525",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1483525",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1483525",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1483525",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1483525",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26860,11 +26873,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1437396",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1437396",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1437396",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1437396",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1437396",
+					"sourceUrl": "https://vidprime.top/movie/1437396",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26878,15 +26891,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1437396",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1437396",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1437396",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1437396",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1437396",
@@ -26896,29 +26900,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1437396",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1437396",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1437396",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1437396",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1437396",
-					"sourceUrl": "https://vidprime.top/movie/1437396",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1437396",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1437396",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1437396",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1437396",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1437396",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1437396",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1437396",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1437396",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1437396",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1437396",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1437396",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1437396",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26943,11 +26956,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1654940",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1654940",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1654940",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1654940",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1654940",
+					"sourceUrl": "https://vidprime.top/movie/1654940",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26961,15 +26974,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1654940",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1654940",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1654940",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1654940",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1654940",
@@ -26979,29 +26983,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1654940",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1654940",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1654940",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1654940",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1654940",
-					"sourceUrl": "https://vidprime.top/movie/1654940",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1654940",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1654940",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1654940",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1654940",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1654940",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1654940",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1654940",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1654940",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1654940",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1654940",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1654940",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1654940",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27026,11 +27039,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-99861",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/99861",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/99861",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-99861",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/99861",
+					"sourceUrl": "https://vidprime.top/movie/99861",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27044,15 +27057,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-99861",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/99861",
-					"sourceUrl": "https://arrowtv.net/watch/movie/99861",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-99861",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/99861",
@@ -27062,29 +27066,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-99861",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/99861",
-					"sourceUrl": "https://hnembed.cc/embed/movie/99861",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-99861",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/99861",
-					"sourceUrl": "https://vidprime.top/movie/99861",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-99861",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/99861",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/99861",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-99861",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/99861",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/99861",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-99861",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/99861",
+					"sourceUrl": "https://arrowtv.net/watch/movie/99861",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-99861",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/99861",
+					"sourceUrl": "https://hnembed.cc/embed/movie/99861",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27109,11 +27122,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-680",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/680",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/680",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-680",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/680",
+					"sourceUrl": "https://vidprime.top/movie/680",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27127,15 +27140,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-680",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/680",
-					"sourceUrl": "https://arrowtv.net/watch/movie/680",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-680",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/680",
@@ -27145,29 +27149,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-680",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/680",
-					"sourceUrl": "https://hnembed.cc/embed/movie/680",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-680",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/680",
-					"sourceUrl": "https://vidprime.top/movie/680",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-680",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/680",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/680",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-680",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/680",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/680",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-680",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/680",
+					"sourceUrl": "https://arrowtv.net/watch/movie/680",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-680",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/680",
+					"sourceUrl": "https://hnembed.cc/embed/movie/680",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27192,11 +27205,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-694",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/694",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/694",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-694",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/694",
+					"sourceUrl": "https://vidprime.top/movie/694",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27210,15 +27223,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-694",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/694",
-					"sourceUrl": "https://arrowtv.net/watch/movie/694",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-694",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/694",
@@ -27228,29 +27232,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-694",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/694",
-					"sourceUrl": "https://hnembed.cc/embed/movie/694",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-694",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/694",
-					"sourceUrl": "https://vidprime.top/movie/694",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-694",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/694",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/694",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-694",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/694",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/694",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-694",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/694",
+					"sourceUrl": "https://arrowtv.net/watch/movie/694",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-694",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/694",
+					"sourceUrl": "https://hnembed.cc/embed/movie/694",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27275,11 +27288,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1492198",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1492198",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1492198",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1492198",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1492198",
+					"sourceUrl": "https://vidprime.top/movie/1492198",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27293,15 +27306,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1492198",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1492198",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1492198",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1492198",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1492198",
@@ -27311,29 +27315,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1492198",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1492198",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1492198",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1492198",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1492198",
-					"sourceUrl": "https://vidprime.top/movie/1492198",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1492198",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1492198",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1492198",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1492198",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1492198",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1492198",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1492198",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1492198",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1492198",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1492198",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1492198",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1492198",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27358,11 +27371,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1585239",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1585239",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1585239",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1585239",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1585239",
+					"sourceUrl": "https://vidprime.top/movie/1585239",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27376,15 +27389,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1585239",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1585239",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1585239",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1585239",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1585239",
@@ -27394,29 +27398,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1585239",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1585239",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1585239",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1585239",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1585239",
-					"sourceUrl": "https://vidprime.top/movie/1585239",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1585239",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1585239",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1585239",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1585239",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1585239",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1585239",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1585239",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1585239",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1585239",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1585239",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1585239",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1585239",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27441,11 +27454,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-299536",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/299536",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/299536",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-299536",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/299536",
+					"sourceUrl": "https://vidprime.top/movie/299536",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27459,15 +27472,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-299536",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/299536",
-					"sourceUrl": "https://arrowtv.net/watch/movie/299536",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-299536",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/299536",
@@ -27477,29 +27481,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-299536",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/299536",
-					"sourceUrl": "https://hnembed.cc/embed/movie/299536",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-299536",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/299536",
-					"sourceUrl": "https://vidprime.top/movie/299536",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-299536",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/299536",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/299536",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-299536",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/299536",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/299536",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-299536",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/299536",
+					"sourceUrl": "https://arrowtv.net/watch/movie/299536",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-299536",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/299536",
+					"sourceUrl": "https://hnembed.cc/embed/movie/299536",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27524,11 +27537,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1381071",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1381071",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1381071",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1381071",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1381071",
+					"sourceUrl": "https://vidprime.top/movie/1381071",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27542,15 +27555,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1381071",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1381071",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1381071",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1381071",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1381071",
@@ -27560,29 +27564,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1381071",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1381071",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1381071",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1381071",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1381071",
-					"sourceUrl": "https://vidprime.top/movie/1381071",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1381071",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1381071",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1381071",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1381071",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1381071",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1381071",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1381071",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1381071",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1381071",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1381071",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1381071",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1381071",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27607,11 +27620,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1286656",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1286656",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1286656",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1286656",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1286656",
+					"sourceUrl": "https://vidprime.top/movie/1286656",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27625,15 +27638,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1286656",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1286656",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1286656",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1286656",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1286656",
@@ -27643,29 +27647,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1286656",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1286656",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1286656",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1286656",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1286656",
-					"sourceUrl": "https://vidprime.top/movie/1286656",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1286656",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1286656",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1286656",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1286656",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1286656",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1286656",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1286656",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1286656",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1286656",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1286656",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1286656",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1286656",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27690,11 +27703,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-296244",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/296244",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/296244",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-296244",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/296244",
+					"sourceUrl": "https://vidprime.top/movie/296244",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27708,15 +27721,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-296244",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/296244",
-					"sourceUrl": "https://arrowtv.net/watch/movie/296244",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-296244",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/296244",
@@ -27726,29 +27730,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-296244",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/296244",
-					"sourceUrl": "https://hnembed.cc/embed/movie/296244",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-296244",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/296244",
-					"sourceUrl": "https://vidprime.top/movie/296244",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-296244",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/296244",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/296244",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-296244",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/296244",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/296244",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-296244",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/296244",
+					"sourceUrl": "https://arrowtv.net/watch/movie/296244",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-296244",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/296244",
+					"sourceUrl": "https://hnembed.cc/embed/movie/296244",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27773,11 +27786,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-693134",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/693134",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/693134",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-693134",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/693134",
+					"sourceUrl": "https://vidprime.top/movie/693134",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27791,15 +27804,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-693134",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/693134",
-					"sourceUrl": "https://arrowtv.net/watch/movie/693134",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-693134",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/693134",
@@ -27809,29 +27813,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-693134",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/693134",
-					"sourceUrl": "https://hnembed.cc/embed/movie/693134",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-693134",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/693134",
-					"sourceUrl": "https://vidprime.top/movie/693134",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-693134",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/693134",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/693134",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-693134",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/693134",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/693134",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-693134",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/693134",
+					"sourceUrl": "https://arrowtv.net/watch/movie/693134",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-693134",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/693134",
+					"sourceUrl": "https://hnembed.cc/embed/movie/693134",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27856,11 +27869,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1204680",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1204680",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1204680",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1204680",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1204680",
+					"sourceUrl": "https://vidprime.top/movie/1204680",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27874,15 +27887,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1204680",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1204680",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1204680",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1204680",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1204680",
@@ -27892,29 +27896,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1204680",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1204680",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1204680",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1204680",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1204680",
-					"sourceUrl": "https://vidprime.top/movie/1204680",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1204680",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1204680",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1204680",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1204680",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1204680",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1204680",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1204680",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1204680",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1204680",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1204680",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1204680",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1204680",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27939,11 +27952,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-969681",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/969681",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/969681",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-969681",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/969681",
+					"sourceUrl": "https://vidprime.top/movie/969681",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27957,15 +27970,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-969681",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/969681",
-					"sourceUrl": "https://arrowtv.net/watch/movie/969681",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-969681",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/969681",
@@ -27975,29 +27979,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-969681",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/969681",
-					"sourceUrl": "https://hnembed.cc/embed/movie/969681",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-969681",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/969681",
-					"sourceUrl": "https://vidprime.top/movie/969681",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-969681",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/969681",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/969681",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-969681",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/969681",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/969681",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-969681",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/969681",
+					"sourceUrl": "https://arrowtv.net/watch/movie/969681",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-969681",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/969681",
+					"sourceUrl": "https://hnembed.cc/embed/movie/969681",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28022,11 +28035,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-656908",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/656908",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/656908",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-656908",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/656908",
+					"sourceUrl": "https://vidprime.top/movie/656908",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28040,15 +28053,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-656908",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/656908",
-					"sourceUrl": "https://arrowtv.net/watch/movie/656908",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-656908",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/656908",
@@ -28058,29 +28062,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-656908",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/656908",
-					"sourceUrl": "https://hnembed.cc/embed/movie/656908",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-656908",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/656908",
-					"sourceUrl": "https://vidprime.top/movie/656908",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-656908",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/656908",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/656908",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-656908",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/656908",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/656908",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-656908",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/656908",
+					"sourceUrl": "https://arrowtv.net/watch/movie/656908",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-656908",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/656908",
+					"sourceUrl": "https://hnembed.cc/embed/movie/656908",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28105,11 +28118,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-tv-291074",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/291074/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/291074/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-tv-291074",
+					"label": "VidPrime · Backup HD",
+					"embedUrl": "https://vidprime.top/tv/291074/1-1",
+					"sourceUrl": "https://vidprime.top/tv/291074/1-1",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28123,15 +28136,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-tv-291074",
-					"label": "ArrowTV · Watch HD Series",
-					"embedUrl": "https://arrowtv.net/watch/tv/291074/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/291074/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-tv-291074",
 					"label": "VidSrc · Mirror HD Series",
 					"embedUrl": "https://vidsrc.to/embed/tv/291074",
@@ -28141,29 +28145,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-291074",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/291074/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/291074/1/1",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-tv-291074",
-					"label": "VidPrime · Backup HD",
-					"embedUrl": "https://vidprime.top/tv/291074/1-1",
-					"sourceUrl": "https://vidprime.top/tv/291074/1-1",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-tv-291074",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/tv/tmdb/291074/1/1",
 					"sourceUrl": "https://autoembed.me/tv/tmdb/291074/1/1",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-tv-291074",
+					"label": "VidRift · Fast HD Series",
+					"embedUrl": "https://embed.vidrift.net/embed/tv/291074/1/1",
+					"sourceUrl": "https://embed.vidrift.net/embed/tv/291074/1/1",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-tv-291074",
+					"label": "ArrowTV · Watch HD Series",
+					"embedUrl": "https://arrowtv.net/watch/tv/291074/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/291074/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-tv-291074",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/291074/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/291074/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28188,11 +28201,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-791523",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/791523",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/791523",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-791523",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/791523",
+					"sourceUrl": "https://vidprime.top/movie/791523",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28206,15 +28219,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-791523",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/791523",
-					"sourceUrl": "https://arrowtv.net/watch/movie/791523",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-791523",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/791523",
@@ -28224,29 +28228,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-791523",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/791523",
-					"sourceUrl": "https://hnembed.cc/embed/movie/791523",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-791523",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/791523",
-					"sourceUrl": "https://vidprime.top/movie/791523",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-791523",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/791523",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/791523",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-791523",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/791523",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/791523",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-791523",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/791523",
+					"sourceUrl": "https://arrowtv.net/watch/movie/791523",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-791523",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/791523",
+					"sourceUrl": "https://hnembed.cc/embed/movie/791523",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28271,11 +28284,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1515392",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1515392",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1515392",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1515392",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1515392",
+					"sourceUrl": "https://vidprime.top/movie/1515392",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28289,15 +28302,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1515392",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1515392",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1515392",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1515392",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1515392",
@@ -28307,29 +28311,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1515392",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1515392",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1515392",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1515392",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1515392",
-					"sourceUrl": "https://vidprime.top/movie/1515392",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1515392",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1515392",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1515392",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1515392",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1515392",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1515392",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1515392",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1515392",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1515392",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1515392",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1515392",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1515392",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28354,11 +28367,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1083381",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1083381",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1083381",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1083381",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1083381",
+					"sourceUrl": "https://vidprime.top/movie/1083381",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28372,15 +28385,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1083381",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1083381",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1083381",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1083381",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1083381",
@@ -28390,29 +28394,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1083381",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1083381",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1083381",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1083381",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1083381",
-					"sourceUrl": "https://vidprime.top/movie/1083381",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1083381",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1083381",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1083381",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1083381",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1083381",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1083381",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1083381",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1083381",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1083381",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1083381",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1083381",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1083381",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28437,11 +28450,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1117898",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1117898",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1117898",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1117898",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1117898",
+					"sourceUrl": "https://vidprime.top/movie/1117898",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28455,15 +28468,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1117898",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1117898",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1117898",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1117898",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1117898",
@@ -28473,29 +28477,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1117898",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1117898",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1117898",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1117898",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1117898",
-					"sourceUrl": "https://vidprime.top/movie/1117898",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1117898",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1117898",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1117898",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1117898",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1117898",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1117898",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1117898",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1117898",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1117898",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1117898",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1117898",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1117898",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28520,11 +28533,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-771",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/771",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/771",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-771",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/771",
+					"sourceUrl": "https://vidprime.top/movie/771",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28538,15 +28551,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-771",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/771",
-					"sourceUrl": "https://arrowtv.net/watch/movie/771",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-771",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/771",
@@ -28556,29 +28560,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-771",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/771",
-					"sourceUrl": "https://hnembed.cc/embed/movie/771",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-771",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/771",
-					"sourceUrl": "https://vidprime.top/movie/771",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-771",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/771",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/771",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-771",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/771",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/771",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-771",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/771",
+					"sourceUrl": "https://arrowtv.net/watch/movie/771",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-771",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/771",
+					"sourceUrl": "https://hnembed.cc/embed/movie/771",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28603,11 +28616,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1339713",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1339713",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1339713",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1339713",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1339713",
+					"sourceUrl": "https://vidprime.top/movie/1339713",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28621,15 +28634,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1339713",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1339713",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1339713",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1339713",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1339713",
@@ -28639,29 +28643,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1339713",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1339713",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1339713",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1339713",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1339713",
-					"sourceUrl": "https://vidprime.top/movie/1339713",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1339713",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1339713",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1339713",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1339713",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1339713",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1339713",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1339713",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1339713",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1339713",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1339713",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1339713",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1339713",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28686,11 +28699,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1108427",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1108427",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1108427",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1108427",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1108427",
+					"sourceUrl": "https://vidprime.top/movie/1108427",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28704,15 +28717,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1108427",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1108427",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1108427",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1108427",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1108427",
@@ -28722,29 +28726,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1108427",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1108427",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1108427",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1108427",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1108427",
-					"sourceUrl": "https://vidprime.top/movie/1108427",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1108427",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1108427",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1108427",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1108427",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1108427",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1108427",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1108427",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1108427",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1108427",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1108427",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1108427",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1108427",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28769,11 +28782,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-348",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/348",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/348",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-348",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/348",
+					"sourceUrl": "https://vidprime.top/movie/348",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28787,15 +28800,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-348",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/348",
-					"sourceUrl": "https://arrowtv.net/watch/movie/348",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-348",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/348",
@@ -28805,29 +28809,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-348",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/348",
-					"sourceUrl": "https://hnembed.cc/embed/movie/348",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-348",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/348",
-					"sourceUrl": "https://vidprime.top/movie/348",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-348",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/348",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/348",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-348",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/348",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/348",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-348",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/348",
+					"sourceUrl": "https://arrowtv.net/watch/movie/348",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-348",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/348",
+					"sourceUrl": "https://hnembed.cc/embed/movie/348",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28852,11 +28865,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1400940",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1400940",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1400940",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1400940",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1400940",
+					"sourceUrl": "https://vidprime.top/movie/1400940",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28870,15 +28883,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1400940",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1400940",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1400940",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1400940",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1400940",
@@ -28888,29 +28892,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1400940",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1400940",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1400940",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1400940",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1400940",
-					"sourceUrl": "https://vidprime.top/movie/1400940",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1400940",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1400940",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1400940",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1400940",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1400940",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1400940",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1400940",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1400940",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1400940",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1400940",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1400940",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1400940",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28935,11 +28948,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1137888",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1137888",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1137888",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1137888",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1137888",
+					"sourceUrl": "https://vidprime.top/movie/1137888",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28953,15 +28966,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1137888",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1137888",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1137888",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1137888",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1137888",
@@ -28971,29 +28975,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1137888",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1137888",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1137888",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1137888",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1137888",
-					"sourceUrl": "https://vidprime.top/movie/1137888",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1137888",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1137888",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1137888",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1137888",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1137888",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1137888",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1137888",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1137888",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1137888",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1137888",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1137888",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1137888",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29018,11 +29031,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1263337",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1263337",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1263337",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1263337",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1263337",
+					"sourceUrl": "https://vidprime.top/movie/1263337",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29036,15 +29049,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1263337",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1263337",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1263337",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1263337",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1263337",
@@ -29054,29 +29058,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1263337",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1263337",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1263337",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1263337",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1263337",
-					"sourceUrl": "https://vidprime.top/movie/1263337",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1263337",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1263337",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1263337",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1263337",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1263337",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1263337",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1263337",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1263337",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1263337",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1263337",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1263337",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1263337",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29101,11 +29114,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-1616419",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1616419",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1616419",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-1616419",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/1616419",
+					"sourceUrl": "https://vidprime.top/movie/1616419",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29119,15 +29132,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-1616419",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/1616419",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1616419",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-1616419",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/1616419",
@@ -29137,29 +29141,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1616419",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1616419",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1616419",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-1616419",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/1616419",
-					"sourceUrl": "https://vidprime.top/movie/1616419",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-1616419",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1616419",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1616419",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-1616419",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1616419",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1616419",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-1616419",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/1616419",
+					"sourceUrl": "https://arrowtv.net/watch/movie/1616419",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-1616419",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1616419",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1616419",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29184,11 +29197,11 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vr-mv-913290",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/913290",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/913290",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-vp-mv-913290",
+					"label": "VidPrime · Direct HD",
+					"embedUrl": "https://vidprime.top/movie/913290",
+					"sourceUrl": "https://vidprime.top/movie/913290",
+					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29202,15 +29215,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-aw-mv-913290",
-					"label": "ArrowTV · Watch HD",
-					"embedUrl": "https://arrowtv.net/watch/movie/913290",
-					"sourceUrl": "https://arrowtv.net/watch/movie/913290",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vs-mv-913290",
 					"label": "VidSrc · Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/913290",
@@ -29220,29 +29224,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-913290",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/913290",
-					"sourceUrl": "https://hnembed.cc/embed/movie/913290",
-					"sourceHost": "hnembed.cc",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vp-mv-913290",
-					"label": "VidPrime · Direct HD",
-					"embedUrl": "https://vidprime.top/movie/913290",
-					"sourceUrl": "https://vidprime.top/movie/913290",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-ae-mv-913290",
 					"label": "AutoEmbed · Backup HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/913290",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/913290",
 					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vr-mv-913290",
+					"label": "VidRift · Fast HD",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/913290",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/913290",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-aw-mv-913290",
+					"label": "ArrowTV · Watch HD",
+					"embedUrl": "https://arrowtv.net/watch/movie/913290",
+					"sourceUrl": "https://arrowtv.net/watch/movie/913290",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hn-mv-913290",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/913290",
+					"sourceUrl": "https://hnembed.cc/embed/movie/913290",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29278,13 +29291,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-ae-tt5753856",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt5753856-2-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt5753856",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt5753856",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt5753856",
+					"sourceUrl": "https://hdplay4u.tv/tt5753856",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-vp-tt5753856",
@@ -29310,6 +29324,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/tv/tt5753856/2/1",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt5753856",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt5753856-2-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt5753856",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29340,15 +29363,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-dGhlLXN1YnN0aX",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-substitute-season-1-webrip-hindi-full-series%2F&title=The%20Substitute%20(Season%201)%20%5BHindi%20%26%20Korean%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/the-substitute-season-1-webrip-hindi-full-series/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-hls-tt50164002",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, KO)",
 					"embedUrl": "/api/stream/hdplay/tt50164002.m3u8",
@@ -29358,22 +29372,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt50164002",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt50164002-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt50164002-1-1",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-dGhlLXN1YnN0aX",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-substitute-season-1-webrip-hindi-full-series%2F&title=The%20Substitute%20(Season%201)%20%5BHindi%20%26%20Korean%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/the-substitute-season-1-webrip-hindi-full-series/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt50164002",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt50164002&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt50164002&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt50164002",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt50164002",
+					"sourceUrl": "https://hdplay4u.tv/tt50164002",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt50164002",
@@ -29394,15 +29409,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt50164002",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt50164002/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt50164002/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt50164002",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt50164002",
@@ -29412,20 +29418,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt50164002",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt50164002-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt50164002-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt50164002",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt50164002/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt50164002/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt50164002",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt50164002&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt50164002&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt50164002",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt50164002",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt50164002",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt50164002",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt50164002?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt50164002",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29447,15 +29471,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-dGhlLWZ1cnRoZX",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-further-mis-adventures-of-cliff-booth-2026-hindi-webrip-full-movie%2F&title=The%20Further%20Mis-Adventures%20of%20Cliff%20Booth%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/the-further-mis-adventures-of-cliff-booth-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt36408401",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE)",
 					"embedUrl": "/api/stream/hdplay/tt36408401.m3u8",
@@ -29465,22 +29480,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36408401",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-dGhlLWZ1cnRoZX",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-further-mis-adventures-of-cliff-booth-2026-hindi-webrip-full-movie%2F&title=The%20Further%20Mis-Adventures%20of%20Cliff%20Booth%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/the-further-mis-adventures-of-cliff-booth-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt36408401",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt36408401",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt36408401",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt36408401",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt36408401",
+					"sourceUrl": "https://hdplay4u.tv/tt36408401",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt36408401",
@@ -29501,15 +29517,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt36408401",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36408401",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36408401",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt36408401",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt36408401",
@@ -29519,20 +29526,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt36408401",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt36408401",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt36408401",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt36408401",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt36408401",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt36408401",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt36408401",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt36408401",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt36408401",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt36408401",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt36408401",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt36408401",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt36408401",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29554,15 +29579,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-YmVhc3QtZ2FtZX",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fbeast-games-season-3-hindi-webrip-all-episodes%2F&title=Beast%20Games%20(Season%203)%20%5BHindi%20%26%20English%5D%20%26%20%5B%20%2FESub%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/beast-games-season-3-hindi-webrip-all-episodes/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-hls-tt31812476",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE, ML)",
 					"embedUrl": "/api/stream/hdplay/tt31812476.m3u8",
@@ -29572,22 +29588,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31812476",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt31812476-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt31812476-1-1",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-YmVhc3QtZ2FtZX",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fbeast-games-season-3-hindi-webrip-all-episodes%2F&title=Beast%20Games%20(Season%203)%20%5BHindi%20%26%20English%5D%20%26%20%5B%20%2FESub%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/beast-games-season-3-hindi-webrip-all-episodes/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt31812476",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt31812476&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt31812476&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt31812476",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt31812476",
+					"sourceUrl": "https://hdplay4u.tv/tt31812476",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt31812476",
@@ -29608,15 +29625,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt31812476",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt31812476/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt31812476/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt31812476",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt31812476",
@@ -29626,20 +29634,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt31812476",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt31812476-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt31812476-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt31812476",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt31812476/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt31812476/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt31812476",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt31812476&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt31812476&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt31812476",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt31812476",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt31812476",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt31812476",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt31812476?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt31812476",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29661,15 +29687,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-dHUtaGFpLW1lcm",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Ftu-hai-meri-kiran-2026-webrip-hindi-full-movie%2F&title=Tu%20Hai%20Meri%20Kiran%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/tu-hai-meri-kiran-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-hls-tt33321821",
 					"label": "Server 1 · Direct HLS (HI)",
 					"embedUrl": "/api/stream/hdplay/tt33321821.m3u8",
@@ -29679,22 +29696,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33321821",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-dHUtaGFpLW1lcm",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Ftu-hai-meri-kiran-2026-webrip-hindi-full-movie%2F&title=Tu%20Hai%20Meri%20Kiran%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/tu-hai-meri-kiran-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt33321821",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt33321821",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt33321821",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt33321821",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33321821",
+					"sourceUrl": "https://hdplay4u.tv/tt33321821",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt33321821",
@@ -29715,15 +29733,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt33321821",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33321821",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33321821",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt33321821",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt33321821",
@@ -29733,20 +29742,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt33321821",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt33321821",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt33321821",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt33321821",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt33321821",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt33321821",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt33321821",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt33321821",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt33321821",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt33321821",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt33321821",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt33321821",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt33321821",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29777,13 +29804,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tt5332206",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt5332206-2-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt5332206",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt5332206",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt5332206",
+					"sourceUrl": "https://hdplay4u.tv/tt5332206",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-vp-tt5332206",
@@ -29809,6 +29837,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/tv/tt5332206/2/1",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt5332206",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt5332206-2-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt5332206",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29848,13 +29885,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tt21357150",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt21357150",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt21357150",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt21357150",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt21357150",
+					"sourceUrl": "https://hdplay4u.tv/tt21357150",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-vp-tt21357150",
@@ -29880,6 +29918,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt21357150",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt21357150",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt21357150",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt21357150",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29910,15 +29957,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-dGhlLWNhdC1pbi",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-cat-in-the-hat-2026-hindi-webrip-full-movie%2F&title=The%20Cat%20in%20the%20Hat%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/the-cat-in-the-hat-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt2321555",
 					"label": "Server 1 · Direct HLS (EN, HI)",
 					"embedUrl": "/api/stream/hdplay/tt2321555.m3u8",
@@ -29928,22 +29966,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt2321555",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt2321555",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt2321555",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-dGhlLWNhdC1pbi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-cat-in-the-hat-2026-hindi-webrip-full-movie%2F&title=The%20Cat%20in%20the%20Hat%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/the-cat-in-the-hat-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt2321555",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt2321555",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt2321555",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt2321555",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt2321555",
+					"sourceUrl": "https://hdplay4u.tv/tt2321555",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt2321555",
@@ -29964,15 +30003,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt2321555",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt2321555",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt2321555",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt2321555",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt2321555",
@@ -29982,20 +30012,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt2321555",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt2321555",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt2321555",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt2321555",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt2321555",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt2321555",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt2321555",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt2321555",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt2321555",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt2321555",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt2321555",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt2321555",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt2321555",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt2321555",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt2321555",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30017,15 +30065,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-Y2l0aXplbi12aW",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fcitizen-vigilante-2026-hindi-bluray-full-movie%2F&title=Citizen%20Vigilante%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/citizen-vigilante-2026-hindi-bluray-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt35309713",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE)",
 					"embedUrl": "/api/stream/hdplay/tt35309713.m3u8",
@@ -30035,22 +30074,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt35309713",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt35309713",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt35309713",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-Y2l0aXplbi12aW",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fcitizen-vigilante-2026-hindi-bluray-full-movie%2F&title=Citizen%20Vigilante%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/citizen-vigilante-2026-hindi-bluray-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt35309713",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt35309713",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt35309713",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt35309713",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt35309713",
+					"sourceUrl": "https://hdplay4u.tv/tt35309713",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt35309713",
@@ -30071,15 +30111,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35309713",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt35309713",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt35309713",
@@ -30089,20 +30120,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt35309713",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt35309713",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt35309713",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt35309713",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt35309713",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt35309713",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt35309713",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt35309713",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt35309713",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt35309713",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt35309713",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt35309713",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt35309713",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt35309713",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt35309713",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30124,15 +30173,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-c2VuZ2tvbG8tcG",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fsengkolo-petaka-satu-suro-2026-webrip-hindi-full-movie%2F&title=Sengkolo%3A%20Petaka%20Satu%20Suro%20(2026)%20%5BHindi%20%26%20Indonesian%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/sengkolo-petaka-satu-suro-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-hls-tt39018561",
 					"label": "Server 1 · Direct HLS (HI)",
 					"embedUrl": "/api/stream/hdplay/tt39018561.m3u8",
@@ -30142,22 +30182,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39018561",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39018561",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39018561",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-c2VuZ2tvbG8tcG",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fsengkolo-petaka-satu-suro-2026-webrip-hindi-full-movie%2F&title=Sengkolo%3A%20Petaka%20Satu%20Suro%20(2026)%20%5BHindi%20%26%20Indonesian%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/sengkolo-petaka-satu-suro-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39018561",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39018561",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39018561",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt39018561",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39018561",
+					"sourceUrl": "https://hdplay4u.tv/tt39018561",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39018561",
@@ -30178,15 +30219,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39018561",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39018561",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39018561",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt39018561",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt39018561",
@@ -30196,20 +30228,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt39018561",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39018561",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39018561",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt39018561",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt39018561",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt39018561",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt39018561",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt39018561",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt39018561",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt39018561",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt39018561",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt39018561",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt39018561",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt39018561",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt39018561",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30254,15 +30304,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-a2lsbGVyLTIwMj",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fkiller-2026-hindi-webrip-full-movie%2F&title=Killer%20(2026)%20%5BHindi%20%26%20Telugu%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/killer-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-hls-tt47656914",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt47656914.m3u8",
@@ -30272,22 +30313,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt47656914",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-a2lsbGVyLTIwMj",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fkiller-2026-hindi-webrip-full-movie%2F&title=Killer%20(2026)%20%5BHindi%20%26%20Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/killer-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt47656914",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt47656914",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt47656914",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt47656914",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt47656914",
+					"sourceUrl": "https://hdplay4u.tv/tt47656914",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt47656914",
@@ -30308,15 +30350,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt47656914",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt47656914",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt47656914",
@@ -30326,20 +30359,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt47656914",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt47656914",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt47656914",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt47656914",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt47656914",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt47656914",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt47656914",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt47656914",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt47656914",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt47656914",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt47656914",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt47656914",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30361,15 +30412,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-dGhlLWNob3Nlbi",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-chosen-the-three-kings-2026-hindi-webrip-full-movie%2F&title=The%20Chosen%3A%20The%20Three%20Kings%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/the-chosen-the-three-kings-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt51000136",
 					"label": "Server 1 · Direct HLS (EN, HI)",
 					"embedUrl": "/api/stream/hdplay/tt51000136.m3u8",
@@ -30379,22 +30421,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt51000136",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-dGhlLWNob3Nlbi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-chosen-the-three-kings-2026-hindi-webrip-full-movie%2F&title=The%20Chosen%3A%20The%20Three%20Kings%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/the-chosen-the-three-kings-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt51000136",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt51000136",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt51000136",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt51000136",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt51000136",
+					"sourceUrl": "https://hdplay4u.tv/tt51000136",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt51000136",
@@ -30415,15 +30458,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt51000136",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt51000136",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt51000136",
@@ -30433,20 +30467,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt51000136",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt51000136",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt51000136",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt51000136",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt51000136",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt51000136",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt51000136",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt51000136",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt51000136",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt51000136",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt51000136",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt51000136",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30477,15 +30529,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tt31378509",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt31378509",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt31378509",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vp-tt31378509",
 					"label": "VidPrime · Direct HD",
 					"embedUrl": "https://vidprime.top/embed/movie/tt31378509",
@@ -30509,6 +30552,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt31378509",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt31378509",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt31378509",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt31378509",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30548,13 +30600,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-ae-tt27988879",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27988879",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27988879",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt27988879",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt27988879",
+					"sourceUrl": "https://hdplay4u.tv/tt27988879",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-vp-tt27988879",
@@ -30580,6 +30633,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt27988879",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt27988879",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27988879",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27988879",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30610,15 +30672,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-bXV0aW55LTIwMj",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fmutiny-2026-bluray-hindi-full-movie%2F&title=Mutiny%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/mutiny-2026-bluray-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt32338669",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE)",
 					"embedUrl": "/api/stream/hdplay/tt32338669.m3u8",
@@ -30628,22 +30681,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt32338669",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-bXV0aW55LTIwMj",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fmutiny-2026-bluray-hindi-full-movie%2F&title=Mutiny%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/mutiny-2026-bluray-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt32338669",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt32338669",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt32338669",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt32338669",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt32338669",
+					"sourceUrl": "https://hdplay4u.tv/tt32338669",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt32338669",
@@ -30664,15 +30718,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt32338669",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt32338669",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt32338669",
@@ -30682,20 +30727,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt32338669",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt32338669",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt32338669",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt32338669",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt32338669",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt32338669",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt32338669",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt32338669",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt32338669",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt32338669",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt32338669",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt32338669",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt32338669",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30717,15 +30780,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-bG92ZS1sb3R0ZX",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Flove-lottery-2026-hindi-webrip-full-movie%2F&title=Love%20Lottery%20(2026)%20%5BHindi%202.0%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/love-lottery-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-hls-tt40039371",
 					"label": "Server 1 · Direct HLS (HI)",
 					"embedUrl": "/api/stream/hdplay/tt40039371.m3u8",
@@ -30735,22 +30789,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40039371",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-bG92ZS1sb3R0ZX",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Flove-lottery-2026-hindi-webrip-full-movie%2F&title=Love%20Lottery%20(2026)%20%5BHindi%202.0%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/love-lottery-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt40039371",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt40039371",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt40039371",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt40039371",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt40039371",
+					"sourceUrl": "https://hdplay4u.tv/tt40039371",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt40039371",
@@ -30771,15 +30826,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt40039371",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40039371",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40039371",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt40039371",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt40039371",
@@ -30789,20 +30835,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt40039371",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt40039371",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt40039371",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt40039371",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt40039371",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt40039371",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt40039371",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt40039371",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt40039371",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt40039371",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt40039371",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt40039371",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt40039371",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30824,15 +30888,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-ZnJpc2NvLWtpbm",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Ffrisco-king-season-1-webrip-hindi-full-series%2F&title=Frisco%20King%20(Season%201)%20%5BHindi%20%26%20English%5D%20%26%20%7C%20Paramount%2B%20Series",
-					"sourceUrl": "https://new18.hdhub4u.cl/frisco-king-season-1-webrip-hindi-full-series/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt37196475",
 					"label": "Server 1 · Direct HLS (EN, HI)",
 					"embedUrl": "/api/stream/hdplay/tt37196475.m3u8",
@@ -30842,22 +30897,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37196475",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt37196475-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt37196475-1-1",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-ZnJpc2NvLWtpbm",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Ffrisco-king-season-1-webrip-hindi-full-series%2F&title=Frisco%20King%20(Season%201)%20%5BHindi%20%26%20English%5D%20%26%20%7C%20Paramount%2B%20Series",
+					"sourceUrl": "https://new18.hdhub4u.cl/frisco-king-season-1-webrip-hindi-full-series/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt37196475",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt37196475&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt37196475&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt37196475",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt37196475",
+					"sourceUrl": "https://hdplay4u.tv/tt37196475",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt37196475",
@@ -30878,15 +30934,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37196475",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt37196475/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt37196475/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt37196475",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt37196475",
@@ -30896,20 +30943,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt37196475",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt37196475-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt37196475-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt37196475",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt37196475/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt37196475/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt37196475",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt37196475&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt37196475&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt37196475",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt37196475",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt37196475",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt37196475",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt37196475?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt37196475",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30931,15 +30996,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-c2FjcmVkLWpld2",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fsacred-jewel-season-1-webrip-hindi-full-series%2F&title=Sacred%20Jewel%20(Season%201)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/sacred-jewel-season-1-webrip-hindi-full-series/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-hls-tt41939482",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE, ML, KO)",
 					"embedUrl": "/api/stream/hdplay/tt41939482.m3u8",
@@ -30949,22 +31005,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt41939482",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt41939482-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt41939482-1-1",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-c2FjcmVkLWpld2",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fsacred-jewel-season-1-webrip-hindi-full-series%2F&title=Sacred%20Jewel%20(Season%201)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/sacred-jewel-season-1-webrip-hindi-full-series/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt41939482",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt41939482&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt41939482&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt41939482",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt41939482",
+					"sourceUrl": "https://hdplay4u.tv/tt41939482",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt41939482",
@@ -30985,15 +31042,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt41939482",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt41939482/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt41939482/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt41939482",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt41939482",
@@ -31003,20 +31051,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt41939482",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt41939482-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt41939482-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt41939482",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt41939482/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt41939482/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt41939482",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt41939482&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt41939482&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt41939482",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt41939482",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt41939482",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt41939482",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt41939482?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt41939482",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -31070,15 +31136,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tt46182660",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt46182660-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt46182660",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vp-tt46182660",
 					"label": "VidPrime · Direct HD",
 					"embedUrl": "https://vidprime.top/embed/tv/tt46182660/1/1",
@@ -31102,6 +31159,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/tv/tt46182660/1/1",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt46182660",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt46182660-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt46182660",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31155,15 +31221,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-eW91ci1tb3RoZX",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fyour-mother-your-mother-your-mother-2026-webrip-hindi-full-movie%2F&title=Your%20Mother%20Your%20Mother%20Your%20Mother%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/your-mother-your-mother-your-mother-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt35856037",
 					"label": "Server 1 · Direct HLS (EN, HI)",
 					"embedUrl": "/api/stream/hdplay/tt35856037.m3u8",
@@ -31173,22 +31230,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt35856037",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-eW91ci1tb3RoZX",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fyour-mother-your-mother-your-mother-2026-webrip-hindi-full-movie%2F&title=Your%20Mother%20Your%20Mother%20Your%20Mother%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/your-mother-your-mother-your-mother-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt35856037",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt35856037",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt35856037",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt35856037",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt35856037",
+					"sourceUrl": "https://hdplay4u.tv/tt35856037",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt35856037",
@@ -31209,15 +31267,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35856037",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt35856037",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt35856037",
@@ -31227,20 +31276,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt35856037",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt35856037",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt35856037",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt35856037",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt35856037",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt35856037",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt35856037",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt35856037",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt35856037",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt35856037",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt35856037",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt35856037",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt35856037",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -31262,15 +31329,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-dGhlLTEyLWRhdG",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-12-dates-of-christmas-2026-webrip-hindi-full-movie%2F&title=The%2012%20Dates%20of%20Christmas%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/the-12-dates-of-christmas-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-hls-tt39219651",
 					"label": "Server 1 · Direct HLS (EN, HI)",
 					"embedUrl": "/api/stream/hdplay/tt39219651.m3u8",
@@ -31280,22 +31338,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39219651",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-dGhlLTEyLWRhdG",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-12-dates-of-christmas-2026-webrip-hindi-full-movie%2F&title=The%2012%20Dates%20of%20Christmas%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/the-12-dates-of-christmas-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39219651",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39219651",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39219651",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt39219651",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39219651",
+					"sourceUrl": "https://hdplay4u.tv/tt39219651",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39219651",
@@ -31316,15 +31375,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39219651",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39219651",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39219651",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt39219651",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt39219651",
@@ -31334,20 +31384,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt39219651",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt39219651",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt39219651",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt39219651",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt39219651",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt39219651",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt39219651",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt39219651",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt39219651",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt39219651",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt39219651",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt39219651",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt39219651",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -31369,15 +31437,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-dW5hY2N1c3RvbW",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Funaccustomed-earth-season-1-webrip-hindi-full-series%2F&title=Unaccustomed%20Earth%20(Season%201)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/unaccustomed-earth-season-1-webrip-hindi-full-series/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt36634761",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE, BN)",
 					"embedUrl": "/api/stream/hdplay/tt36634761.m3u8",
@@ -31387,22 +31446,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36634761",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt36634761-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt36634761-1-1",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-dW5hY2N1c3RvbW",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Funaccustomed-earth-season-1-webrip-hindi-full-series%2F&title=Unaccustomed%20Earth%20(Season%201)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/unaccustomed-earth-season-1-webrip-hindi-full-series/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt36634761",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt36634761&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt36634761&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt36634761",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt36634761",
+					"sourceUrl": "https://hdplay4u.tv/tt36634761",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt36634761",
@@ -31423,15 +31483,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt36634761",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt36634761/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt36634761/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt36634761",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt36634761",
@@ -31441,20 +31492,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt36634761",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt36634761-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt36634761-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt36634761",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt36634761/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt36634761/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt36634761",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt36634761&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt36634761&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt36634761",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt36634761",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt36634761",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt36634761",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt36634761?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt36634761",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -31485,13 +31554,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-ae-tt21908964",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt21908964-2-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt21908964",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt21908964",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt21908964",
+					"sourceUrl": "https://hdplay4u.tv/tt21908964",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-vp-tt21908964",
@@ -31517,6 +31587,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/tv/tt21908964/2/1",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt21908964",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt21908964-2-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt21908964",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31547,15 +31626,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-ZGV4dGVyLXJlc3",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fdexter-resurrection-season-2-webrip-hindi-full-series%2F&title=Dexter%3A%20Resurrection%20(Season%202)%20%5BHindi%20%26%20English%5D%20%26%20%7C%20Paramount%2B%20Series",
-					"sourceUrl": "https://new18.hdhub4u.cl/dexter-resurrection-season-2-webrip-hindi-full-series/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt33043892",
 					"label": "Server 1 · Direct HLS (EN, HI)",
 					"embedUrl": "/api/stream/hdplay/tt33043892.m3u8",
@@ -31565,22 +31635,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1440p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33043892",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt33043892-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt33043892-1-1",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-ZGV4dGVyLXJlc3",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fdexter-resurrection-season-2-webrip-hindi-full-series%2F&title=Dexter%3A%20Resurrection%20(Season%202)%20%5BHindi%20%26%20English%5D%20%26%20%7C%20Paramount%2B%20Series",
+					"sourceUrl": "https://new18.hdhub4u.cl/dexter-resurrection-season-2-webrip-hindi-full-series/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt33043892",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt33043892&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt33043892&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt33043892",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33043892",
+					"sourceUrl": "https://hdplay4u.tv/tt33043892",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt33043892",
@@ -31601,6 +31672,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt33043892",
+					"label": "VidSrc · Backup Series HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt33043892",
+					"sourceUrl": "https://vidsrc.to/embed/tv/tt33043892",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33043892",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt33043892-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt33043892-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt33043892",
 					"label": "ArrowTV · Watch Series HD",
 					"embedUrl": "https://arrowtv.net/watch/tv/tt33043892/1/1",
@@ -31610,11 +31699,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-vidsrc-tt33043892",
-					"label": "VidSrc · Backup Series HD",
-					"embedUrl": "https://vidsrc.to/embed/tv/tt33043892",
-					"sourceUrl": "https://vidsrc.to/embed/tv/tt33043892",
-					"sourceHost": "vidsrc.to",
+					"id": "srv-tp-multiembed-tt33043892",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt33043892&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt33043892&s=1&e=1",
+					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31626,15 +31715,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt33043892",
-					"label": "Backup · 1440p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt33043892?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt33043892",
-					"sourceHost": "hdplay4u.tv",
-					"kind": "iframe",
-					"quality": "1440p"
 				}
 			],
 			"downloads": [],
@@ -31654,15 +31734,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-aXNocW5hbWEtMj",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fishqnama-2026-punjabi-webrip-fulll-movie%2F&title=Ishqnama%20(2026)%20%5BPunjabi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/ishqnama-2026-punjabi-webrip-fulll-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt39949888",
 					"label": "Server 1 · Direct HLS (PA)",
 					"embedUrl": "/api/stream/hdplay/tt39949888.m3u8",
@@ -31672,22 +31743,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39949888",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39949888",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39949888",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-aXNocW5hbWEtMj",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fishqnama-2026-punjabi-webrip-fulll-movie%2F&title=Ishqnama%20(2026)%20%5BPunjabi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/ishqnama-2026-punjabi-webrip-fulll-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39949888",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39949888",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39949888",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt39949888",
+					"label": "HDPlay4u · Direct HD",
+					"embedUrl": "https://hdplay4u.tv/tt39949888",
+					"sourceUrl": "https://hdplay4u.tv/tt39949888",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39949888",
@@ -31708,15 +31780,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39949888",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39949888",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39949888",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt39949888",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt39949888",
@@ -31726,20 +31789,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt39949888",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39949888",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39949888",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt39949888",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt39949888",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt39949888",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt39949888",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt39949888",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt39949888",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt39949888",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt39949888",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt39949888",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt39949888",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt39949888",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt39949888",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -31761,15 +31842,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-cmF5LWd1bm4tMj",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fray-gunn-2026-hindi-webrip-full-movie%2F&title=Ray%20Gunn%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/ray-gunn-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-hls-tt18270542",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE)",
 					"embedUrl": "/api/stream/hdplay/tt18270542.m3u8",
@@ -31779,22 +31851,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt18270542",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt18270542",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt18270542",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-cmF5LWd1bm4tMj",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fray-gunn-2026-hindi-webrip-full-movie%2F&title=Ray%20Gunn%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/ray-gunn-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt18270542",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt18270542",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt18270542",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt18270542",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt18270542",
+					"sourceUrl": "https://hdplay4u.tv/tt18270542",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt18270542",
@@ -31815,15 +31888,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt18270542",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt18270542",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt18270542",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt18270542",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt18270542",
@@ -31833,20 +31897,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt18270542",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt18270542",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt18270542",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt18270542",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt18270542",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt18270542",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt18270542",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt18270542",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt18270542",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt18270542",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt18270542",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt18270542",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt18270542",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt18270542",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt18270542",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -31868,15 +31950,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-by1tLW9wZXJhdG",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fo-m-operation-mole-2026-hindi-webrip-full-movie%2F&title=O.M%3A%20Operation%20Mole%20(2026)%20%5BHindi%20%26%20Tamil%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/o-m-operation-mole-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt34515768",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt34515768.m3u8",
@@ -31886,22 +31959,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34515768",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34515768",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34515768",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-by1tLW9wZXJhdG",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fo-m-operation-mole-2026-hindi-webrip-full-movie%2F&title=O.M%3A%20Operation%20Mole%20(2026)%20%5BHindi%20%26%20Tamil%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/o-m-operation-mole-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt34515768",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt34515768",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt34515768",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt34515768",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt34515768",
+					"sourceUrl": "https://hdplay4u.tv/tt34515768",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt34515768",
@@ -31922,15 +31996,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34515768",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34515768",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34515768",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt34515768",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt34515768",
@@ -31940,20 +32005,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt34515768",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34515768",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34515768",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt34515768",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt34515768",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt34515768",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt34515768",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt34515768",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt34515768",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt34515768",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt34515768",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt34515768",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt34515768",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt34515768",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt34515768",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -31975,15 +32058,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-dWR0YS10ZWVyLT",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fudta-teer-2026-hindi-webrip-full-movie%2F&title=Udta%20Teer%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/udta-teer-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt31806773",
 					"label": "Server 1 · Direct HLS (HI)",
 					"embedUrl": "/api/stream/hdplay/tt31806773.m3u8",
@@ -31993,22 +32067,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31806773",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-dWR0YS10ZWVyLT",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fudta-teer-2026-hindi-webrip-full-movie%2F&title=Udta%20Teer%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/udta-teer-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt31806773",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt31806773",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt31806773",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt31806773",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt31806773",
+					"sourceUrl": "https://hdplay4u.tv/tt31806773",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt31806773",
@@ -32029,15 +32104,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt31806773",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31806773",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31806773",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt31806773",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt31806773",
@@ -32047,20 +32113,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt31806773",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt31806773",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt31806773",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt31806773",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt31806773",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt31806773",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt31806773",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt31806773",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt31806773",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt31806773",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt31806773",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt31806773",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt31806773",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -32082,15 +32166,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-bWVsY293LXBvbm",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fmelcow-pondicherry-2026-hindi-webrip-full-movie%2F&title=Melcow%20Pondicherry%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/melcow-pondicherry-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt41296534",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt41296534.m3u8",
@@ -32100,22 +32175,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt41296534",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-bWVsY293LXBvbm",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fmelcow-pondicherry-2026-hindi-webrip-full-movie%2F&title=Melcow%20Pondicherry%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/melcow-pondicherry-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt41296534",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt41296534",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt41296534",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt41296534",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt41296534",
+					"sourceUrl": "https://hdplay4u.tv/tt41296534",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt41296534",
@@ -32136,15 +32212,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt41296534",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt41296534",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt41296534",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt41296534",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt41296534",
@@ -32154,20 +32221,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt41296534",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt41296534",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt41296534",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt41296534",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt41296534",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt41296534",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt41296534",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt41296534",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt41296534",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt41296534",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt41296534",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt41296534",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt41296534",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -32189,15 +32274,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-Y2hvci1uaWthbC",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fchor-nikal-ke-bhaga-2-2026-hindi-webrip-full-movie%2F&title=Chor%20Nikal%20Ke%20Bhaga%202%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/chor-nikal-ke-bhaga-2-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt38354266",
 					"label": "Server 1 · Direct HLS (HI, TA, TE)",
 					"embedUrl": "/api/stream/hdplay/tt38354266.m3u8",
@@ -32207,22 +32283,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38354266",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38354266",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38354266",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-Y2hvci1uaWthbC",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fchor-nikal-ke-bhaga-2-2026-hindi-webrip-full-movie%2F&title=Chor%20Nikal%20Ke%20Bhaga%202%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/chor-nikal-ke-bhaga-2-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt38354266",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt38354266",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt38354266",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt38354266",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38354266",
+					"sourceUrl": "https://hdplay4u.tv/tt38354266",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt38354266",
@@ -32243,15 +32320,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38354266",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38354266",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38354266",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt38354266",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt38354266",
@@ -32261,20 +32329,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt38354266",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38354266",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38354266",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt38354266",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt38354266",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt38354266",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt38354266",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt38354266",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt38354266",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt38354266",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt38354266",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt38354266",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt38354266",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt38354266",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt38354266",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -32296,15 +32382,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-ZW5lLXJlcGVhdC",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fene-repeat-2026-hindi-webrip-full-movie%2F&title=ENE%20Repeat%20(2026)%20%5BHindi%20%26%20Telugu%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/ene-repeat-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt37501891",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt37501891.m3u8",
@@ -32314,22 +32391,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37501891",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-ZW5lLXJlcGVhdC",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fene-repeat-2026-hindi-webrip-full-movie%2F&title=ENE%20Repeat%20(2026)%20%5BHindi%20%26%20Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/ene-repeat-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt37501891",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt37501891",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt37501891",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt37501891",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt37501891",
+					"sourceUrl": "https://hdplay4u.tv/tt37501891",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt37501891",
@@ -32350,15 +32428,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37501891",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37501891",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37501891",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt37501891",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt37501891",
@@ -32368,20 +32437,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt37501891",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt37501891",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt37501891",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt37501891",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt37501891",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt37501891",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt37501891",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt37501891",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt37501891",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt37501891",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt37501891",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt37501891",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt37501891",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -32403,15 +32490,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-bmluZS10by1zaX",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fnine-to-six-season-1-webrip-hindi-full-series%2F&title=Nine%20to%20Six%20(Season%201)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/nine-to-six-season-1-webrip-hindi-full-series/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-hls-tt41743360",
 					"label": "Server 1 · Direct HLS (EN, HI, KO)",
 					"embedUrl": "/api/stream/hdplay/tt41743360.m3u8",
@@ -32421,22 +32499,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt41743360",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt41743360-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt41743360-1-1",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-bmluZS10by1zaX",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fnine-to-six-season-1-webrip-hindi-full-series%2F&title=Nine%20to%20Six%20(Season%201)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/nine-to-six-season-1-webrip-hindi-full-series/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt41743360",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt41743360&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt41743360&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt41743360",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt41743360",
+					"sourceUrl": "https://hdplay4u.tv/tt41743360",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt41743360",
@@ -32457,15 +32536,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt41743360",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt41743360/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt41743360/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt41743360",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt41743360",
@@ -32475,20 +32545,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt41743360",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt41743360-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt41743360-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt41743360",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt41743360/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt41743360/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt41743360",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt41743360&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt41743360&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt41743360",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt41743360",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt41743360",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt41743360",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt41743360?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt41743360",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -32519,13 +32607,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tt0445883",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt0445883-9-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt0445883",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt0445883",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt0445883",
+					"sourceUrl": "https://hdplay4u.tv/tt0445883",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-vp-tt0445883",
@@ -32551,6 +32640,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/tv/tt0445883/9/1",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt0445883",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt0445883-9-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt0445883",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32581,15 +32679,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-YmFuZGFhLXNpbm",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fbandaa-singh-chaudhary-2026-webrip-hindi-full-movie%2F&title=Bandaa%20Singh%20Chaudhary%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/bandaa-singh-chaudhary-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt33529930",
 					"label": "Server 1 · Direct HLS (HI)",
 					"embedUrl": "/api/stream/hdplay/tt33529930.m3u8",
@@ -32599,22 +32688,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33529930",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-YmFuZGFhLXNpbm",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fbandaa-singh-chaudhary-2026-webrip-hindi-full-movie%2F&title=Bandaa%20Singh%20Chaudhary%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/bandaa-singh-chaudhary-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt33529930",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt33529930",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt33529930",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt33529930",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33529930",
+					"sourceUrl": "https://hdplay4u.tv/tt33529930",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt33529930",
@@ -32635,6 +32725,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt33529930",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt33529930",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt33529930",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33529930",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt33529930",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33529930",
@@ -32644,11 +32752,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-vidsrc-tt33529930",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt33529930",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt33529930",
-					"sourceHost": "vidsrc.to",
+					"id": "srv-tp-multiembed-tt33529930",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt33529930",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt33529930",
+					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32660,15 +32768,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt33529930",
-					"label": "Backup · 4K Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt33529930",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt33529930",
-					"sourceHost": "hdplay4u.tv",
-					"kind": "iframe",
-					"quality": "4K"
 				}
 			],
 			"downloads": [],
@@ -32697,13 +32796,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-ae-tt6470478",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt6470478-7-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt6470478",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt6470478",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt6470478",
+					"sourceUrl": "https://hdplay4u.tv/tt6470478",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-vp-tt6470478",
@@ -32729,6 +32829,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/tv/tt6470478/7/1",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt6470478",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt6470478-7-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt6470478",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32768,15 +32877,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tt51200460",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt51200460",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt51200460",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vp-tt51200460",
 					"label": "VidPrime · Direct HD",
 					"embedUrl": "https://vidprime.top/embed/movie/tt51200460",
@@ -32800,6 +32900,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt51200460",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt51200460",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt51200460",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt51200460",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32839,15 +32948,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tt29225502",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt29225502",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt29225502",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vp-tt29225502",
 					"label": "VidPrime · Direct HD",
 					"embedUrl": "https://vidprime.top/embed/movie/tt29225502",
@@ -32871,6 +32971,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt29225502",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt29225502",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt29225502",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt29225502",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32901,15 +33010,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-a2xhcmEtYW5kLX",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fklara-and-the-sun-2026-webrip-hindi-full-movie%2F&title=Klara%20and%20the%20Sun%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/klara-and-the-sun-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt14371256",
 					"label": "Server 1 · Direct HLS (EN, HI)",
 					"embedUrl": "/api/stream/hdplay/tt14371256.m3u8",
@@ -32919,22 +33019,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt14371256",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt14371256",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt14371256",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-a2xhcmEtYW5kLX",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fklara-and-the-sun-2026-webrip-hindi-full-movie%2F&title=Klara%20and%20the%20Sun%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/klara-and-the-sun-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt14371256",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt14371256",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt14371256",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt14371256",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt14371256",
+					"sourceUrl": "https://hdplay4u.tv/tt14371256",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt14371256",
@@ -32955,15 +33056,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt14371256",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt14371256",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt14371256",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt14371256",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt14371256",
@@ -32973,20 +33065,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt14371256",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt14371256",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt14371256",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt14371256",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt14371256",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt14371256",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt14371256",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt14371256",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt14371256",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt14371256",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt14371256",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt14371256",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt14371256",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt14371256",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt14371256",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -33031,15 +33141,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-ZmFsbC0yLWRlYW",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Ffall-2-deadpoint-2026-hindi-bluray-full-movie%2F&title=Fall%202%3A%20Deadpoint%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/fall-2-deadpoint-2026-hindi-bluray-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt31192372",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE)",
 					"embedUrl": "/api/stream/hdplay/tt31192372.m3u8",
@@ -33049,22 +33150,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31192372",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt31192372",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt31192372",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-ZmFsbC0yLWRlYW",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Ffall-2-deadpoint-2026-hindi-bluray-full-movie%2F&title=Fall%202%3A%20Deadpoint%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/fall-2-deadpoint-2026-hindi-bluray-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt31192372",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt31192372",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt31192372",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt31192372",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt31192372",
+					"sourceUrl": "https://hdplay4u.tv/tt31192372",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt31192372",
@@ -33085,15 +33187,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt31192372",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31192372",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31192372",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt31192372",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt31192372",
@@ -33103,20 +33196,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt31192372",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt31192372",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt31192372",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt31192372",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt31192372",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt31192372",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt31192372",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt31192372",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt31192372",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt31192372",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt31192372",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt31192372",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt31192372",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt31192372",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt31192372",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -33138,15 +33249,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-YmFkLWRheS0yMD",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fbad-day-2026-webrip-hindi-full-movie%2F&title=Bad%20Day%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/bad-day-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt37593192",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE)",
 					"embedUrl": "/api/stream/hdplay/tt37593192.m3u8",
@@ -33156,22 +33258,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37593192",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37593192",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37593192",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-YmFkLWRheS0yMD",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fbad-day-2026-webrip-hindi-full-movie%2F&title=Bad%20Day%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/bad-day-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt37593192",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt37593192",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt37593192",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt37593192",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt37593192",
+					"sourceUrl": "https://hdplay4u.tv/tt37593192",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt37593192",
@@ -33192,15 +33295,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37593192",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37593192",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37593192",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt37593192",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt37593192",
@@ -33210,20 +33304,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt37593192",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37593192",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37593192",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt37593192",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt37593192",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt37593192",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt37593192",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt37593192",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt37593192",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt37593192",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt37593192",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt37593192",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt37593192",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt37593192",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt37593192",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -33245,15 +33357,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-cHJveGllcy0yMD",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fproxies-2026-hindi-webrip-full-movie%2F&title=Proxies%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/proxies-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt38973703",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE, ES)",
 					"embedUrl": "/api/stream/hdplay/tt38973703.m3u8",
@@ -33263,22 +33366,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38973703",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38973703",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38973703",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-cHJveGllcy0yMD",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fproxies-2026-hindi-webrip-full-movie%2F&title=Proxies%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/proxies-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt38973703",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt38973703",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt38973703",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt38973703",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38973703",
+					"sourceUrl": "https://hdplay4u.tv/tt38973703",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt38973703",
@@ -33299,15 +33403,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38973703",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38973703",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38973703",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt38973703",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt38973703",
@@ -33317,20 +33412,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt38973703",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38973703",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38973703",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt38973703",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt38973703",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt38973703",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt38973703",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt38973703",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt38973703",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt38973703",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt38973703",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt38973703",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt38973703",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt38973703",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt38973703",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -33352,15 +33465,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-YmhvZ2ktMjAyNi",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fbhogi-2026-hindi-webrip-full-movie%2F&title=Bhogi%20(2026)%20%5BHindi%20%26%20Telugu%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/bhogi-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt33056753",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, KN)",
 					"embedUrl": "/api/stream/hdplay/tt33056753.m3u8",
@@ -33370,22 +33474,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33056753",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33056753",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33056753",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-YmhvZ2ktMjAyNi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fbhogi-2026-hindi-webrip-full-movie%2F&title=Bhogi%20(2026)%20%5BHindi%20%26%20Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/bhogi-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt33056753",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt33056753",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt33056753",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt33056753",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33056753",
+					"sourceUrl": "https://hdplay4u.tv/tt33056753",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt33056753",
@@ -33406,15 +33511,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt33056753",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33056753",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33056753",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt33056753",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt33056753",
@@ -33424,20 +33520,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt33056753",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33056753",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33056753",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt33056753",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt33056753",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt33056753",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt33056753",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt33056753",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt33056753",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt33056753",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt33056753",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt33056753",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt33056753",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt33056753",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt33056753",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -33459,15 +33573,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-aXRsbHUtYXJqdW",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fitllu-arjuna-2026-hindi-webrip-full-movie%2F&title=Itllu%20Arjuna%20(2026)%20%5BHindi%20%26%20Telugu%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/itllu-arjuna-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt39131708",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt39131708.m3u8",
@@ -33477,22 +33582,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39131708",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39131708",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39131708",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-aXRsbHUtYXJqdW",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fitllu-arjuna-2026-hindi-webrip-full-movie%2F&title=Itllu%20Arjuna%20(2026)%20%5BHindi%20%26%20Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/itllu-arjuna-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39131708",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39131708",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39131708",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt39131708",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39131708",
+					"sourceUrl": "https://hdplay4u.tv/tt39131708",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39131708",
@@ -33513,15 +33619,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39131708",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39131708",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39131708",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt39131708",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt39131708",
@@ -33531,20 +33628,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt39131708",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39131708",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39131708",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt39131708",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt39131708",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt39131708",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt39131708",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt39131708",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt39131708",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt39131708",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt39131708",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt39131708",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt39131708",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt39131708",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt39131708",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -33566,15 +33681,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-ZG5rLTIwMjYtaG",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fdnk-2026-hindi-webrip-full-movie%2F&title=DNK%20(2026)%20%5BHindi%20%26%20Telugu%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/dnk-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt43738410",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt43738410.m3u8",
@@ -33584,22 +33690,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt43738410",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt43738410",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt43738410",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-ZG5rLTIwMjYtaG",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fdnk-2026-hindi-webrip-full-movie%2F&title=DNK%20(2026)%20%5BHindi%20%26%20Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/dnk-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt43738410",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt43738410",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt43738410",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt43738410",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt43738410",
+					"sourceUrl": "https://hdplay4u.tv/tt43738410",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt43738410",
@@ -33620,15 +33727,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt43738410",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt43738410",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt43738410",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt43738410",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt43738410",
@@ -33638,20 +33736,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt43738410",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt43738410",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt43738410",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt43738410",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt43738410",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt43738410",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt43738410",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt43738410",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt43738410",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt43738410",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt43738410",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt43738410",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt43738410",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt43738410",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt43738410",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -33673,15 +33789,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-YWFyYW0tMjAyNi",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Faaram-2026-hindi-webrip-full-movie%2F&title=Aaram%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/aaram-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt39460608",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt39460608.m3u8",
@@ -33691,22 +33798,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39460608",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39460608",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39460608",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-YWFyYW0tMjAyNi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Faaram-2026-hindi-webrip-full-movie%2F&title=Aaram%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/aaram-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39460608",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39460608",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39460608",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt39460608",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39460608",
+					"sourceUrl": "https://hdplay4u.tv/tt39460608",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39460608",
@@ -33727,15 +33835,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39460608",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39460608",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39460608",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt39460608",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt39460608",
@@ -33745,20 +33844,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt39460608",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39460608",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39460608",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt39460608",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt39460608",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt39460608",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt39460608",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt39460608",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt39460608",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt39460608",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt39460608",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt39460608",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt39460608",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt39460608",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt39460608",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -33780,15 +33897,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-bmF5eWktbmF2ZW",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fnayyi-navelli-2026-hindi-webrip-full-movie%2F&title=Nayyi%20Navelli%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/nayyi-navelli-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt40855841",
 					"label": "Server 1 · Direct HLS (HI, TA, TE)",
 					"embedUrl": "/api/stream/hdplay/tt40855841.m3u8",
@@ -33798,22 +33906,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40855841",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40855841",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40855841",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-bmF5eWktbmF2ZW",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fnayyi-navelli-2026-hindi-webrip-full-movie%2F&title=Nayyi%20Navelli%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/nayyi-navelli-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt40855841",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt40855841",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt40855841",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt40855841",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt40855841",
+					"sourceUrl": "https://hdplay4u.tv/tt40855841",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt40855841",
@@ -33834,15 +33943,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt40855841",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40855841",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40855841",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt40855841",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt40855841",
@@ -33852,20 +33952,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt40855841",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40855841",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40855841",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt40855841",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt40855841",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt40855841",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt40855841",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt40855841",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt40855841",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt40855841",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt40855841",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt40855841",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt40855841",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt40855841",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt40855841",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -33887,15 +34005,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-am9obi1kb2UtMj",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fjohn-doe-2026-hindi-webrip-full-movie%2F&title=John%20Doe%20(2026)%20%5BHindi%20%26%20Tamil%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/john-doe-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt49855692",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt49855692.m3u8",
@@ -33905,22 +34014,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt49855692",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt49855692",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt49855692",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-am9obi1kb2UtMj",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fjohn-doe-2026-hindi-webrip-full-movie%2F&title=John%20Doe%20(2026)%20%5BHindi%20%26%20Tamil%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/john-doe-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt49855692",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt49855692",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt49855692",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt49855692",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt49855692",
+					"sourceUrl": "https://hdplay4u.tv/tt49855692",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt49855692",
@@ -33941,15 +34051,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt49855692",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt49855692",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt49855692",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt49855692",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt49855692",
@@ -33959,20 +34060,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt49855692",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt49855692",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt49855692",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt49855692",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt49855692",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt49855692",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt49855692",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt49855692",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt49855692",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt49855692",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt49855692",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt49855692",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt49855692",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt49855692",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt49855692",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -33994,15 +34113,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-cHJhaGFhci10aG",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fprahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-webrip-full-movie%2F&title=Prahaar%3A%20The%20Untold%20Story%20of%20Ujjwal%20Nikam%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/prahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt28773062",
 					"label": "Server 1 · Direct HLS (HI)",
 					"embedUrl": "/api/stream/hdplay/tt28773062.m3u8",
@@ -34012,22 +34122,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt28773062",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt28773062",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt28773062",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-cHJhaGFhci10aG",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fprahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-webrip-full-movie%2F&title=Prahaar%3A%20The%20Untold%20Story%20of%20Ujjwal%20Nikam%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/prahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt28773062",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt28773062",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt28773062",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt28773062",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt28773062",
+					"sourceUrl": "https://hdplay4u.tv/tt28773062",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt28773062",
@@ -34048,15 +34159,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt28773062",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt28773062",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt28773062",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt28773062",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt28773062",
@@ -34066,20 +34168,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt28773062",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt28773062",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt28773062",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt28773062",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt28773062",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt28773062",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt28773062",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt28773062",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt28773062",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt28773062",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt28773062",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt28773062",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt28773062",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt28773062",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt28773062",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -34101,15 +34221,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-dGhlLW11cmRlci",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-murder-of-jonbenet-ramsey-season-1-webrip-hindi-full-series%2F&title=The%20Murder%20of%20JonBen%C3%A9t%20Ramsey%20(Season%201)%20%5BHindi%20%26%20English%5D%20%26%20%7C%20NF%20Series",
-					"sourceUrl": "https://new18.hdhub4u.cl/the-murder-of-jonbenet-ramsey-season-1-webrip-hindi-full-series/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt31614143",
 					"label": "Server 1 · Direct HLS (EN, HI)",
 					"embedUrl": "/api/stream/hdplay/tt31614143.m3u8",
@@ -34119,22 +34230,13 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31614143",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt31614143-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt31614143-1-1",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-multiembed-tt31614143",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt31614143&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt31614143&s=1&e=1",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-dGhlLW11cmRlci",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-murder-of-jonbenet-ramsey-season-1-webrip-hindi-full-series%2F&title=The%20Murder%20of%20JonBen%C3%A9t%20Ramsey%20(Season%201)%20%5BHindi%20%26%20English%5D%20%26%20%7C%20NF%20Series",
+					"sourceUrl": "https://new18.hdhub4u.cl/the-murder-of-jonbenet-ramsey-season-1-webrip-hindi-full-series/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
 					"id": "srv-tp-vidprime-tt31614143",
@@ -34155,15 +34257,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt31614143",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt31614143/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt31614143/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt31614143",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt31614143",
@@ -34173,20 +34266,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt31614143",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt31614143-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt31614143-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt31614143",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt31614143/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt31614143/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt31614143",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt31614143&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt31614143&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt31614143",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt31614143",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt31614143",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt31614143",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt31614143?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt31614143",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -34208,15 +34319,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-Ym91bWEtMjAyNi",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fbouma-2026-hindi-webrip-full-movie%2F&title=Bouma%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/bouma-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt44878818",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt44878818.m3u8",
@@ -34226,22 +34328,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt44878818",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt44878818",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt44878818",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-Ym91bWEtMjAyNi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fbouma-2026-hindi-webrip-full-movie%2F&title=Bouma%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/bouma-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt44878818",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt44878818",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt44878818",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt44878818",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt44878818",
+					"sourceUrl": "https://hdplay4u.tv/tt44878818",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt44878818",
@@ -34262,15 +34365,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt44878818",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt44878818",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt44878818",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt44878818",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt44878818",
@@ -34280,20 +34374,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt44878818",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt44878818",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt44878818",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt44878818",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt44878818",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt44878818",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt44878818",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt44878818",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt44878818",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt44878818",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt44878818",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt44878818",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt44878818",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt44878818",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt44878818",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -34315,15 +34427,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-aG93LXRvLXJvYi",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fhow-to-rob-a-bank-2026-webrip-hindi-full-movie%2F&title=How%20to%20Rob%20a%20Bank%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/how-to-rob-a-bank-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt35866986",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt35866986.m3u8",
@@ -34333,22 +34436,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt35866986",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt35866986",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt35866986",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-aG93LXRvLXJvYi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fhow-to-rob-a-bank-2026-webrip-hindi-full-movie%2F&title=How%20to%20Rob%20a%20Bank%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/how-to-rob-a-bank-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt35866986",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt35866986",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt35866986",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt35866986",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt35866986",
+					"sourceUrl": "https://hdplay4u.tv/tt35866986",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt35866986",
@@ -34369,15 +34473,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35866986",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35866986",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35866986",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt35866986",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt35866986",
@@ -34387,20 +34482,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt35866986",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt35866986",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt35866986",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt35866986",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt35866986",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt35866986",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt35866986",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt35866986",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt35866986",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt35866986",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt35866986",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt35866986",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt35866986",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt35866986",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt35866986",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -34422,15 +34535,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-dGhlLWRldmlscy",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-devils-hour-season-3-hindi-webrip-all-episodes%2F&title=The%20Devil's%20Hour%20(Season%203)%20%5BHindi%20%26%20English%5D%20%26%20%5BALL%20Episodes%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/the-devils-hour-season-3-hindi-webrip-all-episodes/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt14379784",
 					"label": "Server 1 · Direct HLS (EN, HI)",
 					"embedUrl": "/api/stream/hdplay/tt14379784.m3u8",
@@ -34440,22 +34544,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt14379784",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt14379784-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt14379784-1-1",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-dGhlLWRldmlscy",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-devils-hour-season-3-hindi-webrip-all-episodes%2F&title=The%20Devil's%20Hour%20(Season%203)%20%5BHindi%20%26%20English%5D%20%26%20%5BALL%20Episodes%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/the-devils-hour-season-3-hindi-webrip-all-episodes/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt14379784",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt14379784&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt14379784&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt14379784",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt14379784",
+					"sourceUrl": "https://hdplay4u.tv/tt14379784",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt14379784",
@@ -34476,15 +34581,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt14379784",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt14379784/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt14379784/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt14379784",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt14379784",
@@ -34494,20 +34590,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt14379784",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt14379784-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt14379784-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt14379784",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt14379784/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt14379784/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt14379784",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt14379784&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt14379784&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt14379784",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt14379784",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt14379784",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt14379784",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt14379784?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt14379784",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -34538,15 +34652,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tt27610832",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27610832",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27610832",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vp-tt27610832",
 					"label": "VidPrime · Direct HD",
 					"embedUrl": "https://vidprime.top/embed/movie/tt27610832",
@@ -34570,6 +34675,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt27610832",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt27610832",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27610832",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27610832",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34609,15 +34723,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tt38840418",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38840418",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38840418",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vp-tt38840418",
 					"label": "VidPrime · Direct HD",
 					"embedUrl": "https://vidprime.top/embed/movie/tt38840418",
@@ -34641,6 +34746,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt38840418",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt38840418",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38840418",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38840418",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34671,15 +34785,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-Y2xheWZhY2UtMj",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fclayface-2026-webrip-hindi-full-movie%2F&title=Clayface%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/clayface-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt34890576",
 					"label": "Server 1 · Direct HLS (EN, HI)",
 					"embedUrl": "/api/stream/hdplay/tt34890576.m3u8",
@@ -34689,22 +34794,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34890576",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34890576",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34890576",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-Y2xheWZhY2UtMj",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fclayface-2026-webrip-hindi-full-movie%2F&title=Clayface%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/clayface-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt34890576",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt34890576",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt34890576",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt34890576",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt34890576",
+					"sourceUrl": "https://hdplay4u.tv/tt34890576",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt34890576",
@@ -34725,15 +34831,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34890576",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34890576",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34890576",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt34890576",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt34890576",
@@ -34743,20 +34840,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt34890576",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34890576",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34890576",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt34890576",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt34890576",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt34890576",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt34890576",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt34890576",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt34890576",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt34890576",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt34890576",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt34890576",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt34890576",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt34890576",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt34890576",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -34778,15 +34893,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-b3JpamluYWwtMj",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Forijinal-2026-webrip-hindi-full-movie%2F&title=Orijinal%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/orijinal-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt43986787",
 					"label": "Server 1 · Direct HLS (HI, ML)",
 					"embedUrl": "/api/stream/hdplay/tt43986787.m3u8",
@@ -34796,22 +34902,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt43986787",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt43986787",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt43986787",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-b3JpamluYWwtMj",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Forijinal-2026-webrip-hindi-full-movie%2F&title=Orijinal%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/orijinal-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt43986787",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt43986787",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt43986787",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt43986787",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt43986787",
+					"sourceUrl": "https://hdplay4u.tv/tt43986787",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt43986787",
@@ -34832,15 +34939,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt43986787",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt43986787",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt43986787",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt43986787",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt43986787",
@@ -34850,20 +34948,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt43986787",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt43986787",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt43986787",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt43986787",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt43986787",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt43986787",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt43986787",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt43986787",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt43986787",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt43986787",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt43986787",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt43986787",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt43986787",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt43986787",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt43986787",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -34908,15 +35024,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-c2NlbmUtMjAyNi",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fscene-2026-hindi-webrip-full-movie%2F&title=Scene%20(2026)%20%5BHindi%20%26%20Tamil%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/scene-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt38192494",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt38192494.m3u8",
@@ -34926,22 +35033,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38192494",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38192494",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38192494",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-c2NlbmUtMjAyNi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fscene-2026-hindi-webrip-full-movie%2F&title=Scene%20(2026)%20%5BHindi%20%26%20Tamil%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/scene-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt38192494",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt38192494",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt38192494",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt38192494",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38192494",
+					"sourceUrl": "https://hdplay4u.tv/tt38192494",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt38192494",
@@ -34962,6 +35070,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt38192494",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt38192494",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt38192494",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38192494",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38192494",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38192494",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt38192494",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38192494",
@@ -34971,11 +35097,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-vidsrc-tt38192494",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt38192494",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt38192494",
-					"sourceHost": "vidsrc.to",
+					"id": "srv-tp-multiembed-tt38192494",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt38192494",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt38192494",
+					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34987,15 +35113,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt38192494",
-					"label": "Backup · 4K Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt38192494",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt38192494",
-					"sourceHost": "hdplay4u.tv",
-					"kind": "iframe",
-					"quality": "4K"
 				}
 			],
 			"downloads": [],
@@ -35024,15 +35141,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-ae-tt34382912",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34382912",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34382912",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vp-tt34382912",
 					"label": "VidPrime · Direct HD",
 					"embedUrl": "https://vidprime.top/embed/movie/tt34382912",
@@ -35056,6 +35164,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt34382912",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt34382912",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34382912",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34382912",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35086,15 +35203,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-am8tYmFjaGF5LW",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fjo-bachay-hain-sang-samait-lo-season-1-urdu-webrip-all-episodes%2F&title=Jo%20Bachay%20Hain%20Sang%20Samait%20Lo%20(Season%201)%20%5BUrdu%20%5D%20%26%20HD%20%5BNF%20Series%5D%20%5BPart-1%20Added%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/jo-bachay-hain-sang-samait-lo-season-1-urdu-webrip-all-episodes/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt28756872",
 					"label": "Server 1 · Direct HLS (EN, HI)",
 					"embedUrl": "/api/stream/hdplay/tt28756872.m3u8",
@@ -35104,22 +35212,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt28756872",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt28756872-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt28756872-1-1",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-am8tYmFjaGF5LW",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fjo-bachay-hain-sang-samait-lo-season-1-urdu-webrip-all-episodes%2F&title=Jo%20Bachay%20Hain%20Sang%20Samait%20Lo%20(Season%201)%20%5BUrdu%20%5D%20%26%20HD%20%5BNF%20Series%5D%20%5BPart-1%20Added%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/jo-bachay-hain-sang-samait-lo-season-1-urdu-webrip-all-episodes/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt28756872",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt28756872&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt28756872&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt28756872",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt28756872",
+					"sourceUrl": "https://hdplay4u.tv/tt28756872",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt28756872",
@@ -35140,15 +35249,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt28756872",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt28756872/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt28756872/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt28756872",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt28756872",
@@ -35158,20 +35258,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt28756872",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt28756872-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt28756872-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt28756872",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt28756872/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt28756872/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt28756872",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt28756872&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt28756872&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt28756872",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt28756872",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt28756872",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt28756872",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt28756872?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt28756872",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -35239,15 +35357,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-cHJhZGhhbWEtZH",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fpradhama-drishtiya-kuttakkar-2026-hindi-org-webrip-full-movie%2F&title=Pradhama%20Drishtiya%20Kuttakkar%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/pradhama-drishtiya-kuttakkar-2026-hindi-org-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt38265603",
 					"label": "Server 1 · Direct HLS (HI, ML)",
 					"embedUrl": "/api/stream/hdplay/tt38265603.m3u8",
@@ -35257,22 +35366,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38265603",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38265603",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38265603",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-cHJhZGhhbWEtZH",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fpradhama-drishtiya-kuttakkar-2026-hindi-org-webrip-full-movie%2F&title=Pradhama%20Drishtiya%20Kuttakkar%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/pradhama-drishtiya-kuttakkar-2026-hindi-org-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt38265603",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt38265603",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt38265603",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt38265603",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38265603",
+					"sourceUrl": "https://hdplay4u.tv/tt38265603",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt38265603",
@@ -35293,15 +35403,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38265603",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38265603",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38265603",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt38265603",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt38265603",
@@ -35311,20 +35412,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt38265603",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38265603",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38265603",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt38265603",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt38265603",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt38265603",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt38265603",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt38265603",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt38265603",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt38265603",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt38265603",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt38265603",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt38265603",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt38265603",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt38265603",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -35346,15 +35465,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-ZGFsaW1iLTIwMj",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fdalimb-2026-hindi-webrip-full-movie%2F&title=Dalimb%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/dalimb-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt40415766",
 					"label": "Server 1 · Direct HLS (HI)",
 					"embedUrl": "/api/stream/hdplay/tt40415766.m3u8",
@@ -35364,22 +35474,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40415766",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40415766",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40415766",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-ZGFsaW1iLTIwMj",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fdalimb-2026-hindi-webrip-full-movie%2F&title=Dalimb%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/dalimb-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt40415766",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt40415766",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt40415766",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt40415766",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt40415766",
+					"sourceUrl": "https://hdplay4u.tv/tt40415766",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt40415766",
@@ -35400,15 +35511,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt40415766",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40415766",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40415766",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt40415766",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt40415766",
@@ -35418,20 +35520,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt40415766",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40415766",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40415766",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt40415766",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt40415766",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt40415766",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt40415766",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt40415766",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt40415766",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt40415766",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt40415766",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt40415766",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt40415766",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt40415766",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt40415766",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -35453,15 +35573,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-aW4tYS1ob2xpZG",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fin-a-holidaze-2026-hindi-webrip-full-movie%2F&title=In%20a%20Holidaze%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/in-a-holidaze-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt34691287",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE)",
 					"embedUrl": "/api/stream/hdplay/tt34691287.m3u8",
@@ -35471,22 +35582,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34691287",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34691287",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34691287",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-aW4tYS1ob2xpZG",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fin-a-holidaze-2026-hindi-webrip-full-movie%2F&title=In%20a%20Holidaze%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/in-a-holidaze-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt34691287",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt34691287",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt34691287",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt34691287",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt34691287",
+					"sourceUrl": "https://hdplay4u.tv/tt34691287",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt34691287",
@@ -35507,15 +35619,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34691287",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34691287",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34691287",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt34691287",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt34691287",
@@ -35525,20 +35628,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt34691287",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34691287",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34691287",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt34691287",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt34691287",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt34691287",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt34691287",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt34691287",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt34691287",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt34691287",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt34691287",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt34691287",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt34691287",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt34691287",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt34691287",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -35560,15 +35681,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-aG9wZS0yMDI2LW",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fhope-2026-hindi-org-webrip-full-movie%2F&title=Hope%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/hope-2026-hindi-org-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt27369017",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE, KO)",
 					"embedUrl": "/api/stream/hdplay/tt27369017.m3u8",
@@ -35578,22 +35690,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27369017",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27369017",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27369017",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-aG9wZS0yMDI2LW",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fhope-2026-hindi-org-webrip-full-movie%2F&title=Hope%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/hope-2026-hindi-org-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt27369017",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt27369017",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt27369017",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt27369017",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt27369017",
+					"sourceUrl": "https://hdplay4u.tv/tt27369017",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt27369017",
@@ -35614,15 +35727,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27369017",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27369017",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27369017",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt27369017",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt27369017",
@@ -35632,20 +35736,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt27369017",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27369017",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27369017",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt27369017",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt27369017",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt27369017",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt27369017",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt27369017",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt27369017",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt27369017",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt27369017",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt27369017",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt27369017",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt27369017",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt27369017",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -35676,13 +35798,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-ae-tt37433759",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt37433759-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt37433759",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt37433759",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt37433759",
+					"sourceUrl": "https://hdplay4u.tv/tt37433759",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-vp-tt37433759",
@@ -35708,6 +35831,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/tv/tt37433759/1/1",
 					"sourceUrl": "https://vidsrc.to/",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ae-tt37433759",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt37433759-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt37433759",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35738,15 +35870,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-ZHJpc2h5YW0tdG",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fdrishyam-the-conclusion-2026-hindi-webrip-full-movie%2F&title=Drishyam%3A%20The%20Conclusion%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/drishyam-the-conclusion-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt27050858",
 					"label": "Server 1 · Direct HLS (HI)",
 					"embedUrl": "/api/stream/hdplay/tt27050858.m3u8",
@@ -35756,22 +35879,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27050858",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27050858",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27050858",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-ZHJpc2h5YW0tdG",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fdrishyam-the-conclusion-2026-hindi-webrip-full-movie%2F&title=Drishyam%3A%20The%20Conclusion%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/drishyam-the-conclusion-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt27050858",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt27050858",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt27050858",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt27050858",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt27050858",
+					"sourceUrl": "https://hdplay4u.tv/tt27050858",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt27050858",
@@ -35792,15 +35916,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27050858",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27050858",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27050858",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt27050858",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt27050858",
@@ -35810,20 +35925,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt27050858",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27050858",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27050858",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt27050858",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt27050858",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt27050858",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt27050858",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt27050858",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt27050858",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt27050858",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt27050858",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt27050858",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt27050858",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt27050858",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt27050858",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -35845,15 +35978,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-c3RyZWV0LWZpZ2",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fstreet-fighter-2026-hindi-imax-webrip-full-movie%2F&title=Street%20Fighter%20(2026)%20iMAX%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/street-fighter-2026-hindi-imax-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt27419420",
 					"label": "Server 1 · Direct HLS (EN, HI, TA, TE)",
 					"embedUrl": "/api/stream/hdplay/tt27419420.m3u8",
@@ -35863,22 +35987,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27419420",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27419420",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27419420",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-c3RyZWV0LWZpZ2",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fstreet-fighter-2026-hindi-imax-webrip-full-movie%2F&title=Street%20Fighter%20(2026)%20iMAX%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/street-fighter-2026-hindi-imax-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt27419420",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt27419420",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt27419420",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt27419420",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt27419420",
+					"sourceUrl": "https://hdplay4u.tv/tt27419420",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt27419420",
@@ -35899,15 +36024,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27419420",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27419420",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27419420",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt27419420",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt27419420",
@@ -35917,20 +36033,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt27419420",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27419420",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27419420",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt27419420",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt27419420",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt27419420",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt27419420",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt27419420",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt27419420",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt27419420",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt27419420",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt27419420",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt27419420",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt27419420",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt27419420",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -35952,15 +36086,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-YWFkYXJzaGEta3",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Faadarsha-kutumbam-house-no-47-ak47-2026-hindi-webrip-full-movie%2F&title=Aadarsha%20Kutumbam%20House%20No%3A%2047%20-%20AK47%20(2026)%20%5BHindi%20%26%20Telugu%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/aadarsha-kutumbam-house-no-47-ak47-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt30768979",
 					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
 					"embedUrl": "/api/stream/hdplay/tt30768979.m3u8",
@@ -35970,22 +36095,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt30768979",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt30768979",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt30768979",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-YWFkYXJzaGEta3",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Faadarsha-kutumbam-house-no-47-ak47-2026-hindi-webrip-full-movie%2F&title=Aadarsha%20Kutumbam%20House%20No%3A%2047%20-%20AK47%20(2026)%20%5BHindi%20%26%20Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/aadarsha-kutumbam-house-no-47-ak47-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt30768979",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt30768979",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt30768979",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt30768979",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt30768979",
+					"sourceUrl": "https://hdplay4u.tv/tt30768979",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt30768979",
@@ -36006,15 +36132,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt30768979",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt30768979",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt30768979",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt30768979",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt30768979",
@@ -36024,20 +36141,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt30768979",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt30768979",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt30768979",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt30768979",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt30768979",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt30768979",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt30768979",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt30768979",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt30768979",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt30768979",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt30768979",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt30768979",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt30768979",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt30768979",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt30768979",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -36091,22 +36226,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt5332206",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt5332206-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt5332206-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt5332206",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt5332206",
+					"sourceUrl": "https://hdplay4u.tv/tt5332206",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-multiembed-tt5332206",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt5332206&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt5332206&s=1&e=1",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt5332206",
@@ -36127,15 +36254,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt5332206",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt5332206/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt5332206/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt5332206",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt5332206",
@@ -36145,20 +36263,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt5332206",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt5332206-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt5332206-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt5332206",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt5332206/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt5332206/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt5332206",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt5332206&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt5332206&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt5332206",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt5332206",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt5332206",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt5332206",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt5332206?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt5332206",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -36189,22 +36325,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt52803314",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt52803314",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt52803314",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt52803314",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt52803314",
+					"sourceUrl": "https://hdplay4u.tv/tt52803314",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-multiembed-tt52803314",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt52803314",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt52803314",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt52803314",
@@ -36225,15 +36353,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt52803314",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt52803314",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt52803314",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt52803314",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt52803314",
@@ -36243,20 +36362,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt52803314",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt52803314",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt52803314",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt52803314",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt52803314",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt52803314",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt52803314",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt52803314",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt52803314",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt52803314",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt52803314",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt52803314",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt52803314",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt52803314",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt52803314",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -36287,22 +36424,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt43089752",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt43089752",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt43089752",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt43089752",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt43089752",
+					"sourceUrl": "https://hdplay4u.tv/tt43089752",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-multiembed-tt43089752",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt43089752",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt43089752",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt43089752",
@@ -36323,15 +36452,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt43089752",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt43089752",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt43089752",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt43089752",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt43089752",
@@ -36341,20 +36461,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt43089752",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt43089752",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt43089752",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt43089752",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt43089752",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt43089752",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt43089752",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt43089752",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt43089752",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt43089752",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt43089752",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt43089752",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt43089752",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt43089752",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt43089752",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -36385,22 +36523,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt1281973",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt1281973-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt1281973-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt1281973",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt1281973",
+					"sourceUrl": "https://hdplay4u.tv/tt1281973",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-multiembed-tt1281973",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt1281973&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt1281973&s=1&e=1",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt1281973",
@@ -36421,15 +36551,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt1281973",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt1281973/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt1281973/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt1281973",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt1281973",
@@ -36439,20 +36560,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt1281973",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt1281973-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt1281973-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt1281973",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt1281973/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt1281973/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt1281973",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt1281973&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt1281973&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt1281973",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt1281973",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt1281973",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt1281973",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt1281973?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt1281973",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -36483,22 +36622,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt30003786",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt30003786-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt30003786-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt30003786",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt30003786",
+					"sourceUrl": "https://hdplay4u.tv/tt30003786",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-multiembed-tt30003786",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt30003786&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt30003786&s=1&e=1",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt30003786",
@@ -36519,15 +36650,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt30003786",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt30003786/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt30003786/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt30003786",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt30003786",
@@ -36537,20 +36659,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt30003786",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt30003786-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt30003786-1-1",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt30003786",
+					"label": "ArrowTV · Watch Series HD",
+					"embedUrl": "https://arrowtv.net/watch/tv/tt30003786/1/1",
+					"sourceUrl": "https://arrowtv.net/watch/tv/tt30003786/1/1",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt30003786",
+					"label": "MultiEmbed · Series HD",
+					"embedUrl": "https://multiembed.mov/?video_id=tt30003786&s=1&e=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt30003786&s=1&e=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt30003786",
 					"label": "VidSrcSH · Backup Series HD",
 					"embedUrl": "https://vidsrc.sh/embed/tv?imdb=tt30003786",
 					"sourceUrl": "https://vidsrc.sh/embed/tv?imdb=tt30003786",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt30003786",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/series/tt30003786?embed=1",
-					"sourceUrl": "https://hdplay4u.tv/series/tt30003786",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -36592,13 +36732,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt18933846",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt18933846",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt18933846",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20198",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60594-nooru-kodi-vaanavil-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html&title=Nooru+Kodi+Vaanavil+2026+Hindi+-+Tamil+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60594-nooru-kodi-vaanavil-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[460MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fnooru-kodi-vaanavil-2026-webrip-hindi-full-movie%2F&q=0&title=Nooru%20Kodi%20Vaanavil%20(2026)%20%5BHindi%20%26%20Tamil%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt18933846",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt18933846",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt18933846",
+					"sourceUrl": "https://hdplay4u.tv/tt18933846",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt18933846",
@@ -36619,6 +36778,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt18933846",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt18933846",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt18933846",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt18933846",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt18933846",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt18933846",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt18933846",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt18933846",
@@ -36635,33 +36812,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt18933846",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt18933846",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt18933846",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20198",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60594-nooru-kodi-vaanavil-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html&title=Nooru+Kodi+Vaanavil+2026+Hindi+-+Tamil+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60594-nooru-kodi-vaanavil-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[460MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fnooru-kodi-vaanavil-2026-webrip-hindi-full-movie%2F&q=0&title=Nooru%20Kodi%20Vaanavil%20(2026)%20%5BHindi%20%26%20Tamil%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt18933846",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -36699,13 +36849,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36267730",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36267730",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36267730",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20195",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60585-last-man-in-tower-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Last+Man+in+Tower+2026+Hindi+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60585-last-man-in-tower-2026-hindi-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hp4u-hi-tt36267730",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt36267730",
+					"sourceUrl": "https://hdplay4u.tv/tt36267730",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt36267730",
@@ -36726,6 +36886,33 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tmdb-framextv-1574560",
+					"label": "FrameXTV · Backup HD Player",
+					"embedUrl": "https://framextv.app/embed/movie/1574560",
+					"sourceUrl": "https://framextv.app/embed/movie/1574560",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrc-tt36267730",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt36267730",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt36267730",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36267730",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36267730",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36267730",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt36267730",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36267730",
@@ -36740,33 +36927,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt36267730",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt36267730",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt36267730",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt36267730",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt36267730",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20195",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60585-last-man-in-tower-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Last+Man+in+Tower+2026+Hindi+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60585-last-man-in-tower-2026-hindi-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-tmdb-framextv-1574560",
-					"label": "FrameXTV · Backup HD Player",
-					"embedUrl": "https://framextv.app/embed/movie/1574560",
-					"sourceUrl": "https://framextv.app/embed/movie/1574560",
-					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -36806,13 +36966,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt7526136",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt7526136",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt7526136",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20200",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60600-heart-of-the-beast-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=Heart+of+the+Beast+2026+Hindi+-+English+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60600-heart-of-the-beast-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[400MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fheart-of-the-beast-2026-web-dl-hindi-full-movie%2F&q=0&title=Heart%20of%20the%20Beast%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt7526136",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt7526136",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt7526136",
+					"sourceUrl": "https://hdplay4u.tv/tt7526136",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt7526136",
@@ -36833,6 +37012,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt7526136",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt7526136",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt7526136",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt7526136",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt7526136",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt7526136",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt7526136",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt7526136",
@@ -36849,33 +37046,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt7526136",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt7526136",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt7526136",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20200",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60600-heart-of-the-beast-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=Heart+of+the+Beast+2026+Hindi+-+English+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60600-heart-of-the-beast-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[400MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fheart-of-the-beast-2026-web-dl-hindi-full-movie%2F&q=0&title=Heart%20of%20the%20Beast%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt7526136",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -36913,13 +37083,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34284946",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34284946",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34284946",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20193",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60579-im-game-2026-hindi-malayalam-dual-audio-webdl-720p-480p-1080p.html&title=I%E2%80%99m+Game+2026+Hindi+-+Malayalam+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60579-im-game-2026-hindi-malayalam-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[650MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fim-game-2026-web-dl-hindi-full-movie%2F&q=0&title=I'm%20Game%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt34284946",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt34284946",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt34284946",
+					"sourceUrl": "https://hdplay4u.tv/tt34284946",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt34284946",
@@ -36940,6 +37129,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt34284946",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt34284946",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt34284946",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt34284946",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34284946",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34284946",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt34284946",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt34284946",
@@ -36956,33 +37163,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt34284946",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt34284946",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt34284946",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20193",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60579-im-game-2026-hindi-malayalam-dual-audio-webdl-720p-480p-1080p.html&title=I%E2%80%99m+Game+2026+Hindi+-+Malayalam+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60579-im-game-2026-hindi-malayalam-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[650MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fim-game-2026-web-dl-hindi-full-movie%2F&q=0&title=I'm%20Game%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt34284946",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -37020,13 +37200,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38097205",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38097205",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38097205",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20192",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60576-meesaya-murukku-2-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html&title=Meesaya+Murukku+2+2026+Hindi+-+Tamil+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60576-meesaya-murukku-2-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[540MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fmeesaya-murukku-2-2026-webrip-hindi-full-movie%2F&q=0&title=Meesaya%20Murukku%202%20(2026)%20%5BHindi%20%26%20Tamil%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt38097205",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt38097205",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38097205",
+					"sourceUrl": "https://hdplay4u.tv/tt38097205",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt38097205",
@@ -37047,6 +37246,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt38097205",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt38097205",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt38097205",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38097205",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38097205",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38097205",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt38097205",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38097205",
@@ -37063,33 +37280,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt38097205",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt38097205",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt38097205",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20192",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60576-meesaya-murukku-2-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html&title=Meesaya+Murukku+2+2026+Hindi+-+Tamil+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60576-meesaya-murukku-2-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[540MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fmeesaya-murukku-2-2026-webrip-hindi-full-movie%2F&q=0&title=Meesaya%20Murukku%202%20(2026)%20%5BHindi%20%26%20Tamil%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt38097205",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -37109,15 +37299,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vega-vega-19899",
-					"label": "Server 1 · Direct HD (HDTC)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F59697-nayyi-navelli-2026-hindi-audio-v2-hq-hdtc-720p-480p-1080p.html&title=Nayyi+Navelli+2026+Hindi+Audio+V2+HQ",
-					"sourceUrl": "https://vegamovies32.co.in/59697-nayyi-navelli-2026-hindi-audio-v2-hq-hdtc-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HDTC"
-				},
-				{
 					"id": "srv-hp4u-hls-tt40855841",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
 					"embedUrl": "/api/stream/hdplay/tt40855841.m3u8",
@@ -37125,6 +37306,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-vega-vega-19899",
+					"label": "Server 1 · Direct HD (HDTC)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F59697-nayyi-navelli-2026-hindi-audio-v2-hq-hdtc-720p-480p-1080p.html&title=Nayyi+Navelli+2026+Hindi+Audio+V2+HQ",
+					"sourceUrl": "https://vegamovies32.co.in/59697-nayyi-navelli-2026-hindi-audio-v2-hq-hdtc-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "HDTC"
 				},
 				{
 					"id": "srv-vega-vega-20685",
@@ -37136,13 +37326,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40855841",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40855841",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40855841",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-bmF5eWktbmF2ZW",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fnayyi-navelli-2026-hindi-webrip-full-movie%2F&title=Nayyi+Navelli+%282026%29+%5BHindi+%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/nayyi-navelli-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt40855841",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt40855841",
+					"sourceUrl": "https://hdplay4u.tv/tt40855841",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt40855841",
@@ -37163,6 +37363,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt40855841",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt40855841",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt40855841",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt40855841",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40855841",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40855841",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt40855841",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt40855841",
@@ -37179,24 +37397,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt40855841",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt40855841",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt40855841",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-bmF5eWktbmF2ZW",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fnayyi-navelli-2026-hindi-webrip-full-movie%2F&title=Nayyi+Navelli+%282026%29+%5BHindi+%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/nayyi-navelli-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
 				}
 			],
 			"downloads": [],
@@ -37225,6 +37425,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-hdplay-hls-tt45370533",
+					"label": "Feed 1 · HD Direct",
+					"embedUrl": "/api/stream/hdplay/tt45370533.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt45370533",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-dGhlLWRhcmstaG",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-dark-heaven-2026-webrip-hindi-full-movie%2F&title=The+Dark+Heaven+%282026%29+%5BHindi+%26+Tamil%5D",
@@ -37234,13 +37443,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt5753856",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt5753856",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt5753856",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20216",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60648-the-dark-heaven-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html&title=The+Dark+Heaven+2026+Hindi+-+Tamil+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60648-the-dark-heaven-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hp4u-hi-tt5753856",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt5753856",
+					"sourceUrl": "https://hdplay4u.tv/tt5753856",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt5753856",
@@ -37261,6 +37480,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt5753856",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt5753856",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt5753856",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt5753856",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt5753856",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt5753856",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt5753856",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt5753856",
@@ -37276,33 +37513,6 @@ var bundledFreshSnapshot_default = {
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt5753856",
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt5753856",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt5753856",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt5753856",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20216",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60648-the-dark-heaven-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html&title=The+Dark+Heaven+2026+Hindi+-+Tamil+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60648-the-dark-heaven-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdplay-hls-tt45370533",
-					"label": "Feed 1 · HD Direct",
-					"embedUrl": "/api/stream/hdplay/tt45370533.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt45370533",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
 					"quality": "1080p"
 				}
 			],
@@ -37341,13 +37551,22 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38907371",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38907371",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38907371",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-vega-vega-20205",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60615-oh-sukumari-2026-hindi-telugu-dual-audio-webdl-720p-480p-1080p.html&title=Oh..%21+Sukumari+2026+Hindi+-+Telugu+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60615-oh-sukumari-2026-hindi-telugu-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[530MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Foh-sukumari-2026-webrip-hindi-full-movie%2F&q=0&title=Oh..!%20Sukumari%20(2026)%20%5BHindi%20%26%20Telugu%5D",
+					"sourceUrl": "https://hubcdn.club/file/pMRyexZpY7DsjfNIHXuyuTpde",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
 				},
 				{
 					"id": "srv-tp-vidprime-tt38907371",
@@ -37368,6 +37587,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt38907371",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt38907371",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt38907371",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38907371",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38907371",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38907371",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt38907371",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38907371",
@@ -37384,33 +37621,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt38907371",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt38907371",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt38907371",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20205",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60615-oh-sukumari-2026-hindi-telugu-dual-audio-webdl-720p-480p-1080p.html&title=Oh..%21+Sukumari+2026+Hindi+-+Telugu+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60615-oh-sukumari-2026-hindi-telugu-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[530MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Foh-sukumari-2026-webrip-hindi-full-movie%2F&q=0&title=Oh..!%20Sukumari%20(2026)%20%5BHindi%20%26%20Telugu%5D",
-					"sourceUrl": "https://hubcdn.club/file/pMRyexZpY7DsjfNIHXuyuTpde",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -37448,13 +37658,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36583977",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36583977",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36583977",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20074",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60222-forgotten-island-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=Forgotten+Island+2026+Hindi+-+English+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60222-forgotten-island-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hp4u-hi-tt36583977",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt36583977",
+					"sourceUrl": "https://hdplay4u.tv/tt36583977",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt36583977",
@@ -37475,6 +37695,33 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tmdb-framextv-1465063",
+					"label": "FrameXTV · Backup HD Player",
+					"embedUrl": "https://framextv.app/embed/movie/1465063",
+					"sourceUrl": "https://framextv.app/embed/movie/1465063",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrc-tt36583977",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt36583977",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt36583977",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36583977",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36583977",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36583977",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt36583977",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36583977",
@@ -37489,33 +37736,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt36583977",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt36583977",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt36583977",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt36583977",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt36583977",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20074",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60222-forgotten-island-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=Forgotten+Island+2026+Hindi+-+English+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60222-forgotten-island-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-tmdb-framextv-1465063",
-					"label": "FrameXTV · Backup HD Player",
-					"embedUrl": "https://framextv.app/embed/movie/1465063",
-					"sourceUrl": "https://framextv.app/embed/movie/1465063",
-					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -37555,13 +37775,22 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38789002",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38789002",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38789002",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-vega-vega-20194",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60582-frequency-of-fear-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Frequency+of+Fear+2026+Hindi+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60582-frequency-of-fear-2026-hindi-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[320MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Ffrequency-of-fear-2026-webrip-hindi-full-movie%2F&q=0&title=Frequency%20of%20Fear%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://hubcdn.club/file/nIHvMFasH63gF0z4TigwvV8SX",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
 				},
 				{
 					"id": "srv-tp-vidprime-tt38789002",
@@ -37582,6 +37811,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt38789002",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt38789002",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt38789002",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38789002",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38789002",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38789002",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt38789002",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38789002",
@@ -37598,33 +37845,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt38789002",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt38789002",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt38789002",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20194",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60582-frequency-of-fear-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Frequency+of+Fear+2026+Hindi+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60582-frequency-of-fear-2026-hindi-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[320MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Ffrequency-of-fear-2026-webrip-hindi-full-movie%2F&q=0&title=Frequency%20of%20Fear%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://hubcdn.club/file/nIHvMFasH63gF0z4TigwvV8SX",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -37662,13 +37882,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33381528",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33381528",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33381528",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-cHJlbWFkYS1vb3",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fpremada-oorali-2026-hindi-webrip-full-movie%2F&title=Premada+Oorali+%282026%29+%5BHindi+%26+Kannada%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/premada-oorali-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt33381528",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33381528",
+					"sourceUrl": "https://hdplay4u.tv/tt33381528",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt33381528",
@@ -37689,24 +37919,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt33381528",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33381528",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33381528",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt33381528",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt33381528",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt33381528",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt33381528",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt33381528",
@@ -37716,13 +37928,22 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hdhub-hdhub-cHJlbWFkYS1vb3",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fpremada-oorali-2026-hindi-webrip-full-movie%2F&title=Premada+Oorali+%282026%29+%5BHindi+%26+Kannada%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/premada-oorali-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
+					"id": "srv-tp-autoembed-tt33381528",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33381528",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33381528",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt33381528",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt33381528",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt33381528",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
 					"id": "srv-ia-mp4-animove-premada-oorali-mwrfqcm4",
@@ -37732,6 +37953,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "archive.org",
 					"kind": "video",
 					"quality": "480p"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt33381528",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt33381528",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt33381528",
+					"sourceHost": "vidsrc.sh",
+					"kind": "iframe",
+					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -37778,13 +38008,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt32338669",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20816",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62448-mutiny-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=Mutiny+2026+Hindi+-+English+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/62448-mutiny-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hp4u-hi-tt32338669",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt32338669",
+					"sourceUrl": "https://hdplay4u.tv/tt32338669",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt32338669",
@@ -37805,6 +38045,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt32338669",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt32338669",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt32338669",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt32338669",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt32338669",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt32338669",
@@ -37821,24 +38079,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt32338669",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt32338669",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt32338669",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20816",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62448-mutiny-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=Mutiny+2026+Hindi+-+English+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62448-mutiny-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
 				}
 			],
 			"downloads": [],
@@ -37885,13 +38125,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36586020",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36586020",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36586020",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20267",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60801-other-mommy-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=Other+Mommy+2026+Hindi+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60801-other-mommy-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hp4u-hi-tt36586020",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt36586020",
+					"sourceUrl": "https://hdplay4u.tv/tt36586020",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt36586020",
@@ -37912,6 +38162,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt36586020",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt36586020",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt36586020",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36586020",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36586020",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36586020",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt36586020",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36586020",
@@ -37928,24 +38196,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt36586020",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt36586020",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt36586020",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20267",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60801-other-mommy-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=Other+Mommy+2026+Hindi+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60801-other-mommy-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
 				}
 			],
 			"downloads": [],
@@ -37983,13 +38233,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27988879",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27988879",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27988879",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20197",
+					"label": "Server 1 · Direct HD (HDTC)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60591-ramayana-rise-of-a-legend-2026-hindi-tamil-telugu-malayalam-kannada-org-multi-audio-hq-hdtc-720p-480p-1080p.html&title=Ramayana%3A+Rise+of+a+Legend+2026+Hindi-Tamil-Telugu-Malayalam-Kannada+ORG+Multi+Audio+HQ+-+%28%E0%A4%B0%E0%A4%BE%E0%A4%AE%E0%A4%BE%E0%A4%AF%E0%A4%A3%29",
+					"sourceUrl": "https://vegamovies32.co.in/60591-ramayana-rise-of-a-legend-2026-hindi-tamil-telugu-malayalam-kannada-org-multi-audio-hq-hdtc-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "HDTC"
+				},
+				{
+					"id": "srv-vega-vega-20189",
+					"label": "Server 1 · Direct HD (HDTC)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60567-ramayana-rise-of-a-legend-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=Ramayana%3A+Rise+of+a+Legend+2026+Hindi+Audio+HQ+-+%28%E0%A4%B0%E0%A4%BE%E0%A4%AE%E0%A4%BE%E0%A4%AF%E0%A4%A3%29",
+					"sourceUrl": "https://vegamovies32.co.in/60567-ramayana-rise-of-a-legend-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "HDTC"
+				},
+				{
+					"id": "srv-hp4u-hi-tt27988879",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt27988879",
+					"sourceUrl": "https://hdplay4u.tv/tt27988879",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt27988879",
@@ -38010,6 +38279,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt27988879",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt27988879",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt27988879",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt27988879",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27988879",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27988879",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt27988879",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt27988879",
@@ -38026,33 +38313,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt27988879",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt27988879",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt27988879",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20197",
-					"label": "Server 1 · Direct HD (HDTC)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60591-ramayana-rise-of-a-legend-2026-hindi-tamil-telugu-malayalam-kannada-org-multi-audio-hq-hdtc-720p-480p-1080p.html&title=Ramayana%3A+Rise+of+a+Legend+2026+Hindi-Tamil-Telugu-Malayalam-Kannada+ORG+Multi+Audio+HQ+-+%28%E0%A4%B0%E0%A4%BE%E0%A4%AE%E0%A4%BE%E0%A4%AF%E0%A4%A3%29",
-					"sourceUrl": "https://vegamovies32.co.in/60591-ramayana-rise-of-a-legend-2026-hindi-tamil-telugu-malayalam-kannada-org-multi-audio-hq-hdtc-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HDTC"
-				},
-				{
-					"id": "srv-vega-vega-20189",
-					"label": "Server 1 · Direct HD (HDTC)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60567-ramayana-rise-of-a-legend-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=Ramayana%3A+Rise+of+a+Legend+2026+Hindi+Audio+HQ+-+%28%E0%A4%B0%E0%A4%BE%E0%A4%AE%E0%A4%BE%E0%A4%AF%E0%A4%A3%29",
-					"sourceUrl": "https://vegamovies32.co.in/60567-ramayana-rise-of-a-legend-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HDTC"
 				}
 			],
 			"downloads": [],
@@ -38081,60 +38341,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt44954660",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt44954660",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt44954660",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidprime-tt44954660",
-					"label": "VidPrime · Fast HD Player",
-					"embedUrl": "https://vidprime.top/embed/movie/tt44954660",
-					"sourceUrl": "https://vidprime.top/embed/movie/tt44954660",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-framextv-tt44954660",
-					"label": "FrameXTV · Backup HD Player",
-					"embedUrl": "https://framextv.app/embed/movie/tt44954660",
-					"sourceUrl": "https://framextv.app/embed/movie/tt44954660",
-					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt44954660",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt44954660",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt44954660",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt44954660",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt44954660",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt44954660",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt44954660",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt44954660",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt44954660",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vega-vega-20220",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F60660-wwe-crown-jewel-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=WWE+Crown+Jewel+2026+Hindi+-+English+Dual+Audio",
@@ -38159,6 +38365,70 @@ var bundledFreshSnapshot_default = {
 					"sourceUrl": "https://new18.hdhub4u.cl/wwe-crown-jewel-2026-webrip-hindi-full-event/",
 					"sourceHost": "local-stream",
 					"kind": "video",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hp4u-hi-tt44954660",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt44954660",
+					"sourceUrl": "https://hdplay4u.tv/tt44954660",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-tp-vidprime-tt44954660",
+					"label": "VidPrime · Fast HD Player",
+					"embedUrl": "https://vidprime.top/embed/movie/tt44954660",
+					"sourceUrl": "https://vidprime.top/embed/movie/tt44954660",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-framextv-tt44954660",
+					"label": "FrameXTV · Backup HD Player",
+					"embedUrl": "https://framextv.app/embed/movie/tt44954660",
+					"sourceUrl": "https://framextv.app/embed/movie/tt44954660",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrc-tt44954660",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt44954660",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt44954660",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt44954660",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt44954660",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt44954660",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt44954660",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt44954660",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt44954660",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt44954660",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt44954660",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt44954660",
+					"sourceHost": "vidsrc.sh",
+					"kind": "iframe",
 					"quality": "1080p"
 				}
 			],
@@ -38215,15 +38485,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31378509",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt31378509",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt31378509",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidprime-tt31378509",
 					"label": "VidPrime · Fast HD Player",
 					"embedUrl": "https://vidprime.top/embed/movie/tt31378509",
@@ -38242,6 +38503,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt31378509",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt31378509",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt31378509",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt31378509",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt31378509",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt31378509",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt31378509",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt31378509",
@@ -38256,15 +38535,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt31378509",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt31378509",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt31378509",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt31378509",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt31378509",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -38313,13 +38583,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40039371",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20831",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62493-love-lottery-2026-hindi-audio-webdl-720p-480p-1080p.html&title=Love+Lottery+2026+Hindi+Audio+JioHotstar",
+					"sourceUrl": "https://vegamovies32.co.in/62493-love-lottery-2026-hindi-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hp4u-hi-tt40039371",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt40039371",
+					"sourceUrl": "https://hdplay4u.tv/tt40039371",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt40039371",
@@ -38340,6 +38620,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt40039371",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt40039371",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt40039371",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt40039371",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt40039371",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt40039371",
@@ -38356,24 +38654,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt40039371",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt40039371",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt40039371",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20831",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62493-love-lottery-2026-hindi-audio-webdl-720p-480p-1080p.html&title=Love+Lottery+2026+Hindi+Audio+JioHotstar",
-					"sourceUrl": "https://vegamovies32.co.in/62493-love-lottery-2026-hindi-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
 				}
 			],
 			"downloads": [],
@@ -38411,13 +38691,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36408401",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20873",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62619-the-further-misadventures-of-cliff-booth-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=THE+FURTHER+MIS-ADVENTURES+OF+CLIFF+BOOTH+2026+Hindi+-+English+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/62619-the-further-misadventures-of-cliff-booth-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hp4u-hi-tt36408401",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt36408401",
+					"sourceUrl": "https://hdplay4u.tv/tt36408401",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt36408401",
@@ -38438,24 +38728,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt36408401",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36408401",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36408401",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt36408401",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt36408401",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt36408401",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt36408401",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt36408401",
@@ -38465,13 +38737,22 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-vega-vega-20873",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62619-the-further-misadventures-of-cliff-booth-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=THE+FURTHER+MIS-ADVENTURES+OF+CLIFF+BOOTH+2026+Hindi+-+English+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62619-the-further-misadventures-of-cliff-booth-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
+					"id": "srv-tp-autoembed-tt36408401",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt36408401",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt36408401",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt36408401",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
 					"id": "srv-atomic-hp-hp4u-tt36408401-srv-tp-multiembed-tt36408401",
@@ -38479,6 +38760,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://multiembed.mov/?video_id=tt36408401",
 					"sourceUrl": "https://multiembed.mov/?video_id=tt36408401",
 					"sourceHost": "openframe-direct",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt36408401",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt36408401",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt36408401",
+					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -38518,13 +38808,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33321821",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20001",
+					"label": "Server 1 · Direct HD (HDTC)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60003-tu-hai-meri-kiran-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=Tu+Hai+Meri+Kiran+2026+Hindi+Audio+HQ",
+					"sourceUrl": "https://vegamovies32.co.in/60003-tu-hai-meri-kiran-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "HDTC"
+				},
+				{
+					"id": "srv-vega-vega-20871",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62613-tu-hai-meri-kiran-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Tu+Hai+Meri+Kiran+2026+Hindi+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/62613-tu-hai-meri-kiran-2026-hindi-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hp4u-hi-tt33321821",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33321821",
+					"sourceUrl": "https://hdplay4u.tv/tt33321821",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt33321821",
@@ -38545,6 +38854,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt33321821",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt33321821",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt33321821",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33321821",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt33321821",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33321821",
@@ -38561,33 +38888,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt33321821",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt33321821",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt33321821",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20001",
-					"label": "Server 1 · Direct HD (HDTC)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60003-tu-hai-meri-kiran-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=Tu+Hai+Meri+Kiran+2026+Hindi+Audio+HQ",
-					"sourceUrl": "https://vegamovies32.co.in/60003-tu-hai-meri-kiran-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HDTC"
-				},
-				{
-					"id": "srv-vega-vega-20871",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62613-tu-hai-meri-kiran-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Tu+Hai+Meri+Kiran+2026+Hindi+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62613-tu-hai-meri-kiran-2026-hindi-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
 				}
 			],
 			"downloads": [],
@@ -38625,13 +38925,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt2321555",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt2321555",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt2321555",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20832",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62496-the-cat-in-the-hat-2026-hindi-english-audio-webdl-720p-480p-1080p.html&title=The+Cat+in+the+Hat+2026+Hindi+-+English+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/62496-the-cat-in-the-hat-2026-hindi-english-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[420MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-cat-in-the-hat-2026-hindi-webrip-full-movie%2F&q=0&title=The%20Cat%20in%20the%20Hat%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt2321555",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt2321555",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt2321555",
+					"sourceUrl": "https://hdplay4u.tv/tt2321555",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt2321555",
@@ -38652,6 +38971,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt2321555",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt2321555",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt2321555",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt2321555",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt2321555",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt2321555",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt2321555",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt2321555",
@@ -38668,33 +39005,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt2321555",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt2321555",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt2321555",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20832",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62496-the-cat-in-the-hat-2026-hindi-english-audio-webdl-720p-480p-1080p.html&title=The+Cat+in+the+Hat+2026+Hindi+-+English+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62496-the-cat-in-the-hat-2026-hindi-english-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[420MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-cat-in-the-hat-2026-hindi-webrip-full-movie%2F&q=0&title=The%20Cat%20in%20the%20Hat%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt2321555",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -38732,13 +39042,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt51000136",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20828",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62484-the-chosen-the-three-kings-2026-hindi-dual-audio-web-dl-720p-480p-1080p-2160p.html&title=The+Chosen%3A+The+Three+Kings+2026+Hindi+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/62484-the-chosen-the-three-kings-2026-hindi-dual-audio-web-dl-720p-480p-1080p-2160p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[240MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-chosen-the-three-kings-2026-hindi-webrip-full-movie%2F&q=0&title=The%20Chosen%3A%20The%20Three%20Kings%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt51000136",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt51000136",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt51000136",
+					"sourceUrl": "https://hdplay4u.tv/tt51000136",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt51000136",
@@ -38759,6 +39088,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt51000136",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt51000136",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt51000136",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt51000136",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt51000136",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
@@ -38775,33 +39122,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt51000136",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt51000136",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt51000136",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20828",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62484-the-chosen-the-three-kings-2026-hindi-dual-audio-web-dl-720p-480p-1080p-2160p.html&title=The+Chosen%3A+The+Three+Kings+2026+Hindi+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62484-the-chosen-the-three-kings-2026-hindi-dual-audio-web-dl-720p-480p-1080p-2160p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[240MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-chosen-the-three-kings-2026-hindi-webrip-full-movie%2F&q=0&title=The%20Chosen%3A%20The%20Three%20Kings%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt51000136",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -38839,13 +39159,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt35856037",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20817",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62451-your-mother-your-mother-your-mother-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=Your+Mother+Your+Mother+Your+Mother+2026+Hindi+-+English+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/62451-your-mother-your-mother-your-mother-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-atomic-hub-hdhub-eW91ci1tb3RoZX-srv-hdhub-hdhub-eW91ci1tb3RoZX",
+					"label": "Feed · 4K Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fyour-mother-your-mother-your-mother-2026-webrip-hindi-full-movie%2F&title=Your%20Mother%20Your%20Mother%20Your%20Mother%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/your-mother-your-mother-your-mother-2026-webrip-hindi-full-movie/",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt35856037",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt35856037",
+					"sourceUrl": "https://hdplay4u.tv/tt35856037",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt35856037",
@@ -38866,6 +39205,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt35856037",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt35856037",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt35856037",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt35856037",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt35856037",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt35856037",
@@ -38882,33 +39239,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt35856037",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt35856037",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt35856037",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20817",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62451-your-mother-your-mother-your-mother-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=Your+Mother+Your+Mother+Your+Mother+2026+Hindi+-+English+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62451-your-mother-your-mother-your-mother-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-atomic-hub-hdhub-eW91ci1tb3RoZX-srv-hdhub-hdhub-eW91ci1tb3RoZX",
-					"label": "Feed · 4K Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fyour-mother-your-mother-your-mother-2026-webrip-hindi-full-movie%2F&title=Your%20Mother%20Your%20Mother%20Your%20Mother%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/your-mother-your-mother-your-mother-2026-webrip-hindi-full-movie/",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "4K"
 				}
 			],
 			"downloads": [],
@@ -38927,6 +39257,15 @@ var bundledFreshSnapshot_default = {
 			"addedAt": "2026-12-23",
 			"published": true,
 			"servers": [
+				{
+					"id": "srv-hdplay-hls-tt34515768",
+					"label": "Feed 1 · HD Direct",
+					"embedUrl": "/api/stream/hdplay/tt34515768.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt34515768",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
 				{
 					"id": "srv-hdhub-hdhub-by1tLW9wZXJhdG",
 					"label": "Server 1 · HDHub4u Direct (4K)",
@@ -38973,15 +39312,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "HDTC"
 				},
 				{
-					"id": "srv-hdplay-hls-tt34515768",
-					"label": "Feed 1 · HD Direct",
-					"embedUrl": "/api/stream/hdplay/tt34515768.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt34515768",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[680MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fo-m-operation-mole-2026-hindi-webrip-full-movie%2F&q=0&title=O.M%3A%20Operation%20Mole%20(2026)%20%5BHindi%20%26%20Tamil%5D",
@@ -38989,6 +39319,16 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdhub4u",
 					"kind": "video",
 					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt34515768",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt34515768",
+					"sourceUrl": "https://hdplay4u.tv/tt34515768",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tmdb-framextv-1384528",
@@ -39053,13 +39393,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37501891",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20783",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62349-ene-repeat-2026-hindi-telugu-dual-audio-webdl-720p-480p-1080p.html&title=ENE+Repeat+2026+Hindi+-+Telugu+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/62349-ene-repeat-2026-hindi-telugu-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[620MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fene-repeat-2026-hindi-webrip-full-movie%2F&q=0&title=ENE%20Repeat%20(2026)%20%5BHindi%20%26%20Telugu%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt37501891",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt37501891",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt37501891",
+					"sourceUrl": "https://hdplay4u.tv/tt37501891",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt37501891",
@@ -39080,6 +39439,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt37501891",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt37501891",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt37501891",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt37501891",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt37501891",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt37501891",
@@ -39096,33 +39473,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt37501891",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt37501891",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt37501891",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20783",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62349-ene-repeat-2026-hindi-telugu-dual-audio-webdl-720p-480p-1080p.html&title=ENE+Repeat+2026+Hindi+-+Telugu+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62349-ene-repeat-2026-hindi-telugu-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[620MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fene-repeat-2026-hindi-webrip-full-movie%2F&q=0&title=ENE%20Repeat%20(2026)%20%5BHindi%20%26%20Telugu%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt37501891",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -39160,13 +39510,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33529930",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20769",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62307-bandaa-singh-chaudhary-2024-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Bandaa+Singh+Chaudhary+2024+Hindi+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/62307-bandaa-singh-chaudhary-2024-hindi-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[400MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fbandaa-singh-chaudhary-2026-webrip-hindi-full-movie%2F&q=0&title=Bandaa%20Singh%20Chaudhary%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt33529930",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt33529930",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33529930",
+					"sourceUrl": "https://hdplay4u.tv/tt33529930",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt33529930",
@@ -39187,6 +39556,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt33529930",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt33529930",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt33529930",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33529930",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt33529930",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33529930",
@@ -39203,33 +39590,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt33529930",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt33529930",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt33529930",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20769",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62307-bandaa-singh-chaudhary-2024-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Bandaa+Singh+Chaudhary+2024+Hindi+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62307-bandaa-singh-chaudhary-2024-hindi-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[400MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fbandaa-singh-chaudhary-2026-webrip-hindi-full-movie%2F&q=0&title=Bandaa%20Singh%20Chaudhary%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt33529930",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -39267,13 +39627,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39219651",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-dGhlLTEyLWRhdG",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-12-dates-of-christmas-2026-webrip-hindi-full-movie%2F&title=The+12+Dates+of+Christmas+%282026%29+%5BHindi+%26+English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/the-12-dates-of-christmas-2026-webrip-hindi-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-atomic-hub-hdhub-dGhlLTEyLWRhdG-srv-hdhub-hdhub-dGhlLTEyLWRhdG",
+					"label": "Feed · 1080p Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-12-dates-of-christmas-2026-webrip-hindi-full-movie%2F&title=The%2012%20Dates%20of%20Christmas%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/the-12-dates-of-christmas-2026-webrip-hindi-full-movie/",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-hp4u-hi-tt39219651",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39219651",
+					"sourceUrl": "https://hdplay4u.tv/tt39219651",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39219651",
@@ -39294,6 +39673,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt39219651",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt39219651",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt39219651",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt39219651",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt39219651",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39219651",
@@ -39309,33 +39706,6 @@ var bundledFreshSnapshot_default = {
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt39219651",
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt39219651",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt39219651",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt39219651",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-dGhlLTEyLWRhdG",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-12-dates-of-christmas-2026-webrip-hindi-full-movie%2F&title=The+12+Dates+of+Christmas+%282026%29+%5BHindi+%26+English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/the-12-dates-of-christmas-2026-webrip-hindi-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-atomic-hub-hdhub-dGhlLTEyLWRhdG-srv-hdhub-hdhub-dGhlLTEyLWRhdG",
-					"label": "Feed · 1080p Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-12-dates-of-christmas-2026-webrip-hindi-full-movie%2F&title=The%2012%20Dates%20of%20Christmas%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/the-12-dates-of-christmas-2026-webrip-hindi-full-movie/",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
 					"quality": "1080p"
 				}
 			],
@@ -39374,13 +39744,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt47656914",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-a2lsbGVyLTIwMj",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fkiller-2026-hindi-webrip-full-movie%2F&title=Killer+%282026%29+%5BHindi+%26+Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/killer-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-hp4u-hi-tt47656914",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt47656914",
+					"sourceUrl": "https://hdplay4u.tv/tt47656914",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt47656914",
@@ -39401,24 +39781,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt47656914",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt47656914",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt47656914",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt47656914",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt47656914",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt47656914",
@@ -39428,12 +39790,21 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hdhub-hdhub-a2lsbGVyLTIwMj",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fkiller-2026-hindi-webrip-full-movie%2F&title=Killer+%282026%29+%5BHindi+%26+Telugu%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/killer-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
+					"id": "srv-tp-autoembed-tt47656914",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt47656914",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt47656914",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
 					"quality": "1080p"
 				},
 				{
@@ -39444,6 +39815,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "infiniteloop-tv-storage.s3.us-west-000.backblazeb2.com",
 					"kind": "video",
 					"quality": "HLS"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt47656914",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt47656914",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt47656914",
+					"sourceHost": "vidsrc.sh",
+					"kind": "iframe",
+					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -39499,15 +39879,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080P"
 				},
 				{
-					"id": "srv-hdhub-watch-L3d3ZS13",
-					"label": "Watch Online · Mirror Stream",
-					"embedUrl": "https://hdstream4u.com/file/8t9bon4hiptq",
-					"sourceUrl": "https://hdstream4u.com/file/8t9bon4hiptq",
-					"sourceHost": "vidaraa",
-					"kind": "iframe",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-hdhub-d3dlLXdyZXN0bG-bkp-6",
 					"label": "Server 1 · HDHub4u Direct (1080p)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fwwe-wrestlepalooza-2026-webrip-hindi-full-event%2F&title=WWE%20Wrestlepalooza%20(2026)%20%5BHindi%20(2.0)%20%26%20English%5D%20%26%20%7C%20Full%20Event",
@@ -39524,6 +39895,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vegamovies",
 					"kind": "video",
 					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-watch-L3d3ZS13",
+					"label": "Watch Online · Mirror Stream",
+					"embedUrl": "https://hdstream4u.com/file/8t9bon4hiptq",
+					"sourceUrl": "https://hdstream4u.com/file/8t9bon4hiptq",
+					"sourceHost": "vidaraa",
+					"kind": "iframe",
+					"quality": "HD"
 				}
 			],
 			"downloads": [],
@@ -39560,13 +39940,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt18270542",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt18270542",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt18270542",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-cmF5LWd1bm4tMj",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fray-gunn-2026-hindi-webrip-full-movie%2F&title=Ray+Gunn+%282026%29+%5BHindi+%26+English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/ray-gunn-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[470MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fray-gunn-2026-hindi-webrip-full-movie%2F&q=0&title=Ray%20Gunn%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt18270542",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt18270542",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt18270542",
+					"sourceUrl": "https://hdplay4u.tv/tt18270542",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt18270542",
@@ -39587,6 +39986,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt18270542",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt18270542",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt18270542",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt18270542",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt18270542",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt18270542",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt18270542",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt18270542",
@@ -39603,33 +40020,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt18270542",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt18270542",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt18270542",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-cmF5LWd1bm4tMj",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fray-gunn-2026-hindi-webrip-full-movie%2F&title=Ray+Gunn+%282026%29+%5BHindi+%26+English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/ray-gunn-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[470MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fray-gunn-2026-hindi-webrip-full-movie%2F&q=0&title=Ray%20Gunn%20(2026)%20%5BHindi%20%26%20English%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt18270542",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -39649,6 +40039,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-vega-hp-tt39131708",
+					"label": "Direct HLS · Multi-Audio (No Block)",
+					"embedUrl": "/api/stream/hdplay/tt39131708.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt39131708",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-aXRsbHUtYXJqdW",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fitllu-arjuna-2026-hindi-webrip-full-movie%2F&title=Itllu+Arjuna+%282026%29+%5BHindi+%26+Telugu%5D",
@@ -39665,15 +40064,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-vega-hp-tt39131708",
-					"label": "Direct HLS · Multi-Audio (No Block)",
-					"embedUrl": "/api/stream/hdplay/tt39131708.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt39131708",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-aXRsbHUtYXJqdW-srv-hdhub-hdhub-aXRsbHUtYXJqdW",
@@ -39694,20 +40084,30 @@ var bundledFreshSnapshot_default = {
 					"quality": "HDTC"
 				},
 				{
+					"id": "srv-hp4u-hi-tt39131708",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39131708",
+					"sourceUrl": "https://hdplay4u.tv/tt39131708",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-tp-vidprime-tt39131708",
+					"label": "VidPrime · Fast HD Player",
+					"embedUrl": "https://vidprime.top/embed/movie/tt39131708",
+					"sourceUrl": "https://vidprime.top/embed/movie/tt39131708",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-framextv-tt39131708",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/tt39131708",
 					"sourceUrl": "https://framextv.app/embed/movie/tt39131708",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt39131708",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt39131708",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt39131708",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39721,11 +40121,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-vidprime-tt39131708",
-					"label": "VidPrime · Fast HD Player",
-					"embedUrl": "https://vidprime.top/embed/movie/tt39131708",
-					"sourceUrl": "https://vidprime.top/embed/movie/tt39131708",
-					"sourceHost": "vidprime.top",
+					"id": "srv-tp-vidsrc-tt39131708",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt39131708",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt39131708",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39774,13 +40174,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt41296534",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-bWVsY293LXBvbm",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fmelcow-pondicherry-2026-hindi-webrip-full-movie%2F&title=Melcow+Pondicherry+%282026%29+%5BHindi+%26+Malayalam%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/melcow-pondicherry-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[440MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fmelcow-pondicherry-2026-hindi-webrip-full-movie%2F&q=0&title=Melcow%20Pondicherry%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt41296534",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt41296534",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt41296534",
+					"sourceUrl": "https://hdplay4u.tv/tt41296534",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt41296534",
@@ -39801,6 +40220,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt41296534",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt41296534",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt41296534",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt41296534",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt41296534",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt41296534",
@@ -39817,33 +40254,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt41296534",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt41296534",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt41296534",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-bWVsY293LXBvbm",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fmelcow-pondicherry-2026-hindi-webrip-full-movie%2F&title=Melcow+Pondicherry+%282026%29+%5BHindi+%26+Malayalam%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/melcow-pondicherry-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[440MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fmelcow-pondicherry-2026-hindi-webrip-full-movie%2F&q=0&title=Melcow%20Pondicherry%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt41296534",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -39863,15 +40273,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vega-vega-19990",
-					"label": "Server 1 · Direct HD (HDTC)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F59970-udta-teer-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=Udta+Teer+2026+Hindi+Audio+HQ",
-					"sourceUrl": "https://vegamovies32.co.in/59970-udta-teer-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HDTC"
-				},
-				{
 					"id": "srv-hp4u-hls-tt31806773",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
 					"embedUrl": "/api/stream/hdplay/tt31806773.m3u8",
@@ -39879,6 +40280,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-vega-vega-19990",
+					"label": "Server 1 · Direct HD (HDTC)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F59970-udta-teer-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=Udta+Teer+2026+Hindi+Audio+HQ",
+					"sourceUrl": "https://vegamovies32.co.in/59970-udta-teer-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "HDTC"
 				},
 				{
 					"id": "srv-vega-vega-20792",
@@ -39890,13 +40300,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31806773",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-dWR0YS10ZWVyLT",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fudta-teer-2026-hindi-webrip-full-movie%2F&title=Udta+Teer+%282026%29+%5BHindi+%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/udta-teer-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt31806773",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt31806773",
+					"sourceUrl": "https://hdplay4u.tv/tt31806773",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt31806773",
@@ -39917,6 +40337,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt31806773",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt31806773",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt31806773",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt31806773",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt31806773",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt31806773",
@@ -39933,24 +40371,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt31806773",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt31806773",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt31806773",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-dWR0YS10ZWVyLT",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fudta-teer-2026-hindi-webrip-full-movie%2F&title=Udta+Teer+%282026%29+%5BHindi+%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/udta-teer-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
 				}
 			],
 			"downloads": [],
@@ -39970,15 +40390,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vega-vega-19879",
-					"label": "Server 1 · Direct HD (HDTC)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F59637-jailer-2-2026-v2-hindi-tamil-telugu-kannada-clean-multi-audio-hdtc-720p-480p-1080p.html&title=Jailer+2+2026+V2+Hindi+-+Tamil+-+Telugu+-+Kannada+%28Clean%29+Multi+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/59637-jailer-2-2026-v2-hindi-tamil-telugu-kannada-clean-multi-audio-hdtc-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HDTC"
-				},
-				{
 					"id": "srv-hp4u-hls-tt33318732",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
 					"embedUrl": "/api/stream/hdplay/tt33318732.m3u8",
@@ -39986,6 +40397,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-vega-vega-19879",
+					"label": "Server 1 · Direct HD (HDTC)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F59637-jailer-2-2026-v2-hindi-tamil-telugu-kannada-clean-multi-audio-hdtc-720p-480p-1080p.html&title=Jailer+2+2026+V2+Hindi+-+Tamil+-+Telugu+-+Kannada+%28Clean%29+Multi+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/59637-jailer-2-2026-v2-hindi-tamil-telugu-kannada-clean-multi-audio-hdtc-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "HDTC"
 				},
 				{
 					"id": "srv-hdhub-hdhub-amFpbGVyLTItMj",
@@ -39997,13 +40417,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33318732",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33318732",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33318732",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20284",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60852-jailer-2-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html&title=Jailer+2+2026+Hindi+-+Tamil+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60852-jailer-2-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hp4u-hi-tt33318732",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33318732",
+					"sourceUrl": "https://hdplay4u.tv/tt33318732",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt33318732",
@@ -40024,6 +40454,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt33318732",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt33318732",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt33318732",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33318732",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33318732",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33318732",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt33318732",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33318732",
@@ -40040,24 +40488,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt33318732",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt33318732",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt33318732",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20284",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60852-jailer-2-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html&title=Jailer+2+2026+Hindi+-+Tamil+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60852-jailer-2-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
 				}
 			],
 			"downloads": [],
@@ -40086,15 +40516,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-pt-hls-0-83a21c6b-e22",
-					"label": "HLS Mirror · HLS",
-					"embedUrl": "https://ufasofilmebi.net/static/streaming-playlists/hls/83a21c6b-e221-4d38-b3c2-036cd67ada8e/97f03327-ea23-4484-a00b-dc7277d6fa86-master.m3u8",
-					"sourceUrl": "https://ufasofilmebi.net/videos/watch/83a21c6b-e221-4d38-b3c2-036cd67ada8e",
-					"sourceHost": "ufasofilmebi.net",
-					"kind": "video",
-					"quality": "HLS"
-				},
-				{
 					"id": "srv-hdhub-hdhub-Y2xhc2hpbmctdG",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fclashing-through-the-snow-2026-webrip-hindi-full-movie%2F&title=Clashing+Through+the+Snow+%282026%29+%5BHindi+%26+English%5D",
@@ -40104,13 +40525,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39316936",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39316936",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39316936",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt39316936",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39316936",
+					"sourceUrl": "https://hdplay4u.tv/tt39316936",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39316936",
@@ -40131,24 +40553,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39316936",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39316936",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39316936",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt39316936",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt39316936",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt39316936",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt39316936",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt39316936",
@@ -40158,11 +40562,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt39316936",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39316936",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39316936",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt39316936",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt39316936",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt39316936",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-multiembed-tt39316936",
 					"label": "MultiEmbed · HD Backup",
 					"embedUrl": "https://multiembed.mov/?video_id=tt39316936",
 					"sourceUrl": "https://multiembed.mov/?video_id=tt39316936",
 					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-pt-hls-0-83a21c6b-e22",
+					"label": "HLS Mirror · HLS",
+					"embedUrl": "https://ufasofilmebi.net/static/streaming-playlists/hls/83a21c6b-e221-4d38-b3c2-036cd67ada8e/97f03327-ea23-4484-a00b-dc7277d6fa86-master.m3u8",
+					"sourceUrl": "https://ufasofilmebi.net/videos/watch/83a21c6b-e221-4d38-b3c2-036cd67ada8e",
+					"sourceHost": "ufasofilmebi.net",
+					"kind": "video",
+					"quality": "HLS"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt39316936",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt39316936",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt39316936",
+					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -40202,13 +40642,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt26242352",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt26242352",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt26242352",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vega-vega-20273",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F60819-blind-game-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Blind+Game+2026+Hindi+Dual+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/60819-blind-game-2026-hindi-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[400MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fblind-game-2026-hindi-webrip-full-movie%2F&q=0&title=Blind%20Game%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt26242352",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt26242352",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt26242352",
+					"sourceUrl": "https://hdplay4u.tv/tt26242352",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt26242352",
@@ -40229,6 +40688,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt26242352",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt26242352",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt26242352",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt26242352",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt26242352",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt26242352",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt26242352",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt26242352",
@@ -40245,33 +40722,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt26242352",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt26242352",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt26242352",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-vega-vega-20273",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F60819-blind-game-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Blind+Game+2026+Hindi+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/60819-blind-game-2026-hindi-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[400MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fblind-game-2026-hindi-webrip-full-movie%2F&q=0&title=Blind%20Game%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt26242352",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -40309,13 +40759,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39460608",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39460608",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39460608",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-YWFyYW0tMjAyNi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Faaram-2026-hindi-webrip-full-movie%2F&title=Aaram+%282026%29+%5BHindi+%26+Malayalam%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/aaram-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[410MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Faaram-2026-hindi-webrip-full-movie%2F&q=0&title=Aaram%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt39460608",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt39460608",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39460608",
+					"sourceUrl": "https://hdplay4u.tv/tt39460608",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39460608",
@@ -40336,6 +40805,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt39460608",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt39460608",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt39460608",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt39460608",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39460608",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39460608",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt39460608",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39460608",
@@ -40352,33 +40839,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt39460608",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt39460608",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt39460608",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-YWFyYW0tMjAyNi",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Faaram-2026-hindi-webrip-full-movie%2F&title=Aaram+%282026%29+%5BHindi+%26+Malayalam%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/aaram-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[410MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Faaram-2026-hindi-webrip-full-movie%2F&q=0&title=Aaram%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt39460608",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -40416,13 +40876,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt49855692",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt49855692",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt49855692",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-am9obi1kb2UtMj",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fjohn-doe-2026-hindi-webrip-full-movie%2F&title=John+Doe+%282026%29+%5BHindi+%26+Tamil%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/john-doe-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[560MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fjohn-doe-2026-hindi-webrip-full-movie%2F&q=0&title=John%20Doe%20(2026)%20%5BHindi%20%26%20Tamil%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt49855692",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt49855692",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt49855692",
+					"sourceUrl": "https://hdplay4u.tv/tt49855692",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt49855692",
@@ -40443,6 +40922,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt49855692",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt49855692",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt49855692",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt49855692",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt49855692",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt49855692",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt49855692",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt49855692",
@@ -40459,33 +40956,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt49855692",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt49855692",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt49855692",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-am9obi1kb2UtMj",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fjohn-doe-2026-hindi-webrip-full-movie%2F&title=John+Doe+%282026%29+%5BHindi+%26+Tamil%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/john-doe-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[560MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fjohn-doe-2026-hindi-webrip-full-movie%2F&q=0&title=John%20Doe%20(2026)%20%5BHindi%20%26%20Tamil%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt49855692",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -40514,60 +40984,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt28773062",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt28773062",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt28773062",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidprime-tt28773062",
-					"label": "VidPrime · Fast HD Player",
-					"embedUrl": "https://vidprime.top/embed/movie/tt28773062",
-					"sourceUrl": "https://vidprime.top/embed/movie/tt28773062",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-framextv-tt28773062",
-					"label": "FrameXTV · Backup HD Player",
-					"embedUrl": "https://framextv.app/embed/movie/tt28773062",
-					"sourceUrl": "https://framextv.app/embed/movie/tt28773062",
-					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt28773062",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt28773062",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt28773062",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt28773062",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt28773062",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt28773062",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt28773062",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt28773062",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt28773062",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-hdhub-cHJhaGFhci10aG",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fprahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-webrip-full-movie%2F&title=Prahaar%3A+The+Untold+Story+of+Ujjwal+Nikam+%282026%29+%5BHindi+%5D",
@@ -40593,6 +41009,70 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdhub4u",
 					"kind": "video",
 					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt28773062",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt28773062",
+					"sourceUrl": "https://hdplay4u.tv/tt28773062",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-tp-vidprime-tt28773062",
+					"label": "VidPrime · Fast HD Player",
+					"embedUrl": "https://vidprime.top/embed/movie/tt28773062",
+					"sourceUrl": "https://vidprime.top/embed/movie/tt28773062",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-framextv-tt28773062",
+					"label": "FrameXTV · Backup HD Player",
+					"embedUrl": "https://framextv.app/embed/movie/tt28773062",
+					"sourceUrl": "https://framextv.app/embed/movie/tt28773062",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrc-tt28773062",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt28773062",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt28773062",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt28773062",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt28773062",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt28773062",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt28773062",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt28773062",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt28773062",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt28773062",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt28773062",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt28773062",
+					"sourceHost": "vidsrc.sh",
+					"kind": "iframe",
+					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -40630,13 +41110,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt44878818",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt44878818",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt44878818",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-Ym91bWEtMjAyNi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fbouma-2026-hindi-webrip-full-movie%2F&title=Bouma+%282026%29+%5BHindi+%26+Malayalam%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/bouma-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[430MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fbouma-2026-hindi-webrip-full-movie%2F&q=0&title=Bouma%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt44878818",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt44878818",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt44878818",
+					"sourceUrl": "https://hdplay4u.tv/tt44878818",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt44878818",
@@ -40657,6 +41156,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt44878818",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt44878818",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt44878818",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt44878818",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt44878818",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt44878818",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt44878818",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt44878818",
@@ -40673,33 +41190,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt44878818",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt44878818",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt44878818",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-Ym91bWEtMjAyNi",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fbouma-2026-hindi-webrip-full-movie%2F&title=Bouma+%282026%29+%5BHindi+%26+Malayalam%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/bouma-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[430MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fbouma-2026-hindi-webrip-full-movie%2F&q=0&title=Bouma%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt44878818",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -40737,13 +41227,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt1726592",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt1726592",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt1726592",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-YmVmb3JlLWktZ2",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fbefore-i-go-to-sleep-2014-bluray-hindi-full-movie%2F&title=Before+I+Go+to+Sleep+%282014%29+%5BHindi+%26+English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/before-i-go-to-sleep-2014-bluray-hindi-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-hp4u-hi-tt1726592",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt1726592",
+					"sourceUrl": "https://hdplay4u.tv/tt1726592",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt1726592",
@@ -40764,24 +41264,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt1726592",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt1726592",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt1726592",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt1726592",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt1726592",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt1726592",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt1726592",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt1726592",
@@ -40791,12 +41273,21 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hdhub-hdhub-YmVmb3JlLWktZ2",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fbefore-i-go-to-sleep-2014-bluray-hindi-full-movie%2F&title=Before+I+Go+to+Sleep+%282014%29+%5BHindi+%26+English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/before-i-go-to-sleep-2014-bluray-hindi-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
+					"id": "srv-tp-autoembed-tt1726592",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt1726592",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt1726592",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt1726592",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt1726592",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt1726592",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
 					"quality": "1080p"
 				},
 				{
@@ -40807,6 +41298,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "ufasofilmebi.net",
 					"kind": "video",
 					"quality": "HLS"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt1726592",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt1726592",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt1726592",
+					"sourceHost": "vidsrc.sh",
+					"kind": "iframe",
+					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -40862,6 +41362,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080P"
 				},
 				{
+					"id": "srv-vega-vega-20513-bkp-7",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F61539-wwe-survivor-series-wargames-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=WWE%20Survivor%20Series%3A%20WarGames%202026%20Hindi%20-%20English%20Dual%20Audio",
+					"sourceUrl": "https://vegamovies32.co.in/61539-wwe-survivor-series-wargames-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "vegamovies",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
 					"id": "srv-ia-mp4-img-7324_202611",
 					"label": "Direct Stream · HD",
 					"embedUrl": "https://archive.org/download/img-7324_202611/IMG_7324.mp4",
@@ -40878,15 +41387,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "archive.org",
 					"kind": "video",
 					"quality": "480p"
-				},
-				{
-					"id": "srv-vega-vega-20513-bkp-7",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F61539-wwe-survivor-series-wargames-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=WWE%20Survivor%20Series%3A%20WarGames%202026%20Hindi%20-%20English%20Dual%20Audio",
-					"sourceUrl": "https://vegamovies32.co.in/61539-wwe-survivor-series-wargames-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "vegamovies",
-					"kind": "video",
-					"quality": "WEB-DL"
 				}
 			],
 			"downloads": [],
@@ -40905,15 +41405,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-vega-vega-20495",
-					"label": "Server 1 · Direct HD (HDTC)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F61485-yeh-prem-mol-liya-2026-hindi-clean-audio-hdtc-720p-480p-1080p.html&title=Yeh+Prem+Mol+Liya+2026+Hindi+%28Clean%29+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/61485-yeh-prem-mol-liya-2026-hindi-clean-audio-hdtc-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HDTC"
-				},
-				{
 					"id": "srv-hp4u-hls-tt27124947",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
 					"embedUrl": "/api/stream/hdplay/tt27124947.m3u8",
@@ -40921,6 +41412,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-vega-vega-20495",
+					"label": "Server 1 · Direct HD (HDTC)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F61485-yeh-prem-mol-liya-2026-hindi-clean-audio-hdtc-720p-480p-1080p.html&title=Yeh+Prem+Mol+Liya+2026+Hindi+%28Clean%29+Audio",
+					"sourceUrl": "https://vegamovies32.co.in/61485-yeh-prem-mol-liya-2026-hindi-clean-audio-hdtc-720p-480p-1080p.html",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "HDTC"
 				},
 				{
 					"id": "srv-hdhub-hdhub-eWVoLXByZW0tbW",
@@ -40950,15 +41450,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080P"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27124947",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27124947",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27124947",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidprime-tt27124947",
 					"label": "VidPrime · Fast HD Player",
 					"embedUrl": "https://vidprime.top/embed/movie/tt27124947",
@@ -40973,6 +41464,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt27124947",
 					"sourceUrl": "https://framextv.app/embed/movie/tt27124947",
 					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt27124947",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27124947",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27124947",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41030,13 +41530,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27050858",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27050858",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27050858",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-ZHJpc2h5YW0tdG",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fdrishyam-the-conclusion-2026-hindi-webrip-full-movie%2F&title=Drishyam%3A+The+Conclusion+%282026%29+%5BHindi+%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/drishyam-the-conclusion-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[520MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fdrishyam-the-conclusion-2026-hindi-webrip-full-movie%2F&q=0&title=Drishyam%3A%20The%20Conclusion%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt27050858",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt27050858",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt27050858",
+					"sourceUrl": "https://hdplay4u.tv/tt27050858",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt27050858",
@@ -41057,6 +41576,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt27050858",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt27050858",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt27050858",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt27050858",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27050858",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27050858",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt27050858",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt27050858",
@@ -41073,33 +41610,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt27050858",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt27050858",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt27050858",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-ZHJpc2h5YW0tdG",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fdrishyam-the-conclusion-2026-hindi-webrip-full-movie%2F&title=Drishyam%3A+The+Conclusion+%282026%29+%5BHindi+%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/drishyam-the-conclusion-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[520MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fdrishyam-the-conclusion-2026-hindi-webrip-full-movie%2F&q=0&title=Drishyam%3A%20The%20Conclusion%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt27050858",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -41137,13 +41647,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39390582",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39390582",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39390582",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-aGFudW1hbi1hbn",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fhanuman-ansh-2026-hindi-webrip-full-movie%2F&title=Hanuman+Ansh+%282026%29+%5BHindi+%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/hanuman-ansh-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hdhub-dl-0",
+					"label": "480p⚡[520MB] · Direct",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fhanuman-ansh-2026-hindi-webrip-full-movie%2F&q=0&title=Hanuman%20Ansh%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt39390582",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt39390582",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39390582",
+					"sourceUrl": "https://hdplay4u.tv/tt39390582",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39390582",
@@ -41164,6 +41693,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt39390582",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt39390582",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt39390582",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt39390582",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39390582",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39390582",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt39390582",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39390582",
@@ -41180,33 +41727,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt39390582",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt39390582",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt39390582",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-aGFudW1hbi1hbn",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fhanuman-ansh-2026-hindi-webrip-full-movie%2F&title=Hanuman+Ansh+%282026%29+%5BHindi+%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/hanuman-ansh-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
-					"id": "srv-hdhub-dl-0",
-					"label": "480p⚡[520MB] · Direct",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fhanuman-ansh-2026-hindi-webrip-full-movie%2F&q=0&title=Hanuman%20Ansh%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt39390582",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "480P"
 				}
 			],
 			"downloads": [],
@@ -41244,13 +41764,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37645628",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37645628",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37645628",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-Z2FyaXZpZGktbG",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fgarividi-lakshmi-2026-hindi-webrip-full-movie%2F&title=Garividi+Lakshmi+%282026%29+%5BHindi+%26+Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/garividi-lakshmi-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt37645628",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt37645628",
+					"sourceUrl": "https://hdplay4u.tv/tt37645628",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt37645628",
@@ -41271,6 +41801,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt37645628",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt37645628",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt37645628",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt37645628",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37645628",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37645628",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt37645628",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt37645628",
@@ -41285,33 +41833,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt37645628",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt37645628",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt37645628",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt37645628",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt37645628",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-Z2FyaXZpZGktbG",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fgarividi-lakshmi-2026-hindi-webrip-full-movie%2F&title=Garividi+Lakshmi+%282026%29+%5BHindi+%26+Telugu%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/garividi-lakshmi-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
-					"id": "srv-atomic-hp-hp4u-tt37645628-srv-hp4u-tt37645628",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://hdplay4u.tv/tt37645628",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt37645628",
-					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -41351,13 +41872,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt43723233",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt43723233",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt43723233",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-ZHJvbmVzLTIwMj",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fdrones-2026-hindi-webrip-full-movie%2F&title=Drones+%282026%29+%5BHindi+%26+Tamil%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/drones-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-hp4u-hi-tt43723233",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt43723233",
+					"sourceUrl": "https://hdplay4u.tv/tt43723233",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt43723233",
@@ -41378,6 +41909,33 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tmdb-framextv-1728763",
+					"label": "FrameXTV · Backup HD Player",
+					"embedUrl": "https://framextv.app/embed/movie/1728763",
+					"sourceUrl": "https://framextv.app/embed/movie/1728763",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrc-tt43723233",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt43723233",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt43723233",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt43723233",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt43723233",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt43723233",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt43723233",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt43723233",
@@ -41392,33 +41950,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt43723233",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt43723233",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt43723233",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt43723233",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt43723233",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-ZHJvbmVzLTIwMj",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fdrones-2026-hindi-webrip-full-movie%2F&title=Drones+%282026%29+%5BHindi+%26+Tamil%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/drones-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-framextv-1728763",
-					"label": "FrameXTV · Backup HD Player",
-					"embedUrl": "https://framextv.app/embed/movie/1728763",
-					"sourceUrl": "https://framextv.app/embed/movie/1728763",
-					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -41458,13 +41989,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38984184",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38984184",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38984184",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-NDE4LTIwMjYtaG",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2F418-2026-hindi-webrip-full-movie%2F&title=418+%282026%29+%5BHindi+%26+Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/418-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt38984184",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38984184",
+					"sourceUrl": "https://hdplay4u.tv/tt38984184",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt38984184",
@@ -41485,6 +42026,33 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tmdb-framextv-1606527",
+					"label": "FrameXTV · Backup HD Player",
+					"embedUrl": "https://framextv.app/embed/movie/1606527",
+					"sourceUrl": "https://framextv.app/embed/movie/1606527",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrc-tt38984184",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt38984184",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt38984184",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38984184",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38984184",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38984184",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt38984184",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38984184",
@@ -41499,33 +42067,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt38984184",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt38984184",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt38984184",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt38984184",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt38984184",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-NDE4LTIwMjYtaG",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2F418-2026-hindi-webrip-full-movie%2F&title=418+%282026%29+%5BHindi+%26+Telugu%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/418-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
-					"id": "srv-tmdb-framextv-1606527",
-					"label": "FrameXTV · Backup HD Player",
-					"embedUrl": "https://framextv.app/embed/movie/1606527",
-					"sourceUrl": "https://framextv.app/embed/movie/1606527",
-					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -41565,13 +42106,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39239818",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39239818",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39239818",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hdhub-hdhub-aGFpa3UtMjAyNi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fhaiku-2026-hindi-webrip-full-movie%2F&title=Haiku+%282026%29+%5BHindi+%26+Tamil%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/haiku-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt39239818",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39239818",
+					"sourceUrl": "https://hdplay4u.tv/tt39239818",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39239818",
@@ -41592,6 +42143,33 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tmdb-framextv-1593350",
+					"label": "FrameXTV · Backup HD Player",
+					"embedUrl": "https://framextv.app/embed/movie/1593350",
+					"sourceUrl": "https://framextv.app/embed/movie/1593350",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrc-tt39239818",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt39239818",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt39239818",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt39239818",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39239818",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39239818",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt39239818",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39239818",
@@ -41606,33 +42184,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt39239818",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt39239818",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt39239818",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt39239818",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt39239818",
-					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hdhub-hdhub-aGFpa3UtMjAyNi",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fhaiku-2026-hindi-webrip-full-movie%2F&title=Haiku+%282026%29+%5BHindi+%26+Tamil%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/haiku-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
-					"id": "srv-tmdb-framextv-1593350",
-					"label": "FrameXTV · Backup HD Player",
-					"embedUrl": "https://framextv.app/embed/movie/1593350",
-					"sourceUrl": "https://framextv.app/embed/movie/1593350",
-					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -41654,6 +42205,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hdplay-hls-tt38213251",
+					"label": "Feed 1 · HD Direct",
+					"embedUrl": "/api/stream/hdplay/tt38213251.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt38213251",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-aGVhcnRsYW5kLT",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fheartland-2026-webrip-hindi-full-movie%2F&title=Heartland+%282026%29+%5BHindi+%26+English%5D",
@@ -41672,15 +42232,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hdplay-hls-tt38213251",
-					"label": "Feed 1 · HD Direct",
-					"embedUrl": "/api/stream/hdplay/tt38213251.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt38213251",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[450MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fheartland-2026-webrip-hindi-full-movie%2F&q=0&title=Heartland%20(2026)%20%5BHindi%20%26%20English%5D",
@@ -41688,6 +42239,25 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdhub4u",
 					"kind": "video",
 					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt38213251",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38213251",
+					"sourceUrl": "https://hdplay4u.tv/tt38213251",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-tmdb-vidprime-1543469",
+					"label": "VidPrime · Fast HD Player",
+					"embedUrl": "https://vidprime.top/embed/movie/1543469",
+					"sourceUrl": "https://vidprime.top/embed/movie/1543469",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
 					"id": "srv-tmdb-framextv-1543469",
@@ -41733,15 +42303,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-vidprime-1543469",
-					"label": "VidPrime · Fast HD Player",
-					"embedUrl": "https://vidprime.top/embed/movie/1543469",
-					"sourceUrl": "https://vidprime.top/embed/movie/1543469",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -41761,6 +42322,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hdplay-hls-tt27512908",
+					"label": "Feed 1 · HD Direct",
+					"embedUrl": "/api/stream/hdplay/tt27512908.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt27512908",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-dGhlLXRoaXJkLW",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-third-murder-2026-webrip-hindi-full-movie%2F&title=The+Third+Murder+%282026%29+%5BHindi+%26+Malayalam%5D",
@@ -41779,15 +42349,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hdplay-hls-tt27512908",
-					"label": "Feed 1 · HD Direct",
-					"embedUrl": "/api/stream/hdplay/tt27512908.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt27512908",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[480MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-third-murder-2026-webrip-hindi-full-movie%2F&q=0&title=The%20Third%20Murder%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
@@ -41795,6 +42356,25 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdhub4u",
 					"kind": "video",
 					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt27512908",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt27512908",
+					"sourceUrl": "https://hdplay4u.tv/tt27512908",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-tmdb-vidprime-922673",
+					"label": "VidPrime · Fast HD Player",
+					"embedUrl": "https://vidprime.top/embed/movie/922673",
+					"sourceUrl": "https://vidprime.top/embed/movie/922673",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
 					"id": "srv-tmdb-framextv-922673",
@@ -41840,15 +42420,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-vidprime-922673",
-					"label": "VidPrime · Fast HD Player",
-					"embedUrl": "https://vidprime.top/embed/movie/922673",
-					"sourceUrl": "https://vidprime.top/embed/movie/922673",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -41868,6 +42439,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hdplay-hls-tt8879928",
+					"label": "Feed 1 · HD Direct",
+					"embedUrl": "/api/stream/hdplay/tt8879928.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt8879928",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-Y29sZC1zdG9yYW",
 					"label": "Server 1 · HDHub4u Direct (1080p)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fcold-storage-2026-bluray-hindi-full-movie%2F&title=Cold+Storage+%282026%29+%5BHindi+%26+English%5D",
@@ -41886,15 +42466,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hdplay-hls-tt8879928",
-					"label": "Feed 1 · HD Direct",
-					"embedUrl": "/api/stream/hdplay/tt8879928.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt8879928",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[400MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fcold-storage-2026-bluray-hindi-full-movie%2F&q=0&title=Cold%20Storage%20(2026)%20%5BHindi%20%26%20English%5D",
@@ -41902,6 +42473,25 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdhub4u",
 					"kind": "video",
 					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt8879928",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt8879928",
+					"sourceUrl": "https://hdplay4u.tv/tt8879928",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-tmdb-vidprime-696393",
+					"label": "VidPrime · Fast HD Player",
+					"embedUrl": "https://vidprime.top/embed/movie/696393",
+					"sourceUrl": "https://vidprime.top/embed/movie/696393",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
 					"id": "srv-tmdb-framextv-696393",
@@ -41945,15 +42535,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/imdb/tt8879928",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt8879928",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-vidprime-696393",
-					"label": "VidPrime · Fast HD Player",
-					"embedUrl": "https://vidprime.top/embed/movie/696393",
-					"sourceUrl": "https://vidprime.top/embed/movie/696393",
-					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -42002,13 +42583,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40856286",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40856286",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40856286",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt40856286",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt40856286",
+					"sourceUrl": "https://hdplay4u.tv/tt40856286",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt40856286",
@@ -42029,24 +42611,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt40856286",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40856286",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40856286",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt40856286",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt40856286",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt40856286",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt40856286",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt40856286",
@@ -42056,11 +42620,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt40856286",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40856286",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40856286",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt40856286",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt40856286",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt40856286",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-multiembed-tt40856286",
 					"label": "MultiEmbed · HD Backup",
 					"embedUrl": "https://multiembed.mov/?video_id=tt40856286",
 					"sourceUrl": "https://multiembed.mov/?video_id=tt40856286",
 					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt40856286",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt40856286",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt40856286",
+					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -42109,13 +42700,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt32634611",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt32634611",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt32634611",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt32634611",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt32634611",
+					"sourceUrl": "https://hdplay4u.tv/tt32634611",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt32634611",
@@ -42136,24 +42728,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt32634611",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt32634611",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt32634611",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt32634611",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt32634611",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt32634611",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt32634611",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt32634611",
@@ -42163,11 +42737,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt32634611",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt32634611",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt32634611",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt32634611",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt32634611",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt32634611",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-multiembed-tt32634611",
 					"label": "MultiEmbed · HD Backup",
 					"embedUrl": "https://multiembed.mov/?video_id=tt32634611",
 					"sourceUrl": "https://multiembed.mov/?video_id=tt32634611",
 					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt32634611",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt32634611",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt32634611",
+					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -42216,13 +42817,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37200939",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37200939",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37200939",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt37200939",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt37200939",
+					"sourceUrl": "https://hdplay4u.tv/tt37200939",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt37200939",
@@ -42243,24 +42845,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37200939",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37200939",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37200939",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt37200939",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt37200939",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt37200939",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt37200939",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt37200939",
@@ -42270,11 +42854,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt37200939",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37200939",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37200939",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt37200939",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt37200939",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt37200939",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-multiembed-tt37200939",
 					"label": "MultiEmbed · HD Backup",
 					"embedUrl": "https://multiembed.mov/?video_id=tt37200939",
 					"sourceUrl": "https://multiembed.mov/?video_id=tt37200939",
 					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt37200939",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt37200939",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt37200939",
+					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -42296,6 +42907,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hdhub-hp-tt34724686",
+					"label": "Direct HLS · Multi-Audio (No Block)",
+					"embedUrl": "/api/stream/hdplay/tt34724686.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt34724686",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-YnJhd2xlcnMtMj",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fbrawlers-2026-webrip-hindi-full-movie%2F&title=Brawlers+%282026%29+%5BHindi+%26+English%5D",
@@ -42314,15 +42934,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hdhub-hp-tt34724686",
-					"label": "Direct HLS · Multi-Audio (No Block)",
-					"embedUrl": "/api/stream/hdplay/tt34724686.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt34724686",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[390MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fbrawlers-2026-webrip-hindi-full-movie%2F&q=0&title=Brawlers%20(2026)%20%5BHindi%20%26%20English%5D",
@@ -42330,6 +42941,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdhub4u",
 					"kind": "video",
 					"quality": "480P"
+				},
+				{
+					"id": "srv-tp-vidprime-tt39402339",
+					"label": "VidPrime · Fast HD Player",
+					"embedUrl": "https://vidprime.top/embed/movie/tt39402339",
+					"sourceUrl": "https://vidprime.top/embed/movie/tt39402339",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
 					"id": "srv-tp-framextv-tt39402339",
@@ -42355,15 +42975,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/imdb/tt39402339",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt39402339",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidprime-tt39402339",
-					"label": "VidPrime · Fast HD Player",
-					"embedUrl": "https://vidprime.top/embed/movie/tt39402339",
-					"sourceUrl": "https://vidprime.top/embed/movie/tt39402339",
-					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42403,6 +43014,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hdplay-hls-tt29256561",
+					"label": "Feed 1 · HD Direct",
+					"embedUrl": "/api/stream/hdplay/tt29256561.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt29256561",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-dGhlLWJlYXN0LT",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-beast-2026-hindi-webrip-full-movie%2F&title=The+Beast+%282026%29+%5BHindi+%26+English%5D",
@@ -42421,15 +43041,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hdplay-hls-tt29256561",
-					"label": "Feed 1 · HD Direct",
-					"embedUrl": "/api/stream/hdplay/tt29256561.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt29256561",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[400MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-beast-2026-hindi-webrip-full-movie%2F&q=0&title=The%20Beast%20(2026)%20%5BHindi%20%26%20English%5D",
@@ -42437,6 +43048,25 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdhub4u",
 					"kind": "video",
 					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt29256561",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt29256561",
+					"sourceUrl": "https://hdplay4u.tv/tt29256561",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-tp-vidprime-tt29256561",
+					"label": "VidPrime · Fast HD Player",
+					"embedUrl": "https://vidprime.top/embed/movie/tt29256561",
+					"sourceUrl": "https://vidprime.top/embed/movie/tt29256561",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
 					"id": "srv-tp-framextv-tt29256561",
@@ -42462,15 +43092,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/imdb/tt29256561",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt29256561",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidprime-tt29256561",
-					"label": "VidPrime · Fast HD Player",
-					"embedUrl": "https://vidprime.top/embed/movie/tt29256561",
-					"sourceUrl": "https://vidprime.top/embed/movie/tt29256561",
-					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42510,6 +43131,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hdplay-hls-tt38916037",
+					"label": "Feed 1 · HD Direct",
+					"embedUrl": "/api/stream/hdplay/tt38916037.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt38916037",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-bGVuaW4tcGFuZG",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Flenin-pandiyan-2026-webrip-hindi-full-movie%2F&title=Lenin+Pandiyan+%282026%29+%5BHindi+%26+Tamil%5D",
@@ -42528,15 +43158,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hdplay-hls-tt38916037",
-					"label": "Feed 1 · HD Direct",
-					"embedUrl": "/api/stream/hdplay/tt38916037.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt38916037",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[510MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Flenin-pandiyan-2026-webrip-hindi-full-movie%2F&q=0&title=Lenin%20Pandiyan%20(2026)%20%5BHindi%20%26%20Tamil%5D",
@@ -42544,6 +43165,25 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdhub4u",
 					"kind": "video",
 					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt38916037",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38916037",
+					"sourceUrl": "https://hdplay4u.tv/tt38916037",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-tmdb-vidprime-1563192",
+					"label": "VidPrime · Fast HD Player",
+					"embedUrl": "https://vidprime.top/embed/movie/1563192",
+					"sourceUrl": "https://vidprime.top/embed/movie/1563192",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
 					"id": "srv-tmdb-framextv-1563192",
@@ -42589,15 +43229,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-vidprime-1563192",
-					"label": "VidPrime · Fast HD Player",
-					"embedUrl": "https://vidprime.top/embed/movie/1563192",
-					"sourceUrl": "https://vidprime.top/embed/movie/1563192",
-					"sourceHost": "vidprime.top",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -42617,6 +43248,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hdplay-hls-tt6215522",
+					"label": "Feed 1 · HD Direct",
+					"embedUrl": "/api/stream/hdplay/tt6215522.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt6215522",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-dW5kZXIteW91ci",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Funder-your-feet-2026-webrip-hindi-full-movie%2F&title=Under+Your+Feet+%282026%29+%5BHindi+%26+Spanish%5D",
@@ -42635,15 +43275,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hdplay-hls-tt6215522",
-					"label": "Feed 1 · HD Direct",
-					"embedUrl": "/api/stream/hdplay/tt6215522.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt6215522",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "1080p x264 [3.64GB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Funder-your-feet-2026-webrip-hindi-full-movie%2F&q=0&title=Under%20Your%20Feet%20(2026)%20%5BHindi%20%26%20Spanish%5D",
@@ -42651,6 +43282,25 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdhub4u",
 					"kind": "video",
 					"quality": "1080P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt6215522",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt6215522",
+					"sourceUrl": "https://hdplay4u.tv/tt6215522",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-atomic-hp-hp4u-tt6215522-srv-tp-vidprime-tt6215522",
+					"label": "Mirror · 1080p",
+					"embedUrl": "https://vidprime.top/embed/movie/tt6215522",
+					"sourceUrl": "https://vidprime.top/embed/movie/tt6215522",
+					"sourceHost": "openframe-direct",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
 					"id": "srv-atomic-hp-hp4u-tt6215522-srv-tp-framextv-tt6215522",
@@ -42667,15 +43317,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt6215522",
 					"sourceUrl": "https://vidsrc.to/embed/movie/tt6215522",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-atomic-hp-hp4u-tt6215522-srv-tp-vidprime-tt6215522",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://vidprime.top/embed/movie/tt6215522",
-					"sourceUrl": "https://vidprime.top/embed/movie/tt6215522",
-					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42724,6 +43365,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hdplay-hls-tt33764258",
+					"label": "Feed 1 · HD Direct",
+					"embedUrl": "/api/stream/hdplay/tt33764258.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt33764258",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-dGhlLW9keXNzZX",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-odyssey-2026-hindi-imax-bluray-full-movie%2F&title=The+Odyssey+%282026%29+iMAX+%5BHindi+%26+English%5D",
@@ -42751,15 +43401,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hdplay-hls-tt33764258",
-					"label": "Feed 1 · HD Direct",
-					"embedUrl": "/api/stream/hdplay/tt33764258.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt33764258",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[840MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-odyssey-2026-hindi-imax-bluray-full-movie%2F&q=0&title=The%20Odyssey%20(2026)%20iMAX%20%5BHindi%20%26%20English%5D",
@@ -42767,6 +43408,25 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdhub4u",
 					"kind": "video",
 					"quality": "480P"
+				},
+				{
+					"id": "srv-hp4u-hi-tt33764258",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33764258",
+					"sourceUrl": "https://hdplay4u.tv/tt33764258",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-tmdb-vidprime-1368337",
+					"label": "VidPrime · Fast HD Player",
+					"embedUrl": "https://vidprime.top/embed/movie/1368337",
+					"sourceUrl": "https://vidprime.top/embed/movie/1368337",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
 					"id": "srv-tmdb-framextv-1368337",
@@ -42801,15 +43461,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/imdb/tt33764258",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt33764258",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-vidprime-1368337",
-					"label": "VidPrime · Fast HD Player",
-					"embedUrl": "https://vidprime.top/embed/movie/1368337",
-					"sourceUrl": "https://vidprime.top/embed/movie/1368337",
-					"sourceHost": "vidprime.top",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -42858,13 +43509,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37809949",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37809949",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37809949",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt37809949",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt37809949",
+					"sourceUrl": "https://hdplay4u.tv/tt37809949",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt37809949",
@@ -42885,24 +43537,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37809949",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37809949",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37809949",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt37809949",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt37809949",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt37809949",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt37809949",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt37809949",
@@ -42912,11 +43546,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt37809949",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37809949",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37809949",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt37809949",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt37809949",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt37809949",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-multiembed-tt37809949",
 					"label": "MultiEmbed · HD Backup",
 					"embedUrl": "https://multiembed.mov/?video_id=tt37809949",
 					"sourceUrl": "https://multiembed.mov/?video_id=tt37809949",
 					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt37809949",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt37809949",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt37809949",
+					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -42940,6 +43601,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hp4u-hls-tt2321555",
+					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
+					"embedUrl": "/api/stream/hdplay/tt2321555.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt2321555",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-dGhlLWNhdC1pbi",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-cat-in-the-hat-2026-hindi-webrip-full-movie%2F&title=The%20Cat%20in%20the%20Hat%20(2026)%20%5BHindi%20%26%20English%5D",
@@ -42949,31 +43619,32 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tmdb-autoembed-1117898",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1117898",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1117898",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-vega-vega-20832",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62496-the-cat-in-the-hat-2026-hindi-english-audio-webdl-720p-480p-1080p.html&title=The%20Cat%20in%20the%20Hat%202026%20Hindi%20-%20English%20Audio",
+					"sourceUrl": "https://vegamovies32.co.in/62496-the-cat-in-the-hat-2026-hindi-english-audio-webdl-720p-480p-1080p.html",
+					"sourceHost": "vegamovies",
+					"kind": "video",
+					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tmdb-vidrift-1117898",
-					"label": "VidRift · Fast HD Player",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1117898",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1117898",
-					"sourceHost": "embed.vidrift.net",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-dGhlLWNhdC1pbi-bkp-d",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-cat-in-the-hat-2026-hindi-webrip-full-movie%2F&title=The+Cat+in+the+Hat+%282026%29+%5BHindi+%26+English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/the-cat-in-the-hat-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tmdb-multiembed-1117898",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=1117898&tmdb=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=1117898&tmdb=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt2321555",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt2321555",
+					"sourceUrl": "https://hdplay4u.tv/tt2321555",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tmdb-vidprime-1117898",
@@ -43003,31 +43674,31 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-vega-vega-20832",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62496-the-cat-in-the-hat-2026-hindi-english-audio-webdl-720p-480p-1080p.html&title=The%20Cat%20in%20the%20Hat%202026%20Hindi%20-%20English%20Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62496-the-cat-in-the-hat-2026-hindi-english-audio-webdl-720p-480p-1080p.html",
-					"sourceHost": "vegamovies",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hp4u-hls-tt2321555",
-					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
-					"embedUrl": "/api/stream/hdplay/tt2321555.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt2321555",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
+					"id": "srv-tmdb-autoembed-1117898",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1117898",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1117898",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hdhub-hdhub-dGhlLWNhdC1pbi-bkp-d",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-cat-in-the-hat-2026-hindi-webrip-full-movie%2F&title=The+Cat+in+the+Hat+%282026%29+%5BHindi+%26+English%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/the-cat-in-the-hat-2026-hindi-webrip-full-movie/",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "4K"
+					"id": "srv-tmdb-vidrift-1117898",
+					"label": "VidRift · Fast HD Player",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1117898",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1117898",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tmdb-multiembed-1117898",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=1117898&tmdb=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=1117898&tmdb=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -43047,6 +43718,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hp4u-hls-tt31378509",
+					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
+					"embedUrl": "/api/stream/hdplay/tt31378509.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt31378509",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-ZHVuZS1wYXJ0LX",
 					"label": "Server 1 · HDHub4u Direct (1080p)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fdune-part-three-2026-hindi-clean-hdtc-full-movie%2F&title=Dune%3A%20Part%20Three%20(2026)%20%5BHindi%20(CLEAN)%5D",
@@ -43056,31 +43736,22 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-autoembed-1170608",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1170608",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1170608",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-vega-vega-20823",
+					"label": "Server 1 · Direct HD (HDTC)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62469-dune-part-three-2026-hindi-dd20-audio-hdtc-720p-480p-1080p.html&title=Dune%3A%20Part%20Three%202026%20Hindi%20DD2.0%20Audio",
+					"sourceUrl": "https://vegamovies32.co.in/62469-dune-part-three-2026-hindi-dd20-audio-hdtc-720p-480p-1080p.html",
+					"sourceHost": "vegamovies",
+					"kind": "video",
+					"quality": "HDTC"
 				},
 				{
-					"id": "srv-tmdb-vidrift-1170608",
-					"label": "VidRift · Fast HD Player",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1170608",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1170608",
-					"sourceHost": "embed.vidrift.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-multiembed-1170608",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=1170608&tmdb=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=1170608&tmdb=1",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-vega-vega-20805",
+					"label": "Server 1 · Direct HD (HDTC)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62415-dune-part-three-2026-hindi-clean-dual-audio-hqhdtc-720p-480p-1080p.html&title=Dune%3A%20Part%20Three%202026%20Hindi%20Clean%20Dual%20Audio%20HQ",
+					"sourceUrl": "https://vegamovies32.co.in/62415-dune-part-three-2026-hindi-clean-dual-audio-hqhdtc-720p-480p-1080p.html",
+					"sourceHost": "vegamovies",
+					"kind": "video",
+					"quality": "HDTC"
 				},
 				{
 					"id": "srv-tmdb-vidprime-1170608",
@@ -43110,30 +43781,30 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-vega-vega-20823",
-					"label": "Server 1 · Direct HD (HDTC)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62469-dune-part-three-2026-hindi-dd20-audio-hdtc-720p-480p-1080p.html&title=Dune%3A%20Part%20Three%202026%20Hindi%20DD2.0%20Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62469-dune-part-three-2026-hindi-dd20-audio-hdtc-720p-480p-1080p.html",
-					"sourceHost": "vegamovies",
-					"kind": "video",
-					"quality": "HDTC"
+					"id": "srv-tmdb-autoembed-1170608",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1170608",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1170608",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
-					"id": "srv-vega-vega-20805",
-					"label": "Server 1 · Direct HD (HDTC)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62415-dune-part-three-2026-hindi-clean-dual-audio-hqhdtc-720p-480p-1080p.html&title=Dune%3A%20Part%20Three%202026%20Hindi%20Clean%20Dual%20Audio%20HQ",
-					"sourceUrl": "https://vegamovies32.co.in/62415-dune-part-three-2026-hindi-clean-dual-audio-hqhdtc-720p-480p-1080p.html",
-					"sourceHost": "vegamovies",
-					"kind": "video",
-					"quality": "HDTC"
+					"id": "srv-tmdb-vidrift-1170608",
+					"label": "VidRift · Fast HD Player",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1170608",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1170608",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
 				},
 				{
-					"id": "srv-hp4u-hls-tt31378509",
-					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
-					"embedUrl": "/api/stream/hdplay/tt31378509.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt31378509",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
+					"id": "srv-tmdb-multiembed-1170608",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=1170608&tmdb=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=1170608&tmdb=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
 					"quality": "1080p"
 				}
 			],
@@ -43153,33 +43824,6 @@ var bundledFreshSnapshot_default = {
 			"addedAt": "2026-12-23",
 			"published": true,
 			"servers": [
-				{
-					"id": "srv-tmdb-autoembed-1584720",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1584720",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1584720",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-vidrift-1584720",
-					"label": "VidRift · Fast HD Player",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1584720",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1584720",
-					"sourceHost": "embed.vidrift.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-multiembed-1584720",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=1584720&tmdb=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=1584720&tmdb=1",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
 				{
 					"id": "srv-tmdb-vidprime-1584720",
 					"label": "VidPrime · Fast HD Player",
@@ -43206,6 +43850,33 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-tmdb-autoembed-1584720",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1584720",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1584720",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tmdb-vidrift-1584720",
+					"label": "VidRift · Fast HD Player",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1584720",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1584720",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tmdb-multiembed-1584720",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=1584720&tmdb=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=1584720&tmdb=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -43223,33 +43894,6 @@ var bundledFreshSnapshot_default = {
 			"addedAt": "2026-12-23",
 			"published": true,
 			"servers": [
-				{
-					"id": "srv-tmdb-autoembed-1300968",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1300968",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1300968",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-vidrift-1300968",
-					"label": "VidRift · Fast HD Player",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1300968",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1300968",
-					"sourceHost": "embed.vidrift.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-multiembed-1300968",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=1300968&tmdb=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=1300968&tmdb=1",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
 				{
 					"id": "srv-tmdb-vidprime-1300968",
 					"label": "VidPrime · Fast HD Player",
@@ -43276,6 +43920,33 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-tmdb-autoembed-1300968",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1300968",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1300968",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tmdb-vidrift-1300968",
+					"label": "VidRift · Fast HD Player",
+					"embedUrl": "https://embed.vidrift.net/embed/movie/1300968",
+					"sourceUrl": "https://embed.vidrift.net/embed/movie/1300968",
+					"sourceHost": "embed.vidrift.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tmdb-multiembed-1300968",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=1300968&tmdb=1",
+					"sourceUrl": "https://multiembed.mov/?video_id=1300968&tmdb=1",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -43293,6 +43964,15 @@ var bundledFreshSnapshot_default = {
 			"addedAt": "2026-12-23",
 			"published": true,
 			"servers": [
+				{
+					"id": "srv-hp4u-hls-tt36408401",
+					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
+					"embedUrl": "/api/stream/hdplay/tt36408401.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt36408401",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
 				{
 					"id": "srv-hdhub-hdhub-dGhlLWZ1cnRoZX",
 					"label": "Server 1 · HDHub4u Direct (4K)",
@@ -43312,15 +43992,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hp4u-hls-tt36408401",
-					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
-					"embedUrl": "/api/stream/hdplay/tt36408401.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt36408401",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-hdhub-dGhlLWZ1cnRoZX-bkp-4",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-further-mis-adventures-of-cliff-booth-2026-hindi-webrip-full-movie%2F&title=The+Further+Mis-Adventures+of+Cliff+Booth+%282026%29+%5BHindi+%26+English%5D",
@@ -43330,13 +44001,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36408401",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt36408401",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt36408401",
+					"sourceUrl": "https://hdplay4u.tv/tt36408401",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt36408401",
@@ -43357,6 +44029,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt36408401",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt36408401",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt36408401",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36408401",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt36408401",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36408401",
@@ -43371,15 +44061,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt36408401",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt36408401",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt36408401",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt36408401",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt36408401",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -43403,6 +44084,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hp4u-hls-tt33321821",
+					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
+					"embedUrl": "/api/stream/hdplay/tt33321821.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt33321821",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-dHUtaGFpLW1lcm",
 					"label": "Server 1 · HDHub4u Direct (1080p)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Ftu-hai-meri-kiran-2026-webrip-hindi-full-movie%2F&title=Tu%20Hai%20Meri%20Kiran%20(2026)%20%5BHindi%20%5D",
@@ -43421,15 +44111,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hp4u-hls-tt33321821",
-					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
-					"embedUrl": "/api/stream/hdplay/tt33321821.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt33321821",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-hdhub-dHUtaGFpLW1lcm-bkp-4",
 					"label": "Server 1 · HDHub4u Direct (1080p)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Ftu-hai-meri-kiran-2026-webrip-hindi-full-movie%2F&title=Tu+Hai+Meri+Kiran+%282026%29+%5BHindi+%5D",
@@ -43439,13 +44120,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33321821",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt33321821",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33321821",
+					"sourceUrl": "https://hdplay4u.tv/tt33321821",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt33321821",
@@ -43466,6 +44148,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt33321821",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt33321821",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt33321821",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33321821",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt33321821",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33321821",
@@ -43480,15 +44180,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt33321821",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt33321821",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt33321821",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt33321821",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt33321821",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -43510,15 +44201,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-c2VuZ2tvbG8tcG",
-					"label": "Server 1 · HDHub4u Direct (1080p)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fsengkolo-petaka-satu-suro-2026-webrip-hindi-full-movie%2F&title=Sengkolo%3A%20Petaka%20Satu%20Suro%20(2026)%20%5BHindi%20%26%20Indonesian%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/sengkolo-petaka-satu-suro-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-hls-tt39018561",
 					"label": "Server 1 · Direct HLS (HI)",
 					"embedUrl": "/api/stream/hdplay/tt39018561.m3u8",
@@ -43528,22 +44210,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39018561",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39018561",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39018561",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
+					"id": "srv-hdhub-hdhub-c2VuZ2tvbG8tcG",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fsengkolo-petaka-satu-suro-2026-webrip-hindi-full-movie%2F&title=Sengkolo%3A%20Petaka%20Satu%20Suro%20(2026)%20%5BHindi%20%26%20Indonesian%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/sengkolo-petaka-satu-suro-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39018561",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39018561",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39018561",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt39018561",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39018561",
+					"sourceUrl": "https://hdplay4u.tv/tt39018561",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39018561",
@@ -43564,15 +44247,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39018561",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39018561",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39018561",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt39018561",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt39018561",
@@ -43582,20 +44256,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt39018561",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39018561",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39018561",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt39018561",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt39018561",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt39018561",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt39018561",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt39018561",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt39018561",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt39018561",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt39018561",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt39018561",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt39018561",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt39018561",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt39018561",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -43617,6 +44309,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hp4u-hls-tt47656914",
+					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
+					"embedUrl": "/api/stream/hdplay/tt47656914.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt47656914",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-a2lsbGVyLTIwMj",
 					"label": "Server 1 · HDHub4u Direct (1080p)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fkiller-2026-hindi-webrip-full-movie%2F&title=Killer%20(2026)%20%5BHindi%20%26%20Telugu%5D",
@@ -43635,15 +44336,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hp4u-hls-tt47656914",
-					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
-					"embedUrl": "/api/stream/hdplay/tt47656914.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt47656914",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vega-vega-20807-bkp-4",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62421-killer-2026-hindi-tamil-dual-audio-webdl-720p-480p-1080p.html&title=Killer+2026+Hindi+-+Tamil+Dual+Audio",
@@ -43653,13 +44345,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt47656914",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt47656914",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt47656914",
+					"sourceUrl": "https://hdplay4u.tv/tt47656914",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt47656914",
@@ -43680,6 +44373,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt47656914",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt47656914",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt47656914",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt47656914",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt47656914",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
@@ -43694,15 +44405,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt47656914",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt47656914",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt47656914",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt47656914",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt47656914",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -43724,6 +44426,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hp4u-hls-tt51000136",
+					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
+					"embedUrl": "/api/stream/hdplay/tt51000136.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt51000136",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-dGhlLWNob3Nlbi",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-chosen-the-three-kings-2026-hindi-webrip-full-movie%2F&title=The%20Chosen%3A%20The%20Three%20Kings%20(2026)%20%5BHindi%20%26%20English%5D",
@@ -43742,15 +44453,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hp4u-hls-tt51000136",
-					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
-					"embedUrl": "/api/stream/hdplay/tt51000136.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt51000136",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-hdhub-dGhlLWNob3Nlbi-bkp-4",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-chosen-the-three-kings-2026-hindi-webrip-full-movie%2F&title=The+Chosen%3A+The+Three+Kings+%282026%29+%5BHindi+%26+English%5D",
@@ -43760,13 +44462,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt51000136",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt51000136",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt51000136",
+					"sourceUrl": "https://hdplay4u.tv/tt51000136",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt51000136",
@@ -43787,6 +44490,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt51000136",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt51000136",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt51000136",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt51000136",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt51000136",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
@@ -43801,15 +44522,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt51000136",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt51000136",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt51000136",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt51000136",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt51000136",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -43837,9 +44549,19 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "hdhub4u",
 				"kind": "video",
 				"quality": "4K"
+			}, {
+				"id": "srv-hp4u-hi-tt27988879",
+				"label": "HDPlay4u · Hindi Dub HD",
+				"embedUrl": "https://hdplay4u.tv/tt27988879",
+				"sourceUrl": "https://hdplay4u.tv/tt27988879",
+				"sourceHost": "hdplay4u.tv",
+				"kind": "iframe",
+				"quality": "1080p",
+				"verified": true
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/qPNAZE5nWKWB6UsVfps7mXyQNgS.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/qPNAZE5nWKWB6UsVfps7mXyQNgS.jpg",
+			"imdbId": "tt27988879"
 		},
 		{
 			"id": "hdhub-bXV0aW55LTIwMj",
@@ -43853,6 +44575,15 @@ var bundledFreshSnapshot_default = {
 			"addedAt": "2026-12-23",
 			"published": true,
 			"servers": [
+				{
+					"id": "srv-hp4u-hls-tt32338669",
+					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
+					"embedUrl": "/api/stream/hdplay/tt32338669.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt32338669",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
 				{
 					"id": "srv-hdhub-hdhub-bXV0aW55LTIwMj",
 					"label": "Server 1 · HDHub4u Direct (4K)",
@@ -43870,15 +44601,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vegamovies",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hp4u-hls-tt32338669",
-					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
-					"embedUrl": "/api/stream/hdplay/tt32338669.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt32338669",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
 				},
 				{
 					"id": "srv-hdhub-dl-0",
@@ -43899,13 +44621,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt32338669",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt32338669",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt32338669",
+					"sourceUrl": "https://hdplay4u.tv/tt32338669",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt32338669",
@@ -43922,6 +44645,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt32338669",
 					"sourceUrl": "https://framextv.app/embed/movie/tt32338669",
 					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt32338669",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -43961,6 +44693,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hp4u-hls-tt40039371",
+					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
+					"embedUrl": "/api/stream/hdplay/tt40039371.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt40039371",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-bG92ZS1sb3R0ZX",
 					"label": "Server 1 · HDHub4u Direct (1080p)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Flove-lottery-2026-hindi-webrip-full-movie%2F&title=Love%20Lottery%20(2026)%20%5BHindi%202.0%5D",
@@ -43977,15 +44718,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vegamovies",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-hp4u-hls-tt40039371",
-					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
-					"embedUrl": "/api/stream/hdplay/tt40039371.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt40039371",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
 				},
 				{
 					"id": "srv-hdhub-dl-0",
@@ -44006,13 +44738,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40039371",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt40039371",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt40039371",
+					"sourceUrl": "https://hdplay4u.tv/tt40039371",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt40039371",
@@ -44029,6 +44762,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt40039371",
 					"sourceUrl": "https://framextv.app/embed/movie/tt40039371",
 					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt40039371",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44068,6 +44810,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hp4u-hls-tt35856037",
+					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
+					"embedUrl": "/api/stream/hdplay/tt35856037.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt35856037",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-eW91ci1tb3RoZX",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fyour-mother-your-mother-your-mother-2026-webrip-hindi-full-movie%2F&title=Your%20Mother%20Your%20Mother%20Your%20Mother%20(2026)%20%5BHindi%20%26%20English%5D",
@@ -44086,15 +44837,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hp4u-hls-tt35856037",
-					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
-					"embedUrl": "/api/stream/hdplay/tt35856037.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt35856037",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-hdhub-eW91ci1tb3RoZX-bkp-4",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fyour-mother-your-mother-your-mother-2026-webrip-hindi-full-movie%2F&title=Your+Mother+Your+Mother+Your+Mother+%282026%29+%5BHindi+%26+English%5D",
@@ -44104,13 +44846,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt35856037",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt35856037",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt35856037",
+					"sourceUrl": "https://hdplay4u.tv/tt35856037",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt35856037",
@@ -44131,6 +44874,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt35856037",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt35856037",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt35856037",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt35856037",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt35856037",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt35856037",
@@ -44145,15 +44906,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt35856037",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt35856037",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt35856037",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt35856037",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt35856037",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -44175,6 +44927,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hp4u-hls-tt39219651",
+					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
+					"embedUrl": "/api/stream/hdplay/tt39219651.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt39219651",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-dGhlLTEyLWRhdG",
 					"label": "Server 1 · HDHub4u Direct (1080p)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-12-dates-of-christmas-2026-webrip-hindi-full-movie%2F&title=The%2012%20Dates%20of%20Christmas%20(2026)%20%5BHindi%20%26%20English%5D",
@@ -44193,15 +44954,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hp4u-hls-tt39219651",
-					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
-					"embedUrl": "/api/stream/hdplay/tt39219651.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt39219651",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vega-vega-20808-bkp-4",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62424-the-12-dates-of-christmas-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=The+12+Dates+of+Christmas+2026+Hindi+-+English+Dual+Audio",
@@ -44211,13 +44963,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39219651",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt39219651",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39219651",
+					"sourceUrl": "https://hdplay4u.tv/tt39219651",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt39219651",
@@ -44238,6 +44991,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt39219651",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt39219651",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt39219651",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt39219651",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt39219651",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39219651",
@@ -44252,15 +45023,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt39219651",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt39219651",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt39219651",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt39219651",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt39219651",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -44282,6 +45044,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hp4u-hls-tt34515768",
+					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
+					"embedUrl": "/api/stream/hdplay/tt34515768.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt34515768",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-by1tLW9wZXJhdG",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fo-m-operation-mole-2026-hindi-webrip-full-movie%2F&title=O.M%3A%20Operation%20Mole%20(2026)%20%5BHindi%20%26%20Tamil%5D",
@@ -44300,31 +45071,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-hp4u-hls-tt34515768",
-					"label": "Server 1 · Direct HLS (HI, TA, TE, ML, KN)",
-					"embedUrl": "/api/stream/hdplay/tt34515768.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt34515768",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-autoembed-tt34515768",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34515768",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34515768",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt34515768",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt34515768",
+					"sourceUrl": "https://hdplay4u.tv/tt34515768",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-multiembed-tt34515768",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt34515768",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt34515768",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt34515768",
@@ -44345,6 +45099,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt34515768",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt34515768",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt34515768",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt34515768",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34515768",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34515768",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt34515768",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt34515768",
@@ -44354,11 +45126,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-vidsrc-tt34515768",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt34515768",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt34515768",
-					"sourceHost": "vidsrc.to",
+					"id": "srv-tp-multiembed-tt34515768",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt34515768",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt34515768",
+					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44389,15 +45161,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-dWR0YS10ZWVyLT",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fudta-teer-2026-hindi-webrip-full-movie%2F&title=Udta%20Teer%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/udta-teer-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt31806773",
 					"label": "Server 1 · Direct HLS (HI)",
 					"embedUrl": "/api/stream/hdplay/tt31806773.m3u8",
@@ -44407,22 +45170,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31806773",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-dWR0YS10ZWVyLT",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fudta-teer-2026-hindi-webrip-full-movie%2F&title=Udta%20Teer%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/udta-teer-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt31806773",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt31806773",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt31806773",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt31806773",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt31806773",
+					"sourceUrl": "https://hdplay4u.tv/tt31806773",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt31806773",
@@ -44443,15 +45207,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt31806773",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31806773",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31806773",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt31806773",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt31806773",
@@ -44461,20 +45216,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt31806773",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt31806773",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt31806773",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt31806773",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt31806773",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt31806773",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt31806773",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt31806773",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt31806773",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt31806773",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt31806773",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt31806773",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt31806773",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -44496,6 +45269,15 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
+					"id": "srv-hp4u-hls-tt41296534",
+					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
+					"embedUrl": "/api/stream/hdplay/tt41296534.m3u8",
+					"sourceUrl": "https://hdplay4u.tv/watch/tt41296534",
+					"sourceHost": "openframe-direct",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-hdhub-hdhub-bWVsY293LXBvbm",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fmelcow-pondicherry-2026-hindi-webrip-full-movie%2F&title=Melcow%20Pondicherry%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
@@ -44514,15 +45296,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-hp4u-hls-tt41296534",
-					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
-					"embedUrl": "/api/stream/hdplay/tt41296534.m3u8",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt41296534",
-					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-vega-vega-20791-bkp-4",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62373-melcow-pondicherry-2026-hindi-malayalam-dual-audio-webdl-720p-480p-1080p.html&title=Melcow+Pondicherry+2026+Hindi+-+Malayalam+Dual+Audio",
@@ -44532,13 +45305,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt41296534",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt41296534",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt41296534",
+					"sourceUrl": "https://hdplay4u.tv/tt41296534",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt41296534",
@@ -44559,6 +45333,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt41296534",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt41296534",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt41296534",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt41296534",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt41296534",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt41296534",
@@ -44573,15 +45365,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt41296534",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt41296534",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt41296534",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt41296534",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt41296534",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -44603,15 +45386,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-Y2hvci1uaWthbC",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fchor-nikal-ke-bhaga-2-2026-hindi-webrip-full-movie%2F&title=Chor%20Nikal%20Ke%20Bhaga%202%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/chor-nikal-ke-bhaga-2-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt38354266",
 					"label": "Server 1 · Direct HLS (HI, TA, TE)",
 					"embedUrl": "/api/stream/hdplay/tt38354266.m3u8",
@@ -44621,22 +45395,23 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38354266",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38354266",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38354266",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
+					"id": "srv-hdhub-hdhub-Y2hvci1uaWthbC",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fchor-nikal-ke-bhaga-2-2026-hindi-webrip-full-movie%2F&title=Chor%20Nikal%20Ke%20Bhaga%202%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/chor-nikal-ke-bhaga-2-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-multiembed-tt38354266",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt38354266",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt38354266",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-hp4u-hi-tt38354266",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38354266",
+					"sourceUrl": "https://hdplay4u.tv/tt38354266",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt38354266",
@@ -44657,15 +45432,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38354266",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38354266",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38354266",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt38354266",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt38354266",
@@ -44675,20 +45441,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt38354266",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38354266",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38354266",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt38354266",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt38354266",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt38354266",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-multiembed-tt38354266",
+					"label": "MultiEmbed · HD Backup",
+					"embedUrl": "https://multiembed.mov/?video_id=tt38354266",
+					"sourceUrl": "https://multiembed.mov/?video_id=tt38354266",
+					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-vidsrcsh-tt38354266",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt38354266",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt38354266",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-hp4u-tt38354266",
-					"label": "Backup · 1080p Mirror",
-					"embedUrl": "https://hdplay4u.tv/tt38354266",
-					"sourceUrl": "https://hdplay4u.tv/watch/tt38354266",
-					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -44710,15 +45494,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-ZW5lLXJlcGVhdC",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fene-repeat-2026-hindi-webrip-full-movie%2F&title=ENE%20Repeat%20(2026)%20%5BHindi%20%26%20Telugu%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/ene-repeat-2026-hindi-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt37501891",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
 					"embedUrl": "/api/stream/hdplay/tt37501891.m3u8",
@@ -44726,6 +45501,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-hdhub-hdhub-ZW5lLXJlcGVhdC",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fene-repeat-2026-hindi-webrip-full-movie%2F&title=ENE%20Repeat%20(2026)%20%5BHindi%20%26%20Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/ene-repeat-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
 					"id": "srv-hdhub-hdhub-ZW5lLXJlcGVhdC-bkp-3",
@@ -44737,13 +45521,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37501891",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt37501891",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt37501891",
+					"sourceUrl": "https://hdplay4u.tv/tt37501891",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt37501891",
@@ -44764,24 +45549,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37501891",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37501891",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37501891",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt37501891",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt37501891",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt37501891",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt37501891",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt37501891",
@@ -44791,11 +45558,38 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-autoembed-tt37501891",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt37501891",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt37501891",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt37501891",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-multiembed-tt37501891",
 					"label": "MultiEmbed · HD Backup",
 					"embedUrl": "https://multiembed.mov/?video_id=tt37501891",
 					"sourceUrl": "https://multiembed.mov/?video_id=tt37501891",
 					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt37501891",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt37501891",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt37501891",
+					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -44817,15 +45611,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-YmFuZGFhLXNpbm",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fbandaa-singh-chaudhary-2026-webrip-hindi-full-movie%2F&title=Bandaa%20Singh%20Chaudhary%20(2026)%20%5BHindi%20%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/bandaa-singh-chaudhary-2026-webrip-hindi-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt33529930",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
 					"embedUrl": "/api/stream/hdplay/tt33529930.m3u8",
@@ -44833,6 +45618,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-hdhub-hdhub-YmFuZGFhLXNpbm",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fbandaa-singh-chaudhary-2026-webrip-hindi-full-movie%2F&title=Bandaa%20Singh%20Chaudhary%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/bandaa-singh-chaudhary-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
 					"id": "srv-hdhub-hdhub-YmFuZGFhLXNpbm-bkp-3",
@@ -44844,13 +45638,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33529930",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt33529930",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33529930",
+					"sourceUrl": "https://hdplay4u.tv/tt33529930",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt33529930",
@@ -44871,6 +45666,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt33529930",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt33529930",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt33529930",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33529930",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt33529930",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33529930",
@@ -44885,15 +45698,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt33529930",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt33529930",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt33529930",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt33529930",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt33529930",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -44923,7 +45727,8 @@ var bundledFreshSnapshot_default = {
 				"quality": "1080p"
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/e4p7gt2ZFMIX1wG4zheixVy2A5C.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/e4p7gt2ZFMIX1wG4zheixVy2A5C.jpg",
+			"imdbId": "tt51200460"
 		},
 		{
 			"id": "hdhub-bXItbXJzLWdyZX",
@@ -44946,7 +45751,8 @@ var bundledFreshSnapshot_default = {
 				"quality": "1080p"
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/cQH3XPV97MLdJ5oEmWFW66zCJMp.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/cQH3XPV97MLdJ5oEmWFW66zCJMp.jpg",
+			"imdbId": "tt29225502"
 		},
 		{
 			"id": "hdhub-d3dlLXdyZXN0bG",
@@ -44990,25 +45796,39 @@ var bundledFreshSnapshot_default = {
 			"description": "Itllu Arjuna (2026) DS4K WEB-DL [Hindi (DD5.1) & Telugu] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePul",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-aXRsbHUtYXJqdW",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fitllu-arjuna-2026-hindi-webrip-full-movie%2F&title=Itllu%20Arjuna%20(2026)%20%5BHindi%20%26%20Telugu%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/itllu-arjuna-2026-hindi-webrip-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hdhub-hdhub-aXRsbHUtYXJqdW-bkp-2",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fitllu-arjuna-2026-hindi-webrip-full-movie%2F&title=Itllu+Arjuna+%282026%29+%5BHindi+%26+Telugu%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/itllu-arjuna-2026-hindi-webrip-full-movie/",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "4K"
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-aXRsbHUtYXJqdW",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fitllu-arjuna-2026-hindi-webrip-full-movie%2F&title=Itllu%20Arjuna%20(2026)%20%5BHindi%20%26%20Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/itllu-arjuna-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hdhub-hdhub-aXRsbHUtYXJqdW-bkp-2",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fitllu-arjuna-2026-hindi-webrip-full-movie%2F&title=Itllu+Arjuna+%282026%29+%5BHindi+%26+Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/itllu-arjuna-2026-hindi-webrip-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt39131708",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39131708",
+					"sourceUrl": "https://hdplay4u.tv/tt39131708",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				}
+			],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/i8WRWBdLhbAI6z3aaQAKuYf5g4T.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/i8WRWBdLhbAI6z3aaQAKuYf5g4T.jpg",
+			"imdbId": "tt39131708"
 		},
 		{
 			"id": "hdhub-ZG5rLTIwMjYtaG",
@@ -45052,9 +45872,19 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "hdhub4u",
 				"kind": "video",
 				"quality": "4K"
+			}, {
+				"id": "srv-hp4u-hi-tt39460608",
+				"label": "HDPlay4u · Hindi Dub HD",
+				"embedUrl": "https://hdplay4u.tv/tt39460608",
+				"sourceUrl": "https://hdplay4u.tv/tt39460608",
+				"sourceHost": "hdplay4u.tv",
+				"kind": "iframe",
+				"quality": "1080p",
+				"verified": true
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/gNXCfcbFO9QviLZOksaBkSRgoa5.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/gNXCfcbFO9QviLZOksaBkSRgoa5.jpg",
+			"imdbId": "tt39460608"
 		},
 		{
 			"id": "hdhub-bmF5eWktbmF2ZW",
@@ -45106,9 +45936,19 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "hdhub4u",
 				"kind": "video",
 				"quality": "4K"
+			}, {
+				"id": "srv-hp4u-hi-tt49855692",
+				"label": "HDPlay4u · Hindi Dub HD",
+				"embedUrl": "https://hdplay4u.tv/tt49855692",
+				"sourceUrl": "https://hdplay4u.tv/tt49855692",
+				"sourceHost": "hdplay4u.tv",
+				"kind": "iframe",
+				"quality": "1080p",
+				"verified": true
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/hitsDI6jkuuJRdbC8KZPHeGaqb9.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/hitsDI6jkuuJRdbC8KZPHeGaqb9.jpg",
+			"imdbId": "tt49855692"
 		},
 		{
 			"id": "hdhub-cHJhaGFhci10aG",
@@ -45129,9 +45969,19 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "hdhub4u",
 				"kind": "video",
 				"quality": "4K"
+			}, {
+				"id": "srv-hp4u-hi-tt28773062",
+				"label": "HDPlay4u · Hindi Dub HD",
+				"embedUrl": "https://hdplay4u.tv/tt28773062",
+				"sourceUrl": "https://hdplay4u.tv/tt28773062",
+				"sourceHost": "hdplay4u.tv",
+				"kind": "iframe",
+				"quality": "1080p",
+				"verified": true
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/kiLxv4HlFDGxV8j95vbjJAgbXKl.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/kiLxv4HlFDGxV8j95vbjJAgbXKl.jpg",
+			"imdbId": "tt28773062"
 		},
 		{
 			"id": "hdhub-Ym91bWEtMjAyNi",
@@ -45152,9 +46002,19 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "hdhub4u",
 				"kind": "video",
 				"quality": "4K"
+			}, {
+				"id": "srv-hp4u-hi-tt44878818",
+				"label": "HDPlay4u · Hindi Dub HD",
+				"embedUrl": "https://hdplay4u.tv/tt44878818",
+				"sourceUrl": "https://hdplay4u.tv/tt44878818",
+				"sourceHost": "hdplay4u.tv",
+				"kind": "iframe",
+				"quality": "1080p",
+				"verified": true
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/3l6fJpEvtWPfLNlpNPdvXi7WAMK.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/3l6fJpEvtWPfLNlpNPdvXi7WAMK.jpg",
+			"imdbId": "tt44878818"
 		},
 		{
 			"id": "hdhub-aG93LXRvLXJvYi",
@@ -45175,9 +46035,19 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "hdhub4u",
 				"kind": "video",
 				"quality": "4K"
+			}, {
+				"id": "srv-hp4u-hi-tt35866986",
+				"label": "HDPlay4u · Hindi Dub HD",
+				"embedUrl": "https://hdplay4u.tv/tt35866986",
+				"sourceUrl": "https://hdplay4u.tv/tt35866986",
+				"sourceHost": "hdplay4u.tv",
+				"kind": "iframe",
+				"quality": "1080p",
+				"verified": true
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/ifYDZkr2qkHFz87TNVvlxajOxl5.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/ifYDZkr2qkHFz87TNVvlxajOxl5.jpg",
+			"imdbId": "tt35866986"
 		},
 		{
 			"id": "hdhub-bWFhdHJ1Ymh1bW",
@@ -45221,9 +46091,19 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "hdhub4u",
 				"kind": "video",
 				"quality": "4K"
+			}, {
+				"id": "srv-hp4u-hi-tt38192494",
+				"label": "HDPlay4u · Hindi Dub HD",
+				"embedUrl": "https://hdplay4u.tv/tt38192494",
+				"sourceUrl": "https://hdplay4u.tv/tt38192494",
+				"sourceHost": "hdplay4u.tv",
+				"kind": "iframe",
+				"quality": "1080p",
+				"verified": true
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/601fTetIThGw57geh6X4vWgr5of.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/601fTetIThGw57geh6X4vWgr5of.jpg",
+			"imdbId": "tt38192494"
 		},
 		{
 			"id": "hdhub-dGhlLWdhbGxlcm",
@@ -45246,7 +46126,8 @@ var bundledFreshSnapshot_default = {
 				"quality": "4K"
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/i6UlG5u8BTsbsSnjFvcoqy68gDH.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/i6UlG5u8BTsbsSnjFvcoqy68gDH.jpg",
+			"imdbId": "tt34382912"
 		},
 		{
 			"id": "hdhub-cHJhZGhhbWEtZH",
@@ -45261,15 +46142,6 @@ var bundledFreshSnapshot_default = {
 			"published": true,
 			"servers": [
 				{
-					"id": "srv-hdhub-hdhub-cHJhZGhhbWEtZH",
-					"label": "Server 1 · HDHub4u Direct (4K)",
-					"embedUrl": "/api/hdhub4u/stream?path=%2Fpradhama-drishtiya-kuttakkar-2026-hindi-org-webrip-full-movie%2F&title=Pradhama%20Drishtiya%20Kuttakkar%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-					"sourceUrl": "https://new18.hdhub4u.cl/pradhama-drishtiya-kuttakkar-2026-hindi-org-webrip-full-movie/",
-					"sourceHost": "hdhub4u",
-					"kind": "video",
-					"quality": "4K"
-				},
-				{
 					"id": "srv-hp4u-hls-tt38265603",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
 					"embedUrl": "/api/stream/hdplay/tt38265603.m3u8",
@@ -45277,6 +46149,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "video",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-hdhub-hdhub-cHJhZGhhbWEtZH",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fpradhama-drishtiya-kuttakkar-2026-hindi-org-webrip-full-movie%2F&title=Pradhama%20Drishtiya%20Kuttakkar%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/pradhama-drishtiya-kuttakkar-2026-hindi-org-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
 				},
 				{
 					"id": "srv-ff-ff-3811629506554098543",
@@ -45288,13 +46169,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "HD"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38265603",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38265603",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38265603",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt38265603",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38265603",
+					"sourceUrl": "https://hdplay4u.tv/tt38265603",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt38265603",
@@ -45315,6 +46197,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt38265603",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt38265603",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt38265603",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38265603",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38265603",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38265603",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt38265603",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38265603",
@@ -45329,15 +46229,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt38265603",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt38265603",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt38265603",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt38265603",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt38265603",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -45365,9 +46256,19 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "hdhub4u",
 				"kind": "video",
 				"quality": "4K"
+			}, {
+				"id": "srv-hp4u-hi-tt34691287",
+				"label": "HDPlay4u · Hindi Dub HD",
+				"embedUrl": "https://hdplay4u.tv/tt34691287",
+				"sourceUrl": "https://hdplay4u.tv/tt34691287",
+				"sourceHost": "hdplay4u.tv",
+				"kind": "iframe",
+				"quality": "1080p",
+				"verified": true
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/7B4pJ0sZNJgIdFn4q5SiRnOIflZ.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/7B4pJ0sZNJgIdFn4q5SiRnOIflZ.jpg",
+			"imdbId": "tt34691287"
 		},
 		{
 			"id": "hdhub-aG9wZS0yMDI2LW",
@@ -45388,9 +46289,19 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "hdhub4u",
 				"kind": "video",
 				"quality": "4K"
+			}, {
+				"id": "srv-hp4u-hi-tt27369017",
+				"label": "HDPlay4u · Hindi Dub HD",
+				"embedUrl": "https://hdplay4u.tv/tt27369017",
+				"sourceUrl": "https://hdplay4u.tv/tt27369017",
+				"sourceHost": "hdplay4u.tv",
+				"kind": "iframe",
+				"quality": "1080p",
+				"verified": true
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/6VY1ZKgpsc8CfGsQcCGiYEgHdH0.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/6VY1ZKgpsc8CfGsQcCGiYEgHdH0.jpg",
+			"imdbId": "tt27369017"
 		},
 		{
 			"id": "hdhub-ZHJpc2h5YW0tdG",
@@ -45411,9 +46322,19 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "hdhub4u",
 				"kind": "video",
 				"quality": "4K"
+			}, {
+				"id": "srv-hp4u-hi-tt27050858",
+				"label": "HDPlay4u · Hindi Dub HD",
+				"embedUrl": "https://hdplay4u.tv/tt27050858",
+				"sourceUrl": "https://hdplay4u.tv/tt27050858",
+				"sourceHost": "hdplay4u.tv",
+				"kind": "iframe",
+				"quality": "1080p",
+				"verified": true
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/ebcCpMzanQHN4VeiyH3wBtm635G.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/ebcCpMzanQHN4VeiyH3wBtm635G.jpg",
+			"imdbId": "tt27050858"
 		},
 		{
 			"id": "hdhub-c3RyZWV0LWZpZ2",
@@ -45477,9 +46398,19 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "hdhub4u",
 				"kind": "video",
 				"quality": "4K"
+			}, {
+				"id": "srv-hp4u-hi-tt30768979",
+				"label": "HDPlay4u · Hindi Dub HD",
+				"embedUrl": "https://hdplay4u.tv/tt30768979",
+				"sourceUrl": "https://hdplay4u.tv/tt30768979",
+				"sourceHost": "hdplay4u.tv",
+				"kind": "iframe",
+				"quality": "1080p",
+				"verified": true
 			}],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w500/uOo2T5pZmW4APO6o95yLycvTonU.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w500/uOo2T5pZmW4APO6o95yLycvTonU.jpg",
+			"imdbId": "tt30768979"
 		},
 		{
 			"id": "vega-20868",
@@ -45561,17 +46492,57 @@ var bundledFreshSnapshot_default = {
 			"description": "Sengkolo: The Catastrophe of One Suro 2026 Hindi Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-vega-vega-20867",
-				"label": "Server 1 · Direct HD (WEB-DL)",
-				"embedUrl": "/api/vegamovies/stream?path=%2F62601-sengkolo-the-catastrophe-of-one-suro-2026-hindi-audio-web-dl-720p-480p-1080p.html&title=Sengkolo%3A%20The%20Catastrophe%20of%20One%20Suro%202026%20Hindi%20Audio",
-				"sourceUrl": "https://vegamovies32.co.in/62601-sengkolo-the-catastrophe-of-one-suro-2026-hindi-audio-web-dl-720p-480p-1080p.html",
-				"sourceHost": "vegamovies",
-				"kind": "video",
-				"quality": "WEB-DL"
-			}],
+			"servers": [
+				{
+					"id": "srv-vega-vega-20867",
+					"label": "Server 1 · Direct HD (WEB-DL)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F62601-sengkolo-the-catastrophe-of-one-suro-2026-hindi-audio-web-dl-720p-480p-1080p.html&title=Sengkolo%3A%20The%20Catastrophe%20of%20One%20Suro%202026%20Hindi%20Audio",
+					"sourceUrl": "https://vegamovies32.co.in/62601-sengkolo-the-catastrophe-of-one-suro-2026-hindi-audio-web-dl-720p-480p-1080p.html",
+					"sourceHost": "vegamovies",
+					"kind": "video",
+					"quality": "WEB-DL"
+				},
+				{
+					"id": "srv-hp4u-hi-tt39018561",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39018561",
+					"sourceUrl": "https://hdplay4u.tv/tt39018561",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt39018561",
+					"label": "VidPrime · Fast HD Player",
+					"embedUrl": "https://vidprime.top/embed/movie/tt39018561",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt39018561",
+					"label": "FrameXTV · Backup HD Player",
+					"embedUrl": "https://framextv.app/embed/movie/tt39018561",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vsto-tt39018561",
+					"label": "VidSrc · Backup HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt39018561",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				}
+			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-sengkolo-petaka-satu-suro-2026.webp"
+			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-sengkolo-petaka-satu-suro-2026.webp",
+			"imdbId": "tt39018561"
 		},
 		{
 			"id": "vega-20835",
@@ -45696,13 +46667,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt18933846",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt18933846",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt18933846",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt18933846",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt18933846",
+					"sourceUrl": "https://hdplay4u.tv/tt18933846",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt18933846",
@@ -45723,6 +46695,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt18933846",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt18933846",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt18933846",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt18933846",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt18933846",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt18933846",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt18933846",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt18933846",
@@ -45737,15 +46727,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt18933846",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt18933846",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt18933846",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt18933846",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt18933846",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -45785,13 +46766,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36267730",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36267730",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36267730",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt36267730",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt36267730",
+					"sourceUrl": "https://hdplay4u.tv/tt36267730",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt36267730",
@@ -45812,6 +46794,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt36267730",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt36267730",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt36267730",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36267730",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36267730",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36267730",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt36267730",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36267730",
@@ -45826,15 +46826,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt36267730",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt36267730",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt36267730",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt36267730",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt36267730",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -45874,13 +46865,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt7526136",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt7526136",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt7526136",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt7526136",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt7526136",
+					"sourceUrl": "https://hdplay4u.tv/tt7526136",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt7526136",
@@ -45901,6 +46893,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt7526136",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt7526136",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt7526136",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt7526136",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt7526136",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt7526136",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt7526136",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt7526136",
@@ -45915,15 +46925,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt7526136",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt7526136",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt7526136",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt7526136",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt7526136",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -45963,13 +46964,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34498564",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34498564",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34498564",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt34498564",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt34498564",
+					"sourceUrl": "https://hdplay4u.tv/tt34498564",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt34498564",
@@ -45990,6 +46992,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt34498564",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt34498564",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt34498564",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt34498564",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34498564",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34498564",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt34498564",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt34498564",
@@ -46004,15 +47024,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt34498564",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt34498564",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt34498564",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt34498564",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt34498564",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -46052,13 +47063,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34284946",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34284946",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34284946",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt34284946",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt34284946",
+					"sourceUrl": "https://hdplay4u.tv/tt34284946",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt34284946",
@@ -46079,6 +47091,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt34284946",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt34284946",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt34284946",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt34284946",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34284946",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34284946",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt34284946",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt34284946",
@@ -46093,15 +47123,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt34284946",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt34284946",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt34284946",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt34284946",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt34284946",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -46141,13 +47162,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38097205",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38097205",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38097205",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt38097205",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38097205",
+					"sourceUrl": "https://hdplay4u.tv/tt38097205",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt38097205",
@@ -46168,6 +47190,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt38097205",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt38097205",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt38097205",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38097205",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38097205",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38097205",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt38097205",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38097205",
@@ -46182,15 +47222,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt38097205",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt38097205",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt38097205",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt38097205",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt38097205",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -46220,7 +47251,8 @@ var bundledFreshSnapshot_default = {
 				"quality": "4K"
 			}],
 			"downloads": [],
-			"posterUrl": "https://www.themoviedb.org/t/p/w500/cV31QO65DA6mk4Hd6S7QncVq85T.jpg"
+			"posterUrl": "https://www.themoviedb.org/t/p/w500/cV31QO65DA6mk4Hd6S7QncVq85T.jpg",
+			"imdbId": "tt50107649"
 		},
 		{
 			"id": "hdhub-dGhlLWRhcmstaG",
@@ -46253,13 +47285,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt5753856",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt5753856",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt5753856",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt5753856",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt5753856",
+					"sourceUrl": "https://hdplay4u.tv/tt5753856",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt5753856",
@@ -46280,29 +47313,20 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt5753856",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt5753856",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt5753856",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrcsh-tt5753856",
-					"label": "VidSrcSH · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt5753856",
-					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt5753856",
-					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt5753856",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt5753856",
 					"sourceUrl": "https://vidsrc.to/embed/movie/tt5753856",
 					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt5753856",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt5753856",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt5753856",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -46316,11 +47340,29 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-arrowtv-tt5753856",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt5753856",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt5753856",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-multiembed-tt5753856",
 					"label": "MultiEmbed · Series HD",
 					"embedUrl": "https://multiembed.mov/?video_id=tt5753856&s=1&e=1",
 					"sourceUrl": "https://multiembed.mov/?video_id=tt5753856&s=1&e=1",
 					"sourceHost": "multiembed.mov",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-vidsrcsh-tt5753856",
+					"label": "VidSrcSH · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt5753856",
+					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt5753856",
+					"sourceHost": "vidsrc.sh",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -46360,15 +47402,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38907371",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38907371",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38907371",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidprime-tt38907371",
 					"label": "VidPrime · Fast HD Player",
 					"embedUrl": "https://vidprime.top/embed/movie/tt38907371",
@@ -46387,6 +47420,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt38907371",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt38907371",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt38907371",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38907371",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38907371",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38907371",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt38907371",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38907371",
@@ -46401,15 +47452,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt38907371",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt38907371",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt38907371",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt38907371",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt38907371",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -46449,13 +47491,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36583977",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36583977",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36583977",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt36583977",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt36583977",
+					"sourceUrl": "https://hdplay4u.tv/tt36583977",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt36583977",
@@ -46476,6 +47519,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt36583977",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt36583977",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt36583977",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36583977",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36583977",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36583977",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt36583977",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36583977",
@@ -46490,15 +47551,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt36583977",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt36583977",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt36583977",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt36583977",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt36583977",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -46538,15 +47590,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38789002",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38789002",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38789002",
-					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidprime-tt38789002",
 					"label": "VidPrime · Fast HD Player",
 					"embedUrl": "https://vidprime.top/embed/movie/tt38789002",
@@ -46565,6 +47608,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt38789002",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt38789002",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt38789002",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38789002",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38789002",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38789002",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt38789002",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38789002",
@@ -46579,15 +47640,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt38789002",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt38789002",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt38789002",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt38789002",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt38789002",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -46627,13 +47679,14 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33381528",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33381528",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33381528",
-					"sourceHost": "autoembed.me",
+					"id": "srv-hp4u-hi-tt33381528",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt33381528",
+					"sourceUrl": "https://hdplay4u.tv/tt33381528",
+					"sourceHost": "hdplay4u.tv",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "1080p",
+					"verified": true
 				},
 				{
 					"id": "srv-tp-vidprime-tt33381528",
@@ -46654,6 +47707,24 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tp-vidsrc-tt33381528",
+					"label": "VidSrc · Backup Mirror HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt33381528",
+					"sourceUrl": "https://vidsrc.to/embed/movie/tt33381528",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33381528",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33381528",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33381528",
+					"sourceHost": "autoembed.me",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt33381528",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33381528",
@@ -46668,15 +47739,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt33381528",
 					"sourceUrl": "https://vidsrc.sh/embed/movie?imdb=tt33381528",
 					"sourceHost": "vidsrc.sh",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-vidsrc-tt33381528",
-					"label": "VidSrc · Backup Mirror HD",
-					"embedUrl": "https://vidsrc.to/embed/movie/tt33381528",
-					"sourceUrl": "https://vidsrc.to/embed/movie/tt33381528",
-					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -49827,7 +50889,7 @@ function App() {
 	const [worldTvLoading, setWorldTvLoading] = import_react.useState(false);
 	const [worldTvError, setWorldTvError] = import_react.useState(null);
 	const [trending5kItems, setTrending5kItems] = import_react.useState(() => {
-		const cached = readApiCache("trending-5k-v3:p1") ?? [];
+		const cached = readApiCache("trending-5k-v4:p1") ?? [];
 		return cached.length > 0 ? cached : BUNDLED_TRENDING_5K_ITEMS;
 	});
 	const [trending5kPage, setTrending5kPage] = import_react.useState(1);
@@ -49839,11 +50901,11 @@ function App() {
 	const [focusedExplorerView, setFocusedExplorerView] = import_react.useState("none");
 	const [showCricketTvDrawer, setShowCricketTvDrawer] = import_react.useState(false);
 	const [frameXArrowItems, setFrameXArrowItems] = import_react.useState(() => {
-		const cached = readApiCache("fxaw-catalog-v2") ?? [];
+		const cached = readApiCache("fxaw-catalog-v3") ?? [];
 		return cached.length > 0 ? cached : BUNDLED_FRAMEX_ITEMS;
 	});
 	const [hindiDubMovies, setHindiDubMovies] = import_react.useState(() => {
-		const cached = readApiCache("hindidub-fast-v2") ?? [];
+		const cached = readApiCache("hindidub-fast-v3") ?? [];
 		const bundledHindi = BUNDLED_CINEMA_MOVIES.filter((v) => !/v\d+cam/i.test(v.title) && (v.category === "Hindi Dub" || /\bhindi\s*dub|dubbed|dual\s*audio/i.test(`${v.title} ${v.description}`))).slice(0, 60);
 		return deduplicateCinemaItems([
 			...cached,
@@ -49907,7 +50969,7 @@ function App() {
 	const [iaLoading, setIaLoading] = import_react.useState(false);
 	const [iaError, setIaError] = import_react.useState(null);
 	const [ottShelves, setOttShelves] = import_react.useState(() => {
-		const cached = readApiCache("ott-shelves:v22");
+		const cached = readApiCache("ott-shelves:v23");
 		const pick = (key) => {
 			const c = Array.isArray(cached?.[key]) ? cached[key].filter((v) => !v.id.startsWith("yt-") && isHindiCinemaVideo(v)) : [];
 			const b = BUNDLED_OTT_SHELVES[key] ?? [];
@@ -50240,7 +51302,7 @@ function App() {
 				const incoming = Array.isArray(data.items) ? data.items.filter((v) => !isYoutubeLegacyItem(v)) : [];
 				if (incoming.length > 0) setTrending5kItems((prev) => {
 					const next = mergeUniqueItems(append ? prev : [], incoming);
-					if (page === 1 && !append && !queryText.trim()) writeApiCache("trending-5k-v3:p1", next.slice(0, 90));
+					if (page === 1 && !append && !queryText.trim()) writeApiCache("trending-5k-v4:p1", next.slice(0, 90));
 					return next;
 				});
 				setTrending5kPage(page);
@@ -50279,7 +51341,7 @@ function App() {
 				if (typeof hdData.totalAvailable === "number" && hdData.totalAvailable > 0) totalAvailable = hdData.totalAvailable;
 				if (page === 1 && !queryText.trim() && fetched.length > 0) {
 					setHindiDubMovies(fetched);
-					writeApiCache("hindidub-fast-v2", fetched);
+					writeApiCache("hindidub-fast-v3", fetched);
 				}
 			}
 		} catch {}
@@ -50299,7 +51361,7 @@ function App() {
 				if (typeof fxData.totalAvailable === "number" && fxData.totalAvailable > 0) totalAvailable = fxData.totalAvailable;
 				if (page === 1 && !queryText.trim() && fetched.length > 0) {
 					setFrameXArrowItems(fetched);
-					writeApiCache("fxaw-catalog-v2", fetched);
+					writeApiCache("fxaw-catalog-v3", fetched);
 				}
 			}
 		} catch {}
@@ -50744,7 +51806,7 @@ function App() {
 					animeFamily: mergeUniqueItems(onlyCinema(data.animeFamily), onlyCinema(prev.animeFamily)),
 					bhojpuriMovies: mergeUniqueItems(onlyCinema(data.bhojpuriMovies), onlyCinema(prev.bhojpuriMovies))
 				};
-				writeApiCache("ott-shelves:v22", payload);
+				writeApiCache("ott-shelves:v23", payload);
 				return payload;
 			});
 			return hasAnyItems;
@@ -50857,7 +51919,7 @@ function App() {
 				const data = await res.json();
 				if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
 					setFrameXArrowItems(data.items);
-					writeApiCache("fxaw-catalog-v2", data.items);
+					writeApiCache("fxaw-catalog-v3", data.items);
 				}
 			} catch {}
 		};
@@ -50868,7 +51930,7 @@ function App() {
 				const data = await res.json();
 				if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
 					setHindiDubMovies((prev) => deduplicateCinemaItems([...data.items, ...prev]).slice(0, 120));
-					writeApiCache("hindidub-fast-v2", data.items);
+					writeApiCache("hindidub-fast-v3", data.items);
 				}
 			} catch {}
 		};

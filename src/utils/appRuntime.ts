@@ -216,7 +216,8 @@ export function isRunningInSandboxedIframe(): boolean {
 
 export function isKnownSandboxBlockingEmbed(rawUrl: string): boolean {
   // Only used when the outer window itself is framed/sandboxed so we skip hosts that render a sandbox error page.
-  return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in|cc|pm)|vidlink\.pro|2embed\.|hdplay4u\.)/i.test(
+  // hdplay4u.tv sends CSP frame-ancestors * and no X-Frame-Options, so it embeds cleanly.
+  return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in|cc|pm)|vidlink\.pro|2embed\.)/i.test(
     rawUrl || ''
   );
 }
@@ -253,15 +254,13 @@ export function buildVerifiedMovieMirrors(
   const srcUrl = `https://www.imdb.com/title/${cleanImdb}/`;
   return [
     {
-      id: `srv-ae-${cleanImdb}`,
-      label: 'Mirror 1 · AutoEmbed',
-      embedUrl: isSeries
-        ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}`
-        : `https://autoembed.me/movie/imdb/${cleanImdb}`,
-      sourceUrl: srcUrl,
-      sourceHost: 'autoembed.me',
+      id: `srv-hp4u-hi-${cleanImdb}`,
+      label: 'HDPlay4u · Hindi Dub HD',
+      embedUrl: `https://hdplay4u.tv/${cleanImdb}`,
+      sourceUrl: `https://hdplay4u.tv/${cleanImdb}`,
+      sourceHost: 'hdplay4u.tv',
       kind: 'iframe',
-      quality: 'Auto',
+      quality: '1080p',
     },
     {
       id: `srv-vpr-${cleanImdb}`,
@@ -297,13 +296,13 @@ export function buildVerifiedMovieMirrors(
       quality: 'Auto',
     },
     {
-      id: `srv-vssh-${cleanImdb}`,
-      label: 'Mirror 5 · Backup',
+      id: `srv-ae-${cleanImdb}`,
+      label: 'Mirror 5 · AutoEmbed',
       embedUrl: isSeries
-        ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}`
-        : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
+        ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}`
+        : `https://autoembed.me/movie/imdb/${cleanImdb}`,
       sourceUrl: srcUrl,
-      sourceHost: 'vidsrc.sh',
+      sourceHost: 'autoembed.me',
       kind: 'iframe',
       quality: 'Auto',
     },
@@ -315,6 +314,17 @@ export function buildVerifiedMovieMirrors(
         : `https://multiembed.mov/?video_id=${cleanImdb}`,
       sourceUrl: srcUrl,
       sourceHost: 'multiembed.mov',
+      kind: 'iframe',
+      quality: 'Auto',
+    },
+    {
+      id: `srv-vssh-${cleanImdb}`,
+      label: 'Mirror 7 · Backup',
+      embedUrl: isSeries
+        ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}`
+        : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'vidsrc.sh',
       kind: 'iframe',
       quality: 'Auto',
     },
@@ -1644,8 +1654,8 @@ export function applyViewportMode(_options: { desktopMode: boolean; isFullDispla
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.336';
-export const OPENFRAME_BUILD_NUMBER = 336;
+export const OPENFRAME_APP_VERSION = '3.3.337';
+export const OPENFRAME_BUILD_NUMBER = 337;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 
