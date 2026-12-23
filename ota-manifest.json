@@ -1,8 +1,8 @@
 {
-  "version": "3.3.337",
-  "buildNumber": 337,
-  "commitSha": "7687a0a",
-  "generatedAt": 1798038365972,
+  "version": "3.3.338",
+  "buildNumber": 338,
+  "commitSha": "b357e9f",
+  "generatedAt": 1798039216998,
   "files": [
     {
       "path": "apple-touch-icon.png",
@@ -30,9 +30,9 @@
       "size": 144382
     },
     {
-      "path": "assets/index-DZdb0Il4.js",
-      "url": "assets/index-DZdb0Il4.js",
-      "size": 1573909
+      "path": "assets/index-haevNbPD.js",
+      "url": "assets/index-haevNbPD.js",
+      "size": 1772058
     },
     {
       "path": "assets/live_news_desk_1796662538667-zdM8GpeQ.jpg",
