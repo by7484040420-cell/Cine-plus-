@@ -38,6 +38,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
+                    android:host="ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app"
+                    android:pathPrefix="/party" />
+                <data
+                    android:scheme="https"
+                    android:host="ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app"
+                    android:pathPrefix="/watch" />
+                <data
+                    android:scheme="https"
                     android:host="cine-plus.ai.studio"
                     android:pathPrefix="/party" />
                 <data

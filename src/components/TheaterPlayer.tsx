@@ -72,6 +72,7 @@ import {
   enterNativeSystemPip,
   fetchDirectHdPlayFallback,
   hasNativeAdmobEngine,
+  isCloudBackendHealthy,
   isKnownSandboxBlockingEmbed,
   isNativeCapacitorApp,
   isNativeSystemPipSupported,
@@ -626,11 +627,10 @@ export function TheaterPlayer({
           baseList.push(
             { id: `srv-syn-ae-${tmdbId}`, label: 'Mirror · AutoEmbed', embedUrl: isSeriesItem ? `https://autoembed.me/tv/tmdb/${tmdbId}${epDash}` : `https://autoembed.me/movie/tmdb/${tmdbId}`, sourceUrl: `https://autoembed.me/${p}/tmdb/${tmdbId}`, sourceHost: 'autoembed.me', kind: 'iframe', quality: 'Auto' },
             { id: `srv-syn-vr-${tmdbId}`, label: 'Mirror · VidRift', embedUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`, sourceHost: 'embed.vidrift.net', kind: 'iframe', quality: 'Auto' },
-            { id: `srv-syn-rv-${tmdbId}`, label: 'Mirror · RiveStream', embedUrl: isSeriesItem ? `https://rivestream.app/embed?type=tv&id=${tmdbId}&season=1&episode=1` : `https://rivestream.app/embed?type=movie&id=${tmdbId}`, sourceUrl: `https://rivestream.app/`, sourceHost: 'rivestream.app', kind: 'iframe', quality: 'Auto' },
-            { id: `srv-syn-ma-${tmdbId}`, label: 'Mirror · MoviesAPI', embedUrl: isSeriesItem ? `https://moviesapi.club/tv/${tmdbId}${epDash}` : `https://moviesapi.club/movie/${tmdbId}`, sourceUrl: `https://moviesapi.club/`, sourceHost: 'moviesapi.club', kind: 'iframe', quality: 'Auto' },
-            { id: `srv-syn-es-${tmdbId}`, label: 'Mirror · EmbedSU', embedUrl: `https://embed.su/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://embed.su/`, sourceHost: 'embed.su', kind: 'iframe', quality: 'Auto' },
-            { id: `srv-syn-me-${tmdbId}`, label: 'Mirror · MultiEmbed', embedUrl: isSeriesItem ? `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=1&e=1` : `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1`, sourceUrl: `https://multiembed.mov/`, sourceHost: 'multiembed.mov', kind: 'iframe', quality: 'Auto' },
-            { id: `srv-syn-vp-${tmdbId}`, label: 'Mirror · VidPrime', embedUrl: `https://vidprime.top/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://vidprime.top/`, sourceHost: 'vidprime.top', kind: 'iframe', quality: 'Auto' }
+            { id: `srv-syn-vp-${tmdbId}`, label: 'Mirror · VidPrime', embedUrl: `https://vidprime.top/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://vidprime.top/`, sourceHost: 'vidprime.top', kind: 'iframe', quality: 'Auto' },
+            { id: `srv-syn-fx-${tmdbId}`, label: 'Mirror · FrameXTV', embedUrl: `https://framextv.app/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://framextv.app/`, sourceHost: 'framextv.app', kind: 'iframe', quality: 'Auto' },
+            { id: `srv-syn-vs-${tmdbId}`, label: 'Mirror · VidSrc', embedUrl: `https://vidsrc.to/embed/${p}/${tmdbId}${epPath}`, sourceUrl: `https://vidsrc.to/`, sourceHost: 'vidsrc.to', kind: 'iframe', quality: 'Auto' },
+            { id: `srv-syn-me-${tmdbId}`, label: 'Mirror · MultiEmbed', embedUrl: isSeriesItem ? `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=1&e=1` : `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1`, sourceUrl: `https://multiembed.mov/`, sourceHost: 'multiembed.mov', kind: 'iframe', quality: 'Auto' }
           );
         }
       }
@@ -789,8 +789,15 @@ export function TheaterPlayer({
         initialServers[0];
       if (exactPick) initialPick = exactPick;
     } else if (!requestedServer) {
-      const hdPlayDirect = directCandidates.filter((s) => /^\/api\/stream\/hdplay\//i.test(s.embedUrl));
-      const reliableDirect = directCandidates.filter(
+      const backendReady = isCloudBackendHealthy();
+      const isBackendOnlyStream = (u: string) => /^\/api\//i.test(u || '');
+      const usableDirect = directCandidates.filter(
+        (s) => backendReady || !isBackendOnlyStream(s.embedUrl)
+      );
+      const hdPlayDirect = backendReady
+        ? usableDirect.filter((s) => /^\/api\/stream\/hdplay\//i.test(s.embedUrl))
+        : [];
+      const reliableDirect = usableDirect.filter(
         (s) => !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)
       );
       const isDeadHost = (u: string) =>
@@ -798,16 +805,16 @@ export function TheaterPlayer({
       const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
       const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
       const frameXPick = initialServers.find((s) => /framextv\.app/i.test(s.embedUrl));
-      const rivePick = initialServers.find((s) => /rivestream\.app/i.test(s.embedUrl));
-      const moviesApiPick = initialServers.find((s) => /moviesapi\.club/i.test(s.embedUrl));
-      const embedSuPick = initialServers.find((s) => /embed\.su/i.test(s.embedUrl));
-      const multiEmbedPick = initialServers.find((s) => /multiembed\.mov/i.test(s.embedUrl));
       const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
       const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
+      const vidSrcToPick = initialServers.find((s) => /vidsrc\.to/i.test(s.embedUrl));
+      const vidSrcShPick = initialServers.find((s) => /vidsrc\.sh/i.test(s.embedUrl));
+      const multiEmbedPick = initialServers.find((s) => /multiembed\.mov/i.test(s.embedUrl));
       const safeCleanIframePick = initialServers.find(
         (s) =>
           s.kind === 'iframe' &&
           !isDeadHost(s.embedUrl) &&
+          (backendReady || !isBackendOnlyStream(s.embedUrl)) &&
           (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl))
       );
       if (hdPlayDirect.length > 0) {
@@ -817,31 +824,29 @@ export function TheaterPlayer({
           [...reliableDirect].sort(
             (a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet)
           )[0] ?? reliableDirect[0];
-      } else if (directCandidates.length > 0) {
+      } else if (usableDirect.length > 0) {
         initialPick =
-          [...directCandidates].sort(
+          [...usableDirect].sort(
             (a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet)
-          )[0] ?? directCandidates[0];
+          )[0] ?? usableDirect[0];
       } else if (neoZenPick) {
         initialPick = neoZenPick;
+      } else if (autoEmbedPick) {
+        initialPick = autoEmbedPick;
       } else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) {
         initialPick = vidPrimePick;
       } else if (frameXPick && (!inSandbox || !isKnownSandboxBlockingEmbed(frameXPick.embedUrl))) {
         initialPick = frameXPick;
-      } else if (rivePick) {
-        initialPick = rivePick;
-      } else if (moviesApiPick) {
-        initialPick = moviesApiPick;
-      } else if (embedSuPick) {
-        initialPick = embedSuPick;
+      } else if (vidRiftPick) {
+        initialPick = vidRiftPick;
+      } else if (vidSrcToPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcToPick.embedUrl))) {
+        initialPick = vidSrcToPick;
+      } else if (vidSrcShPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcShPick.embedUrl))) {
+        initialPick = vidSrcShPick;
       } else if (multiEmbedPick) {
         initialPick = multiEmbedPick;
       } else if (safeCleanIframePick) {
         initialPick = safeCleanIframePick;
-      } else if (autoEmbedPick) {
-        initialPick = autoEmbedPick;
-      } else if (vidRiftPick) {
-        initialPick = vidRiftPick;
       } else if (inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
         const nonSandboxPick = initialServers.find(
           (s) => s.kind === 'video' || (!isDeadHost(s.embedUrl) && !isKnownSandboxBlockingEmbed(s.embedUrl))
@@ -2029,6 +2034,7 @@ export function TheaterPlayer({
         !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) &&
         !(inSandbox && s.kind === 'iframe' && isKnownSandboxBlockingEmbed(s.embedUrl));
 
+      const backendReady = isCloudBackendHealthy();
       const nextServer = isLiveSportsMatch
         ? allServers.find(
             (s) =>
@@ -2037,27 +2043,41 @@ export function TheaterPlayer({
               !autoBlockedIdsRef.current.has(s.id) &&
               !autoBlockedIdsRef.current.has(s.embedUrl)
           )
-        : allServers.find(
-            (s) => isPlayableCandidate(s) && /^\/api\/stream\/hdplay\//i.test(s.embedUrl)
+        : (backendReady
+            ? allServers.find(
+                (s) => isPlayableCandidate(s) && /^\/api\/stream\/hdplay\//i.test(s.embedUrl)
+              )
+            : undefined) ??
+          allServers.find(
+            (s) =>
+              isPlayableCandidate(s) &&
+              s.kind === 'video' &&
+              (backendReady || !/^\/api\//i.test(s.embedUrl)) &&
+              !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)
           ) ??
           allServers.find(
             (s) =>
               isPlayableCandidate(s) &&
               s.kind === 'video' &&
-              !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)
+              (backendReady || !/^\/api\//i.test(s.embedUrl))
           ) ??
-          allServers.find((s) => isPlayableCandidate(s) && s.kind === 'video') ??
           allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /rivestream\.app/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /moviesapi\.club/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /embed\.su/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /multiembed\.mov/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && s.kind === 'iframe') ??
-          allServers.find((s) => isPlayableCandidate(s));
+          allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.to/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.sh/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /multiembed\.mov/i.test(s.embedUrl)) ??
+          allServers.find(
+            (s) =>
+              isPlayableCandidate(s) &&
+              s.kind === 'iframe' &&
+              (backendReady || !/^\/api\//i.test(s.embedUrl))
+          ) ??
+          allServers.find(
+            (s) => isPlayableCandidate(s) && (backendReady || !/^\/api\//i.test(s.embedUrl))
+          );
 
       if (nextServer) {
         setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
@@ -2158,8 +2178,9 @@ export function TheaterPlayer({
       }
       setIsBuffering(false);
       const raw = resolveMediaUrl(activeServer.embedUrl);
-      // Step 1a: In native APK, if the phone's 127.0.0.1 local proxy failed (e.g. ISP/geo block or HTTP error), retry through the cloud backend
+      // Step 1a: In native APK, only retry through cloud backend if it is actually healthy
       if (
+        isCloudBackendHealthy() &&
         !proxyFallbackUrl &&
         raw.startsWith('http://127.0.0.1:') &&
         activeServer.embedUrl.startsWith('/api/')
@@ -2168,8 +2189,9 @@ export function TheaterPlayer({
         setFallbackNotice('Switching stream from local device proxy to CinePulse Cloud Server...');
         return;
       }
-      // Step 1b: If direct external HTTPS video failed CORS/playback, auto-retry through our SSRF-safe range proxy (never double-proxy /api/stream/*)
+      // Step 1b: If direct external HTTPS video failed CORS/playback and cloud backend is healthy, retry through proxy
       if (
+        isCloudBackendHealthy() &&
         !proxyFallbackUrl &&
         /^https?:\/\//i.test(raw) &&
         !raw.includes('/api/stream/proxy') &&
@@ -2187,8 +2209,9 @@ export function TheaterPlayer({
         return;
       }
       // Step 1c: Many VegaMovies/FilmyFly/HDHub4u streams are H.264/HEVC inside MKV labeled video/webm, which Chrome/Android WebView rejects.
-      // Automatically retry once through our live fragmented MP4 + AAC remuxer before jumping to any iframe mirror!
+      // Automatically retry once through our live fragmented MP4 + AAC remuxer when cloud backend is reachable!
       if (
+        isCloudBackendHealthy() &&
         (!proxyFallbackUrl || !proxyFallbackUrl.includes('/api/stream/remux')) &&
         /^\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i.test(activeServer.embedUrl)
       ) {

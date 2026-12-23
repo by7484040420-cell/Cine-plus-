@@ -3,12 +3,16 @@ import { isNonMovieTrailerOrNewsTitle } from './brandSanitizer.ts';
 import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
-export const DEFAULT_CLOUD_API_ORIGIN = 'https://cine-plus.ai.studio';
+export const DEFAULT_CLOUD_API_ORIGIN =
+  'https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app';
 export const PUBLISHED_CLOUD_API_ORIGIN =
-  'https://ais-pre-qondjbeh25tgvpmuciwztj-384253300801.asia-northeast1.run.app';
+  'https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app';
 let resolvedHealthyCloudOrigin = '';
+let cloudBackendHealthy: boolean | null = null;
 let resolveCloudOriginPromise: Promise<string> | null = null;
 const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-qondjbeh25tgvpmuciwztj-384253300801.asia-northeast1.run.app',
+  'https://cine-plus.ai.studio',
   'https://ais-pre-iaowmeupjrlqcvgvsafvbi-110169053172.asia-east1.run.app',
   'https://ais-pre-nhwhnnzuobhch67dacyofy-1036840441572.asia-southeast1.run.app',
   'https://ais-pre-ctykm6wo5m63f2k25sjtmv-110169053172.asia-east1.run.app',
@@ -260,52 +264,8 @@ export function buildVerifiedMovieMirrors(
       quality: 'Auto',
     },
     {
-      id: `srv-rive-${cleanImdb}`,
-      label: 'Mirror 2 · RiveStream',
-      embedUrl: isSeries
-        ? `https://rivestream.app/embed?type=tv&id=${cleanImdb}&season=${season}&episode=${episode}`
-        : `https://rivestream.app/embed?type=movie&id=${cleanImdb}`,
-      sourceUrl: srcUrl,
-      sourceHost: 'rivestream.app',
-      kind: 'iframe',
-      quality: 'Auto',
-    },
-    {
-      id: `srv-mapi-${cleanImdb}`,
-      label: 'Mirror 3 · MoviesAPI',
-      embedUrl: isSeries
-        ? `https://moviesapi.club/tv/${cleanImdb}-${season}-${episode}`
-        : `https://moviesapi.club/movie/${cleanImdb}`,
-      sourceUrl: srcUrl,
-      sourceHost: 'moviesapi.club',
-      kind: 'iframe',
-      quality: 'Auto',
-    },
-    {
-      id: `srv-esu-${cleanImdb}`,
-      label: 'Mirror 4 · EmbedSU',
-      embedUrl: isSeries
-        ? `https://embed.su/embed/tv/${cleanImdb}/${season}/${episode}`
-        : `https://embed.su/embed/movie/${cleanImdb}`,
-      sourceUrl: srcUrl,
-      sourceHost: 'embed.su',
-      kind: 'iframe',
-      quality: 'Auto',
-    },
-    {
-      id: `srv-me-${cleanImdb}`,
-      label: 'Mirror 5 · MultiEmbed',
-      embedUrl: isSeries
-        ? `https://multiembed.mov/?video_id=${cleanImdb}&s=${season}&e=${episode}`
-        : `https://multiembed.mov/?video_id=${cleanImdb}`,
-      sourceUrl: srcUrl,
-      sourceHost: 'multiembed.mov',
-      kind: 'iframe',
-      quality: 'Auto',
-    },
-    {
       id: `srv-vpr-${cleanImdb}`,
-      label: 'Mirror 6 · VidPrime',
+      label: 'Mirror 2 · VidPrime',
       embedUrl: isSeries
         ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://vidprime.top/embed/movie/${cleanImdb}`,
@@ -316,7 +276,7 @@ export function buildVerifiedMovieMirrors(
     },
     {
       id: `srv-ftv-${cleanImdb}`,
-      label: 'Mirror 7 · FrameXTV',
+      label: 'Mirror 3 · FrameXTV',
       embedUrl: isSeries
         ? `https://framextv.app/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://framextv.app/embed/movie/${cleanImdb}`,
@@ -327,7 +287,7 @@ export function buildVerifiedMovieMirrors(
     },
     {
       id: `srv-vsto-${cleanImdb}`,
-      label: 'Mirror 8 · VidSrc',
+      label: 'Mirror 4 · VidSrc',
       embedUrl: isSeries
         ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://vidsrc.to/embed/movie/${cleanImdb}`,
@@ -338,12 +298,23 @@ export function buildVerifiedMovieMirrors(
     },
     {
       id: `srv-vssh-${cleanImdb}`,
-      label: 'Mirror 9 · Backup',
+      label: 'Mirror 5 · Backup',
       embedUrl: isSeries
         ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}`
         : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
       sourceUrl: srcUrl,
       sourceHost: 'vidsrc.sh',
+      kind: 'iframe',
+      quality: 'Auto',
+    },
+    {
+      id: `srv-me-${cleanImdb}`,
+      label: 'Mirror 6 · MultiEmbed',
+      embedUrl: isSeries
+        ? `https://multiembed.mov/?video_id=${cleanImdb}&s=${season}&e=${episode}`
+        : `https://multiembed.mov/?video_id=${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'multiembed.mov',
       kind: 'iframe',
       quality: 'Auto',
     },
@@ -454,16 +425,24 @@ async function probeHealthyCinePulseOrigin(origin: string): Promise<boolean> {
   }
 }
 
+export function isCloudBackendHealthy(): boolean {
+  if (!isNativeCapacitorApp()) return true;
+  return cloudBackendHealthy === true;
+}
+
 export function resolveActiveCloudOrigin(): Promise<string> {
   if (!isNativeCapacitorApp()) {
+    cloudBackendHealthy = true;
     return Promise.resolve(getBackendOrigin());
   }
   if (resolveCloudOriginPromise) return resolveCloudOriginPromise;
 
   const currentFallback = getBackendOrigin();
+  const envOrigin = (import.meta as unknown as { env?: { VITE_API_BASE_URL?: string } })?.env
+    ?.VITE_API_BASE_URL;
   const candidates = Array.from(
     new Set(
-      [PUBLISHED_CLOUD_API_ORIGIN, DEFAULT_CLOUD_API_ORIGIN, currentFallback]
+      [envOrigin || '', currentFallback, PUBLISHED_CLOUD_API_ORIGIN, DEFAULT_CLOUD_API_ORIGIN]
         .map((u) => u.trim().replace(/\/+$/, ''))
         .filter((u) => Boolean(u) && !LEGACY_CLOUD_API_ORIGINS.has(u))
     )
@@ -474,6 +453,7 @@ export function resolveActiveCloudOrigin(): Promise<string> {
       if (await probeHealthyCinePulseOrigin(candidate)) {
         const prev = resolvedHealthyCloudOrigin || currentFallback;
         resolvedHealthyCloudOrigin = candidate;
+        cloudBackendHealthy = true;
         if (prev && prev !== candidate) {
           clearCatalogApiCaches();
           try {
@@ -485,11 +465,12 @@ export function resolveActiveCloudOrigin(): Promise<string> {
         return candidate;
       }
     }
+    cloudBackendHealthy = false;
     return currentFallback;
   })().finally(() => {
     window.setTimeout(() => {
       resolveCloudOriginPromise = null;
-    }, 60_000);
+    }, 30_000);
   });
 
   return resolveCloudOriginPromise;
@@ -1663,8 +1644,8 @@ export function applyViewportMode(_options: { desktopMode: boolean; isFullDispla
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.320';
-export const OPENFRAME_BUILD_NUMBER = 320;
+export const OPENFRAME_APP_VERSION = '3.3.335';
+export const OPENFRAME_BUILD_NUMBER = 335;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 
