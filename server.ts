@@ -2931,6 +2931,7 @@ async function startServer() {
   }
 
   const HDPLAY_CANDIDATES = [
+    'https://hdplay4u.net',
     'https://hdplay4u.tv',
     'https://hdplay4u.cc',
     'https://hdplay4u.to',
@@ -2945,7 +2946,7 @@ async function startServer() {
   let hdPlayUnavailableUntil = 0;
 
   function getCurrentHdPlayOrigin(): string {
-    return cachedHdPlayOrigin?.origin || persistedDiscoveredDomains.hdplay || 'https://hdplay4u.tv';
+    return cachedHdPlayOrigin?.origin || persistedDiscoveredDomains.hdplay || 'https://hdplay4u.net';
   }
 
   async function resolveActiveHdPlayDomain(forceRefresh = false): Promise<string> {
@@ -7795,7 +7796,10 @@ async function startServer() {
       const csp = (resp.headers.get('content-security-policy') ?? '').toLowerCase();
       const faMatch = csp.match(/frame-ancestors\s+([^;]+)/i);
       const cspBlocked = Boolean(faMatch && !faMatch[1].includes('*'));
-      const blocked = xfo.includes('deny') || xfo.includes('sameorigin') || cspBlocked;
+      const finalUrl = (resp.url || url).toLowerCase();
+      const isParkedRedirect =
+        /(?:^https?:\/\/ww\d+\.|vidjoy\.pro\/\?tkn=)/i.test(finalUrl);
+      const blocked = xfo.includes('deny') || xfo.includes('sameorigin') || cspBlocked || isParkedRedirect;
       const ok = resp.status >= 200 && resp.status < 400 && !blocked;
       recordBrainHostResult(url, ok, latencyMs, blocked);
       embedProbeCache.set(url, {
@@ -7823,15 +7827,6 @@ async function startServer() {
             embedUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
             sourceUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
             sourceHost: 'autoembed.me',
-            kind: 'iframe',
-            quality: '1080p',
-          },
-          {
-            id: `srv-tp-multiembed-${cleanId}`,
-            label: 'MultiEmbed · Series HD',
-            embedUrl: `https://multiembed.mov/?video_id=${cleanId}&s=1&e=1`,
-            sourceUrl: `https://multiembed.mov/?video_id=${cleanId}&s=1&e=1`,
-            sourceHost: 'multiembed.mov',
             kind: 'iframe',
             quality: '1080p',
           },
@@ -7888,15 +7883,6 @@ async function startServer() {
             embedUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
             sourceUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
             sourceHost: 'autoembed.me',
-            kind: 'iframe',
-            quality: '1080p',
-          },
-          {
-            id: `srv-tp-multiembed-${cleanId}`,
-            label: 'MultiEmbed · HD Backup',
-            embedUrl: `https://multiembed.mov/?video_id=${cleanId}`,
-            sourceUrl: `https://multiembed.mov/?video_id=${cleanId}`,
-            sourceHost: 'multiembed.mov',
             kind: 'iframe',
             quality: '1080p',
           },
@@ -7976,9 +7962,9 @@ async function startServer() {
           {
             id: `srv-tmdb-vidcore-${cleanId}`,
             label: 'VidCore · Series HD',
-            embedUrl: `https://vidcore.net/tv/${cleanId}/1/1`,
-            sourceUrl: `https://vidcore.net/tv/${cleanId}/1/1`,
-            sourceHost: 'vidcore.net',
+            embedUrl: `https://vidcore.io/tv/${cleanId}/1/1`,
+            sourceUrl: `https://vidcore.io/tv/${cleanId}/1/1`,
+            sourceHost: 'vidcore.io',
             kind: 'iframe',
             quality: '1080p',
           },
@@ -8032,18 +8018,18 @@ async function startServer() {
           {
             id: `srv-tmdb-vidcore-${cleanId}`,
             label: 'VidCore · HD Backup',
-            embedUrl: `https://vidcore.net/movie/${cleanId}`,
-            sourceUrl: `https://vidcore.net/movie/${cleanId}`,
-            sourceHost: 'vidcore.net',
+            embedUrl: `https://vidcore.io/movie/${cleanId}`,
+            sourceUrl: `https://vidcore.io/movie/${cleanId}`,
+            sourceHost: 'vidcore.io',
             kind: 'iframe',
             quality: '1080p',
           },
           {
-            id: `srv-tmdb-vidjoy-${cleanId}`,
-            label: 'VidJoy · HD Backup',
-            embedUrl: `https://vidjoy.pro/embed/movie/${cleanId}`,
-            sourceUrl: `https://vidjoy.pro/embed/movie/${cleanId}`,
-            sourceHost: 'vidjoy.pro',
+            id: `srv-tmdb-2embed-${cleanId}`,
+            label: '2Embed · HD Backup',
+            embedUrl: `https://www.2embed.cc/embed/${cleanId}`,
+            sourceUrl: `https://www.2embed.cc/embed/${cleanId}`,
+            sourceHost: '2embed.cc',
             kind: 'iframe',
             quality: '1080p',
           },
@@ -13637,32 +13623,40 @@ async function startServer() {
     const hindiSafeDirect = verifiedRawDirect.filter((s) => isHindiSafeServer(s));
     const backupHostRank = (u: string): number => {
       const l = u.toLowerCase();
-      let base = 10;
-      if (l.includes('autoembed.me')) base = 0;
+      let base = 12;
+      if (l.includes('streams.theneozen.com')) base = 0;
       else if (l.includes('embed.vidrift.net')) base = 1;
-      else if (l.includes('streams.theneozen.com')) base = 2;
-      else if (l.includes('rivestream.app')) base = 3;
-      else if (l.includes('moviesapi.club')) base = 4;
-      else if (l.includes('embed.su')) base = 5;
-      else if (l.includes('multiembed.mov')) base = 6;
-      else if (l.includes('vidprime.top')) base = 7;
-      else if (l.includes('framextv.app')) base = 8;
-      else if (l.includes('dailymotion.com') || /\/videos\/embed\//.test(l)) base = 9;
-      else if (l.includes('arrowtv.')) base = 10;
-      else if (l.includes('vidsrc.to')) base = 11;
-      else if (l.includes('vidsrc.sh')) base = 12;
-      else if (l.includes('hnembed.cc')) base = 13;
+      else if (l.includes('autoembed.me')) base = 2;
+      else if (l.includes('vidprime.top')) base = 3;
+      else if (l.includes('framextv.app')) base = 4;
+      else if (l.includes('dailymotion.com') || /\/videos\/embed\//.test(l)) base = 5;
+      else if (l.includes('arrowtv.')) base = 6;
+      else if (l.includes('2embed.cc')) base = 7;
+      else if (l.includes('vidcore.')) base = 8;
+      else if (l.includes('vidsrc.to')) base = 9;
+      else if (l.includes('vidsrc.sh')) base = 10;
+      else if (l.includes('hnembed.cc')) base = 11;
+      else if (l.includes('vidfast.')) base = 12;
+      else if (l.includes('vidlink.pro')) base = 13;
+      else if (/(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz)/i.test(l)) {
+        base = 99;
+      }
       return base + getBrainHostPenalty(l);
     };
-    const sortedRawBackup = [...rawBackup].sort(
+    const isKnownDeadBackupHost = (u: string): boolean =>
+      /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|rozgarlelo\.modiplay\.xyz)/i.test(
+        u.toLowerCase()
+      );
+    const healthyRawBackup = rawBackup.filter((s) => !isKnownDeadBackupHost(s.embedUrl));
+    const sortedRawBackup = [...(healthyRawBackup.length > 0 ? healthyRawBackup : rawBackup)].sort(
       (a, b) => backupHostRank(a.embedUrl) - backupHostRank(b.embedUrl)
     );
     const probeResults = await Promise.all(
       sortedRawBackup.slice(0, 6).map(async (srv) => {
         const lower = srv.embedUrl.toLowerCase();
-        const isKnownDead = /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i.test(lower);
+        const isKnownDead = isKnownDeadBackupHost(lower);
         const ok = isKnownDead ? false : await isEmbedUrlReachableAndEmbeddable(srv.embedUrl);
-        const isSandboxRisky = /(?:2embed\.|hdplay4u\.|vidsrc\.pm|vidfast\.pro|hnembed\.cc)/i.test(lower);
+        const isSandboxRisky = /(?:2embed\.|hdplay4u\.|vidsrc\.pm|vidfast\.|hnembed\.cc|vidlink\.pro)/i.test(lower);
         return { srv, ok, isSandboxRisky, rank: backupHostRank(lower) };
       })
     );
@@ -13673,10 +13667,10 @@ async function startServer() {
         return a.rank - b.rank;
       })
       .map((r) => r.srv);
-    // Keep trusted non-blocking mirrors available even when container egress intermittently times out
+    // Keep verified non-blocking mirrors available even when container egress intermittently times out
     const resilientTrusted = sortedRawBackup.filter(
       (s) =>
-        /(?:vidprime\.top|autoembed\.me|rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|framextv\.app|streams\.theneozen\.com|embed\.vidrift\.net)/i.test(s.embedUrl) &&
+        /(?:streams\.theneozen\.com|embed\.vidrift\.net|autoembed\.me|vidprime\.top|framextv\.app|arrowtv\.net|2embed\.cc|vidcore\.io|vidsrc\.to)/i.test(s.embedUrl) &&
         !checkedBackups.some((c) => c.embedUrl === s.embedUrl)
     );
     const mergedCheckedBackups = [...checkedBackups, ...resilientTrusted].sort(
@@ -13685,7 +13679,7 @@ async function startServer() {
     const finalBackups =
       mergedCheckedBackups.length > 0
         ? mergedCheckedBackups
-        : sortedRawBackup.filter((s) => !/(?:hdplay4u\.|nontongo\.win|vidlink\.pro|vidfast\.vc)/i.test(s.embedUrl));
+        : sortedRawBackup.filter((s) => !/(?:hdplay4u\.)/i.test(s.embedUrl) && !isKnownDeadBackupHost(s.embedUrl));
 
     const finalResult = {
       embedAllowed,
@@ -21992,11 +21986,36 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
           dead = true;
           reason = 'Embedding blocked by provider (CSP frame-ancestors)';
         } else if (probeRes.ok) {
-          const text = (await probeRes.text()).slice(0, 12000);
-          if (DEAD_MIRROR_BODY_RE.test(text)) {
+          const finalUrl = (probeRes.url || rawUrl).toLowerCase();
+          if (/(?:^https?:\/\/ww\d+\.|vidjoy\.pro\/\?tkn=)/i.test(finalUrl)) {
             statusLabel = 'unavailable';
             dead = true;
-            reason = 'media_not_found';
+            reason = 'parked_domain';
+          } else {
+            const rawText = (await probeRes.text()).slice(0, 24000);
+            const trimmedRaw = rawText.trim().toLowerCase();
+            // Strip <script>, <style>, and comments so JS error strings like 'Media not found'
+            // inside working players (vidsrc.sh / hnembed.cc) never trigger false 404 flags!
+            const visibleText = rawText
+              .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+              .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+              .replace(/<!--[\s\S]*?-->/g, ' ')
+              .replace(/<[^>]+>/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (
+              trimmedRaw === 'not found' ||
+              (trimmedRaw.length < 220 && /^not found\b/i.test(trimmedRaw)) ||
+              /just a moment\.\.\.|attention required!\s*\|\s*cloudflare/i.test(rawText.slice(0, 2000)) ||
+              /window\.location\.replace\(['"]https?:\/\/(?:www\.)?vidjoy\.pro/i.test(rawText) ||
+              DEAD_MIRROR_BODY_RE.test(visibleText)
+            ) {
+              statusLabel = 'unavailable';
+              dead = true;
+              reason = /just a moment|cloudflare/i.test(rawText.slice(0, 2000))
+                ? 'cloudflare_challenge'
+                : 'media_not_found';
+            }
           }
         }
       } else if (probeRes.ok && (rawUrl.includes('.m3u8') || ct.includes('mpegurl'))) {

@@ -171,6 +171,36 @@ export function CleanCinemaFrame({
     onAutoBlockedRef.current = onAutoBlocked;
   }, [onAutoBlocked]);
 
+  // Listen for cross-origin player "MEDIA_NOT_FOUND" / 404 messages (e.g. vidsrc.sh / hnembed.cc)
+  // so unavailable titles auto-skip to the next working mirror instead of showing "Not found".
+  useEffect(() => {
+    const onMessage = (ev: MessageEvent) => {
+      if (iframeRef.current?.contentWindow && ev.source !== iframeRef.current.contentWindow) return;
+      const d = ev.data as { type?: unknown; error?: unknown; code?: unknown } | string | null;
+      const msgType = typeof d === 'object' && d && typeof d.type === 'string' ? d.type.toUpperCase() : '';
+      const msgErr = typeof d === 'object' && d && typeof d.error === 'string' ? d.error.toLowerCase() : '';
+      const isNotFound =
+        msgType === 'MEDIA_NOT_FOUND' ||
+        msgType === 'VIDEO_NOT_FOUND' ||
+        (msgType === 'ERROR' && Number((d as { code?: unknown }).code) === 404) ||
+        msgErr === 'not found' ||
+        msgErr === 'media not found' ||
+        (typeof d === 'string' && /^(?:media_not_found|not found)$/i.test(d.trim()));
+      if (!isNotFound) return;
+      setFrameErrored(true);
+      if (loadWatchdogRef.current !== null) {
+        window.clearTimeout(loadWatchdogRef.current);
+        loadWatchdogRef.current = null;
+      }
+      if (!blockedNotifiedRef.current) {
+        blockedNotifiedRef.current = true;
+        onAutoBlockedRef.current?.(404);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [embedUrl, reloadNonce]);
+
   const isLegacyYoutube = isYoutubeUrl(embedUrl);
   const isSandboxBlockedFrame = !isLegacyYoutube && isRunningInSandboxedIframe() && isKnownSandboxBlockingEmbed(embedUrl);
 

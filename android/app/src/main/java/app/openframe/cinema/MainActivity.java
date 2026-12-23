@@ -1151,6 +1151,7 @@ public class MainActivity extends BridgeActivity {
                 int qIdx = rawTarget.indexOf('?');
                 String qs = qIdx >= 0 ? rawTarget.substring(qIdx) : "";
                 String[] hpHosts = new String[] {
+                    "https://hdplay4u.net",
                     "https://hdplay4u.tv",
                     "https://hdplay4u.cc",
                     "https://hdplay4u.org"
@@ -1237,20 +1238,35 @@ public class MainActivity extends BridgeActivity {
                         while (total < buf.length && (n = is.read(buf, total, buf.length - total)) != -1) {
                             total += n;
                         }
-                        String snippet = new String(buf, 0, Math.max(0, total), StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
-                        String trimmed = snippet.trim();
-                        if ("not found".equals(trimmed)
-                            || (total < 220 && trimmed.contains("not found"))
-                            || snippet.contains("media not found")
-                            || snippet.contains("this title isn't available")
-                            || snippet.contains("this title isn’t available")
-                            || snippet.contains("movie not found")
-                            || snippet.contains("video not found")
-                            || snippet.contains("file not found")
-                            || snippet.contains("not available yet")
-                            || snippet.contains("<title>404")
-                            || snippet.contains("404 not found")
-                            || snippet.contains("page not found")) {
+                        String rawHtml = new String(buf, 0, Math.max(0, total), StandardCharsets.UTF_8);
+                        String snippetRaw = rawHtml.toLowerCase(Locale.ROOT);
+                        String trimmedRaw = snippetRaw.trim();
+                        // Strip <script>, <style>, and comments so JS literals like 'Media not found'
+                        // in working vidsrc.sh / hnembed.cc players never trigger false positives.
+                        String visible = rawHtml
+                            .replaceAll("(?is)<script[^>]*>.*?</script>", " ")
+                            .replaceAll("(?is)<style[^>]*>.*?</style>", " ")
+                            .replaceAll("(?s)<!--.*?-->", " ")
+                            .replaceAll("<[^>]+>", " ")
+                            .replaceAll("\\s+", " ")
+                            .trim()
+                            .toLowerCase(Locale.ROOT);
+                        String finalUrl = conn.getURL() != null ? conn.getURL().toString().toLowerCase(Locale.ROOT) : "";
+                        if (finalUrl.contains("://ww") && finalUrl.contains("?tkn=")
+                            || "not found".equals(trimmedRaw)
+                            || (trimmedRaw.length() < 220 && trimmedRaw.startsWith("not found"))
+                            || snippetRaw.contains("just a moment...")
+                            || snippetRaw.contains("attention required! | cloudflare")
+                            || visible.contains("media not found")
+                            || visible.contains("this title isn't available")
+                            || visible.contains("this title isn’t available")
+                            || visible.contains("movie not found")
+                            || visible.contains("video not found")
+                            || visible.contains("file not found")
+                            || visible.contains("not available yet")
+                            || snippetRaw.contains("<title>404")
+                            || visible.contains("404 not found")
+                            || visible.contains("page not found")) {
                             statusLabel = "unavailable";
                             dead = true;
                             reason = "media_not_found";

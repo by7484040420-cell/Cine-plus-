@@ -223,7 +223,7 @@ export function isKnownSandboxBlockingEmbed(rawUrl: string): boolean {
 }
 
 const DEAD_EMBED_HOST_RE =
-  /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz|multiembed\.mov|embed\.vidrift\.net|rivestream\.app|moviesapi\.club|embed\.su)/i;
+  /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|rozgarlelo\.modiplay\.xyz|multiembed\.mov|rivestream\.app|moviesapi\.club|embed\.su)/i;
 
 function extractImdbAndSeriesInfo(rawUrl: string, fallbackImdbId?: string): {
   imdbId: string;
@@ -300,17 +300,6 @@ export function buildVerifiedMovieMirrors(
       quality: 'Auto',
     },
     {
-      id: `srv-vsme-${cleanImdb}`,
-      label: 'Mirror · VidSrc.me HD',
-      embedUrl: isSeries
-        ? `https://vidsrc.me/embed/tv?imdb=${cleanImdb}&season=${season}&episode=${episode}`
-        : `https://vidsrc.me/embed/movie?imdb=${cleanImdb}`,
-      sourceUrl: srcUrl,
-      sourceHost: 'vidsrc.me',
-      kind: 'iframe',
-      quality: 'Auto',
-    },
-    {
       id: `srv-2emb-${cleanImdb}`,
       label: 'Mirror · 2Embed HD',
       embedUrl: isSeries
@@ -333,17 +322,6 @@ export function buildVerifiedMovieMirrors(
       quality: 'Auto',
     },
     {
-      id: `srv-vspm-${cleanImdb}`,
-      label: 'Mirror · VidSrc.pm HD',
-      embedUrl: isSeries
-        ? `https://vidsrc.pm/embed/tv/${cleanImdb}/${season}/${episode}`
-        : `https://vidsrc.pm/embed/movie/${cleanImdb}`,
-      sourceUrl: srcUrl,
-      sourceHost: 'vidsrc.pm',
-      kind: 'iframe',
-      quality: 'Auto',
-    },
-    {
       id: `srv-ae-${cleanImdb}`,
       label: 'Mirror · AutoEmbed',
       embedUrl: isSeries
@@ -358,21 +336,10 @@ export function buildVerifiedMovieMirrors(
       id: `srv-vc-${cleanImdb}`,
       label: 'Mirror · VidCore Backup',
       embedUrl: isSeries
-        ? `https://vidcore.net/tv/${cleanImdb}/${season}/${episode}`
-        : `https://vidcore.net/movie/${cleanImdb}`,
-      sourceUrl: 'https://vidcore.net/',
-      sourceHost: 'vidcore.net',
-      kind: 'iframe',
-      quality: 'Auto',
-    },
-    {
-      id: `srv-vj-${cleanImdb}`,
-      label: 'Mirror · VidJoy Backup',
-      embedUrl: isSeries
-        ? `https://vidjoy.pro/embed/tv/${cleanImdb}/${season}/${episode}`
-        : `https://vidjoy.pro/embed/movie/${cleanImdb}`,
-      sourceUrl: 'https://vidjoy.pro/',
-      sourceHost: 'vidjoy.pro',
+        ? `https://vidcore.io/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vidcore.io/movie/${cleanImdb}`,
+      sourceUrl: 'https://vidcore.io/',
+      sourceHost: 'vidcore.io',
       kind: 'iframe',
       quality: 'Auto',
     },
@@ -380,10 +347,10 @@ export function buildVerifiedMovieMirrors(
       id: `srv-vf-${cleanImdb}`,
       label: 'Mirror · VidFast Backup',
       embedUrl: isSeries
-        ? `https://vidfast.pro/tv/${cleanImdb}/${season}/${episode}`
-        : `https://vidfast.pro/movie/${cleanImdb}`,
-      sourceUrl: 'https://vidfast.pro/',
-      sourceHost: 'vidfast.pro',
+        ? `https://vidfast.vc/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vidfast.vc/movie/${cleanImdb}`,
+      sourceUrl: 'https://vidfast.vc/',
+      sourceHost: 'vidfast.vc',
       kind: 'iframe',
       quality: 'Auto',
     }
@@ -403,19 +370,18 @@ export function buildVerifiedTmdbMirrors(
   const epPath = isSeries ? `/${season}/${episode}` : '';
   const epDash = isSeries ? `-${season}-${episode}` : '';
   return [
+    { id: `srv-tm-vr-${id}`, label: 'Mirror · VidRift HD', embedUrl: `https://embed.vidrift.net/embed/${p}/${id}${epPath}`, sourceUrl: 'https://embed.vidrift.net/', sourceHost: 'embed.vidrift.net', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-ae-${id}`, label: 'Mirror · AutoEmbed', embedUrl: isSeries ? `https://autoembed.me/tv/tmdb/${id}${epDash}` : `https://autoembed.me/movie/tmdb/${id}`, sourceUrl: 'https://autoembed.me/', sourceHost: 'autoembed.me', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-vp-${id}`, label: 'Mirror · VidPrime HD', embedUrl: `https://vidprime.top/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidprime.top/', sourceHost: 'vidprime.top', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-fx-${id}`, label: 'Mirror · FrameXTV HD', embedUrl: `https://framextv.app/embed/${p}/${id}${epPath}`, sourceUrl: 'https://framextv.app/', sourceHost: 'framextv.app', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-ar-${id}`, label: 'Mirror · ArrowTV HD', embedUrl: `https://arrowtv.net/watch/${p}/${id}${epPath}`, sourceUrl: 'https://arrowtv.net/', sourceHost: 'arrowtv.net', kind: 'iframe', quality: 'Auto' },
-    { id: `srv-tm-vsto-${id}`, label: 'Mirror · VidSrc.to HD', embedUrl: `https://vidsrc.to/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidsrc.to/', sourceHost: 'vidsrc.to', kind: 'iframe', quality: 'Auto' },
-    { id: `srv-tm-vsme-${id}`, label: 'Mirror · VidSrc.me HD', embedUrl: isSeries ? `https://vidsrc.me/embed/tv?tmdb=${id}&season=${season}&episode=${episode}` : `https://vidsrc.me/embed/movie?tmdb=${id}`, sourceUrl: 'https://vidsrc.me/', sourceHost: 'vidsrc.me', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-2e-${id}`, label: 'Mirror · 2Embed HD', embedUrl: isSeries ? `https://www.2embed.cc/embedtv/${id}&s=${season}&e=${episode}` : `https://www.2embed.cc/embed/${id}`, sourceUrl: 'https://www.2embed.cc/', sourceHost: '2embed.cc', kind: 'iframe', quality: 'Auto' },
-    { id: `srv-tm-vc-${id}`, label: 'Mirror · VidCore HD', embedUrl: `https://vidcore.net/${p}/${id}${epPath}`, sourceUrl: 'https://vidcore.net/', sourceHost: 'vidcore.net', kind: 'iframe', quality: 'Auto' },
-    { id: `srv-tm-vj-${id}`, label: 'Mirror · VidJoy HD', embedUrl: `https://vidjoy.pro/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidjoy.pro/', sourceHost: 'vidjoy.pro', kind: 'iframe', quality: 'Auto' },
-    { id: `srv-tm-vf-${id}`, label: 'Mirror · VidFast HD', embedUrl: `https://vidfast.pro/${p}/${id}${epPath}`, sourceUrl: 'https://vidfast.pro/', sourceHost: 'vidfast.pro', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-vc-${id}`, label: 'Mirror · VidCore HD', embedUrl: `https://vidcore.io/${p}/${id}${epPath}`, sourceUrl: 'https://vidcore.io/', sourceHost: 'vidcore.io', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-vsto-${id}`, label: 'Mirror · VidSrc.to HD', embedUrl: `https://vidsrc.to/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidsrc.to/', sourceHost: 'vidsrc.to', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-vssh-${id}`, label: 'Mirror · VidSrc.sh HD', embedUrl: isSeries ? `https://vidsrc.sh/embed/tv?tmdb=${id}&season=${season}&episode=${episode}` : `https://vidsrc.sh/embed/movie?tmdb=${id}`, sourceUrl: 'https://vidsrc.sh/', sourceHost: 'vidsrc.sh', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-vf-${id}`, label: 'Mirror · VidFast HD', embedUrl: `https://vidfast.vc/${p}/${id}${epPath}`, sourceUrl: 'https://vidfast.vc/', sourceHost: 'vidfast.vc', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-vl-${id}`, label: 'Mirror · VidLink HD', embedUrl: `https://vidlink.pro/${p}/${id}${epPath}`, sourceUrl: 'https://vidlink.pro/', sourceHost: 'vidlink.pro', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-hn-${id}`, label: 'Mirror · HnEmbed HD', embedUrl: `https://hnembed.cc/embed/${p}/${id}${epPath}`, sourceUrl: 'https://hnembed.cc/', sourceHost: 'hnembed.cc', kind: 'iframe', quality: 'Auto' },
-    { id: `srv-tm-vspm-${id}`, label: 'Mirror · VidSrc.pm HD', embedUrl: `https://vidsrc.pm/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidsrc.pm/', sourceHost: 'vidsrc.pm', kind: 'iframe', quality: 'Auto' },
-    { id: `srv-tm-ae-${id}`, label: 'Mirror · AutoEmbed', embedUrl: isSeries ? `https://autoembed.me/tv/tmdb/${id}${epDash}` : `https://autoembed.me/movie/tmdb/${id}`, sourceUrl: 'https://autoembed.me/', sourceHost: 'autoembed.me', kind: 'iframe', quality: 'Auto' },
   ];
 }
 
@@ -438,6 +404,13 @@ export function rewriteDeadEmbedUrl(rawUrl: string, fallbackImdbId?: string): st
   );
   if (arrowEmbedMatch) {
     return `${arrowEmbedMatch[1]}/watch/${arrowEmbedMatch[2]}/${arrowEmbedMatch[3]}`;
+  }
+  // Canonicalize redirected embed hosts directly to their active domains
+  if (/^https?:\/\/(?:www\.)?vidcore\.net\//i.test(rawUrl)) {
+    return rawUrl.replace(/^(https?:\/\/)(?:www\.)?vidcore\.net\//i, '$1vidcore.io/');
+  }
+  if (/^https?:\/\/(?:www\.)?vidfast\.pro\//i.test(rawUrl)) {
+    return rawUrl.replace(/^(https?:\/\/)(?:www\.)?vidfast\.pro\//i, '$1vidfast.vc/');
   }
   if (!DEAD_EMBED_HOST_RE.test(rawUrl)) return rawUrl;
   const info = extractImdbAndSeriesInfo(rawUrl, fallbackImdbId);
@@ -481,15 +454,16 @@ export function sanitizeEmbedServers(
       continue;
     }
 
-    // Drop dead/blocked hosts (nontongo.win, vidlink.pro, etc.) so they never trigger ERR_BLOCKED_BY_RESPONSE
+    // Drop dead/blocked hosts (nontongo.win, vidjoy.pro, multiembed.mov, etc.) and canonicalize redirected hosts
     if (DEAD_EMBED_HOST_RE.test(raw)) {
       hadDeadMirror = true;
       continue;
     }
 
-    if (!seen.has(raw)) {
-      seen.add(raw);
-      out.push(s);
+    const normalizedUrl = rewriteDeadEmbedUrl(raw, detectedImdb);
+    if (!seen.has(normalizedUrl)) {
+      seen.add(normalizedUrl);
+      out.push(normalizedUrl !== raw ? { ...s, embedUrl: normalizedUrl } : s);
     }
   }
 
