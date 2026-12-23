@@ -87,7 +87,7 @@ define(['./workbox-5ccb27be'], (function (workbox) { 'use strict';
     "revision": "365337cede6fc0e7cacd085c59d67e95"
   }, {
     "url": "index.html",
-    "revision": "3f4d5db9d695d5ebee82fc725f300476"
+    "revision": "47a770c49c5bd20c5a15db0b5511cb76"
   }, {
     "url": "icon.svg",
     "revision": "559cda68b5138776cc87071c38117aa5"
@@ -107,10 +107,10 @@ define(['./workbox-5ccb27be'], (function (workbox) { 'use strict';
     "url": "assets/rolldown-runtime-DRW34idl.js",
     "revision": null
   }, {
-    "url": "assets/index-BKnU7Jjh.css",
+    "url": "assets/index-HHa4V4Kb.js",
     "revision": null
   }, {
-    "url": "assets/index-3LinwNrJ.js",
+    "url": "assets/index-BKnU7Jjh.css",
     "revision": null
   }, {
     "url": "assets/hls-DcTlgDcS.js",

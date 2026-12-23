@@ -4,6 +4,10 @@ import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN = 'https://cine-plus.ai.studio';
+export const PUBLISHED_CLOUD_API_ORIGIN =
+  'https://ais-pre-qondjbeh25tgvpmuciwztj-384253300801.asia-northeast1.run.app';
+let resolvedHealthyCloudOrigin = '';
+let resolveCloudOriginPromise: Promise<string> | null = null;
 const LEGACY_CLOUD_API_ORIGINS = new Set([
   'https://ais-pre-iaowmeupjrlqcvgvsafvbi-110169053172.asia-east1.run.app',
   'https://ais-pre-nhwhnnzuobhch67dacyofy-1036840441572.asia-southeast1.run.app',
@@ -433,7 +437,68 @@ export function sanitizeEmbedServers(
   return out;
 }
 
+async function probeHealthyCinePulseOrigin(origin: string): Promise<boolean> {
+  if (!origin || !/^https?:\/\//i.test(origin)) return false;
+  try {
+    const res = await fetch(`${origin.replace(/\/+$/, '')}/api/health?_t=${Date.now()}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return false;
+    const ctype = (res.headers.get('content-type') || '').toLowerCase();
+    if (!ctype.includes('application/json')) return false;
+    const data = (await res.json()) as { ok?: boolean; status?: string };
+    return Boolean(data && data.ok === true && data.status === 'healthy');
+  } catch {
+    return false;
+  }
+}
+
+export function resolveActiveCloudOrigin(): Promise<string> {
+  if (!isNativeCapacitorApp()) {
+    return Promise.resolve(getBackendOrigin());
+  }
+  if (resolveCloudOriginPromise) return resolveCloudOriginPromise;
+
+  const currentFallback = getBackendOrigin();
+  const candidates = Array.from(
+    new Set(
+      [PUBLISHED_CLOUD_API_ORIGIN, DEFAULT_CLOUD_API_ORIGIN, currentFallback]
+        .map((u) => u.trim().replace(/\/+$/, ''))
+        .filter((u) => Boolean(u) && !LEGACY_CLOUD_API_ORIGINS.has(u))
+    )
+  );
+
+  resolveCloudOriginPromise = (async () => {
+    for (const candidate of candidates) {
+      if (await probeHealthyCinePulseOrigin(candidate)) {
+        const prev = resolvedHealthyCloudOrigin || currentFallback;
+        resolvedHealthyCloudOrigin = candidate;
+        if (prev && prev !== candidate) {
+          clearCatalogApiCaches();
+          try {
+            localStorage.setItem(BACKEND_ORIGIN_STORAGE_KEY, candidate);
+          } catch {
+            // Ignore storage write errors
+          }
+        }
+        return candidate;
+      }
+    }
+    return currentFallback;
+  })().finally(() => {
+    window.setTimeout(() => {
+      resolveCloudOriginPromise = null;
+    }, 60_000);
+  });
+
+  return resolveCloudOriginPromise;
+}
+
 export function getBackendOrigin(): string {
+  if (resolvedHealthyCloudOrigin) {
+    return resolvedHealthyCloudOrigin;
+  }
   try {
     const saved = localStorage.getItem(BACKEND_ORIGIN_STORAGE_KEY)?.trim();
     if (saved && /^https?:\/\//i.test(saved)) {

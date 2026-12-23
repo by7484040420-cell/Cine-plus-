@@ -96,6 +96,7 @@ import {
   parseAppInviteLink,
   prewarmStreamForVideo,
   readApiCache,
+  resolveActiveCloudOrigin,
   sanitizeAppReleaseInfo,
   sanitizePublicUpdateText,
   sanitizePublicUpdateTitle,
@@ -981,6 +982,7 @@ export default function App() {
   const checkLatestReleaseNow = useCallback(async () => {
     let appliedRelease = false;
     try {
+      await resolveActiveCloudOrigin();
       const res = await fetch(apiUrl(`/api/app-update?_t=${Date.now()}`), {
         cache: 'no-store',
         signal: AbortSignal.timeout(4500),
@@ -991,6 +993,10 @@ export default function App() {
           catalogRevision?: number;
           domainConfig?: DomainConfig;
         };
+        const serverBuild =
+          data.release && typeof data.release.buildNumber === 'number'
+            ? data.release.buildNumber
+            : 0;
         if (data.release && typeof data.release.buildNumber === 'number') {
           appliedRelease = true;
           const cleanRelease = sanitizeAppReleaseInfo({
@@ -1008,7 +1014,7 @@ export default function App() {
         ) {
           void syncSharedFromServer();
         }
-        if (data.domainConfig) {
+        if (data.domainConfig && serverBuild >= getInstalledBuildNumber()) {
           setDomainConfig(data.domainConfig);
           if (data.domainConfig.customAppDomain) {
             setSharedCustomDomain(data.domainConfig.customAppDomain);
@@ -3176,18 +3182,25 @@ export default function App() {
         // Keep cached Hindi Dub items visible
       }
     };
-    // Critical above-the-fold feeds first; stagger heavier catalogs slightly for fast startup
-    void loadHindiDubBoot();
-    void loadLiveSports();
-    const ottTimer = window.setTimeout(async () => {
+    // Resolve healthy backend origin before initial catalog fetches inside native APK
+    // so stale servers lacking /api/health (e.g. old Dec 18 builds) are bypassed immediately.
+    const startBootFetches = async () => {
+      await resolveActiveCloudOrigin();
+      if (cancelled) return;
+      void loadHindiDubBoot();
+      void loadLiveSports();
       const ok = await loadOttShelves();
       if (!ok && !cancelled) {
         retryTimer = window.setTimeout(() => {
           void loadOttShelves();
         }, 2000);
       }
+    };
+    const ottTimer = window.setTimeout(() => {
+      void startBootFetches();
     }, 0);
-    const secondaryBootTimer = window.setTimeout(() => {
+    const secondaryBootTimer = window.setTimeout(async () => {
+      await resolveActiveCloudOrigin();
       if (cancelled) return;
       void syncSharedFromServer();
       void loadTrending5k(1, false);
