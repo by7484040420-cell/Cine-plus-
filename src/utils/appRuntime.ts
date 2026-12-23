@@ -223,7 +223,7 @@ export function isKnownSandboxBlockingEmbed(rawUrl: string): boolean {
 }
 
 const DEAD_EMBED_HOST_RE =
-  /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.pro|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i;
+  /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz|multiembed\.mov|embed\.vidrift\.net|rivestream\.app|moviesapi\.club|embed\.su)/i;
 
 function extractImdbAndSeriesInfo(rawUrl: string, fallbackImdbId?: string): {
   imdbId: string;
@@ -247,13 +247,15 @@ export function buildVerifiedMovieMirrors(
   imdbId: string,
   isSeries = false,
   season = '1',
-  episode = '1'
+  episode = '1',
+  includeHdPlay = true
 ): import('../types/video.ts').EmbedServer[] {
   const cleanImdb = imdbId.trim().toLowerCase();
   if (!/^tt\d{6,10}$/.test(cleanImdb)) return [];
   const srcUrl = `https://www.imdb.com/title/${cleanImdb}/`;
-  return [
-    {
+  const list: import('../types/video.ts').EmbedServer[] = [];
+  if (includeHdPlay) {
+    list.push({
       id: `srv-hp4u-hi-${cleanImdb}`,
       label: 'HDPlay4u · Hindi Dub HD',
       embedUrl: `https://hdplay4u.tv/${cleanImdb}`,
@@ -261,10 +263,12 @@ export function buildVerifiedMovieMirrors(
       sourceHost: 'hdplay4u.tv',
       kind: 'iframe',
       quality: '1080p',
-    },
+    });
+  }
+  list.push(
     {
       id: `srv-vpr-${cleanImdb}`,
-      label: 'Mirror 2 · VidPrime',
+      label: 'Mirror · VidPrime HD',
       embedUrl: isSeries
         ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://vidprime.top/embed/movie/${cleanImdb}`,
@@ -275,7 +279,7 @@ export function buildVerifiedMovieMirrors(
     },
     {
       id: `srv-ftv-${cleanImdb}`,
-      label: 'Mirror 3 · FrameXTV',
+      label: 'Mirror · FrameXTV HD',
       embedUrl: isSeries
         ? `https://framextv.app/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://framextv.app/embed/movie/${cleanImdb}`,
@@ -286,7 +290,7 @@ export function buildVerifiedMovieMirrors(
     },
     {
       id: `srv-vsto-${cleanImdb}`,
-      label: 'Mirror 4 · VidSrc',
+      label: 'Mirror · VidSrc.to HD',
       embedUrl: isSeries
         ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}`
         : `https://vidsrc.to/embed/movie/${cleanImdb}`,
@@ -296,8 +300,52 @@ export function buildVerifiedMovieMirrors(
       quality: 'Auto',
     },
     {
+      id: `srv-vsme-${cleanImdb}`,
+      label: 'Mirror · VidSrc.me HD',
+      embedUrl: isSeries
+        ? `https://vidsrc.me/embed/tv?imdb=${cleanImdb}&season=${season}&episode=${episode}`
+        : `https://vidsrc.me/embed/movie?imdb=${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'vidsrc.me',
+      kind: 'iframe',
+      quality: 'Auto',
+    },
+    {
+      id: `srv-2emb-${cleanImdb}`,
+      label: 'Mirror · 2Embed HD',
+      embedUrl: isSeries
+        ? `https://www.2embed.cc/embedtv/${cleanImdb}&s=${season}&e=${episode}`
+        : `https://www.2embed.cc/embed/${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: '2embed.cc',
+      kind: 'iframe',
+      quality: 'Auto',
+    },
+    {
+      id: `srv-hn-${cleanImdb}`,
+      label: 'Mirror · HnEmbed HD',
+      embedUrl: isSeries
+        ? `https://hnembed.cc/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://hnembed.cc/embed/movie/${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'hnembed.cc',
+      kind: 'iframe',
+      quality: 'Auto',
+    },
+    {
+      id: `srv-vspm-${cleanImdb}`,
+      label: 'Mirror · VidSrc.pm HD',
+      embedUrl: isSeries
+        ? `https://vidsrc.pm/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vidsrc.pm/embed/movie/${cleanImdb}`,
+      sourceUrl: srcUrl,
+      sourceHost: 'vidsrc.pm',
+      kind: 'iframe',
+      quality: 'Auto',
+    },
+    {
       id: `srv-ae-${cleanImdb}`,
-      label: 'Mirror 5 · AutoEmbed',
+      label: 'Mirror · AutoEmbed',
       embedUrl: isSeries
         ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}`
         : `https://autoembed.me/movie/imdb/${cleanImdb}`,
@@ -307,19 +355,8 @@ export function buildVerifiedMovieMirrors(
       quality: 'Auto',
     },
     {
-      id: `srv-me-${cleanImdb}`,
-      label: 'Mirror 6 · MultiEmbed',
-      embedUrl: isSeries
-        ? `https://multiembed.mov/?video_id=${cleanImdb}&s=${season}&e=${episode}`
-        : `https://multiembed.mov/?video_id=${cleanImdb}`,
-      sourceUrl: srcUrl,
-      sourceHost: 'multiembed.mov',
-      kind: 'iframe',
-      quality: 'Auto',
-    },
-    {
       id: `srv-vssh-${cleanImdb}`,
-      label: 'Mirror 7 · Backup',
+      label: 'Mirror · Backup',
       embedUrl: isSeries
         ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}`
         : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
@@ -327,7 +364,34 @@ export function buildVerifiedMovieMirrors(
       sourceHost: 'vidsrc.sh',
       kind: 'iframe',
       quality: 'Auto',
-    },
+    }
+  );
+  return list;
+}
+
+export function buildVerifiedTmdbMirrors(
+  tmdbId: string,
+  isSeries = false,
+  season = '1',
+  episode = '1'
+): import('../types/video.ts').EmbedServer[] {
+  const id = String(tmdbId || '').trim();
+  if (!/^\d{2,10}$/.test(id)) return [];
+  const p = isSeries ? 'tv' : 'movie';
+  const epPath = isSeries ? `/${season}/${episode}` : '';
+  const epDash = isSeries ? `-${season}-${episode}` : '';
+  return [
+    { id: `srv-tm-vp-${id}`, label: 'Mirror · VidPrime HD', embedUrl: `https://vidprime.top/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidprime.top/', sourceHost: 'vidprime.top', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-fx-${id}`, label: 'Mirror · FrameXTV HD', embedUrl: `https://framextv.app/embed/${p}/${id}${epPath}`, sourceUrl: 'https://framextv.app/', sourceHost: 'framextv.app', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-ar-${id}`, label: 'Mirror · ArrowTV HD', embedUrl: `https://arrowtv.net/watch/${p}/${id}${epPath}`, sourceUrl: 'https://arrowtv.net/', sourceHost: 'arrowtv.net', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-vsto-${id}`, label: 'Mirror · VidSrc.to HD', embedUrl: `https://vidsrc.to/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidsrc.to/', sourceHost: 'vidsrc.to', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-vsme-${id}`, label: 'Mirror · VidSrc.me HD', embedUrl: isSeries ? `https://vidsrc.me/embed/tv?tmdb=${id}&season=${season}&episode=${episode}` : `https://vidsrc.me/embed/movie?tmdb=${id}`, sourceUrl: 'https://vidsrc.me/', sourceHost: 'vidsrc.me', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-2e-${id}`, label: 'Mirror · 2Embed HD', embedUrl: isSeries ? `https://www.2embed.cc/embedtv/${id}&s=${season}&e=${episode}` : `https://www.2embed.cc/embed/${id}`, sourceUrl: 'https://www.2embed.cc/', sourceHost: '2embed.cc', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-vc-${id}`, label: 'Mirror · VidCore HD', embedUrl: `https://vidcore.net/${p}/${id}${epPath}`, sourceUrl: 'https://vidcore.net/', sourceHost: 'vidcore.net', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-vj-${id}`, label: 'Mirror · VidJoy HD', embedUrl: `https://vidjoy.pro/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidjoy.pro/', sourceHost: 'vidjoy.pro', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-vf-${id}`, label: 'Mirror · VidFast HD', embedUrl: `https://vidfast.pro/${p}/${id}${epPath}`, sourceUrl: 'https://vidfast.pro/', sourceHost: 'vidfast.pro', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-vl-${id}`, label: 'Mirror · VidLink HD', embedUrl: `https://vidlink.pro/${p}/${id}${epPath}`, sourceUrl: 'https://vidlink.pro/', sourceHost: 'vidlink.pro', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-ae-${id}`, label: 'Mirror · AutoEmbed', embedUrl: isSeries ? `https://autoembed.me/tv/tmdb/${id}${epDash}` : `https://autoembed.me/movie/tmdb/${id}`, sourceUrl: 'https://autoembed.me/', sourceHost: 'autoembed.me', kind: 'iframe', quality: 'Auto' },
   ];
 }
 
@@ -1654,8 +1718,8 @@ export function applyViewportMode(_options: { desktopMode: boolean; isFullDispla
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.337';
-export const OPENFRAME_BUILD_NUMBER = 337;
+export const OPENFRAME_APP_VERSION = '3.3.338';
+export const OPENFRAME_BUILD_NUMBER = 338;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 

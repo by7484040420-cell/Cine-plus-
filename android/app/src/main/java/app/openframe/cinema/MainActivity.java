@@ -126,7 +126,7 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, DmCacheEntry> dmHlsCache = new HashMap<>();
 
     // Built-in In-App OTA Bundle Updater (Updates UI/Features/TV/Code inside APK with ZERO reinstall)
-    private static final int BUNDLED_APP_BUILD_NUMBER = 337;
+    private static final int BUNDLED_APP_BUILD_NUMBER = 338;
     private static final String OTA_PREFS_NAME = "CinePulseOtaPrefs";
     private static final String OTA_KEY_BUILD = "ota_build_number";
     private static final String OTA_KEY_VERSION = "ota_version";
@@ -1238,7 +1238,10 @@ public class MainActivity extends BridgeActivity {
                             total += n;
                         }
                         String snippet = new String(buf, 0, Math.max(0, total), StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
-                        if (snippet.contains("media not found")
+                        String trimmed = snippet.trim();
+                        if ("not found".equals(trimmed)
+                            || (total < 220 && trimmed.contains("not found"))
+                            || snippet.contains("media not found")
                             || snippet.contains("this title isn't available")
                             || snippet.contains("this title isn’t available")
                             || snippet.contains("movie not found")

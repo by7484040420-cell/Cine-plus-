@@ -94,6 +94,7 @@ export interface VideoItem {
   title: string;
   year: string;
   imdbId?: string;
+  tmdbId?: string;
   rating?: string;
   votes?: string;
   director?: string;

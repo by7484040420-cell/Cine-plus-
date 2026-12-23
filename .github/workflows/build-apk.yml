@@ -48,7 +48,7 @@ jobs:
             const { execSync } = require("child_process");
             let commitCount = 0;
             try { commitCount = Number(execSync("git rev-list --count HEAD").toString().trim()) || 0; } catch {}
-            const num = Math.max(337, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
+            const num = Math.max(338, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
             const ver = "3.3." + num;
             const patch = (file, fn) => fs.writeFileSync(file, fn(fs.readFileSync(file, "utf8")));
             patch("src/utils/appRuntime.ts", (s) =>

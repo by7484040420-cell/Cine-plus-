@@ -1627,7 +1627,7 @@ export default function App() {
 
   // 5,000+ (5K) Strict Newest-First Trending Movies Pool
   const [trending5kItems, setTrending5kItems] = useState<VideoItem[]>(() => {
-    const cached = readApiCache<VideoItem[]>('trending-5k-v4:p1') ?? [];
+    const cached = readApiCache<VideoItem[]>('trending-5k-v5:p1') ?? [];
     return cached.length > 0 ? cached : BUNDLED_TRENDING_5K_ITEMS;
   });
   const [trending5kPage, setTrending5kPage] = useState(1);
@@ -1641,11 +1641,11 @@ export default function App() {
   const [focusedExplorerView, setFocusedExplorerView] = useState<'none' | 'cricket_only' | 'trending_only'>('none');
   const [showCricketTvDrawer, setShowCricketTvDrawer] = useState(false);
   const [frameXArrowItems, setFrameXArrowItems] = useState<VideoItem[]>(() => {
-    const cached = readApiCache<VideoItem[]>('fxaw-catalog-v3') ?? [];
+    const cached = readApiCache<VideoItem[]>('fxaw-catalog-v4') ?? [];
     return cached.length > 0 ? cached : BUNDLED_FRAMEX_ITEMS;
   });
   const [hindiDubMovies, setHindiDubMovies] = useState<VideoItem[]>(() => {
-    const cached = readApiCache<VideoItem[]>('hindidub-fast-v3') ?? [];
+    const cached = readApiCache<VideoItem[]>('hindidub-fast-v4') ?? [];
     const bundledHindi = BUNDLED_CINEMA_MOVIES.filter(
       (v) =>
         !/v\d+cam/i.test(v.title) &&
@@ -1743,7 +1743,7 @@ export default function App() {
 
   // Curated OTT Multi-Genre Shelves + Live Online Search State
   const [ottShelves, setOttShelves] = useState<OttShelvesPayload>(() => {
-    const cached = readApiCache<OttShelvesPayload>('ott-shelves:v23');
+    const cached = readApiCache<OttShelvesPayload>('ott-shelves:v24');
     const pick = (key: keyof typeof BUNDLED_OTT_SHELVES) => {
       const c = Array.isArray(cached?.[key])
         ? cached![key]!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
@@ -2230,7 +2230,7 @@ export default function App() {
           setTrending5kItems((prev) => {
             const next = mergeUniqueItems(append ? prev : [], incoming);
             if (page === 1 && !append && !queryText.trim()) {
-              writeApiCache('trending-5k-v4:p1', next.slice(0, 90));
+              writeApiCache('trending-5k-v5:p1', next.slice(0, 90));
             }
             return next;
           });
@@ -2300,7 +2300,7 @@ export default function App() {
           }
           if (page === 1 && !queryText.trim() && fetched.length > 0) {
             setHindiDubMovies(fetched);
-            writeApiCache('hindidub-fast-v3', fetched);
+            writeApiCache('hindidub-fast-v4', fetched);
           }
         }
       } catch {
@@ -2333,7 +2333,7 @@ export default function App() {
           }
           if (page === 1 && !queryText.trim() && fetched.length > 0) {
             setFrameXArrowItems(fetched);
-            writeApiCache('fxaw-catalog-v3', fetched);
+            writeApiCache('fxaw-catalog-v4', fetched);
           }
         }
       } catch {
@@ -3016,7 +3016,7 @@ export default function App() {
             onlyCinema(prev.bhojpuriMovies)
           ),
         };
-        writeApiCache('ott-shelves:v23', payload);
+        writeApiCache('ott-shelves:v24', payload);
         return payload;
       });
       return hasAnyItems;
@@ -3177,7 +3177,7 @@ export default function App() {
         const data = (await res.json()) as { items?: VideoItem[] };
         if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
           setFrameXArrowItems(data.items);
-          writeApiCache('fxaw-catalog-v3', data.items);
+          writeApiCache('fxaw-catalog-v4', data.items);
         }
       } catch {
         // Ignore transient network error; cached items remain visible
@@ -3192,7 +3192,7 @@ export default function App() {
         const data = (await res.json()) as { items?: VideoItem[] };
         if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
           setHindiDubMovies((prev) => deduplicateCinemaItems([...data.items!, ...prev]).slice(0, 120));
-          writeApiCache('hindidub-fast-v3', data.items);
+          writeApiCache('hindidub-fast-v4', data.items);
         }
       } catch {
         // Keep cached Hindi Dub items visible

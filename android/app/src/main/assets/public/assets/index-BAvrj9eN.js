@@ -649,7 +649,7 @@ function isRunningInSandboxedIframe() {
 function isKnownSandboxBlockingEmbed(rawUrl) {
 	return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in|cc|pm)|vidlink\.pro|2embed\.)/i.test(rawUrl || "");
 }
-var DEAD_EMBED_HOST_RE = /(?:nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.pro|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i;
+var DEAD_EMBED_HOST_RE = /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz|multiembed\.mov|embed\.vidrift\.net|rivestream\.app|moviesapi\.club|embed\.su)/i;
 function extractImdbAndSeriesInfo(rawUrl, fallbackImdbId) {
 	const imdbId = (rawUrl.match(/(tt\d{6,10})/i)?.[1] || fallbackImdbId || "").toLowerCase();
 	const isSeries = /\/(?:tv|series|show)\//i.test(rawUrl);
@@ -661,71 +661,198 @@ function extractImdbAndSeriesInfo(rawUrl, fallbackImdbId) {
 		episode: seMatch?.[2] || "1"
 	};
 }
-function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episode = "1") {
+function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episode = "1", includeHdPlay = true) {
 	const cleanImdb = imdbId.trim().toLowerCase();
 	if (!/^tt\d{6,10}$/.test(cleanImdb)) return [];
 	const srcUrl = `https://www.imdb.com/title/${cleanImdb}/`;
+	const list = [];
+	if (includeHdPlay) list.push({
+		id: `srv-hp4u-hi-${cleanImdb}`,
+		label: "HDPlay4u · Hindi Dub HD",
+		embedUrl: `https://hdplay4u.tv/${cleanImdb}`,
+		sourceUrl: `https://hdplay4u.tv/${cleanImdb}`,
+		sourceHost: "hdplay4u.tv",
+		kind: "iframe",
+		quality: "1080p"
+	});
+	list.push({
+		id: `srv-vpr-${cleanImdb}`,
+		label: "Mirror · VidPrime HD",
+		embedUrl: isSeries ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vidprime.top/embed/movie/${cleanImdb}`,
+		sourceUrl: srcUrl,
+		sourceHost: "vidprime.top",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-ftv-${cleanImdb}`,
+		label: "Mirror · FrameXTV HD",
+		embedUrl: isSeries ? `https://framextv.app/embed/tv/${cleanImdb}/${season}/${episode}` : `https://framextv.app/embed/movie/${cleanImdb}`,
+		sourceUrl: srcUrl,
+		sourceHost: "framextv.app",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-vsto-${cleanImdb}`,
+		label: "Mirror · VidSrc.to HD",
+		embedUrl: isSeries ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vidsrc.to/embed/movie/${cleanImdb}`,
+		sourceUrl: srcUrl,
+		sourceHost: "vidsrc.to",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-vsme-${cleanImdb}`,
+		label: "Mirror · VidSrc.me HD",
+		embedUrl: isSeries ? `https://vidsrc.me/embed/tv?imdb=${cleanImdb}&season=${season}&episode=${episode}` : `https://vidsrc.me/embed/movie?imdb=${cleanImdb}`,
+		sourceUrl: srcUrl,
+		sourceHost: "vidsrc.me",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-2emb-${cleanImdb}`,
+		label: "Mirror · 2Embed HD",
+		embedUrl: isSeries ? `https://www.2embed.cc/embedtv/${cleanImdb}&s=${season}&e=${episode}` : `https://www.2embed.cc/embed/${cleanImdb}`,
+		sourceUrl: srcUrl,
+		sourceHost: "2embed.cc",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-hn-${cleanImdb}`,
+		label: "Mirror · HnEmbed HD",
+		embedUrl: isSeries ? `https://hnembed.cc/embed/tv/${cleanImdb}/${season}/${episode}` : `https://hnembed.cc/embed/movie/${cleanImdb}`,
+		sourceUrl: srcUrl,
+		sourceHost: "hnembed.cc",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-vspm-${cleanImdb}`,
+		label: "Mirror · VidSrc.pm HD",
+		embedUrl: isSeries ? `https://vidsrc.pm/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vidsrc.pm/embed/movie/${cleanImdb}`,
+		sourceUrl: srcUrl,
+		sourceHost: "vidsrc.pm",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-ae-${cleanImdb}`,
+		label: "Mirror · AutoEmbed",
+		embedUrl: isSeries ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}` : `https://autoembed.me/movie/imdb/${cleanImdb}`,
+		sourceUrl: srcUrl,
+		sourceHost: "autoembed.me",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-vssh-${cleanImdb}`,
+		label: "Mirror · Backup",
+		embedUrl: isSeries ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}` : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
+		sourceUrl: srcUrl,
+		sourceHost: "vidsrc.sh",
+		kind: "iframe",
+		quality: "Auto"
+	});
+	return list;
+}
+function buildVerifiedTmdbMirrors(tmdbId, isSeries = false, season = "1", episode = "1") {
+	const id = String(tmdbId || "").trim();
+	if (!/^\d{2,10}$/.test(id)) return [];
+	const p = isSeries ? "tv" : "movie";
+	const epPath = isSeries ? `/${season}/${episode}` : "";
+	const epDash = isSeries ? `-${season}-${episode}` : "";
 	return [
 		{
-			id: `srv-hp4u-hi-${cleanImdb}`,
-			label: "HDPlay4u · Hindi Dub HD",
-			embedUrl: `https://hdplay4u.tv/${cleanImdb}`,
-			sourceUrl: `https://hdplay4u.tv/${cleanImdb}`,
-			sourceHost: "hdplay4u.tv",
-			kind: "iframe",
-			quality: "1080p"
-		},
-		{
-			id: `srv-vpr-${cleanImdb}`,
-			label: "Mirror 2 · VidPrime",
-			embedUrl: isSeries ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vidprime.top/embed/movie/${cleanImdb}`,
-			sourceUrl: srcUrl,
+			id: `srv-tm-vp-${id}`,
+			label: "Mirror · VidPrime HD",
+			embedUrl: `https://vidprime.top/embed/${p}/${id}${epPath}`,
+			sourceUrl: "https://vidprime.top/",
 			sourceHost: "vidprime.top",
 			kind: "iframe",
 			quality: "Auto"
 		},
 		{
-			id: `srv-ftv-${cleanImdb}`,
-			label: "Mirror 3 · FrameXTV",
-			embedUrl: isSeries ? `https://framextv.app/embed/tv/${cleanImdb}/${season}/${episode}` : `https://framextv.app/embed/movie/${cleanImdb}`,
-			sourceUrl: srcUrl,
+			id: `srv-tm-fx-${id}`,
+			label: "Mirror · FrameXTV HD",
+			embedUrl: `https://framextv.app/embed/${p}/${id}${epPath}`,
+			sourceUrl: "https://framextv.app/",
 			sourceHost: "framextv.app",
 			kind: "iframe",
 			quality: "Auto"
 		},
 		{
-			id: `srv-vsto-${cleanImdb}`,
-			label: "Mirror 4 · VidSrc",
-			embedUrl: isSeries ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vidsrc.to/embed/movie/${cleanImdb}`,
-			sourceUrl: srcUrl,
+			id: `srv-tm-ar-${id}`,
+			label: "Mirror · ArrowTV HD",
+			embedUrl: `https://arrowtv.net/watch/${p}/${id}${epPath}`,
+			sourceUrl: "https://arrowtv.net/",
+			sourceHost: "arrowtv.net",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-vsto-${id}`,
+			label: "Mirror · VidSrc.to HD",
+			embedUrl: `https://vidsrc.to/embed/${p}/${id}${epPath}`,
+			sourceUrl: "https://vidsrc.to/",
 			sourceHost: "vidsrc.to",
 			kind: "iframe",
 			quality: "Auto"
 		},
 		{
-			id: `srv-ae-${cleanImdb}`,
-			label: "Mirror 5 · AutoEmbed",
-			embedUrl: isSeries ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}` : `https://autoembed.me/movie/imdb/${cleanImdb}`,
-			sourceUrl: srcUrl,
+			id: `srv-tm-vsme-${id}`,
+			label: "Mirror · VidSrc.me HD",
+			embedUrl: isSeries ? `https://vidsrc.me/embed/tv?tmdb=${id}&season=${season}&episode=${episode}` : `https://vidsrc.me/embed/movie?tmdb=${id}`,
+			sourceUrl: "https://vidsrc.me/",
+			sourceHost: "vidsrc.me",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-2e-${id}`,
+			label: "Mirror · 2Embed HD",
+			embedUrl: isSeries ? `https://www.2embed.cc/embedtv/${id}&s=${season}&e=${episode}` : `https://www.2embed.cc/embed/${id}`,
+			sourceUrl: "https://www.2embed.cc/",
+			sourceHost: "2embed.cc",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-vc-${id}`,
+			label: "Mirror · VidCore HD",
+			embedUrl: `https://vidcore.net/${p}/${id}${epPath}`,
+			sourceUrl: "https://vidcore.net/",
+			sourceHost: "vidcore.net",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-vj-${id}`,
+			label: "Mirror · VidJoy HD",
+			embedUrl: `https://vidjoy.pro/embed/${p}/${id}${epPath}`,
+			sourceUrl: "https://vidjoy.pro/",
+			sourceHost: "vidjoy.pro",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-vf-${id}`,
+			label: "Mirror · VidFast HD",
+			embedUrl: `https://vidfast.pro/${p}/${id}${epPath}`,
+			sourceUrl: "https://vidfast.pro/",
+			sourceHost: "vidfast.pro",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-vl-${id}`,
+			label: "Mirror · VidLink HD",
+			embedUrl: `https://vidlink.pro/${p}/${id}${epPath}`,
+			sourceUrl: "https://vidlink.pro/",
+			sourceHost: "vidlink.pro",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-ae-${id}`,
+			label: "Mirror · AutoEmbed",
+			embedUrl: isSeries ? `https://autoembed.me/tv/tmdb/${id}${epDash}` : `https://autoembed.me/movie/tmdb/${id}`,
+			sourceUrl: "https://autoembed.me/",
 			sourceHost: "autoembed.me",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
-			id: `srv-me-${cleanImdb}`,
-			label: "Mirror 6 · MultiEmbed",
-			embedUrl: isSeries ? `https://multiembed.mov/?video_id=${cleanImdb}&s=${season}&e=${episode}` : `https://multiembed.mov/?video_id=${cleanImdb}`,
-			sourceUrl: srcUrl,
-			sourceHost: "multiembed.mov",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
-			id: `srv-vssh-${cleanImdb}`,
-			label: "Mirror 7 · Backup",
-			embedUrl: isSeries ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}` : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
-			sourceUrl: srcUrl,
-			sourceHost: "vidsrc.sh",
 			kind: "iframe",
 			quality: "Auto"
 		}
@@ -1465,7 +1592,7 @@ function getNativeOtaBuildNumber() {
 	}
 }
 function getInstalledBuildNumber() {
-	return Math.max(337, getNativeOtaBuildNumber());
+	return Math.max(338, getNativeOtaBuildNumber());
 }
 function triggerNativeOtaUpdate(release, onProgress) {
 	const bridge = getNativeBridge();
@@ -1586,11 +1713,11 @@ function ensureBootCacheCoherence() {
 		if (savedBackend && LEGACY_CLOUD_API_ORIGINS.has(savedBackend.replace(/\/+$/, ""))) localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
 		const savedDomain = localStorage.getItem(SHARED_DOMAIN_STORAGE_KEY)?.trim() ?? "";
 		if (savedDomain && LEGACY_CLOUD_API_ORIGINS.has(savedDomain.replace(/\/+$/, ""))) localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
-		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(337)) {
+		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(338)) {
 			clearCatalogApiCaches();
 			localStorage.removeItem(APPLIED_DIST_HASH_KEY);
-			localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(337));
-			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(337));
+			localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(338));
+			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(338));
 			if (typeof window !== "undefined" && "caches" in window) caches.keys().then((names) => Promise.all(names.filter((n) => n.includes("openframe") || n.includes("workbox")).map((n) => caches.delete(n).catch(() => false)))).catch(() => {});
 		}
 	} catch {}
@@ -1598,14 +1725,14 @@ function ensureBootCacheCoherence() {
 function getSeenAppBuild() {
 	try {
 		const raw = Number(localStorage.getItem(SEEN_BUILD_STORAGE_KEY) || "0");
-		return Math.max(337, Number.isFinite(raw) ? raw : 0);
+		return Math.max(338, Number.isFinite(raw) ? raw : 0);
 	} catch {
-		return 337;
+		return 338;
 	}
 }
 function setSeenAppBuild(buildNumber) {
 	try {
-		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(337, buildNumber)));
+		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(338, buildNumber)));
 	} catch {}
 }
 function getAppliedDistHash() {
@@ -2921,7 +3048,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 			active = false;
 		};
 	}, []);
-	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.337");
+	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.338");
 	const [relTitle, setRelTitle] = import_react.useState("New Movies, TV Shows & Features Update");
 	const [relNotes, setRelNotes] = import_react.useState("New movies, live TV shows (Bigg Boss, Kapil Comedy, CID), and app enhancements are live!");
 	const [relApkUrl, setRelApkUrl] = import_react.useState(currentRelease?.apkUrl || "");
@@ -3377,7 +3504,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
-					version: relVersion.trim() || "3.3.337",
+					version: relVersion.trim() || "3.3.338",
 					title: relTitle.trim(),
 					notes: relNotes.trim(),
 					apkUrl: relApkUrl.trim() || void 0,
@@ -5006,7 +5133,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 									className: "text-emerald-400 font-semibold",
 									children: [
 										"v",
-										currentRelease?.version || "3.3.337",
+										currentRelease?.version || "3.3.338",
 										" (#",
 										currentRelease?.buildNumber || 200,
 										")"
@@ -15936,64 +16063,11 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		if (!isLiveSportsMatch && baseList.length < 4) {
 			const imdbCandidate = (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) ? video.imdbId.trim().toLowerCase() : "") || baseList.map((s) => `${s.embedUrl || ""} ${s.sourceUrl || ""}`.match(/\b(tt\d{6,10})\b/i)?.[1]).find(Boolean)?.toLowerCase() || "";
 			const isSeriesItem = (video.category || "").toLowerCase() === "series";
-			if (imdbCandidate) baseList.push(...buildVerifiedMovieMirrors(imdbCandidate, isSeriesItem));
-			else {
-				const tmdbId = video.id.match(/^n27-(\d{2,10})$/i)?.[1] || baseList.map((s) => s.embedUrl?.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1]).find(Boolean) || "";
-				if (tmdbId) {
-					const p = isSeriesItem ? "tv" : "movie";
-					const epPath = isSeriesItem ? "/1/1" : "";
-					const epDash = isSeriesItem ? "-1-1" : "";
-					baseList.push({
-						id: `srv-syn-ae-${tmdbId}`,
-						label: "Mirror · AutoEmbed",
-						embedUrl: isSeriesItem ? `https://autoembed.me/tv/tmdb/${tmdbId}${epDash}` : `https://autoembed.me/movie/tmdb/${tmdbId}`,
-						sourceUrl: `https://autoembed.me/${p}/tmdb/${tmdbId}`,
-						sourceHost: "autoembed.me",
-						kind: "iframe",
-						quality: "Auto"
-					}, {
-						id: `srv-syn-vr-${tmdbId}`,
-						label: "Mirror · VidRift",
-						embedUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`,
-						sourceUrl: `https://embed.vidrift.net/embed/${p}/${tmdbId}${epPath}`,
-						sourceHost: "embed.vidrift.net",
-						kind: "iframe",
-						quality: "Auto"
-					}, {
-						id: `srv-syn-vp-${tmdbId}`,
-						label: "Mirror · VidPrime",
-						embedUrl: `https://vidprime.top/embed/${p}/${tmdbId}${epPath}`,
-						sourceUrl: `https://vidprime.top/`,
-						sourceHost: "vidprime.top",
-						kind: "iframe",
-						quality: "Auto"
-					}, {
-						id: `srv-syn-fx-${tmdbId}`,
-						label: "Mirror · FrameXTV",
-						embedUrl: `https://framextv.app/embed/${p}/${tmdbId}${epPath}`,
-						sourceUrl: `https://framextv.app/`,
-						sourceHost: "framextv.app",
-						kind: "iframe",
-						quality: "Auto"
-					}, {
-						id: `srv-syn-vs-${tmdbId}`,
-						label: "Mirror · VidSrc",
-						embedUrl: `https://vidsrc.to/embed/${p}/${tmdbId}${epPath}`,
-						sourceUrl: `https://vidsrc.to/`,
-						sourceHost: "vidsrc.to",
-						kind: "iframe",
-						quality: "Auto"
-					}, {
-						id: `srv-syn-me-${tmdbId}`,
-						label: "Mirror · MultiEmbed",
-						embedUrl: isSeriesItem ? `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=1&e=1` : `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1`,
-						sourceUrl: `https://multiembed.mov/`,
-						sourceHost: "multiembed.mov",
-						kind: "iframe",
-						quality: "Auto"
-					});
-				}
-			}
+			const hasDirectNonApi = baseList.some((s) => s.embedUrl && !/^\/api\//i.test(s.embedUrl));
+			const includeHdPlay = baseList.some((s) => /hdplay4u\.tv/i.test(s.embedUrl || "")) || !hasDirectNonApi;
+			if (imdbCandidate) baseList.push(...buildVerifiedMovieMirrors(imdbCandidate, isSeriesItem, "1", "1", includeHdPlay));
+			const tmdbId = video.tmdbId || video.id.match(/^n27-(\d{2,10})$/i)?.[1] || video.description?.match(/TMDB\s*#(\d{2,10})\b/i)?.[1] || baseList.map((s) => s.embedUrl?.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1]).find(Boolean) || "";
+			if (tmdbId) baseList.push(...buildVerifiedTmdbMirrors(tmdbId, isSeriesItem));
 		}
 		const cleaned = sanitizeEmbedServers(baseList, video.imdbId);
 		const byUrl = /* @__PURE__ */ new Map();
@@ -16122,16 +16196,23 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			const usableDirect = directCandidates.filter((s) => backendReady || !isBackendOnlyStream(s.embedUrl));
 			const hdPlayDirect = backendReady ? usableDirect.filter((s) => /^\/api\/stream\/hdplay\//i.test(s.embedUrl)) : [];
 			const reliableDirect = usableDirect.filter((s) => !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl));
-			const isDeadHost = (u) => /(?:rivestream\.app|moviesapi\.club|embed\.su|nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.(?:pro|vc|in|me)|rozgarlelo\.modiplay\.xyz)/i.test(u || "");
+			const isDeadHost = (u) => /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|embed\.vidrift\.net|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i.test(u || "");
 			const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
 			const hdPlayIframePick = initialServers.find((s) => /hdplay4u\.tv/i.test(s.embedUrl));
 			const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
 			const frameXPick = initialServers.find((s) => /framextv\.app/i.test(s.embedUrl));
-			const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
-			const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
 			const vidSrcToPick = initialServers.find((s) => /vidsrc\.to/i.test(s.embedUrl));
+			const vidSrcMePick = initialServers.find((s) => /vidsrc\.me/i.test(s.embedUrl));
+			const twoEmbedPick = initialServers.find((s) => /2embed\.cc/i.test(s.embedUrl));
+			const vidCorePick = initialServers.find((s) => /vidcore\.net/i.test(s.embedUrl));
+			const vidJoyPick = initialServers.find((s) => /vidjoy\.pro/i.test(s.embedUrl));
+			const hnEmbedPick = initialServers.find((s) => /hnembed\.cc/i.test(s.embedUrl));
+			const vidSrcPmPick = initialServers.find((s) => /vidsrc\.pm/i.test(s.embedUrl));
+			const vidFastPick = initialServers.find((s) => /vidfast\.pro/i.test(s.embedUrl));
+			const vidLinkPick = initialServers.find((s) => /vidlink\.pro/i.test(s.embedUrl));
+			const arrowTvPick = initialServers.find((s) => /arrowtv\.net/i.test(s.embedUrl));
+			const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
 			const vidSrcShPick = initialServers.find((s) => /vidsrc\.sh/i.test(s.embedUrl));
-			const multiEmbedPick = initialServers.find((s) => /multiembed\.mov/i.test(s.embedUrl));
 			const safeCleanIframePick = initialServers.find((s) => s.kind === "iframe" && !isDeadHost(s.embedUrl) && (backendReady || !isBackendOnlyStream(s.embedUrl)) && (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl)));
 			if (hdPlayDirect.length > 0) initialPick = hdPlayDirect[0];
 			else if (reliableDirect.length > 0) initialPick = [...reliableDirect].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? reliableDirect[0];
@@ -16141,9 +16222,16 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) initialPick = vidPrimePick;
 			else if (frameXPick && (!inSandbox || !isKnownSandboxBlockingEmbed(frameXPick.embedUrl))) initialPick = frameXPick;
 			else if (vidSrcToPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcToPick.embedUrl))) initialPick = vidSrcToPick;
+			else if (vidSrcMePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcMePick.embedUrl))) initialPick = vidSrcMePick;
+			else if (twoEmbedPick && (!inSandbox || !isKnownSandboxBlockingEmbed(twoEmbedPick.embedUrl))) initialPick = twoEmbedPick;
+			else if (vidCorePick) initialPick = vidCorePick;
+			else if (vidJoyPick) initialPick = vidJoyPick;
+			else if (hnEmbedPick && (!inSandbox || !isKnownSandboxBlockingEmbed(hnEmbedPick.embedUrl))) initialPick = hnEmbedPick;
+			else if (vidSrcPmPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcPmPick.embedUrl))) initialPick = vidSrcPmPick;
+			else if (vidFastPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidFastPick.embedUrl))) initialPick = vidFastPick;
+			else if (vidLinkPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidLinkPick.embedUrl))) initialPick = vidLinkPick;
+			else if (arrowTvPick) initialPick = arrowTvPick;
 			else if (autoEmbedPick) initialPick = autoEmbedPick;
-			else if (vidRiftPick) initialPick = vidRiftPick;
-			else if (multiEmbedPick) initialPick = multiEmbedPick;
 			else if (vidSrcShPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcShPick.embedUrl))) initialPick = vidSrcShPick;
 			else if (safeCleanIframePick) initialPick = safeCleanIframePick;
 			else if (inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
@@ -16961,7 +17049,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		const inSandbox = isRunningInSandboxedIframe();
 		const isPlayableCandidate = (s) => s.id !== failedServer.id && isHindiSafeServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl) && !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) && !(inSandbox && s.kind === "iframe" && isKnownSandboxBlockingEmbed(s.embedUrl));
 		const backendReady = isCloudBackendHealthy();
-		const nextServer = isLiveSportsMatch ? allServers.find((s) => s.id !== failedServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : (backendReady ? allServers.find((s) => isPlayableCandidate(s) && /^\/api\/stream\/hdplay\//i.test(s.embedUrl)) : void 0) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl)) && !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /hdplay4u\.tv/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.to/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /multiembed\.mov/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.sh/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "iframe" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && (backendReady || !/^\/api\//i.test(s.embedUrl)));
+		const nextServer = isLiveSportsMatch ? allServers.find((s) => s.id !== failedServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : (backendReady ? allServers.find((s) => isPlayableCandidate(s) && /^\/api\/stream\/hdplay\//i.test(s.embedUrl)) : void 0) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl)) && !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /hdplay4u\.tv/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.to/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.me/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /2embed\.cc/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidcore\.net/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidjoy\.pro/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /hnembed\.cc/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.pm/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidfast\.pro/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidlink\.pro/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /arrowtv\.net/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.sh/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "iframe" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && (backendReady || !/^\/api\//i.test(s.embedUrl)));
 		if (nextServer) {
 			setPlaybackPhase("NEXT_AUTHORIZED_SOURCE");
 			setProxyFallbackUrl(null);
@@ -17560,14 +17648,14 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			if (cancelled) return;
 			if (!data) {
 				probedMirrorResultsRef.current.set(rawUrl, {
-					statusLabel: "available",
+					statusLabel: "slow",
 					reason: "Probe unavailable — player still attempting playback",
 					dead: false
 				});
 				recordDiagnostic({
 					sourceId: activeServer.id,
 					sourceName: activeServer.label || activeServer.sourceHost || "Embed Mirror",
-					status: "available",
+					status: "slow",
 					format: "Embedded Player",
 					lastError: "Probe unavailable — player still attempting playback"
 				});
@@ -22663,6 +22751,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-577922",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/577922",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-577922",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/577922",
@@ -22681,20 +22778,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-577922",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/577922",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/577922",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-577922",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=577922",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-577922",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/577922",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/577922",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-577922",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/577922",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-577922",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/577922",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-577922",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/577922",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-577922",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/577922",
+					"sourceUrl": "https://hnembed.cc/embed/movie/577922",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -22708,11 +22832,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-577922",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/577922",
-					"sourceUrl": "https://hnembed.cc/embed/movie/577922",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-577922",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/577922",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/577922",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -22745,6 +22869,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1214368",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1214368",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1214368",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1214368",
@@ -22763,20 +22896,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1214368",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1214368",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1214368",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1214368",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1214368",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1214368",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1214368",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1214368",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1214368",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1214368",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1214368",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1214368",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1214368",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1214368",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1214368",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1214368",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1214368",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -22790,11 +22950,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1214368",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1214368",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1214368",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1214368",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1214368",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1214368",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -22827,6 +22987,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1440769",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1440769",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1440769",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1440769",
@@ -22845,20 +23014,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1440769",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1440769",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1440769",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1440769",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1440769",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1440769",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1440769",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1440769",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1440769",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1440769",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1440769",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1440769",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1440769",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1440769",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1440769",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1440769",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1440769",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -22872,11 +23068,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1440769",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1440769",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1440769",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1440769",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1440769",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1440769",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -22909,6 +23105,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-621304",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/621304",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-621304",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/621304",
@@ -22927,20 +23132,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-621304",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/621304",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/621304",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-621304",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=621304",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-621304",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/621304",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/621304",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-621304",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/621304",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-621304",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/621304",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-621304",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/621304",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-621304",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/621304",
+					"sourceUrl": "https://hnembed.cc/embed/movie/621304",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -22954,11 +23186,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-621304",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/621304",
-					"sourceUrl": "https://hnembed.cc/embed/movie/621304",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-621304",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/621304",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/621304",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -22991,6 +23223,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1805774",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1805774",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1805774",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1805774",
@@ -23009,20 +23250,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1805774",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1805774",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1805774",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1805774",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1805774",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1805774",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1805774",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1805774",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1805774",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1805774",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1805774",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1805774",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1805774",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1805774",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1805774",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1805774",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1805774",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23036,11 +23304,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1805774",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1805774",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1805774",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1805774",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1805774",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1805774",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23073,6 +23341,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1520592",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1520592",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1520592",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1520592",
@@ -23091,20 +23368,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1520592",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1520592",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1520592",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1520592",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1520592",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1520592",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1520592",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1520592",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1520592",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1520592",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1520592",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1520592",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1520592",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1520592",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1520592",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1520592",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1520592",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23118,11 +23422,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1520592",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1520592",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1520592",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1520592",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1520592",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1520592",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23155,6 +23459,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-701244",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/701244",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-701244",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/701244",
@@ -23173,20 +23486,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-701244",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/701244",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/701244",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-701244",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=701244",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-701244",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/701244",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/701244",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-701244",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/701244",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-701244",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/701244",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-701244",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/701244",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-701244",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/701244",
+					"sourceUrl": "https://hnembed.cc/embed/movie/701244",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23200,11 +23540,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-701244",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/701244",
-					"sourceUrl": "https://hnembed.cc/embed/movie/701244",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-701244",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/701244",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/701244",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23237,6 +23577,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1268053",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1268053",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1268053",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1268053",
@@ -23255,20 +23604,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1268053",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1268053",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1268053",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1268053",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1268053",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1268053",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1268053",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1268053",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1268053",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1268053",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1268053",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1268053",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1268053",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1268053",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1268053",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1268053",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1268053",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23282,11 +23658,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1268053",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1268053",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1268053",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1268053",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1268053",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1268053",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23319,6 +23695,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1735284",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1735284",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1735284",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1735284",
@@ -23337,20 +23722,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1735284",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1735284",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1735284",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1735284",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1735284",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1735284",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1735284",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1735284",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1735284",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1735284",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1735284",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1735284",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1735284",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1735284",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1735284",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1735284",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1735284",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23364,11 +23776,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1735284",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1735284",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1735284",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1735284",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1735284",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1735284",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23401,6 +23813,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1649659",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1649659",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1649659",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1649659",
@@ -23419,20 +23840,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1649659",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1649659",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1649659",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1649659",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1649659",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1649659",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1649659",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1649659",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1649659",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1649659",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1649659",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1649659",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1649659",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1649659",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1649659",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1649659",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1649659",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23446,11 +23894,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1649659",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1649659",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1649659",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1649659",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1649659",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1649659",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23483,6 +23931,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1384758",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1384758",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1384758",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1384758",
@@ -23501,20 +23958,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1384758",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1384758",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1384758",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1384758",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1384758",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1384758",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1384758",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1384758",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1384758",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1384758",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1384758",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1384758",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1384758",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1384758",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1384758",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1384758",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1384758",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23528,11 +24012,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1384758",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1384758",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1384758",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1384758",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1384758",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1384758",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23565,6 +24049,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1425859",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1425859",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1425859",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1425859",
@@ -23583,20 +24076,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1425859",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1425859",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1425859",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1425859",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1425859",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1425859",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1425859",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1425859",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1425859",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1425859",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1425859",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1425859",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1425859",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1425859",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1425859",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1425859",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1425859",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23610,11 +24130,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1425859",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1425859",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1425859",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1425859",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1425859",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1425859",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23647,6 +24167,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1705955",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1705955",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1705955",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1705955",
@@ -23665,20 +24194,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1705955",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1705955",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1705955",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1705955",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1705955",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1705955",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1705955",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1705955",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1705955",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1705955",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1705955",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1705955",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1705955",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1705955",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1705955",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1705955",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1705955",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23692,11 +24248,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1705955",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1705955",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1705955",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1705955",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1705955",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1705955",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23729,6 +24285,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1147572",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1147572",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1147572",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1147572",
@@ -23747,20 +24312,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1147572",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1147572",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1147572",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1147572",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1147572",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1147572",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1147572",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1147572",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1147572",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1147572",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1147572",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1147572",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1147572",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1147572",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1147572",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1147572",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1147572",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23774,11 +24366,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1147572",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1147572",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1147572",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1147572",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1147572",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1147572",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23811,6 +24403,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-312359",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/312359/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-312359",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/312359/1/1",
@@ -23829,20 +24430,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-312359",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/312359/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/312359/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-312359",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/312359/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-312359",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/312359/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/312359/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-312359",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=312359&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-312359",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/312359&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-312359",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/312359/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-312359",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/312359/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-312359",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/312359/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/312359/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23856,11 +24493,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-312359",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/312359/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/312359/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-312359",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/312359/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/312359/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23894,6 +24531,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-276161",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/276161/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-276161",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/276161/1/1",
@@ -23912,20 +24558,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-276161",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/276161/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/276161/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-276161",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/276161/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-276161",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/276161/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/276161/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-276161",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=276161&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-276161",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/276161&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-276161",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/276161/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-276161",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/276161/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-276161",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/276161/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/276161/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -23939,11 +24621,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-276161",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/276161/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/276161/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-276161",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/276161/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/276161/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -23977,6 +24659,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-299167",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/299167/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-299167",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/299167/1/1",
@@ -23995,20 +24686,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-299167",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/299167/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/299167/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-299167",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/299167/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-299167",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/299167/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/299167/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-299167",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=299167&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-299167",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/299167&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-299167",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/299167/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-299167",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/299167/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-299167",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/299167/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/299167/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24022,11 +24749,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-299167",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/299167/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/299167/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-299167",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/299167/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/299167/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24060,6 +24787,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1396",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/1396/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-1396",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/1396/1/1",
@@ -24078,20 +24814,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-1396",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/1396/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/1396/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-1396",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/1396/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-1396",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/1396/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/1396/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-1396",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=1396&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-1396",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/1396&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1396",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/1396/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1396",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/1396/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-1396",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/1396/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/1396/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24105,11 +24877,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-1396",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/1396/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/1396/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-1396",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/1396/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/1396/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24143,6 +24915,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1560520",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1560520",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1560520",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1560520",
@@ -24161,20 +24942,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1560520",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1560520",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1560520",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1560520",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1560520",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1560520",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1560520",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1560520",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1560520",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1560520",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1560520",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1560520",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1560520",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1560520",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1560520",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1560520",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1560520",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24188,11 +24996,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1560520",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1560520",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1560520",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1560520",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1560520",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1560520",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24226,6 +25034,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-980431",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/980431",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-980431",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/980431",
@@ -24244,20 +25061,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-980431",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/980431",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/980431",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-980431",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=980431",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-980431",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/980431",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/980431",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-980431",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/980431",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-980431",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/980431",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-980431",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/980431",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-980431",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/980431",
+					"sourceUrl": "https://hnembed.cc/embed/movie/980431",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24271,11 +25115,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-980431",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/980431",
-					"sourceUrl": "https://hnembed.cc/embed/movie/980431",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-980431",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/980431",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/980431",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24309,6 +25153,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1457866",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/1457866/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-1457866",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/1457866/1/1",
@@ -24327,20 +25180,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-1457866",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/1457866/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/1457866/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-1457866",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/1457866/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-1457866",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/1457866/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/1457866/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-1457866",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=1457866&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-1457866",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/1457866&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1457866",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/1457866/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1457866",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/1457866/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-1457866",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/1457866/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/1457866/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24354,11 +25243,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-1457866",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/1457866/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/1457866/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-1457866",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/1457866/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/1457866/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24392,6 +25281,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1007757",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1007757",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1007757",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1007757",
@@ -24410,20 +25308,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1007757",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1007757",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1007757",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1007757",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1007757",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1007757",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1007757",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1007757",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1007757",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1007757",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1007757",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1007757",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1007757",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1007757",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1007757",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1007757",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1007757",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24437,11 +25362,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1007757",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1007757",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1007757",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1007757",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1007757",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1007757",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24475,6 +25400,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-229544",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/229544/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-229544",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/229544/1/1",
@@ -24493,20 +25427,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-229544",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/229544/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/229544/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-229544",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/229544/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-229544",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/229544/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/229544/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-229544",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=229544&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-229544",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/229544&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-229544",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/229544/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-229544",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/229544/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-229544",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/229544/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/229544/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24520,11 +25490,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-229544",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/229544/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/229544/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-229544",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/229544/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/229544/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24558,6 +25528,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-85077",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/85077/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-85077",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/85077/1/1",
@@ -24576,20 +25555,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-85077",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/85077/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/85077/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-85077",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/85077/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-85077",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/85077/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/85077/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-85077",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=85077&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-85077",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/85077&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-85077",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/85077/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-85077",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/85077/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-85077",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/85077/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/85077/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24603,11 +25618,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-85077",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/85077/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/85077/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-85077",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/85077/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/85077/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24641,6 +25656,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-337372",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/337372/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-337372",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/337372/1/1",
@@ -24659,20 +25683,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-337372",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/337372/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/337372/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-337372",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/337372/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-337372",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/337372/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/337372/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-337372",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=337372&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-337372",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/337372&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-337372",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/337372/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-337372",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/337372/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-337372",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/337372/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/337372/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24686,11 +25746,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-337372",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/337372/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/337372/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-337372",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/337372/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/337372/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24724,6 +25784,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-296244",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/296244/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-296244",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/296244/1/1",
@@ -24742,20 +25811,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-296244",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/296244/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/296244/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-296244",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/296244/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-296244",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/296244/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/296244/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-296244",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=296244&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-296244",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/296244&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-296244",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/296244/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-296244",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/296244/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-296244",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/296244/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/296244/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24769,11 +25874,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-296244",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/296244/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/296244/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-296244",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/296244/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/296244/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24807,6 +25912,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1632181",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1632181",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1632181",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1632181",
@@ -24825,20 +25939,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1632181",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1632181",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1632181",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1632181",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1632181",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1632181",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1632181",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1632181",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1632181",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1632181",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1632181",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1632181",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1632181",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1632181",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1632181",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1632181",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1632181",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24852,11 +25993,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1632181",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1632181",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1632181",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1632181",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1632181",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1632181",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24890,6 +26031,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1311031",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1311031",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1311031",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1311031",
@@ -24908,20 +26058,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1311031",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1311031",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1311031",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1311031",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1311031",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1311031",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1311031",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1311031",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1311031",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1311031",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1311031",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1311031",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1311031",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1311031",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1311031",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1311031",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1311031",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24935,11 +26112,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1311031",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1311031",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1311031",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1311031",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1311031",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1311031",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24973,6 +26150,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-279246",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/279246/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-279246",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/279246/1/1",
@@ -24991,20 +26177,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-279246",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/279246/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/279246/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-279246",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/279246/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-279246",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/279246/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/279246/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-279246",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=279246&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-279246",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/279246&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-279246",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/279246/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-279246",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/279246/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-279246",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/279246/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/279246/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25018,11 +26240,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-279246",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/279246/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/279246/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-279246",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/279246/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/279246/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25056,6 +26278,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-273240",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/273240/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-273240",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/273240/1/1",
@@ -25074,20 +26305,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-273240",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/273240/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/273240/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-273240",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/273240/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-273240",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/273240/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/273240/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-273240",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=273240&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-273240",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/273240&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-273240",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/273240/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-273240",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/273240/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-273240",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/273240/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/273240/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25101,11 +26368,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-273240",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/273240/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/273240/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-273240",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/273240/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/273240/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25139,6 +26406,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-259666",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/259666/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-259666",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/259666/1/1",
@@ -25157,20 +26433,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-259666",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/259666/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/259666/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-259666",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/259666/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-259666",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/259666/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/259666/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-259666",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=259666&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-259666",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/259666&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-259666",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/259666/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-259666",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/259666/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-259666",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/259666/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/259666/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25184,11 +26496,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-259666",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/259666/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/259666/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-259666",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/259666/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/259666/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25222,6 +26534,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-322430",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/322430/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-322430",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/322430/1/1",
@@ -25240,20 +26561,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-322430",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/322430/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/322430/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-322430",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/322430/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-322430",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/322430/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/322430/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-322430",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=322430&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-322430",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/322430&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-322430",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/322430/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-322430",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/322430/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-322430",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/322430/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/322430/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25267,11 +26624,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-322430",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/322430/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/322430/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-322430",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/322430/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/322430/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25305,6 +26662,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-284445",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/284445/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-284445",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/284445/1/1",
@@ -25323,20 +26689,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-284445",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/284445/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/284445/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-284445",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/284445/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-284445",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/284445/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/284445/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-284445",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=284445&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-284445",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/284445&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-284445",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/284445/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-284445",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/284445/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-284445",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/284445/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/284445/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25350,11 +26752,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-284445",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/284445/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/284445/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-284445",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/284445/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/284445/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25388,6 +26790,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-238",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/238",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-238",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/238",
@@ -25406,20 +26817,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-238",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/238",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/238",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-238",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=238",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-238",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/238",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/238",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-238",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/238",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-238",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/238",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-238",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/238",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-238",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/238",
+					"sourceUrl": "https://hnembed.cc/embed/movie/238",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25433,11 +26871,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-238",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/238",
-					"sourceUrl": "https://hnembed.cc/embed/movie/238",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-238",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/238",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/238",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25471,6 +26909,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-224377",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/224377/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-224377",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/224377/1/1",
@@ -25489,20 +26936,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-224377",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/224377/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/224377/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-224377",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/224377/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-224377",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/224377/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/224377/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-224377",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=224377&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-224377",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/224377&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-224377",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/224377/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-224377",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/224377/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-224377",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/224377/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/224377/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25516,11 +26999,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-224377",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/224377/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/224377/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-224377",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/224377/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/224377/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25554,6 +27037,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-687163",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/687163",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-687163",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/687163",
@@ -25572,20 +27064,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-687163",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/687163",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/687163",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-687163",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=687163",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-687163",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/687163",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/687163",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-687163",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/687163",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-687163",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/687163",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-687163",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/687163",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-687163",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/687163",
+					"sourceUrl": "https://hnembed.cc/embed/movie/687163",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25599,11 +27118,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-687163",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/687163",
-					"sourceUrl": "https://hnembed.cc/embed/movie/687163",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-687163",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/687163",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/687163",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25637,6 +27156,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1727734",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1727734",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1727734",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1727734",
@@ -25655,20 +27183,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1727734",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1727734",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1727734",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1727734",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1727734",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1727734",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1727734",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1727734",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1727734",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1727734",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1727734",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1727734",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1727734",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1727734",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1727734",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1727734",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1727734",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25682,11 +27237,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1727734",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1727734",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1727734",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1727734",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1727734",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1727734",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25720,6 +27275,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-389",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/389",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-389",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/389",
@@ -25738,20 +27302,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-389",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/389",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/389",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-389",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=389",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-389",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/389",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/389",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-389",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/389",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-389",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/389",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-389",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/389",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-389",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/389",
+					"sourceUrl": "https://hnembed.cc/embed/movie/389",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25765,11 +27356,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-389",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/389",
-					"sourceUrl": "https://hnembed.cc/embed/movie/389",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-389",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/389",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/389",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25803,6 +27394,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1301248",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1301248",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1301248",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1301248",
@@ -25821,20 +27421,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1301248",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1301248",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1301248",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1301248",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1301248",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1301248",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1301248",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1301248",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1301248",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1301248",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1301248",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1301248",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1301248",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1301248",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1301248",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1301248",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1301248",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25848,11 +27475,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1301248",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1301248",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1301248",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1301248",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1301248",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1301248",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25886,6 +27513,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1813355",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1813355",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1813355",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1813355",
@@ -25904,20 +27540,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1813355",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1813355",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1813355",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1813355",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1813355",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1813355",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1813355",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1813355",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1813355",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1813355",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1813355",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1813355",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1813355",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1813355",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1813355",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1813355",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1813355",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25931,11 +27594,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1813355",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1813355",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1813355",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1813355",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1813355",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1813355",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25969,6 +27632,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1232449",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1232449",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1232449",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1232449",
@@ -25987,20 +27659,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1232449",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1232449",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1232449",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1232449",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1232449",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1232449",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1232449",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1232449",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1232449",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1232449",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1232449",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1232449",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1232449",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1232449",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1232449",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1232449",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1232449",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26014,11 +27713,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1232449",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1232449",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1232449",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1232449",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1232449",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1232449",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26052,6 +27751,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-337372",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/337372",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-337372",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/337372",
@@ -26070,20 +27778,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-337372",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/337372",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/337372",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-337372",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=337372",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-337372",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/337372",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/337372",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-337372",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/337372",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-337372",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/337372",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-337372",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/337372",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-337372",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/337372",
+					"sourceUrl": "https://hnembed.cc/embed/movie/337372",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26097,11 +27832,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-337372",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/337372",
-					"sourceUrl": "https://hnembed.cc/embed/movie/337372",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-337372",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/337372",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/337372",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26135,6 +27870,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1584720",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1584720",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1584720",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1584720",
@@ -26153,20 +27897,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1584720",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1584720",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1584720",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1584720",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1584720",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1584720",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1584720",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1584720",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1584720",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1584720",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1584720",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1584720",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1584720",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1584720",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1584720",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1584720",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1584720",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26180,11 +27951,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1584720",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1584720",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1584720",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1584720",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1584720",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1584720",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26218,6 +27989,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1457866",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1457866",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1457866",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1457866",
@@ -26236,20 +28016,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1457866",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1457866",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1457866",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1457866",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1457866",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1457866",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1457866",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1457866",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1457866",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1457866",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1457866",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1457866",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1457866",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1457866",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1457866",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1457866",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1457866",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26263,11 +28070,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1457866",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1457866",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1457866",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1457866",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1457866",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1457866",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26301,6 +28108,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-254630",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/254630/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-254630",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/254630/1/1",
@@ -26319,20 +28135,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-254630",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/254630/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/254630/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-254630",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/254630/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-254630",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/254630/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/254630/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-254630",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=254630&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-254630",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/254630&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-254630",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/254630/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-254630",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/254630/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-254630",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/254630/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/254630/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26346,11 +28198,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-254630",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/254630/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/254630/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-254630",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/254630/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/254630/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26384,6 +28236,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-224377",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/224377",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-224377",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/224377",
@@ -26402,20 +28263,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-224377",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/224377",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/224377",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-224377",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=224377",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-224377",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/224377",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/224377",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-224377",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/224377",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-224377",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/224377",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-224377",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/224377",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-224377",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/224377",
+					"sourceUrl": "https://hnembed.cc/embed/movie/224377",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26429,11 +28317,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-224377",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/224377",
-					"sourceUrl": "https://hnembed.cc/embed/movie/224377",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-224377",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/224377",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/224377",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26467,6 +28355,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-158015",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/158015",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-158015",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/158015",
@@ -26485,20 +28382,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-158015",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/158015",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/158015",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-158015",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=158015",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-158015",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/158015",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/158015",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-158015",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/158015",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-158015",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/158015",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-158015",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/158015",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-158015",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/158015",
+					"sourceUrl": "https://hnembed.cc/embed/movie/158015",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26512,11 +28436,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-158015",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/158015",
-					"sourceUrl": "https://hnembed.cc/embed/movie/158015",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-158015",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/158015",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/158015",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26550,6 +28474,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1480574",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1480574",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1480574",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1480574",
@@ -26568,20 +28501,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1480574",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1480574",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1480574",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1480574",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1480574",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1480574",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1480574",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1480574",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1480574",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1480574",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1480574",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1480574",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1480574",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1480574",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1480574",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1480574",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1480574",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26595,11 +28555,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1480574",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1480574",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1480574",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1480574",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1480574",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1480574",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26633,6 +28593,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1058424",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1058424",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1058424",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1058424",
@@ -26651,20 +28620,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1058424",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1058424",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1058424",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1058424",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1058424",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1058424",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1058424",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1058424",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1058424",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1058424",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1058424",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1058424",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1058424",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1058424",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1058424",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1058424",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1058424",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26678,11 +28674,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1058424",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1058424",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1058424",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1058424",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1058424",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1058424",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26716,6 +28712,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1465063",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1465063",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1465063",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1465063",
@@ -26734,20 +28739,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1465063",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1465063",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1465063",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1465063",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1465063",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1465063",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1465063",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1465063",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1465063",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1465063",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1465063",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1465063",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1465063",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1465063",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1465063",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1465063",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1465063",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26761,11 +28793,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1465063",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1465063",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1465063",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1465063",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1465063",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1465063",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26799,6 +28831,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1483525",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1483525",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1483525",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1483525",
@@ -26817,20 +28858,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1483525",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1483525",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1483525",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1483525",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1483525",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1483525",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1483525",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1483525",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1483525",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1483525",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1483525",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1483525",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1483525",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1483525",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1483525",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1483525",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1483525",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26844,11 +28912,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1483525",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1483525",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1483525",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1483525",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1483525",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1483525",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26882,6 +28950,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1437396",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1437396",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1437396",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1437396",
@@ -26900,20 +28977,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1437396",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1437396",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1437396",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1437396",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1437396",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1437396",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1437396",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1437396",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1437396",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1437396",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1437396",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1437396",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1437396",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1437396",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1437396",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1437396",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1437396",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26927,11 +29031,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1437396",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1437396",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1437396",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1437396",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1437396",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1437396",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -26965,6 +29069,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1654940",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1654940",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1654940",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1654940",
@@ -26983,20 +29096,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1654940",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1654940",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1654940",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1654940",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1654940",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1654940",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1654940",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1654940",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1654940",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1654940",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1654940",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1654940",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1654940",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1654940",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1654940",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1654940",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1654940",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27010,11 +29150,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1654940",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1654940",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1654940",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1654940",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1654940",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1654940",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27048,6 +29188,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-99861",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/99861",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-99861",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/99861",
@@ -27066,20 +29215,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-99861",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/99861",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/99861",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-99861",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=99861",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-99861",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/99861",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/99861",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-99861",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/99861",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-99861",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/99861",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-99861",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/99861",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-99861",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/99861",
+					"sourceUrl": "https://hnembed.cc/embed/movie/99861",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27093,11 +29269,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-99861",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/99861",
-					"sourceUrl": "https://hnembed.cc/embed/movie/99861",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-99861",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/99861",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/99861",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27131,6 +29307,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-680",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/680",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-680",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/680",
@@ -27149,20 +29334,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-680",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/680",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/680",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-680",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=680",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-680",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/680",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/680",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-680",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/680",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-680",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/680",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-680",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/680",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-680",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/680",
+					"sourceUrl": "https://hnembed.cc/embed/movie/680",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27176,11 +29388,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-680",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/680",
-					"sourceUrl": "https://hnembed.cc/embed/movie/680",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-680",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/680",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/680",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27214,6 +29426,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-694",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/694",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-694",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/694",
@@ -27232,20 +29453,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-694",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/694",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/694",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-694",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=694",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-694",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/694",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/694",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-694",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/694",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-694",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/694",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-694",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/694",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-694",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/694",
+					"sourceUrl": "https://hnembed.cc/embed/movie/694",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27259,11 +29507,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-694",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/694",
-					"sourceUrl": "https://hnembed.cc/embed/movie/694",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-694",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/694",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/694",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27297,6 +29545,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1492198",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1492198",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1492198",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1492198",
@@ -27315,20 +29572,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1492198",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1492198",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1492198",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1492198",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1492198",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1492198",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1492198",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1492198",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1492198",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1492198",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1492198",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1492198",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1492198",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1492198",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1492198",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1492198",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1492198",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27342,11 +29626,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1492198",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1492198",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1492198",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1492198",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1492198",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1492198",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27380,6 +29664,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1585239",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1585239",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1585239",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1585239",
@@ -27398,20 +29691,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1585239",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1585239",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1585239",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1585239",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1585239",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1585239",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1585239",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1585239",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1585239",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1585239",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1585239",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1585239",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1585239",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1585239",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1585239",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1585239",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1585239",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27425,11 +29745,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1585239",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1585239",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1585239",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1585239",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1585239",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1585239",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27463,6 +29783,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-299536",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/299536",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-299536",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/299536",
@@ -27481,20 +29810,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-299536",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/299536",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/299536",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-299536",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=299536",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-299536",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/299536",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/299536",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-299536",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/299536",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-299536",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/299536",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-299536",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/299536",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-299536",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/299536",
+					"sourceUrl": "https://hnembed.cc/embed/movie/299536",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27508,11 +29864,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-299536",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/299536",
-					"sourceUrl": "https://hnembed.cc/embed/movie/299536",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-299536",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/299536",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/299536",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27546,6 +29902,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1381071",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1381071",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1381071",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1381071",
@@ -27564,20 +29929,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1381071",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1381071",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1381071",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1381071",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1381071",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1381071",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1381071",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1381071",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1381071",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1381071",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1381071",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1381071",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1381071",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1381071",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1381071",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1381071",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1381071",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27591,11 +29983,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1381071",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1381071",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1381071",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1381071",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1381071",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1381071",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27629,6 +30021,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1286656",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1286656",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1286656",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1286656",
@@ -27647,20 +30048,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1286656",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1286656",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1286656",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1286656",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1286656",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1286656",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1286656",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1286656",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1286656",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1286656",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1286656",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1286656",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1286656",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1286656",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1286656",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1286656",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1286656",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27674,11 +30102,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1286656",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1286656",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1286656",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1286656",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1286656",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1286656",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27712,6 +30140,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-296244",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/296244",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-296244",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/296244",
@@ -27730,20 +30167,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-296244",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/296244",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/296244",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-296244",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=296244",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-296244",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/296244",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/296244",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-296244",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/296244",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-296244",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/296244",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-296244",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/296244",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-296244",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/296244",
+					"sourceUrl": "https://hnembed.cc/embed/movie/296244",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27757,11 +30221,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-296244",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/296244",
-					"sourceUrl": "https://hnembed.cc/embed/movie/296244",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-296244",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/296244",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/296244",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27795,6 +30259,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-693134",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/693134",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-693134",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/693134",
@@ -27813,20 +30286,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-693134",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/693134",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/693134",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-693134",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=693134",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-693134",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/693134",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/693134",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-693134",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/693134",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-693134",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/693134",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-693134",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/693134",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-693134",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/693134",
+					"sourceUrl": "https://hnembed.cc/embed/movie/693134",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27840,11 +30340,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-693134",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/693134",
-					"sourceUrl": "https://hnembed.cc/embed/movie/693134",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-693134",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/693134",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/693134",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27878,6 +30378,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1204680",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1204680",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1204680",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1204680",
@@ -27896,20 +30405,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1204680",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1204680",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1204680",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1204680",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1204680",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1204680",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1204680",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1204680",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1204680",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1204680",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1204680",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1204680",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1204680",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1204680",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1204680",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1204680",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1204680",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27923,11 +30459,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1204680",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1204680",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1204680",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1204680",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1204680",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1204680",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -27961,6 +30497,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-969681",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/969681",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-969681",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/969681",
@@ -27979,20 +30524,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-969681",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/969681",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/969681",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-969681",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=969681",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-969681",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/969681",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/969681",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-969681",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/969681",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-969681",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/969681",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-969681",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/969681",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-969681",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/969681",
+					"sourceUrl": "https://hnembed.cc/embed/movie/969681",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28006,11 +30578,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-969681",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/969681",
-					"sourceUrl": "https://hnembed.cc/embed/movie/969681",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-969681",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/969681",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/969681",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28044,6 +30616,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-656908",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/656908",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-656908",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/656908",
@@ -28062,20 +30643,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-656908",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/656908",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/656908",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-656908",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=656908",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-656908",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/656908",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/656908",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-656908",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/656908",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-656908",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/656908",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-656908",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/656908",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-656908",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/656908",
+					"sourceUrl": "https://hnembed.cc/embed/movie/656908",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28089,11 +30697,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-656908",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/656908",
-					"sourceUrl": "https://hnembed.cc/embed/movie/656908",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-656908",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/656908",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/656908",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28127,6 +30735,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-291074",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/291074/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tv-291074",
 					"label": "FrameXTV · Fast HD Series",
 					"embedUrl": "https://framextv.app/embed/tv/291074/1/1",
@@ -28145,20 +30762,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-tv-291074",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/tv/tmdb/291074/1/1",
-					"sourceUrl": "https://autoembed.me/tv/tmdb/291074/1/1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vs-291074",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/291074/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-tv-291074",
-					"label": "VidRift · Fast HD Series",
-					"embedUrl": "https://embed.vidrift.net/embed/tv/291074/1/1",
-					"sourceUrl": "https://embed.vidrift.net/embed/tv/291074/1/1",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-vm-291074",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?tmdb=291074&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-291074",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/291074&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-291074",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/tv/291074/1/1",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-291074",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/tv/291074/1/1",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tv-291074",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/291074/1/1",
+					"sourceUrl": "https://hnembed.cc/embed/tv/291074/1/1",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28172,11 +30825,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-tv-291074",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/tv/291074/1/1",
-					"sourceUrl": "https://hnembed.cc/embed/tv/291074/1/1",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-tv-291074",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/tv/tmdb/291074/1/1",
+					"sourceUrl": "https://autoembed.me/tv/tmdb/291074/1/1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28210,6 +30863,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-791523",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/791523",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-791523",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/791523",
@@ -28228,20 +30890,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-791523",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/791523",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/791523",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-791523",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=791523",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-791523",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/791523",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/791523",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-791523",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/791523",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-791523",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/791523",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-791523",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/791523",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-791523",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/791523",
+					"sourceUrl": "https://hnembed.cc/embed/movie/791523",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28255,11 +30944,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-791523",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/791523",
-					"sourceUrl": "https://hnembed.cc/embed/movie/791523",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-791523",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/791523",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/791523",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28293,6 +30982,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1515392",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1515392",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1515392",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1515392",
@@ -28311,20 +31009,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1515392",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1515392",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1515392",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1515392",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1515392",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1515392",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1515392",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1515392",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1515392",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1515392",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1515392",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1515392",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1515392",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1515392",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1515392",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1515392",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1515392",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28338,11 +31063,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1515392",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1515392",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1515392",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1515392",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1515392",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1515392",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28376,6 +31101,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1083381",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1083381",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1083381",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1083381",
@@ -28394,20 +31128,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1083381",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1083381",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1083381",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1083381",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1083381",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1083381",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1083381",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1083381",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1083381",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1083381",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1083381",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1083381",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1083381",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1083381",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1083381",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1083381",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1083381",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28421,11 +31182,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1083381",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1083381",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1083381",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1083381",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1083381",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1083381",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28459,6 +31220,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1117898",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1117898",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1117898",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1117898",
@@ -28477,20 +31247,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1117898",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1117898",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1117898",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1117898",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1117898",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1117898",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1117898",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1117898",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1117898",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1117898",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1117898",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1117898",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1117898",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1117898",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1117898",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1117898",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1117898",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28504,11 +31301,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1117898",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1117898",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1117898",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1117898",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1117898",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1117898",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28542,6 +31339,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-771",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/771",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-771",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/771",
@@ -28560,20 +31366,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-771",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/771",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/771",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-771",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=771",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-771",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/771",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/771",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-771",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/771",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-771",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/771",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-771",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/771",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-771",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/771",
+					"sourceUrl": "https://hnembed.cc/embed/movie/771",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28587,11 +31420,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-771",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/771",
-					"sourceUrl": "https://hnembed.cc/embed/movie/771",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-771",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/771",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/771",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28625,6 +31458,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1339713",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1339713",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1339713",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1339713",
@@ -28643,20 +31485,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1339713",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1339713",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1339713",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1339713",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1339713",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1339713",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1339713",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1339713",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1339713",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1339713",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1339713",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1339713",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1339713",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1339713",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1339713",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1339713",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1339713",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28670,11 +31539,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1339713",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1339713",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1339713",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1339713",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1339713",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1339713",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28708,6 +31577,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1108427",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1108427",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1108427",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1108427",
@@ -28726,20 +31604,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1108427",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1108427",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1108427",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1108427",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1108427",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1108427",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1108427",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1108427",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1108427",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1108427",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1108427",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1108427",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1108427",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1108427",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1108427",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1108427",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1108427",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28753,11 +31658,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1108427",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1108427",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1108427",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1108427",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1108427",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1108427",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28791,6 +31696,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-348",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/348",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-348",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/348",
@@ -28809,20 +31723,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-348",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/348",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/348",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-348",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=348",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-348",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/348",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/348",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-348",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/348",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-348",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/348",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-348",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/348",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-348",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/348",
+					"sourceUrl": "https://hnembed.cc/embed/movie/348",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28836,11 +31777,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-348",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/348",
-					"sourceUrl": "https://hnembed.cc/embed/movie/348",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-348",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/348",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/348",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28874,6 +31815,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1400940",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1400940",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1400940",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1400940",
@@ -28892,20 +31842,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1400940",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1400940",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1400940",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1400940",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1400940",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1400940",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1400940",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1400940",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1400940",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1400940",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1400940",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1400940",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1400940",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1400940",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1400940",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1400940",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1400940",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28919,11 +31896,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1400940",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1400940",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1400940",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1400940",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1400940",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1400940",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28957,6 +31934,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1137888",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1137888",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1137888",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1137888",
@@ -28975,20 +31961,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1137888",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1137888",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1137888",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1137888",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1137888",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1137888",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1137888",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1137888",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1137888",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1137888",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1137888",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1137888",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1137888",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1137888",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1137888",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1137888",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1137888",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29002,11 +32015,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1137888",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1137888",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1137888",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1137888",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1137888",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1137888",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29040,6 +32053,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1263337",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1263337",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1263337",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1263337",
@@ -29058,20 +32080,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1263337",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1263337",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1263337",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1263337",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1263337",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1263337",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1263337",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1263337",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1263337",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1263337",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1263337",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1263337",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1263337",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1263337",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1263337",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1263337",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1263337",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29085,11 +32134,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1263337",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1263337",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1263337",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1263337",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1263337",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1263337",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29123,6 +32172,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-1616419",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/1616419",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-1616419",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/1616419",
@@ -29141,20 +32199,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-1616419",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/1616419",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/1616419",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-1616419",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1616419",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-1616419",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1616419",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1616419",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-1616419",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1616419",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1616419",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1616419",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1616419",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1616419",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-1616419",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/1616419",
+					"sourceUrl": "https://hnembed.cc/embed/movie/1616419",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29168,11 +32253,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-1616419",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/1616419",
-					"sourceUrl": "https://hnembed.cc/embed/movie/1616419",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-1616419",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/1616419",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/1616419",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29206,6 +32291,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vp-913290",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/913290",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-mv-913290",
 					"label": "FrameXTV · Fast HD",
 					"embedUrl": "https://framextv.app/embed/movie/913290",
@@ -29224,20 +32318,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ae-mv-913290",
-					"label": "AutoEmbed · Backup HD",
-					"embedUrl": "https://autoembed.me/movie/tmdb/913290",
-					"sourceUrl": "https://autoembed.me/movie/tmdb/913290",
-					"sourceHost": "autoembed.me",
+					"id": "srv-tm-vm-913290",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=913290",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
 				},
 				{
-					"id": "srv-vr-mv-913290",
-					"label": "VidRift · Fast HD",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/913290",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/913290",
-					"sourceHost": "embed.vidrift.net",
+					"id": "srv-tm-2e-913290",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/913290",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-913290",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/913290",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-913290",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/913290",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-mv-913290",
+					"label": "HNEmbed · Multi-Audio HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/913290",
+					"sourceUrl": "https://hnembed.cc/embed/movie/913290",
+					"sourceHost": "hnembed.cc",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29251,11 +32372,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-hn-mv-913290",
-					"label": "HNEmbed · Multi-Audio HD",
-					"embedUrl": "https://hnembed.cc/embed/movie/913290",
-					"sourceUrl": "https://hnembed.cc/embed/movie/913290",
-					"sourceHost": "hnembed.cc",
+					"id": "srv-ae-mv-913290",
+					"label": "AutoEmbed · Backup HD",
+					"embedUrl": "https://autoembed.me/movie/tmdb/913290",
+					"sourceUrl": "https://autoembed.me/movie/tmdb/913290",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29310,6 +32431,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt5753856",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/tt5753856/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tt5753856",
 					"label": "FrameXTV · Direct HD",
 					"embedUrl": "https://framextv.app/embed/tv/tt5753856/2/1",
@@ -29317,6 +32447,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt5753856",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/tv/tt5753856/1/1",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-vs-tt5753856",
@@ -29328,20 +32467,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsto-tt5753856",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt5753856/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt5753856",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt5753856&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt5753856",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt5753856&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt5753856",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt5753856/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt5753856",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt5753856/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt5753856",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/tv/imdb/tt5753856-2-1",
 					"sourceUrl": "https://autoembed.me/tv/imdb/tt5753856",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt5753856",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt5753856&s=2&e=1",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29418,13 +32593,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt50164002",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt50164002-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt50164002-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt50164002",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt50164002/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt50164002",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt50164002&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt50164002",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt50164002&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt50164002",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt50164002/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt50164002",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt50164002/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt50164002",
@@ -29436,11 +32647,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt50164002",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt50164002&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt50164002&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt50164002",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt50164002-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt50164002-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29526,13 +32737,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36408401",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt36408401",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt36408401",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt36408401",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt36408401",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt36408401",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt36408401",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt36408401",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt36408401",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt36408401",
@@ -29544,11 +32782,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt36408401",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt36408401",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt36408401",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt36408401",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29634,13 +32872,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31812476",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt31812476-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt31812476-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt31812476",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt31812476/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt31812476",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt31812476&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt31812476",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt31812476&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt31812476",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt31812476/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt31812476",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt31812476/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt31812476",
@@ -29652,11 +32926,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt31812476",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt31812476&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt31812476&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt31812476",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt31812476-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt31812476-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29742,13 +33016,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33321821",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt33321821",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt33321821",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33321821",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt33321821",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33321821",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt33321821",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33321821",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt33321821",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt33321821",
@@ -29760,11 +33061,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt33321821",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt33321821",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt33321821",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt33321821",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29823,6 +33124,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt5332206",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/tt5332206/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tt5332206",
 					"label": "FrameXTV · Direct HD",
 					"embedUrl": "https://framextv.app/embed/tv/tt5332206/2/1",
@@ -29830,6 +33140,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt5332206",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/tv/tt5332206/1/1",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-vs-tt5332206",
@@ -29841,20 +33160,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsto-tt5332206",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt5332206/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt5332206",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt5332206&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt5332206",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt5332206&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt5332206",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt5332206/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt5332206",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt5332206/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt5332206",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/tv/imdb/tt5332206-2-1",
 					"sourceUrl": "https://autoembed.me/tv/imdb/tt5332206",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt5332206",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt5332206&s=2&e=1",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29922,20 +33277,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt21357150",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt21357150",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt21357150",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt21357150",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt21357150",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt21357150",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt21357150",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt21357150",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt21357150",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt21357150",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt21357150",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt21357150",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt21357150",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30012,13 +33394,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt2321555",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt2321555",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt2321555",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt2321555",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt2321555",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt2321555",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt2321555",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt2321555",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt2321555",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt2321555",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt2321555",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt2321555",
@@ -30030,11 +33439,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt2321555",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt2321555",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt2321555",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt2321555",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt2321555",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt2321555",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30120,13 +33529,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt35309713",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt35309713",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt35309713",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt35309713",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt35309713",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt35309713",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt35309713",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt35309713",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt35309713",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt35309713",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt35309713",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt35309713",
@@ -30138,11 +33574,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt35309713",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt35309713",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt35309713",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt35309713",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt35309713",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt35309713",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30228,13 +33664,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39018561",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39018561",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39018561",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39018561",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39018561",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39018561",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39018561",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39018561",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39018561",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39018561",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39018561",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39018561",
@@ -30246,11 +33709,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39018561",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39018561",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39018561",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt39018561",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39018561",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39018561",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30359,13 +33822,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt47656914",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt47656914",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt47656914",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt47656914",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt47656914",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt47656914",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt47656914",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt47656914",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt47656914",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt47656914",
@@ -30377,11 +33867,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt47656914",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt47656914",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt47656914",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt47656914",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30467,13 +33957,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt51000136",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt51000136",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt51000136",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt51000136",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt51000136",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt51000136",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt51000136",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt51000136",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt51000136",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt51000136",
@@ -30485,11 +34002,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt51000136",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt51000136",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt51000136",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt51000136",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30556,20 +34073,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt31378509",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt31378509",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt31378509",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt31378509",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt31378509",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt31378509",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt31378509",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt31378509",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt31378509",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt31378509",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt31378509",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt31378509",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt31378509",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30637,20 +34181,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt27988879",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27988879",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27988879",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27988879",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27988879",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27988879",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27988879",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27988879",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt27988879",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt27988879",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt27988879",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt27988879",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt27988879",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30727,13 +34298,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt32338669",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt32338669",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt32338669",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt32338669",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt32338669",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt32338669",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt32338669",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt32338669",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt32338669",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt32338669",
@@ -30745,11 +34343,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt32338669",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt32338669",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt32338669",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt32338669",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30835,13 +34433,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40039371",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt40039371",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt40039371",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt40039371",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt40039371",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt40039371",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt40039371",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt40039371",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt40039371",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt40039371",
@@ -30853,11 +34478,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt40039371",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt40039371",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt40039371",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt40039371",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30943,13 +34568,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37196475",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt37196475-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt37196475-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt37196475",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt37196475/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt37196475",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt37196475&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt37196475",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt37196475&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt37196475",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt37196475/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt37196475",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt37196475/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt37196475",
@@ -30961,11 +34622,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt37196475",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt37196475&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt37196475&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt37196475",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt37196475-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt37196475-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31051,13 +34712,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt41939482",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt41939482-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt41939482-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt41939482",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt41939482/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt41939482",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt41939482&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt41939482",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt41939482&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt41939482",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt41939482/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt41939482",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt41939482/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt41939482",
@@ -31069,11 +34766,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt41939482",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt41939482&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt41939482&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt41939482",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt41939482-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt41939482-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31163,20 +34860,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt46182660",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt46182660&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt46182660",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt46182660&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt46182660",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt46182660/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt46182660",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt46182660/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt46182660",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/tv/imdb/tt46182660-1-1",
 					"sourceUrl": "https://autoembed.me/tv/imdb/tt46182660",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt46182660",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt46182660&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -31276,13 +35000,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt35856037",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt35856037",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt35856037",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt35856037",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt35856037",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt35856037",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt35856037",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt35856037",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt35856037",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt35856037",
@@ -31294,11 +35045,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt35856037",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt35856037",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt35856037",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt35856037",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31384,13 +35135,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39219651",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39219651",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39219651",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39219651",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39219651",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39219651",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39219651",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39219651",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39219651",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39219651",
@@ -31402,11 +35180,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39219651",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39219651",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39219651",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt39219651",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31492,13 +35270,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36634761",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt36634761-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt36634761-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt36634761",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt36634761/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt36634761",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt36634761&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt36634761",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt36634761&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt36634761",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt36634761/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt36634761",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt36634761/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt36634761",
@@ -31510,11 +35324,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt36634761",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt36634761&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt36634761&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt36634761",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt36634761-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt36634761-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31573,6 +35387,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt21908964",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/tt21908964/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tt21908964",
 					"label": "FrameXTV · Direct HD",
 					"embedUrl": "https://framextv.app/embed/tv/tt21908964/2/1",
@@ -31580,6 +35403,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt21908964",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/tv/tt21908964/1/1",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-vs-tt21908964",
@@ -31591,20 +35423,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsto-tt21908964",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt21908964/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt21908964",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt21908964&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt21908964",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt21908964&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt21908964",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt21908964/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt21908964",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt21908964/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt21908964",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/tv/imdb/tt21908964-2-1",
 					"sourceUrl": "https://autoembed.me/tv/imdb/tt21908964",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt21908964",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt21908964&s=2&e=1",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -31681,13 +35549,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33043892",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt33043892-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt33043892-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt33043892",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt33043892/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt33043892",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt33043892&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33043892",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt33043892&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33043892",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt33043892/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33043892",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt33043892/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt33043892",
@@ -31699,11 +35603,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt33043892",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt33043892&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt33043892&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt33043892",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt33043892-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt33043892-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31789,13 +35693,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39949888",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39949888",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39949888",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39949888",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39949888",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39949888",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39949888",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39949888",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39949888",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39949888",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39949888",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39949888",
@@ -31807,11 +35738,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39949888",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39949888",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39949888",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt39949888",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39949888",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39949888",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31897,13 +35828,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt18270542",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt18270542",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt18270542",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt18270542",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt18270542",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt18270542",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt18270542",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt18270542",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt18270542",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt18270542",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt18270542",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt18270542",
@@ -31915,11 +35873,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt18270542",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt18270542",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt18270542",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt18270542",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt18270542",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt18270542",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32005,13 +35963,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34515768",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34515768",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34515768",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt34515768",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt34515768",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt34515768",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt34515768",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt34515768",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt34515768",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt34515768",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt34515768",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt34515768",
@@ -32023,11 +36008,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt34515768",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt34515768",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt34515768",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt34515768",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34515768",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34515768",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32113,13 +36098,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31806773",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt31806773",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt31806773",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt31806773",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt31806773",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt31806773",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt31806773",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt31806773",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt31806773",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt31806773",
@@ -32131,11 +36143,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt31806773",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt31806773",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt31806773",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt31806773",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32221,13 +36233,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt41296534",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt41296534",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt41296534",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt41296534",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt41296534",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt41296534",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt41296534",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt41296534",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt41296534",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt41296534",
@@ -32239,11 +36278,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt41296534",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt41296534",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt41296534",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt41296534",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32329,13 +36368,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38354266",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38354266",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38354266",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38354266",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38354266",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38354266",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38354266",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38354266",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38354266",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38354266",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38354266",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38354266",
@@ -32347,11 +36413,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt38354266",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt38354266",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt38354266",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt38354266",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38354266",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38354266",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32437,13 +36503,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37501891",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt37501891",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt37501891",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt37501891",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt37501891",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt37501891",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt37501891",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt37501891",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt37501891",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt37501891",
@@ -32455,11 +36548,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt37501891",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt37501891",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt37501891",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt37501891",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32545,13 +36638,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt41743360",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt41743360-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt41743360-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt41743360",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt41743360/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt41743360",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt41743360&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt41743360",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt41743360&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt41743360",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt41743360/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt41743360",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt41743360/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt41743360",
@@ -32563,11 +36692,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt41743360",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt41743360&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt41743360&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt41743360",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt41743360-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt41743360-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32626,6 +36755,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt0445883",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/tt0445883/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tt0445883",
 					"label": "FrameXTV · Direct HD",
 					"embedUrl": "https://framextv.app/embed/tv/tt0445883/9/1",
@@ -32633,6 +36771,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt0445883",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/tv/tt0445883/1/1",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-vs-tt0445883",
@@ -32644,20 +36791,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsto-tt0445883",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt0445883/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt0445883",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt0445883&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt0445883",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt0445883&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt0445883",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt0445883/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt0445883",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt0445883/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt0445883",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/tv/imdb/tt0445883-9-1",
 					"sourceUrl": "https://autoembed.me/tv/imdb/tt0445883",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt0445883",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt0445883&s=9&e=1",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -32734,13 +36917,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33529930",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt33529930",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt33529930",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33529930",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt33529930",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33529930",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt33529930",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33529930",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt33529930",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt33529930",
@@ -32752,11 +36962,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt33529930",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt33529930",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt33529930",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt33529930",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32815,6 +37025,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt6470478",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/tt6470478/1/1",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-fx-tt6470478",
 					"label": "FrameXTV · Direct HD",
 					"embedUrl": "https://framextv.app/embed/tv/tt6470478/7/1",
@@ -32822,6 +37041,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt6470478",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/tv/tt6470478/1/1",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-vs-tt6470478",
@@ -32833,20 +37061,56 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsto-tt6470478",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt6470478/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt6470478",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt6470478&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt6470478",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt6470478&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt6470478",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt6470478/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt6470478",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt6470478/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt6470478",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/tv/imdb/tt6470478-7-1",
 					"sourceUrl": "https://autoembed.me/tv/imdb/tt6470478",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt6470478",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt6470478&s=7&e=1",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -32904,20 +37168,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt51200460",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt51200460",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt51200460",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt51200460",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt51200460",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt51200460",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt51200460",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt51200460",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt51200460",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt51200460",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt51200460",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt51200460",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt51200460",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -32975,20 +37266,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt29225502",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt29225502",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt29225502",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt29225502",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt29225502",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt29225502",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt29225502",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt29225502",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt29225502",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt29225502",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt29225502",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt29225502",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt29225502",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -33065,13 +37383,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt14371256",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt14371256",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt14371256",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt14371256",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt14371256",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt14371256",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt14371256",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt14371256",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt14371256",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt14371256",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt14371256",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt14371256",
@@ -33083,11 +37428,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt14371256",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt14371256",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt14371256",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt14371256",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt14371256",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt14371256",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33196,13 +37541,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31192372",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt31192372",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt31192372",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt31192372",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt31192372",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt31192372",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt31192372",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt31192372",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt31192372",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt31192372",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt31192372",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt31192372",
@@ -33214,11 +37586,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt31192372",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt31192372",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt31192372",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt31192372",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt31192372",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt31192372",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33304,13 +37676,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37593192",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37593192",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37593192",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt37593192",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt37593192",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt37593192",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt37593192",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt37593192",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt37593192",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt37593192",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt37593192",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt37593192",
@@ -33322,11 +37721,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt37593192",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt37593192",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt37593192",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt37593192",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37593192",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37593192",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33412,13 +37811,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38973703",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38973703",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38973703",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38973703",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38973703",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38973703",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38973703",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38973703",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38973703",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38973703",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38973703",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38973703",
@@ -33430,11 +37856,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt38973703",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt38973703",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt38973703",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt38973703",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38973703",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38973703",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33520,13 +37946,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33056753",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33056753",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33056753",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt33056753",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt33056753",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33056753",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt33056753",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33056753",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt33056753",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33056753",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt33056753",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt33056753",
@@ -33538,11 +37991,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt33056753",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt33056753",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt33056753",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt33056753",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33056753",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33056753",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33628,13 +38081,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39131708",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39131708",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39131708",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39131708",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39131708",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39131708",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39131708",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39131708",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39131708",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39131708",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39131708",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39131708",
@@ -33646,11 +38126,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39131708",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39131708",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39131708",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt39131708",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39131708",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39131708",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33736,13 +38216,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt43738410",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt43738410",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt43738410",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt43738410",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt43738410",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt43738410",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt43738410",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt43738410",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt43738410",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt43738410",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt43738410",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt43738410",
@@ -33754,11 +38261,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt43738410",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt43738410",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt43738410",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt43738410",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt43738410",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt43738410",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33844,13 +38351,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39460608",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39460608",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39460608",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39460608",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39460608",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39460608",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39460608",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39460608",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39460608",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39460608",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39460608",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39460608",
@@ -33862,11 +38396,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39460608",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39460608",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39460608",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt39460608",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39460608",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39460608",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33952,13 +38486,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40855841",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40855841",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40855841",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt40855841",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt40855841",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt40855841",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt40855841",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt40855841",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt40855841",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt40855841",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt40855841",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt40855841",
@@ -33970,11 +38531,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt40855841",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt40855841",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt40855841",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt40855841",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40855841",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40855841",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34060,13 +38621,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt49855692",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt49855692",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt49855692",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt49855692",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt49855692",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt49855692",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt49855692",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt49855692",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt49855692",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt49855692",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt49855692",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt49855692",
@@ -34078,11 +38666,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt49855692",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt49855692",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt49855692",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt49855692",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt49855692",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt49855692",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34168,13 +38756,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt28773062",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt28773062",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt28773062",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt28773062",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt28773062",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt28773062",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt28773062",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt28773062",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt28773062",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt28773062",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt28773062",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt28773062",
@@ -34186,11 +38801,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt28773062",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt28773062",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt28773062",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt28773062",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt28773062",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt28773062",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34266,13 +38881,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31614143",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt31614143-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt31614143-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt31614143",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt31614143/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt31614143",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt31614143&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt31614143",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt31614143&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt31614143",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt31614143/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt31614143",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt31614143/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt31614143",
@@ -34284,11 +38935,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt31614143",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt31614143&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt31614143&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt31614143",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt31614143-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt31614143-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34374,13 +39025,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt44878818",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt44878818",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt44878818",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt44878818",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt44878818",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt44878818",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt44878818",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt44878818",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt44878818",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt44878818",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt44878818",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt44878818",
@@ -34392,11 +39070,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt44878818",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt44878818",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt44878818",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt44878818",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt44878818",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt44878818",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34482,13 +39160,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt35866986",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt35866986",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt35866986",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt35866986",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt35866986",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt35866986",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt35866986",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt35866986",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt35866986",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt35866986",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt35866986",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt35866986",
@@ -34500,11 +39205,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt35866986",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt35866986",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt35866986",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt35866986",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt35866986",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt35866986",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34590,13 +39295,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt14379784",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt14379784-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt14379784-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt14379784",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt14379784/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt14379784",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt14379784&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt14379784",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt14379784&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt14379784",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt14379784/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt14379784",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt14379784/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt14379784",
@@ -34608,11 +39349,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt14379784",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt14379784&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt14379784&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt14379784",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt14379784-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt14379784-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34679,20 +39420,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt27610832",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27610832",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27610832",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27610832",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27610832",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27610832",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27610832",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27610832",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt27610832",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt27610832",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt27610832",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt27610832",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt27610832",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -34750,20 +39518,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt38840418",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38840418",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38840418",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38840418",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38840418",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38840418",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38840418",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38840418",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt38840418",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt38840418",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt38840418",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt38840418",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt38840418",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -34840,13 +39635,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34890576",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34890576",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34890576",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt34890576",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt34890576",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt34890576",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt34890576",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt34890576",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt34890576",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt34890576",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt34890576",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt34890576",
@@ -34858,11 +39680,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt34890576",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt34890576",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt34890576",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt34890576",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34890576",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34890576",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34948,13 +39770,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt43986787",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt43986787",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt43986787",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt43986787",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt43986787",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt43986787",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt43986787",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt43986787",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt43986787",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt43986787",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt43986787",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt43986787",
@@ -34966,11 +39815,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt43986787",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt43986787",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt43986787",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt43986787",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt43986787",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt43986787",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35079,13 +39928,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38192494",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38192494",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38192494",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38192494",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38192494",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38192494",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38192494",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38192494",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38192494",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38192494",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38192494",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38192494",
@@ -35097,11 +39973,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt38192494",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt38192494",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt38192494",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt38192494",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38192494",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38192494",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35168,20 +40044,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt34382912",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt34382912",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt34382912",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt34382912",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt34382912",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt34382912",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt34382912",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt34382912",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt34382912",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt34382912",
 					"sourceUrl": "https://autoembed.me/movie/imdb/tt34382912",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt34382912",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt34382912",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -35258,13 +40161,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt28756872",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt28756872-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt28756872-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt28756872",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt28756872/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt28756872",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt28756872&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt28756872",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt28756872&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt28756872",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt28756872/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt28756872",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt28756872/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt28756872",
@@ -35276,11 +40215,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt28756872",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt28756872&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt28756872&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt28756872",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt28756872-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt28756872-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35412,13 +40351,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38265603",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38265603",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38265603",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38265603",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38265603",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38265603",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38265603",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38265603",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38265603",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38265603",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38265603",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38265603",
@@ -35430,11 +40396,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt38265603",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt38265603",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt38265603",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt38265603",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38265603",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38265603",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35520,13 +40486,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40415766",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40415766",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40415766",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt40415766",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt40415766",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt40415766",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt40415766",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt40415766",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt40415766",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt40415766",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt40415766",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt40415766",
@@ -35538,11 +40531,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt40415766",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt40415766",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt40415766",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt40415766",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40415766",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40415766",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35628,13 +40621,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34691287",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34691287",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34691287",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt34691287",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt34691287",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt34691287",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt34691287",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt34691287",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt34691287",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt34691287",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt34691287",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt34691287",
@@ -35646,11 +40666,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt34691287",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt34691287",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt34691287",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt34691287",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34691287",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34691287",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35736,13 +40756,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27369017",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27369017",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27369017",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt27369017",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27369017",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27369017",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27369017",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27369017",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27369017",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27369017",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27369017",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt27369017",
@@ -35754,11 +40801,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt27369017",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt27369017",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt27369017",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt27369017",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27369017",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27369017",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35835,20 +40882,47 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt37433759",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt37433759&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt37433759",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt37433759&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt37433759",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt37433759/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt37433759",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt37433759/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-ae-tt37433759",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/tv/imdb/tt37433759-1-1",
 					"sourceUrl": "https://autoembed.me/tv/imdb/tt37433759",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-me-tt37433759",
-					"label": "MultiEmbed · Backup HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt37433759&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -35925,13 +40999,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27050858",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27050858",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27050858",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt27050858",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27050858",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27050858",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27050858",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27050858",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27050858",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27050858",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27050858",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt27050858",
@@ -35943,11 +41044,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt27050858",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt27050858",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt27050858",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt27050858",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27050858",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27050858",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36033,13 +41134,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27419420",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27419420",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27419420",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt27419420",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27419420",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27419420",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27419420",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27419420",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27419420",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27419420",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27419420",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt27419420",
@@ -36051,11 +41179,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt27419420",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt27419420",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt27419420",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt27419420",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27419420",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27419420",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36141,13 +41269,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt30768979",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt30768979",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt30768979",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt30768979",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt30768979",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt30768979",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt30768979",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt30768979",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt30768979",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt30768979",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt30768979",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt30768979",
@@ -36159,11 +41314,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt30768979",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt30768979",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt30768979",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt30768979",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt30768979",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt30768979",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36263,13 +41418,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt5332206",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt5332206-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt5332206-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt5332206",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt5332206/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt5332206",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt5332206&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt5332206",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt5332206&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt5332206",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt5332206/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt5332206",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt5332206/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt5332206",
@@ -36281,11 +41472,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt5332206",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt5332206&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt5332206&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt5332206",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt5332206-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt5332206-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36362,13 +41553,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt52803314",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt52803314",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt52803314",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt52803314",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt52803314",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt52803314",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt52803314",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt52803314",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt52803314",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt52803314",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt52803314",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt52803314",
@@ -36380,11 +41598,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt52803314",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt52803314",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt52803314",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt52803314",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt52803314",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt52803314",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36461,13 +41679,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt43089752",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt43089752",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt43089752",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt43089752",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt43089752",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt43089752",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt43089752",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt43089752",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt43089752",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt43089752",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt43089752",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt43089752",
@@ -36479,11 +41724,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt43089752",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt43089752",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt43089752",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt43089752",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt43089752",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt43089752",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36560,13 +41805,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt1281973",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt1281973-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt1281973-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt1281973",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt1281973/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt1281973",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt1281973&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt1281973",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt1281973&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt1281973",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt1281973/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt1281973",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt1281973/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt1281973",
@@ -36578,11 +41859,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt1281973",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt1281973&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt1281973&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt1281973",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt1281973-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt1281973-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36659,13 +41940,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt30003786",
-					"label": "AutoEmbed · Verified Series HD",
-					"embedUrl": "https://autoembed.me/tv/imdb/tt30003786-1-1",
-					"sourceUrl": "https://autoembed.me/tv/imdb/tt30003786-1-1",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt30003786",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt30003786/1/1",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt30003786",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/tv?imdb=tt30003786&season=1&episode=1",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt30003786",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embedtv/tt30003786&s=1&e=1",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt30003786",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/tv/tt30003786/1/1",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt30003786",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/tv/tt30003786/1/1",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt30003786",
@@ -36677,11 +41994,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt30003786",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt30003786&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt30003786&s=1&e=1",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt30003786",
+					"label": "AutoEmbed · Verified Series HD",
+					"embedUrl": "https://autoembed.me/tv/imdb/tt30003786-1-1",
+					"sourceUrl": "https://autoembed.me/tv/imdb/tt30003786-1-1",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36787,13 +42104,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt18933846",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt18933846",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt18933846",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt18933846",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt18933846",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt18933846",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt18933846",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt18933846",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt18933846",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt18933846",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt18933846",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt18933846",
@@ -36801,6 +42145,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt18933846",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt18933846",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt18933846",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt18933846",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt18933846",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36904,13 +42257,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36267730",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36267730",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36267730",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt36267730",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt36267730",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt36267730",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt36267730",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt36267730",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt36267730",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt36267730",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt36267730",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt36267730",
@@ -36918,6 +42298,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36267730",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt36267730",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36267730",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36267730",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36267730",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36933,7 +42322,8 @@ var bundledFreshSnapshot_default = {
 			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/rSHjioeYMVwxZHy6AmUg4h5COJD.jpg",
-			"imdbId": "tt36267730"
+			"imdbId": "tt36267730",
+			"tmdbId": "1574560"
 		},
 		{
 			"id": "hdhub-aGVhcnQtb2YtdG",
@@ -37021,13 +42411,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt7526136",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt7526136",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt7526136",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt7526136",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt7526136",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt7526136",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt7526136",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt7526136",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt7526136",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt7526136",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt7526136",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt7526136",
@@ -37035,6 +42452,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt7526136",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt7526136",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt7526136",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt7526136",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt7526136",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37138,13 +42564,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34284946",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34284946",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34284946",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt34284946",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt34284946",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt34284946",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt34284946",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt34284946",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt34284946",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt34284946",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt34284946",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt34284946",
@@ -37152,6 +42605,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt34284946",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt34284946",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt34284946",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34284946",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34284946",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37255,13 +42717,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38097205",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38097205",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38097205",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38097205",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38097205",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38097205",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38097205",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38097205",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38097205",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38097205",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38097205",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38097205",
@@ -37269,6 +42758,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38097205",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt38097205",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38097205",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38097205",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38097205",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37372,13 +42870,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40855841",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40855841",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40855841",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt40855841",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt40855841",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt40855841",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt40855841",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt40855841",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt40855841",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt40855841",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt40855841",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt40855841",
@@ -37386,6 +42911,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt40855841",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt40855841",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt40855841",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40855841",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40855841",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37489,13 +43023,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt5753856",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt5753856",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt5753856",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt5753856",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt5753856",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt5753856",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt5753856",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt5753856",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt5753856",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt5753856",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt5753856",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt5753856",
@@ -37503,6 +43064,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt5753856",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt5753856",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt5753856",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt5753856",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt5753856",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37596,13 +43166,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38907371",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38907371",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38907371",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38907371",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38907371",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38907371",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38907371",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38907371",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38907371",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38907371",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38907371",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38907371",
@@ -37610,6 +43207,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38907371",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt38907371",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38907371",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38907371",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38907371",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37713,13 +43319,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36583977",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36583977",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36583977",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt36583977",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt36583977",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt36583977",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt36583977",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt36583977",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt36583977",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt36583977",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt36583977",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt36583977",
@@ -37727,6 +43360,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36583977",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt36583977",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36583977",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36583977",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36583977",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37742,7 +43384,8 @@ var bundledFreshSnapshot_default = {
 			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/myd1K3gefdNAWFsGNRDdMeiK9Qg.jpg",
-			"imdbId": "tt36583977"
+			"imdbId": "tt36583977",
+			"tmdbId": "1465063"
 		},
 		{
 			"id": "hdhub-ZnJlcXVlbmN5LW",
@@ -37820,13 +43463,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38789002",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38789002",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38789002",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38789002",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38789002",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38789002",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38789002",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38789002",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38789002",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38789002",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38789002",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38789002",
@@ -37834,6 +43504,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38789002",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt38789002",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38789002",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38789002",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38789002",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37928,13 +43607,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33381528",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33381528",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33381528",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt33381528",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt33381528",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33381528",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt33381528",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33381528",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt33381528",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33381528",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt33381528",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt33381528",
@@ -37942,6 +43648,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33381528",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt33381528",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33381528",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33381528",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33381528",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38054,13 +43769,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt32338669",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt32338669",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt32338669",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt32338669",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt32338669",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt32338669",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt32338669",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt32338669",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt32338669",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt32338669",
@@ -38068,6 +43810,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt32338669",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt32338669",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt32338669",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38171,13 +43922,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36586020",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36586020",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36586020",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt36586020",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt36586020",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt36586020",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt36586020",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt36586020",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt36586020",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt36586020",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt36586020",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt36586020",
@@ -38185,6 +43963,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36586020",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt36586020",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36586020",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36586020",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36586020",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38288,13 +44075,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27988879",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27988879",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27988879",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt27988879",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27988879",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27988879",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27988879",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27988879",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27988879",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27988879",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27988879",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt27988879",
@@ -38302,6 +44116,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt27988879",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt27988879",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt27988879",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27988879",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27988879",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38405,13 +44228,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt44954660",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt44954660",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt44954660",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt44954660",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt44954660",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt44954660",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt44954660",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt44954660",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt44954660",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt44954660",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt44954660",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt44954660",
@@ -38419,6 +44269,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt44954660",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt44954660",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt44954660",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt44954660",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt44954660",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38512,13 +44371,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31378509",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt31378509",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt31378509",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt31378509",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt31378509",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt31378509",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt31378509",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt31378509",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt31378509",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt31378509",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt31378509",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt31378509",
@@ -38526,6 +44412,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt31378509",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt31378509",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt31378509",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt31378509",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt31378509",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38629,13 +44524,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40039371",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt40039371",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt40039371",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt40039371",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt40039371",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt40039371",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt40039371",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt40039371",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt40039371",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt40039371",
@@ -38643,6 +44565,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt40039371",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt40039371",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt40039371",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38737,13 +44668,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36408401",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt36408401",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt36408401",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt36408401",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt36408401",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt36408401",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt36408401",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt36408401",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt36408401",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt36408401",
@@ -38755,11 +44713,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt36408401-srv-tp-multiembed-tt36408401",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://multiembed.mov/?video_id=tt36408401",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt36408401",
-					"sourceHost": "openframe-direct",
+					"id": "srv-tp-autoembed-tt36408401",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38863,13 +44821,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33321821",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt33321821",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt33321821",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33321821",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt33321821",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33321821",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt33321821",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33321821",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt33321821",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt33321821",
@@ -38877,6 +44862,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33321821",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt33321821",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33321821",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38980,13 +44974,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt2321555",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt2321555",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt2321555",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt2321555",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt2321555",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt2321555",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt2321555",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt2321555",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt2321555",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt2321555",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt2321555",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt2321555",
@@ -38994,6 +45015,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt2321555",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt2321555",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt2321555",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt2321555",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt2321555",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39097,13 +45127,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt51000136",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt51000136",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt51000136",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt51000136",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt51000136",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt51000136",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt51000136",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt51000136",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt51000136",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt51000136",
@@ -39111,6 +45168,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt51000136",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt51000136",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39214,13 +45280,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt35856037",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt35856037",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt35856037",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt35856037",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt35856037",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt35856037",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt35856037",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt35856037",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt35856037",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt35856037",
@@ -39228,6 +45321,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt35856037",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt35856037",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt35856037",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39331,6 +45433,15 @@ var bundledFreshSnapshot_default = {
 					"verified": true
 				},
 				{
+					"id": "srv-vpr-tt34515768",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt34515768",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-framextv-1384528",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1384528",
@@ -39356,11 +45467,48 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-vsme-tt34515768",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt34515768",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt34515768",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt34515768",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt34515768",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt34515768",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt34515768",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt34515768",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				}
 			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/mDZvQNZbDe61PVkx6jTRWh1I4OQ.jpg",
-			"imdbId": "tt34515768"
+			"imdbId": "tt34515768",
+			"tmdbId": "1384528"
 		},
 		{
 			"id": "hdhub-ZW5lLXJlcGVhdC",
@@ -39448,13 +45596,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37501891",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt37501891",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt37501891",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt37501891",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt37501891",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt37501891",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt37501891",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt37501891",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt37501891",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt37501891",
@@ -39462,6 +45637,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt37501891",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt37501891",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt37501891",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39565,13 +45749,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33529930",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt33529930",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt33529930",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33529930",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt33529930",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33529930",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt33529930",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33529930",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt33529930",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt33529930",
@@ -39579,6 +45790,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33529930",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt33529930",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33529930",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39682,13 +45902,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39219651",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39219651",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39219651",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39219651",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39219651",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39219651",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39219651",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39219651",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39219651",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39219651",
@@ -39696,6 +45943,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39219651",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt39219651",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt39219651",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39790,13 +46046,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt47656914",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt47656914",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt47656914",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt47656914",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt47656914",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt47656914",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt47656914",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt47656914",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt47656914",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt47656914",
@@ -39804,6 +46087,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt47656914",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt47656914",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39995,13 +46287,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt18270542",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt18270542",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt18270542",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt18270542",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt18270542",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt18270542",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt18270542",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt18270542",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt18270542",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt18270542",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt18270542",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt18270542",
@@ -40009,6 +46328,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt18270542",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt18270542",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt18270542",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt18270542",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt18270542",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -40130,6 +46458,42 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt39131708",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39131708",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39131708",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39131708",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39131708",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39131708",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39131708",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39131708",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tp-arrowtv-tt39131708",
 					"label": "ArrowTV · Watch HD Player",
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39131708",
@@ -40141,7 +46505,8 @@ var bundledFreshSnapshot_default = {
 			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/i8WRWBdLhbAI6z3aaQAKuYf5g4T.jpg",
-			"imdbId": "tt39131708"
+			"imdbId": "tt39131708",
+			"tmdbId": "1440539"
 		},
 		{
 			"id": "vega-20791",
@@ -40229,13 +46594,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt41296534",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt41296534",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt41296534",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt41296534",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt41296534",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt41296534",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt41296534",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt41296534",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt41296534",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt41296534",
@@ -40243,6 +46635,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt41296534",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt41296534",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt41296534",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -40346,13 +46747,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31806773",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt31806773",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt31806773",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt31806773",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt31806773",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt31806773",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt31806773",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt31806773",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt31806773",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt31806773",
@@ -40360,6 +46788,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt31806773",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt31806773",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt31806773",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -40463,13 +46900,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33318732",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33318732",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33318732",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt33318732",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt33318732",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33318732",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt33318732",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33318732",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt33318732",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33318732",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt33318732",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt33318732",
@@ -40477,6 +46941,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33318732",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt33318732",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33318732",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33318732",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33318732",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -40562,13 +47035,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39316936",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39316936",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39316936",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39316936",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39316936",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39316936",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39316936",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39316936",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39316936",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39316936",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39316936",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39316936",
@@ -40580,11 +47080,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39316936",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39316936",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39316936",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt39316936",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39316936",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39316936",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -40697,13 +47197,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt26242352",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt26242352",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt26242352",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt26242352",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt26242352",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt26242352",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt26242352",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt26242352",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt26242352",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt26242352",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt26242352",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt26242352",
@@ -40711,6 +47238,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt26242352",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt26242352",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt26242352",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt26242352",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt26242352",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -40814,13 +47350,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39460608",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39460608",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39460608",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39460608",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39460608",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39460608",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39460608",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39460608",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39460608",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39460608",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39460608",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39460608",
@@ -40828,6 +47391,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39460608",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt39460608",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt39460608",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39460608",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39460608",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -40931,13 +47503,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt49855692",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt49855692",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt49855692",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt49855692",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt49855692",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt49855692",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt49855692",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt49855692",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt49855692",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt49855692",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt49855692",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt49855692",
@@ -40945,6 +47544,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt49855692",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt49855692",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt49855692",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt49855692",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt49855692",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41048,13 +47656,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt28773062",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt28773062",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt28773062",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt28773062",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt28773062",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt28773062",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt28773062",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt28773062",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt28773062",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt28773062",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt28773062",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt28773062",
@@ -41062,6 +47697,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt28773062",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt28773062",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt28773062",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt28773062",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt28773062",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41165,13 +47809,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt44878818",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt44878818",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt44878818",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt44878818",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt44878818",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt44878818",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt44878818",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt44878818",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt44878818",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt44878818",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt44878818",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt44878818",
@@ -41179,6 +47850,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt44878818",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt44878818",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt44878818",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt44878818",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt44878818",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41273,13 +47953,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt1726592",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt1726592",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt1726592",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt1726592",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt1726592",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt1726592",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt1726592",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt1726592",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt1726592",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt1726592",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt1726592",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt1726592",
@@ -41287,6 +47994,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt1726592",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt1726592",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt1726592",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt1726592",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt1726592",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41468,13 +48184,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27124947",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27124947",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27124947",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt27124947",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt27124947",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt27124947",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27124947",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27124947",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27124947",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27124947",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27124947",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27124947",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27124947",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt27124947",
@@ -41482,6 +48234,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt27124947",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt27124947",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt27124947",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27124947",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27124947",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41585,13 +48346,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt27050858",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt27050858",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt27050858",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt27050858",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27050858",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27050858",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27050858",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27050858",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27050858",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27050858",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27050858",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt27050858",
@@ -41599,6 +48387,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt27050858",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt27050858",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt27050858",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt27050858",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt27050858",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41702,13 +48499,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39390582",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39390582",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39390582",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39390582",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39390582",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39390582",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39390582",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39390582",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39390582",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39390582",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39390582",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39390582",
@@ -41716,6 +48540,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39390582",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt39390582",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt39390582",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39390582",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39390582",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41810,13 +48643,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37645628",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37645628",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37645628",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt37645628",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt37645628",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt37645628",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt37645628",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt37645628",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt37645628",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt37645628",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt37645628",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt37645628",
@@ -41824,6 +48684,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt37645628",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt37645628",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt37645628",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37645628",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37645628",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41927,13 +48796,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt43723233",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt43723233",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt43723233",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt43723233",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt43723233",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt43723233",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt43723233",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt43723233",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt43723233",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt43723233",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt43723233",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt43723233",
@@ -41941,6 +48837,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt43723233",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt43723233",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt43723233",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt43723233",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt43723233",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41956,7 +48861,8 @@ var bundledFreshSnapshot_default = {
 			],
 			"downloads": [],
 			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FDrones.1.2.webp",
-			"imdbId": "tt43723233"
+			"imdbId": "tt43723233",
+			"tmdbId": "1728763"
 		},
 		{
 			"id": "vega-20382",
@@ -42044,13 +48950,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38984184",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38984184",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38984184",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38984184",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38984184",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38984184",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38984184",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38984184",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38984184",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38984184",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38984184",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38984184",
@@ -42058,6 +48991,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38984184",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt38984184",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38984184",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38984184",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38984184",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42073,7 +49015,8 @@ var bundledFreshSnapshot_default = {
 			],
 			"downloads": [],
 			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2F418-.1.2.webp",
-			"imdbId": "tt38984184"
+			"imdbId": "tt38984184",
+			"tmdbId": "1606527"
 		},
 		{
 			"id": "vega-20383",
@@ -42161,13 +49104,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39239818",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39239818",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39239818",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39239818",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39239818",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39239818",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39239818",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39239818",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39239818",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39239818",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39239818",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39239818",
@@ -42175,6 +49145,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39239818",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt39239818",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt39239818",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39239818",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39239818",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42190,7 +49169,8 @@ var bundledFreshSnapshot_default = {
 			],
 			"downloads": [],
 			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fhaiku-2026-hindi--tamil-dual-audio-webdl-720p--480p--1080p.webp",
-			"imdbId": "tt39239818"
+			"imdbId": "tt39239818",
+			"tmdbId": "1593350"
 		},
 		{
 			"id": "hdhub-aGVhcnRsYW5kLT",
@@ -42260,6 +49240,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt38213251",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt38213251",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-framextv-1543469",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1543469",
@@ -42287,6 +49276,42 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt38213251",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38213251",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38213251",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38213251",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38213251",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38213251",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38213251",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38213251",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-autoembed-1543469",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1543469",
@@ -42307,7 +49332,8 @@ var bundledFreshSnapshot_default = {
 			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/zhxlzxBlO1sWB1rPn7RmAoeQ2na.jpg",
-			"imdbId": "tt38213251"
+			"imdbId": "tt38213251",
+			"tmdbId": "1543469"
 		},
 		{
 			"id": "hdhub-dGhlLXRoaXJkLW",
@@ -42377,6 +49403,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt27512908",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt27512908",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-framextv-922673",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/922673",
@@ -42404,6 +49439,42 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt27512908",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27512908",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27512908",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27512908",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27512908",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27512908",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27512908",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27512908",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-autoembed-922673",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/922673",
@@ -42424,7 +49495,8 @@ var bundledFreshSnapshot_default = {
 			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/jNKwDvLdx81UqY4KVl0KybtSTqo.jpg",
-			"imdbId": "tt27512908"
+			"imdbId": "tt27512908",
+			"tmdbId": "922673"
 		},
 		{
 			"id": "hdhub-Y29sZC1zdG9yYW",
@@ -42494,6 +49566,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt8879928",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt8879928",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-framextv-696393",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/696393",
@@ -42521,6 +49602,42 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt8879928",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt8879928",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt8879928",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt8879928",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt8879928",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt8879928",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt8879928",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt8879928",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-autoembed-696393",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/696393",
@@ -42541,7 +49658,8 @@ var bundledFreshSnapshot_default = {
 			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/3HA2iiq982e01EKXJvPFyfMADVM.jpg",
-			"imdbId": "tt8879928"
+			"imdbId": "tt8879928",
+			"tmdbId": "696393"
 		},
 		{
 			"id": "hdhub-dmliZS0yMDI2LX",
@@ -42620,13 +49738,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40856286",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40856286",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40856286",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt40856286",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt40856286",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt40856286",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt40856286",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt40856286",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt40856286",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt40856286",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt40856286",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt40856286",
@@ -42638,11 +49783,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt40856286",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt40856286",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt40856286",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt40856286",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40856286",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40856286",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42737,13 +49882,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt32634611",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt32634611",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt32634611",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt32634611",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt32634611",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt32634611",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt32634611",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt32634611",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt32634611",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt32634611",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt32634611",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt32634611",
@@ -42755,11 +49927,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt32634611",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt32634611",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt32634611",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt32634611",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt32634611",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt32634611",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42854,13 +50026,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37200939",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37200939",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37200939",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt37200939",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt37200939",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt37200939",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt37200939",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt37200939",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt37200939",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt37200939",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt37200939",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt37200939",
@@ -42872,11 +50071,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt37200939",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt37200939",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt37200939",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt37200939",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37200939",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37200939",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42970,13 +50169,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39402339",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39402339",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39402339",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39402339",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39402339",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39402339",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39402339",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39402339",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39402339",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39402339",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39402339",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39402339",
@@ -42984,6 +50210,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39402339",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt39402339",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt39402339",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39402339",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39402339",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -43087,13 +50322,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt29256561",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt29256561",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt29256561",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt29256561",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt29256561",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt29256561",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt29256561",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt29256561",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt29256561",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt29256561",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt29256561",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt29256561",
@@ -43101,6 +50363,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt29256561",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt29256561",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt29256561",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt29256561",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt29256561",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -43186,6 +50457,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt38916037",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt38916037",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-framextv-1563192",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1563192",
@@ -43213,6 +50493,42 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt38916037",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38916037",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38916037",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38916037",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38916037",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38916037",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38916037",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38916037",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-autoembed-1563192",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1563192",
@@ -43233,7 +50549,8 @@ var bundledFreshSnapshot_default = {
 			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/qhvvef3ayMfnuA4wQcPscC8em0A.jpg",
-			"imdbId": "tt38916037"
+			"imdbId": "tt38916037",
+			"tmdbId": "1563192"
 		},
 		{
 			"id": "hdhub-dW5kZXIteW91ci",
@@ -43321,13 +50638,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt6215522-srv-tp-autoembed-tt6215522",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt6215522",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt6215522",
-					"sourceHost": "openframe-direct",
+					"id": "srv-vsme-tt6215522",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt6215522",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt6215522",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt6215522",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt6215522",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt6215522",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt6215522",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt6215522",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt6215522",
@@ -43335,6 +50679,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt6215522",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt6215522",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-atomic-hp-hp4u-tt6215522-srv-tp-autoembed-tt6215522",
+					"label": "Mirror · 1080p",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt6215522",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt6215522",
+					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -43429,6 +50782,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt33764258",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt33764258",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-framextv-1368337",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1368337",
@@ -43456,6 +50818,42 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt33764258",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt33764258",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33764258",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt33764258",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33764258",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt33764258",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33764258",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt33764258",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tp-autoembed-tt33764258",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt33764258",
@@ -43467,7 +50865,8 @@ var bundledFreshSnapshot_default = {
 			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/taOgZ3wPb3nrr3XEsrVSL3wbno7.jpg",
-			"imdbId": "tt33764258"
+			"imdbId": "tt33764258",
+			"tmdbId": "1368337"
 		},
 		{
 			"id": "hdhub-ZHVsaGFuaXlhLW",
@@ -43546,13 +50945,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37809949",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37809949",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37809949",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt37809949",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt37809949",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt37809949",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt37809949",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt37809949",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt37809949",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt37809949",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt37809949",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt37809949",
@@ -43564,11 +50990,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt37809949",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt37809949",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt37809949",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt37809949",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37809949",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37809949",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -43656,6 +51082,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt2321555",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt2321555",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-framextv-1117898",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1117898",
@@ -43663,6 +51098,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt2321555",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt2321555",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tmdb-vidsrc-1117898",
@@ -43674,6 +51118,51 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsto-tt2321555",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt2321555",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt2321555",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt2321555",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt2321555",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt2321555",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt2321555",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt2321555",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt2321555",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt2321555",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-autoembed-1117898",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1117898",
@@ -43681,29 +51170,12 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-vidrift-1117898",
-					"label": "VidRift · Fast HD Player",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1117898",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1117898",
-					"sourceHost": "embed.vidrift.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-multiembed-1117898",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=1117898&tmdb=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=1117898&tmdb=1",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w342/mWN6knIVJ2o7eGwSm7mOgSCwNUc.jpg",
-			"imdbId": "tt2321555"
+			"imdbId": "tt2321555",
+			"tmdbId": "1117898"
 		},
 		{
 			"id": "n27-1170608",
@@ -43763,6 +51235,15 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vpr-tt31378509",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt31378509",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-framextv-1170608",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1170608",
@@ -43770,6 +51251,15 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt31378509",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt31378509",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tmdb-vidsrc-1170608",
@@ -43781,6 +51271,51 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsto-tt31378509",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt31378509",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt31378509",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt31378509",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt31378509",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt31378509",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt31378509",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt31378509",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt31378509",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt31378509",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-autoembed-1170608",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1170608",
@@ -43788,29 +51323,12 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-vidrift-1170608",
-					"label": "VidRift · Fast HD Player",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1170608",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1170608",
-					"sourceHost": "embed.vidrift.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-multiembed-1170608",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=1170608&tmdb=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=1170608&tmdb=1",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w342/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
-			"imdbId": "tt31378509"
+			"imdbId": "tt31378509",
+			"tmdbId": "1170608"
 		},
 		{
 			"id": "n27-1584720",
@@ -43852,6 +51370,42 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vm-1584720",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1584720",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-1584720",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1584720",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1584720",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1584720",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1584720",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1584720",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-autoembed-1584720",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1584720",
@@ -43859,28 +51413,11 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-vidrift-1584720",
-					"label": "VidRift · Fast HD Player",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1584720",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1584720",
-					"sourceHost": "embed.vidrift.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-multiembed-1584720",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=1584720&tmdb=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=1584720&tmdb=1",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w342/ceBi43r8lBssQ59hFqWxzN1tJ0s.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w342/ceBi43r8lBssQ59hFqWxzN1tJ0s.jpg",
+			"tmdbId": "1584720"
 		},
 		{
 			"id": "n27-1300968",
@@ -43922,6 +51459,42 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-tm-vm-1300968",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?tmdb=1300968",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-2e-1300968",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/1300968",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vc-1300968",
+					"label": "Mirror · VidCore HD",
+					"embedUrl": "https://vidcore.net/movie/1300968",
+					"sourceUrl": "https://vidcore.net/",
+					"sourceHost": "vidcore.net",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tm-vj-1300968",
+					"label": "Mirror · VidJoy HD",
+					"embedUrl": "https://vidjoy.pro/embed/movie/1300968",
+					"sourceUrl": "https://vidjoy.pro/",
+					"sourceHost": "vidjoy.pro",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
 					"id": "srv-tmdb-autoembed-1300968",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1300968",
@@ -43929,28 +51502,11 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-vidrift-1300968",
-					"label": "VidRift · Fast HD Player",
-					"embedUrl": "https://embed.vidrift.net/embed/movie/1300968",
-					"sourceUrl": "https://embed.vidrift.net/embed/movie/1300968",
-					"sourceHost": "embed.vidrift.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-multiembed-1300968",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=1300968&tmdb=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=1300968&tmdb=1",
-					"sourceHost": "multiembed.mov",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://image.tmdb.org/t/p/w342/5ffVOGY3x3Sn3jovzvycJeizpks.jpg"
+			"posterUrl": "https://image.tmdb.org/t/p/w342/5ffVOGY3x3Sn3jovzvycJeizpks.jpg",
+			"tmdbId": "1300968"
 		},
 		{
 			"id": "hdhub-dGhlLWZ1cnRoZX",
@@ -44038,13 +51594,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36408401",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt36408401",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt36408401",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt36408401",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt36408401",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt36408401",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt36408401",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt36408401",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt36408401",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt36408401",
@@ -44052,6 +51635,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36408401",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt36408401",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36408401",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36408401",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44157,13 +51749,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33321821",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt33321821",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt33321821",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33321821",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt33321821",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33321821",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt33321821",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33321821",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt33321821",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt33321821",
@@ -44171,6 +51790,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33321821",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt33321821",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33321821",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33321821",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44256,13 +51884,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39018561",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39018561",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39018561",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39018561",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39018561",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39018561",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39018561",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39018561",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39018561",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39018561",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39018561",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39018561",
@@ -44274,11 +51929,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt39018561",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt39018561",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt39018561",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt39018561",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39018561",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39018561",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44382,13 +52037,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt47656914",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt47656914",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt47656914",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt47656914",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt47656914",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt47656914",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt47656914",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt47656914",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt47656914",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt47656914",
@@ -44396,6 +52078,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt47656914",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt47656914",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt47656914",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44499,13 +52190,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt51000136",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt51000136",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt51000136",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt51000136",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt51000136",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt51000136",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt51000136",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt51000136",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt51000136",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt51000136",
@@ -44513,6 +52231,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt51000136",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt51000136",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt51000136",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44541,24 +52268,90 @@ var bundledFreshSnapshot_default = {
 			"description": "Ramayana (2026) DS4K WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/10Bit-HEVC] | Full Movie [EXTENDED] — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-cmFtYXlhbmEtMj",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Framayana-2026-hindi-webrip-full-movie%2F&title=Ramayana%20(2026)%20%5BHindi%20%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/ramayana-2026-hindi-webrip-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hp4u-hi-tt27988879",
-				"label": "HDPlay4u · Hindi Dub HD",
-				"embedUrl": "https://hdplay4u.tv/tt27988879",
-				"sourceUrl": "https://hdplay4u.tv/tt27988879",
-				"sourceHost": "hdplay4u.tv",
-				"kind": "iframe",
-				"quality": "1080p",
-				"verified": true
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-cmFtYXlhbmEtMj",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Framayana-2026-hindi-webrip-full-movie%2F&title=Ramayana%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/ramayana-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt27988879",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt27988879",
+					"sourceUrl": "https://hdplay4u.tv/tt27988879",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt27988879",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt27988879",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt27988879",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt27988879",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt27988879",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt27988879",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt27988879",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27988879",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27988879",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27988879",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27988879",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27988879",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27988879",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27988879",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/qPNAZE5nWKWB6UsVfps7mXyQNgS.jpg",
 			"imdbId": "tt27988879"
@@ -44649,13 +52442,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt32338669",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt32338669",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt32338669",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt32338669",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt32338669",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt32338669",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt32338669",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt32338669",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt32338669",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt32338669",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt32338669",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt32338669",
@@ -44663,6 +52492,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt32338669",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt32338669",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt32338669",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt32338669",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44766,13 +52604,49 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt40039371",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsto-tt40039371",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt40039371",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt40039371",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt40039371",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt40039371",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt40039371",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt40039371",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt40039371",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt40039371",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt40039371",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt40039371",
@@ -44780,6 +52654,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt40039371",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt40039371",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt40039371",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt40039371",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44883,13 +52766,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt35856037",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt35856037",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt35856037",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt35856037",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt35856037",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt35856037",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt35856037",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt35856037",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt35856037",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt35856037",
@@ -44897,6 +52807,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt35856037",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt35856037",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt35856037",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt35856037",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45000,13 +52919,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt39219651",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt39219651",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39219651",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39219651",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39219651",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39219651",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39219651",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39219651",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39219651",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt39219651",
@@ -45014,6 +52960,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt39219651",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt39219651",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt39219651",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt39219651",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45108,13 +53063,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34515768",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34515768",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34515768",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt34515768",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt34515768",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt34515768",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt34515768",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt34515768",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt34515768",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt34515768",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt34515768",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt34515768",
@@ -45126,11 +53108,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt34515768",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt34515768",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt34515768",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt34515768",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34515768",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34515768",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45216,13 +53198,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt31806773",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt31806773",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt31806773",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt31806773",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt31806773",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt31806773",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt31806773",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt31806773",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt31806773",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt31806773",
@@ -45234,11 +53243,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt31806773",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt31806773",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt31806773",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt31806773",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt31806773",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45342,13 +53351,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt41296534",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt41296534",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt41296534",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt41296534",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt41296534",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt41296534",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt41296534",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt41296534",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt41296534",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt41296534",
@@ -45356,6 +53392,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt41296534",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt41296534",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt41296534",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt41296534",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45441,13 +53486,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38354266",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38354266",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38354266",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38354266",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38354266",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38354266",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38354266",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38354266",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38354266",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38354266",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38354266",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38354266",
@@ -45459,11 +53531,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt38354266",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt38354266",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt38354266",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt38354266",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38354266",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38354266",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45558,13 +53630,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt37501891",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt37501891",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt37501891",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt37501891",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt37501891",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt37501891",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt37501891",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt37501891",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt37501891",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt37501891",
@@ -45576,11 +53675,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-multiembed-tt37501891",
-					"label": "MultiEmbed · HD Backup",
-					"embedUrl": "https://multiembed.mov/?video_id=tt37501891",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt37501891",
-					"sourceHost": "multiembed.mov",
+					"id": "srv-tp-autoembed-tt37501891",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt37501891",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45675,13 +53774,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33529930",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt33529930",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt33529930",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33529930",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt33529930",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33529930",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt33529930",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33529930",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt33529930",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt33529930",
@@ -45689,6 +53815,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33529930",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt33529930",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33529930",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33529930",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45717,15 +53852,80 @@ var bundledFreshSnapshot_default = {
 			"description": "Pyaade (2026) HDTC [Hindi (Clean)] 1080p 720p & 480p [x264] | Full Movie — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-cHlhYWRlLTIwMj",
-				"label": "Server 1 · HDHub4u Direct (1080p)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fpyaade-2026-hdtc-hindi-full-movie%2F&title=Pyaade%20(2026)%20%5BHindi%20(Clean)%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/pyaade-2026-hdtc-hindi-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "1080p"
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-cHlhYWRlLTIwMj",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fpyaade-2026-hdtc-hindi-full-movie%2F&title=Pyaade%20(2026)%20%5BHindi%20(Clean)%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/pyaade-2026-hdtc-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vpr-tt51200460",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt51200460",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt51200460",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt51200460",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt51200460",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt51200460",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt51200460",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt51200460",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt51200460",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt51200460",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt51200460",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt51200460",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt51200460",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt51200460",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/e4p7gt2ZFMIX1wG4zheixVy2A5C.jpg",
 			"imdbId": "tt51200460"
@@ -45741,15 +53941,80 @@ var bundledFreshSnapshot_default = {
 			"description": "Mr & Mrs Grey (2026) HDTC [Hindi (Clean)] 1080p 720p & 480p [x264] | Full Movie — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-bXItbXJzLWdyZX",
-				"label": "Server 1 · HDHub4u Direct (1080p)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fmr-mrs-grey-2026-hdtc-hindi-full-movie%2F&title=Mr%20%26%20Mrs%20Grey%20(2026)%20%5BHindi%20(Clean)%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/mr-mrs-grey-2026-hdtc-hindi-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "1080p"
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-bXItbXJzLWdyZX",
+					"label": "Server 1 · HDHub4u Direct (1080p)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fmr-mrs-grey-2026-hdtc-hindi-full-movie%2F&title=Mr%20%26%20Mrs%20Grey%20(2026)%20%5BHindi%20(Clean)%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/mr-mrs-grey-2026-hdtc-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vpr-tt29225502",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt29225502",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt29225502",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt29225502",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt29225502",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt29225502",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt29225502",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt29225502",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt29225502",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt29225502",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt29225502",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt29225502",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt29225502",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt29225502",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/cQH3XPV97MLdJ5oEmWFW66zCJMp.jpg",
 			"imdbId": "tt29225502"
@@ -45824,6 +54089,69 @@ var bundledFreshSnapshot_default = {
 					"kind": "iframe",
 					"quality": "1080p",
 					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt39131708",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt39131708",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt39131708",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt39131708",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt39131708",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt39131708",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt39131708",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39131708",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39131708",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39131708",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39131708",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39131708",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39131708",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39131708",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				}
 			],
 			"downloads": [],
@@ -45864,24 +54192,90 @@ var bundledFreshSnapshot_default = {
 			"description": "Aaram (2026) DS4K WEB-DL [Hindi (DD5.1) & Malayalam] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-YWFyYW0tMjAyNi",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Faaram-2026-hindi-webrip-full-movie%2F&title=Aaram%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/aaram-2026-hindi-webrip-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hp4u-hi-tt39460608",
-				"label": "HDPlay4u · Hindi Dub HD",
-				"embedUrl": "https://hdplay4u.tv/tt39460608",
-				"sourceUrl": "https://hdplay4u.tv/tt39460608",
-				"sourceHost": "hdplay4u.tv",
-				"kind": "iframe",
-				"quality": "1080p",
-				"verified": true
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-YWFyYW0tMjAyNi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Faaram-2026-hindi-webrip-full-movie%2F&title=Aaram%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/aaram-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt39460608",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt39460608",
+					"sourceUrl": "https://hdplay4u.tv/tt39460608",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt39460608",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt39460608",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt39460608",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt39460608",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt39460608",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt39460608",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt39460608",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39460608",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39460608",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39460608",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39460608",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39460608",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39460608",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39460608",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/gNXCfcbFO9QviLZOksaBkSRgoa5.jpg",
 			"imdbId": "tt39460608"
@@ -45928,24 +54322,90 @@ var bundledFreshSnapshot_default = {
 			"description": "John Doe (2026) WEB-DL [Hindi (DD5.1) & Tamil] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-am9obi1kb2UtMj",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fjohn-doe-2026-hindi-webrip-full-movie%2F&title=John%20Doe%20(2026)%20%5BHindi%20%26%20Tamil%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/john-doe-2026-hindi-webrip-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hp4u-hi-tt49855692",
-				"label": "HDPlay4u · Hindi Dub HD",
-				"embedUrl": "https://hdplay4u.tv/tt49855692",
-				"sourceUrl": "https://hdplay4u.tv/tt49855692",
-				"sourceHost": "hdplay4u.tv",
-				"kind": "iframe",
-				"quality": "1080p",
-				"verified": true
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-am9obi1kb2UtMj",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fjohn-doe-2026-hindi-webrip-full-movie%2F&title=John%20Doe%20(2026)%20%5BHindi%20%26%20Tamil%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/john-doe-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt49855692",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt49855692",
+					"sourceUrl": "https://hdplay4u.tv/tt49855692",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt49855692",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt49855692",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt49855692",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt49855692",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt49855692",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt49855692",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt49855692",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt49855692",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt49855692",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt49855692",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt49855692",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt49855692",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt49855692",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt49855692",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/hitsDI6jkuuJRdbC8KZPHeGaqb9.jpg",
 			"imdbId": "tt49855692"
@@ -45961,24 +54421,90 @@ var bundledFreshSnapshot_default = {
 			"description": "Prahaar: The Untold Story of Ujjwal Nikam (2026) DS4K WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside ",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-cHJhaGFhci10aG",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fprahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-webrip-full-movie%2F&title=Prahaar%3A%20The%20Untold%20Story%20of%20Ujjwal%20Nikam%20(2026)%20%5BHindi%20%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/prahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-webrip-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hp4u-hi-tt28773062",
-				"label": "HDPlay4u · Hindi Dub HD",
-				"embedUrl": "https://hdplay4u.tv/tt28773062",
-				"sourceUrl": "https://hdplay4u.tv/tt28773062",
-				"sourceHost": "hdplay4u.tv",
-				"kind": "iframe",
-				"quality": "1080p",
-				"verified": true
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-cHJhaGFhci10aG",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fprahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-webrip-full-movie%2F&title=Prahaar%3A%20The%20Untold%20Story%20of%20Ujjwal%20Nikam%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/prahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt28773062",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt28773062",
+					"sourceUrl": "https://hdplay4u.tv/tt28773062",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt28773062",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt28773062",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt28773062",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt28773062",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt28773062",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt28773062",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt28773062",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt28773062",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt28773062",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt28773062",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt28773062",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt28773062",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt28773062",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt28773062",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/kiLxv4HlFDGxV8j95vbjJAgbXKl.jpg",
 			"imdbId": "tt28773062"
@@ -45994,24 +54520,90 @@ var bundledFreshSnapshot_default = {
 			"description": "Bouma (2026) DS4K WEB-DL [Hindi (DD5.1) & Malayalam] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-Ym91bWEtMjAyNi",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fbouma-2026-hindi-webrip-full-movie%2F&title=Bouma%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/bouma-2026-hindi-webrip-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hp4u-hi-tt44878818",
-				"label": "HDPlay4u · Hindi Dub HD",
-				"embedUrl": "https://hdplay4u.tv/tt44878818",
-				"sourceUrl": "https://hdplay4u.tv/tt44878818",
-				"sourceHost": "hdplay4u.tv",
-				"kind": "iframe",
-				"quality": "1080p",
-				"verified": true
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-Ym91bWEtMjAyNi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fbouma-2026-hindi-webrip-full-movie%2F&title=Bouma%20(2026)%20%5BHindi%20%26%20Malayalam%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/bouma-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt44878818",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt44878818",
+					"sourceUrl": "https://hdplay4u.tv/tt44878818",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt44878818",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt44878818",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt44878818",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt44878818",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt44878818",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt44878818",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt44878818",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt44878818",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt44878818",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt44878818",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt44878818",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt44878818",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt44878818",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt44878818",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/3l6fJpEvtWPfLNlpNPdvXi7WAMK.jpg",
 			"imdbId": "tt44878818"
@@ -46027,24 +54619,90 @@ var bundledFreshSnapshot_default = {
 			"description": "How to Rob a Bank (2026) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePu",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-aG93LXRvLXJvYi",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fhow-to-rob-a-bank-2026-webrip-hindi-full-movie%2F&title=How%20to%20Rob%20a%20Bank%20(2026)%20%5BHindi%20%26%20English%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/how-to-rob-a-bank-2026-webrip-hindi-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hp4u-hi-tt35866986",
-				"label": "HDPlay4u · Hindi Dub HD",
-				"embedUrl": "https://hdplay4u.tv/tt35866986",
-				"sourceUrl": "https://hdplay4u.tv/tt35866986",
-				"sourceHost": "hdplay4u.tv",
-				"kind": "iframe",
-				"quality": "1080p",
-				"verified": true
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-aG93LXRvLXJvYi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fhow-to-rob-a-bank-2026-webrip-hindi-full-movie%2F&title=How%20to%20Rob%20a%20Bank%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/how-to-rob-a-bank-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt35866986",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt35866986",
+					"sourceUrl": "https://hdplay4u.tv/tt35866986",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt35866986",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt35866986",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt35866986",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt35866986",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt35866986",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt35866986",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt35866986",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt35866986",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt35866986",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt35866986",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt35866986",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt35866986",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt35866986",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt35866986",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/ifYDZkr2qkHFz87TNVvlxajOxl5.jpg",
 			"imdbId": "tt35866986"
@@ -46083,24 +54741,90 @@ var bundledFreshSnapshot_default = {
 			"description": "Scene (2026) DS4K WEB-DL [Hindi (DD5.1) & Tamil] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-c2NlbmUtMjAyNi",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fscene-2026-hindi-webrip-full-movie%2F&title=Scene%20(2026)%20%5BHindi%20%26%20Tamil%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/scene-2026-hindi-webrip-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hp4u-hi-tt38192494",
-				"label": "HDPlay4u · Hindi Dub HD",
-				"embedUrl": "https://hdplay4u.tv/tt38192494",
-				"sourceUrl": "https://hdplay4u.tv/tt38192494",
-				"sourceHost": "hdplay4u.tv",
-				"kind": "iframe",
-				"quality": "1080p",
-				"verified": true
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-c2NlbmUtMjAyNi",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fscene-2026-hindi-webrip-full-movie%2F&title=Scene%20(2026)%20%5BHindi%20%26%20Tamil%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/scene-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt38192494",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt38192494",
+					"sourceUrl": "https://hdplay4u.tv/tt38192494",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt38192494",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt38192494",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt38192494",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt38192494",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt38192494",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt38192494",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt38192494",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38192494",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38192494",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38192494",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38192494",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38192494",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38192494",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38192494",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/601fTetIThGw57geh6X4vWgr5of.jpg",
 			"imdbId": "tt38192494"
@@ -46116,15 +54840,80 @@ var bundledFreshSnapshot_default = {
 			"description": "The Gallerist (2026) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-dGhlLWdhbGxlcm",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-gallerist-2026-webrip-hindi-full-movie%2F&title=The%20Gallerist%20(2026)%20%5BHindi%20%26%20English%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/the-gallerist-2026-webrip-hindi-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-dGhlLWdhbGxlcm",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fthe-gallerist-2026-webrip-hindi-full-movie%2F&title=The%20Gallerist%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/the-gallerist-2026-webrip-hindi-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-vpr-tt34382912",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt34382912",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt34382912",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt34382912",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt34382912",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt34382912",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt34382912",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt34382912",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt34382912",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt34382912",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt34382912",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt34382912",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt34382912",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt34382912",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/i6UlG5u8BTsbsSnjFvcoqy68gDH.jpg",
 			"imdbId": "tt34382912"
@@ -46206,13 +54995,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38265603",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38265603",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38265603",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38265603",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38265603",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38265603",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38265603",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38265603",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38265603",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38265603",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38265603",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38265603",
@@ -46220,6 +55036,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38265603",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt38265603",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38265603",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38265603",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38265603",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -46248,24 +55073,90 @@ var bundledFreshSnapshot_default = {
 			"description": "In a Holidaze (2026) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-aW4tYS1ob2xpZG",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fin-a-holidaze-2026-hindi-webrip-full-movie%2F&title=In%20a%20Holidaze%20(2026)%20%5BHindi%20%26%20English%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/in-a-holidaze-2026-hindi-webrip-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hp4u-hi-tt34691287",
-				"label": "HDPlay4u · Hindi Dub HD",
-				"embedUrl": "https://hdplay4u.tv/tt34691287",
-				"sourceUrl": "https://hdplay4u.tv/tt34691287",
-				"sourceHost": "hdplay4u.tv",
-				"kind": "iframe",
-				"quality": "1080p",
-				"verified": true
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-aW4tYS1ob2xpZG",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fin-a-holidaze-2026-hindi-webrip-full-movie%2F&title=In%20a%20Holidaze%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/in-a-holidaze-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt34691287",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt34691287",
+					"sourceUrl": "https://hdplay4u.tv/tt34691287",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt34691287",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt34691287",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt34691287",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt34691287",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt34691287",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt34691287",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt34691287",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt34691287",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt34691287",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt34691287",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt34691287",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt34691287",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt34691287",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt34691287",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/7B4pJ0sZNJgIdFn4q5SiRnOIflZ.jpg",
 			"imdbId": "tt34691287"
@@ -46281,24 +55172,90 @@ var bundledFreshSnapshot_default = {
 			"description": "Hope (2026) WEB-DL [Hindi (DD2.0) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-aG9wZS0yMDI2LW",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fhope-2026-hindi-org-webrip-full-movie%2F&title=Hope%20(2026)%20%5BHindi%20%26%20English%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/hope-2026-hindi-org-webrip-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hp4u-hi-tt27369017",
-				"label": "HDPlay4u · Hindi Dub HD",
-				"embedUrl": "https://hdplay4u.tv/tt27369017",
-				"sourceUrl": "https://hdplay4u.tv/tt27369017",
-				"sourceHost": "hdplay4u.tv",
-				"kind": "iframe",
-				"quality": "1080p",
-				"verified": true
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-aG9wZS0yMDI2LW",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fhope-2026-hindi-org-webrip-full-movie%2F&title=Hope%20(2026)%20%5BHindi%20%26%20English%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/hope-2026-hindi-org-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt27369017",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt27369017",
+					"sourceUrl": "https://hdplay4u.tv/tt27369017",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt27369017",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt27369017",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt27369017",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt27369017",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt27369017",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt27369017",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt27369017",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27369017",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27369017",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27369017",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27369017",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27369017",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27369017",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27369017",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/6VY1ZKgpsc8CfGsQcCGiYEgHdH0.jpg",
 			"imdbId": "tt27369017"
@@ -46314,24 +55271,90 @@ var bundledFreshSnapshot_default = {
 			"description": "Drishyam: The Conclusion (2026) DS4K WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/10Bit-HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-ZHJpc2h5YW0tdG",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fdrishyam-the-conclusion-2026-hindi-webrip-full-movie%2F&title=Drishyam%3A%20The%20Conclusion%20(2026)%20%5BHindi%20%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/drishyam-the-conclusion-2026-hindi-webrip-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hp4u-hi-tt27050858",
-				"label": "HDPlay4u · Hindi Dub HD",
-				"embedUrl": "https://hdplay4u.tv/tt27050858",
-				"sourceUrl": "https://hdplay4u.tv/tt27050858",
-				"sourceHost": "hdplay4u.tv",
-				"kind": "iframe",
-				"quality": "1080p",
-				"verified": true
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-ZHJpc2h5YW0tdG",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fdrishyam-the-conclusion-2026-hindi-webrip-full-movie%2F&title=Drishyam%3A%20The%20Conclusion%20(2026)%20%5BHindi%20%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/drishyam-the-conclusion-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt27050858",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt27050858",
+					"sourceUrl": "https://hdplay4u.tv/tt27050858",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt27050858",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt27050858",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt27050858",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt27050858",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt27050858",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt27050858",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt27050858",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt27050858",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt27050858",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt27050858",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt27050858",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt27050858",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt27050858",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt27050858",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/ebcCpMzanQHN4VeiyH3wBtm635G.jpg",
 			"imdbId": "tt27050858"
@@ -46390,24 +55413,90 @@ var bundledFreshSnapshot_default = {
 			"description": "Aadarsha Kutumbam House No: 47 - AK47 (2026) DS4K WEB-DL [Hindi (DD5.1) & Telugu] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie — Watch & strea",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-YWFkYXJzaGEta3",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Faadarsha-kutumbam-house-no-47-ak47-2026-hindi-webrip-full-movie%2F&title=Aadarsha%20Kutumbam%20House%20No%3A%2047%20-%20AK47%20(2026)%20%5BHindi%20%26%20Telugu%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/aadarsha-kutumbam-house-no-47-ak47-2026-hindi-webrip-full-movie/",
-				"sourceHost": "hdhub4u",
-				"kind": "video",
-				"quality": "4K"
-			}, {
-				"id": "srv-hp4u-hi-tt30768979",
-				"label": "HDPlay4u · Hindi Dub HD",
-				"embedUrl": "https://hdplay4u.tv/tt30768979",
-				"sourceUrl": "https://hdplay4u.tv/tt30768979",
-				"sourceHost": "hdplay4u.tv",
-				"kind": "iframe",
-				"quality": "1080p",
-				"verified": true
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-YWFkYXJzaGEta3",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Faadarsha-kutumbam-house-no-47-ak47-2026-hindi-webrip-full-movie%2F&title=Aadarsha%20Kutumbam%20House%20No%3A%2047%20-%20AK47%20(2026)%20%5BHindi%20%26%20Telugu%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/aadarsha-kutumbam-house-no-47-ak47-2026-hindi-webrip-full-movie/",
+					"sourceHost": "hdhub4u",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-hp4u-hi-tt30768979",
+					"label": "HDPlay4u · Hindi Dub HD",
+					"embedUrl": "https://hdplay4u.tv/tt30768979",
+					"sourceUrl": "https://hdplay4u.tv/tt30768979",
+					"sourceHost": "hdplay4u.tv",
+					"kind": "iframe",
+					"quality": "1080p",
+					"verified": true
+				},
+				{
+					"id": "srv-vpr-tt30768979",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt30768979",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt30768979",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt30768979",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt30768979",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt30768979",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt30768979",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt30768979",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt30768979",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt30768979",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt30768979",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt30768979",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt30768979",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt30768979",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://image.tmdb.org/t/p/w500/uOo2T5pZmW4APO6o95yLycvTonU.jpg",
 			"imdbId": "tt30768979"
@@ -46538,6 +55627,42 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
+				},
+				{
+					"id": "srv-vsme-tt39018561",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt39018561",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt39018561",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt39018561",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt39018561",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt39018561",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt39018561",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt39018561",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				}
 			],
 			"downloads": [],
@@ -46704,13 +55829,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt18933846",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt18933846",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt18933846",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt18933846",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt18933846",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt18933846",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt18933846",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt18933846",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt18933846",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt18933846",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt18933846",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt18933846",
@@ -46718,6 +55870,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt18933846",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt18933846",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt18933846",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt18933846",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt18933846",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -46803,13 +55964,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36267730",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36267730",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36267730",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt36267730",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt36267730",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt36267730",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt36267730",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt36267730",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt36267730",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt36267730",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt36267730",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt36267730",
@@ -46817,6 +56005,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36267730",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt36267730",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36267730",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36267730",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36267730",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -46902,13 +56099,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt7526136",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt7526136",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt7526136",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt7526136",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt7526136",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt7526136",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt7526136",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt7526136",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt7526136",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt7526136",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt7526136",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt7526136",
@@ -46916,6 +56140,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt7526136",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt7526136",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt7526136",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt7526136",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt7526136",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47001,13 +56234,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34498564",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34498564",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34498564",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt34498564",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt34498564",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt34498564",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt34498564",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt34498564",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt34498564",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt34498564",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt34498564",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt34498564",
@@ -47015,6 +56275,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt34498564",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt34498564",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt34498564",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34498564",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34498564",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47100,13 +56369,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt34284946",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt34284946",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt34284946",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt34284946",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt34284946",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt34284946",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt34284946",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt34284946",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt34284946",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt34284946",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt34284946",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt34284946",
@@ -47114,6 +56410,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt34284946",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt34284946",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt34284946",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt34284946",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt34284946",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47199,13 +56504,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38097205",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38097205",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38097205",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38097205",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38097205",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38097205",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38097205",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38097205",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38097205",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38097205",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38097205",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38097205",
@@ -47213,6 +56545,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38097205",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt38097205",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38097205",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38097205",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38097205",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47241,15 +56582,80 @@ var bundledFreshSnapshot_default = {
 			"description": "Dilwali Diwali (2026) WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/HEVC] | Full Movie — Watch & stream directly inside CinePulse.",
 			"addedAt": "2026-12-23",
 			"published": true,
-			"servers": [{
-				"id": "srv-hdhub-hdhub-ZGlsd2FsaS1kaX",
-				"label": "Server 1 · HDHub4u Direct (4K)",
-				"embedUrl": "/api/hdhub4u/stream?path=%2Fdilwali-diwali-2026-full-movie%2F&title=Dilwali+Diwali+%282026%29+%5BHindi+%5D",
-				"sourceUrl": "https://new18.hdhub4u.cl/dilwali-diwali-2026-full-movie/",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "4K"
-			}],
+			"servers": [
+				{
+					"id": "srv-hdhub-hdhub-ZGlsd2FsaS1kaX",
+					"label": "Server 1 · HDHub4u Direct (4K)",
+					"embedUrl": "/api/hdhub4u/stream?path=%2Fdilwali-diwali-2026-full-movie%2F&title=Dilwali+Diwali+%282026%29+%5BHindi+%5D",
+					"sourceUrl": "https://new18.hdhub4u.cl/dilwali-diwali-2026-full-movie/",
+					"sourceHost": "local-stream",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-vpr-tt50107649",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt50107649",
+					"sourceUrl": "https://vidprime.top/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt50107649",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt50107649",
+					"sourceUrl": "https://framextv.app/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsto-tt50107649",
+					"label": "Mirror · VidSrc.to HD",
+					"embedUrl": "https://vidsrc.to/embed/movie/tt50107649",
+					"sourceUrl": "https://vidsrc.to/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vsme-tt50107649",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt50107649",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt50107649",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt50107649",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt50107649",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt50107649",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt50107649",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt50107649",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://www.themoviedb.org/t/p/w500/cV31QO65DA6mk4Hd6S7QncVq85T.jpg",
 			"imdbId": "tt50107649"
@@ -47322,6 +56728,51 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
+					"id": "srv-vsme-tt5753856",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt5753856",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt5753856",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt5753856",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt5753856",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt5753856",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt5753856",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt5753856",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-tp-arrowtv-tt5753856",
+					"label": "ArrowTV · Watch HD Player",
+					"embedUrl": "https://arrowtv.net/watch/movie/tt5753856",
+					"sourceUrl": "https://arrowtv.net/watch/movie/tt5753856",
+					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
 					"id": "srv-tp-autoembed-tt5753856",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt5753856",
@@ -47336,24 +56787,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/tv/imdb/tt5753856-1-1",
 					"sourceUrl": "https://autoembed.me/tv/imdb/tt5753856-1-1",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt5753856",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt5753856",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt5753856",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-multiembed-tt5753856",
-					"label": "MultiEmbed · Series HD",
-					"embedUrl": "https://multiembed.mov/?video_id=tt5753856&s=1&e=1",
-					"sourceUrl": "https://multiembed.mov/?video_id=tt5753856&s=1&e=1",
-					"sourceHost": "multiembed.mov",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47429,13 +56862,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38907371",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38907371",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38907371",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38907371",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38907371",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38907371",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38907371",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38907371",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38907371",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38907371",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38907371",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38907371",
@@ -47443,6 +56903,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38907371",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt38907371",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38907371",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38907371",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38907371",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47528,13 +56997,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt36583977",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt36583977",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt36583977",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt36583977",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt36583977",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt36583977",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt36583977",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt36583977",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt36583977",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt36583977",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt36583977",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt36583977",
@@ -47542,6 +57038,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt36583977",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt36583977",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt36583977",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt36583977",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt36583977",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47617,13 +57122,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt38789002",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt38789002",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt38789002",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt38789002",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt38789002",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt38789002",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt38789002",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt38789002",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt38789002",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt38789002",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt38789002",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt38789002",
@@ -47631,6 +57163,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt38789002",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt38789002",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt38789002",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt38789002",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt38789002",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47716,13 +57257,40 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-autoembed-tt33381528",
-					"label": "AutoEmbed · Verified HD",
-					"embedUrl": "https://autoembed.me/movie/imdb/tt33381528",
-					"sourceUrl": "https://autoembed.me/movie/imdb/tt33381528",
-					"sourceHost": "autoembed.me",
+					"id": "srv-vsme-tt33381528",
+					"label": "Mirror · VidSrc.me HD",
+					"embedUrl": "https://vidsrc.me/embed/movie?imdb=tt33381528",
+					"sourceUrl": "https://vidsrc.me/",
+					"sourceHost": "vidsrc.me",
 					"kind": "iframe",
-					"quality": "1080p"
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-2e-tt33381528",
+					"label": "Mirror · 2Embed HD",
+					"embedUrl": "https://www.2embed.cc/embed/tt33381528",
+					"sourceUrl": "https://www.2embed.cc/",
+					"sourceHost": "2embed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-hn-tt33381528",
+					"label": "Mirror · HnEmbed HD",
+					"embedUrl": "https://hnembed.cc/embed/movie/tt33381528",
+					"sourceUrl": "https://hnembed.cc/",
+					"sourceHost": "hnembed.cc",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vspm-tt33381528",
+					"label": "Mirror · VidSrc.pm HD",
+					"embedUrl": "https://vidsrc.pm/embed/movie/tt33381528",
+					"sourceUrl": "https://vidsrc.pm/",
+					"sourceHost": "vidsrc.pm",
+					"kind": "iframe",
+					"quality": "Auto"
 				},
 				{
 					"id": "srv-tp-arrowtv-tt33381528",
@@ -47730,6 +57298,15 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://arrowtv.net/watch/movie/tt33381528",
 					"sourceUrl": "https://arrowtv.net/watch/movie/tt33381528",
 					"sourceHost": "arrowtv.net",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-tp-autoembed-tt33381528",
+					"label": "AutoEmbed · Verified HD",
+					"embedUrl": "https://autoembed.me/movie/imdb/tt33381528",
+					"sourceUrl": "https://autoembed.me/movie/imdb/tt33381528",
+					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -48324,7 +57901,7 @@ var bundledFreshSnapshot_default = {
 	]
 };
 // src/data/bundledCinemaCatalog.ts
-var DEAD_MIRROR_HOST_RE = /(?:rivestream\.app|moviesapi\.club|embed\.su|nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.(?:pro|vc|in|me)|rozgarlelo\.modiplay\.xyz)/i;
+var DEAD_MIRROR_HOST_RE = /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|embed\.vidrift\.net|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i;
 var cleanItemMirrors = (it) => ({
 	...it,
 	servers: Array.isArray(it.servers) ? it.servers.filter((s) => s && s.embedUrl && !DEAD_MIRROR_HOST_RE.test(s.embedUrl)) : []
@@ -50889,7 +60466,7 @@ function App() {
 	const [worldTvLoading, setWorldTvLoading] = import_react.useState(false);
 	const [worldTvError, setWorldTvError] = import_react.useState(null);
 	const [trending5kItems, setTrending5kItems] = import_react.useState(() => {
-		const cached = readApiCache("trending-5k-v4:p1") ?? [];
+		const cached = readApiCache("trending-5k-v5:p1") ?? [];
 		return cached.length > 0 ? cached : BUNDLED_TRENDING_5K_ITEMS;
 	});
 	const [trending5kPage, setTrending5kPage] = import_react.useState(1);
@@ -50901,11 +60478,11 @@ function App() {
 	const [focusedExplorerView, setFocusedExplorerView] = import_react.useState("none");
 	const [showCricketTvDrawer, setShowCricketTvDrawer] = import_react.useState(false);
 	const [frameXArrowItems, setFrameXArrowItems] = import_react.useState(() => {
-		const cached = readApiCache("fxaw-catalog-v3") ?? [];
+		const cached = readApiCache("fxaw-catalog-v4") ?? [];
 		return cached.length > 0 ? cached : BUNDLED_FRAMEX_ITEMS;
 	});
 	const [hindiDubMovies, setHindiDubMovies] = import_react.useState(() => {
-		const cached = readApiCache("hindidub-fast-v3") ?? [];
+		const cached = readApiCache("hindidub-fast-v4") ?? [];
 		const bundledHindi = BUNDLED_CINEMA_MOVIES.filter((v) => !/v\d+cam/i.test(v.title) && (v.category === "Hindi Dub" || /\bhindi\s*dub|dubbed|dual\s*audio/i.test(`${v.title} ${v.description}`))).slice(0, 60);
 		return deduplicateCinemaItems([
 			...cached,
@@ -50969,7 +60546,7 @@ function App() {
 	const [iaLoading, setIaLoading] = import_react.useState(false);
 	const [iaError, setIaError] = import_react.useState(null);
 	const [ottShelves, setOttShelves] = import_react.useState(() => {
-		const cached = readApiCache("ott-shelves:v23");
+		const cached = readApiCache("ott-shelves:v24");
 		const pick = (key) => {
 			const c = Array.isArray(cached?.[key]) ? cached[key].filter((v) => !v.id.startsWith("yt-") && isHindiCinemaVideo(v)) : [];
 			const b = BUNDLED_OTT_SHELVES[key] ?? [];
@@ -51302,7 +60879,7 @@ function App() {
 				const incoming = Array.isArray(data.items) ? data.items.filter((v) => !isYoutubeLegacyItem(v)) : [];
 				if (incoming.length > 0) setTrending5kItems((prev) => {
 					const next = mergeUniqueItems(append ? prev : [], incoming);
-					if (page === 1 && !append && !queryText.trim()) writeApiCache("trending-5k-v4:p1", next.slice(0, 90));
+					if (page === 1 && !append && !queryText.trim()) writeApiCache("trending-5k-v5:p1", next.slice(0, 90));
 					return next;
 				});
 				setTrending5kPage(page);
@@ -51341,7 +60918,7 @@ function App() {
 				if (typeof hdData.totalAvailable === "number" && hdData.totalAvailable > 0) totalAvailable = hdData.totalAvailable;
 				if (page === 1 && !queryText.trim() && fetched.length > 0) {
 					setHindiDubMovies(fetched);
-					writeApiCache("hindidub-fast-v3", fetched);
+					writeApiCache("hindidub-fast-v4", fetched);
 				}
 			}
 		} catch {}
@@ -51361,7 +60938,7 @@ function App() {
 				if (typeof fxData.totalAvailable === "number" && fxData.totalAvailable > 0) totalAvailable = fxData.totalAvailable;
 				if (page === 1 && !queryText.trim() && fetched.length > 0) {
 					setFrameXArrowItems(fetched);
-					writeApiCache("fxaw-catalog-v3", fetched);
+					writeApiCache("fxaw-catalog-v4", fetched);
 				}
 			}
 		} catch {}
@@ -51806,7 +61383,7 @@ function App() {
 					animeFamily: mergeUniqueItems(onlyCinema(data.animeFamily), onlyCinema(prev.animeFamily)),
 					bhojpuriMovies: mergeUniqueItems(onlyCinema(data.bhojpuriMovies), onlyCinema(prev.bhojpuriMovies))
 				};
-				writeApiCache("ott-shelves:v23", payload);
+				writeApiCache("ott-shelves:v24", payload);
 				return payload;
 			});
 			return hasAnyItems;
@@ -51919,7 +61496,7 @@ function App() {
 				const data = await res.json();
 				if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
 					setFrameXArrowItems(data.items);
-					writeApiCache("fxaw-catalog-v3", data.items);
+					writeApiCache("fxaw-catalog-v4", data.items);
 				}
 			} catch {}
 		};
@@ -51930,7 +61507,7 @@ function App() {
 				const data = await res.json();
 				if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
 					setHindiDubMovies((prev) => deduplicateCinemaItems([...data.items, ...prev]).slice(0, 120));
-					writeApiCache("hindidub-fast-v3", data.items);
+					writeApiCache("hindidub-fast-v4", data.items);
 				}
 			} catch {}
 		};

@@ -19,7 +19,7 @@ interface BundledFreshSnapshotShape {
 }
 
 const DEAD_MIRROR_HOST_RE =
-  /(?:rivestream\.app|moviesapi\.club|embed\.su|nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.(?:pro|vc|in|me)|rozgarlelo\.modiplay\.xyz)/i;
+  /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|embed\.vidrift\.net|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i;
 
 const cleanItemMirrors = (it: VideoItem): VideoItem => ({
   ...it,

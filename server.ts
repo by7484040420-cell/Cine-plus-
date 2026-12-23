@@ -17771,8 +17771,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   const SHARED_STATE_PATH = resolveSharedStatePath();
 
   const DEFAULT_APP_RELEASE: SharedAppRelease = {
-    version: '3.3.337',
-    buildNumber: 337,
+    version: '3.3.338',
+    buildNumber: 338,
     title: 'CinePulse Update',
     notes:
       'Faster movie playback, improved streaming reliability, and bug fixes for CinePulse.',
