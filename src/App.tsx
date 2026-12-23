@@ -63,7 +63,15 @@ import {
   preconnectAuthorizedOrigin,
   preloadPosterHint,
 } from './utils/smartBrain/index.ts';
-import { BUNDLED_CINEMA_MOVIES, BUNDLED_OTT_SHELVES } from './data/bundledCinemaCatalog.ts';
+import {
+  BUNDLED_CINEMA_MOVIES,
+  BUNDLED_FRAMEX_ITEMS,
+  BUNDLED_HINDI_DUB_ITEMS,
+  BUNDLED_LIVE_SPORTS_ITEMS,
+  BUNDLED_OTT_SHELVES,
+  BUNDLED_OTT_TRENDING_ITEMS,
+  BUNDLED_TRENDING_5K_ITEMS,
+} from './data/bundledCinemaCatalog.ts';
 import { BUNDLED_MASS_CATALOG } from './data/bundledMassCatalog.ts';
 import {
   FALLBACK_LIVE_CRICKET_MATCHES,
@@ -1541,16 +1549,17 @@ export default function App() {
         )
     )
   );
-  const [liveSportsStreams, setLiveSportsStreams] = useState<VideoItem[]>(() =>
-    (readApiCache<VideoItem[]>('live:allrounder_sports:') ?? []).filter(
+  const [liveSportsStreams, setLiveSportsStreams] = useState<VideoItem[]>(() => {
+    const cached = (readApiCache<VideoItem[]>('live:allrounder_sports:v2') ?? []).filter(
       (v) =>
         !v.id.startsWith('yt-') &&
         !v.id.startsWith('sport-fb-') &&
         !(v.servers ?? []).some((s) =>
           /youtube(?:-nocookie)?\.com|youtu\.be/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`)
         )
-    )
-  );
+    );
+    return cached.length > 0 ? cached : BUNDLED_LIVE_SPORTS_ITEMS;
+  });
   const [cricketPage, setCricketPage] = useState(1);
   const [cricketHasMore, setCricketHasMore] = useState(true);
   const [cricketLoading, setCricketLoading] = useState(false);
@@ -1617,9 +1626,10 @@ export default function App() {
   const [worldTvError, setWorldTvError] = useState<string | null>(null);
 
   // 5,000+ (5K) Strict Newest-First Trending Movies Pool
-  const [trending5kItems, setTrending5kItems] = useState<VideoItem[]>(
-    () => readApiCache<VideoItem[]>('trending-5k-v2:p1') ?? []
-  );
+  const [trending5kItems, setTrending5kItems] = useState<VideoItem[]>(() => {
+    const cached = readApiCache<VideoItem[]>('trending-5k-v3:p1') ?? [];
+    return cached.length > 0 ? cached : BUNDLED_TRENDING_5K_ITEMS;
+  });
   const [trending5kPage, setTrending5kPage] = useState(1);
   const [trending5kTotalCount, setTrending5kTotalCount] = useState(5000);
   const [trending5kStrictCount, setTrending5kStrictCount] = useState(0);
@@ -1630,15 +1640,18 @@ export default function App() {
   const [ottHubFilter, setOttHubFilter] = useState<OttHubFilter>('all');
   const [focusedExplorerView, setFocusedExplorerView] = useState<'none' | 'cricket_only' | 'trending_only'>('none');
   const [showCricketTvDrawer, setShowCricketTvDrawer] = useState(false);
-  const [frameXArrowItems, setFrameXArrowItems] = useState<VideoItem[]>(
-    () => readApiCache<VideoItem[]>('fxaw-catalog-v1') ?? []
-  );
+  const [frameXArrowItems, setFrameXArrowItems] = useState<VideoItem[]>(() => {
+    const cached = readApiCache<VideoItem[]>('fxaw-catalog-v2') ?? [];
+    return cached.length > 0 ? cached : BUNDLED_FRAMEX_ITEMS;
+  });
   const [hindiDubMovies, setHindiDubMovies] = useState<VideoItem[]>(() => {
-    const cached = readApiCache<VideoItem[]>('hindidub-fast-v1') ?? [];
+    const cached = readApiCache<VideoItem[]>('hindidub-fast-v2') ?? [];
     const bundledHindi = BUNDLED_CINEMA_MOVIES.filter(
-      (v) => v.category === 'Hindi Dub' || /\bhindi\s*dub|dubbed|dual\s*audio/i.test(`${v.title} ${v.description}`)
+      (v) =>
+        !/v\d+cam/i.test(v.title) &&
+        (v.category === 'Hindi Dub' || /\bhindi\s*dub|dubbed|dual\s*audio/i.test(`${v.title} ${v.description}`))
     ).slice(0, 60);
-    return deduplicateCinemaItems([...cached, ...bundledHindi]);
+    return deduplicateCinemaItems([...cached, ...BUNDLED_HINDI_DUB_ITEMS, ...bundledHindi]);
   });
   const [trendingMovieGenre, setTrendingMovieGenre] = useState<'all' | '2026_2027' | 'south' | 'bollywood' | 'hollywood'>('all');
   const [movieYear, setMovieYear] = useState<string>('ALL');
@@ -1730,7 +1743,7 @@ export default function App() {
 
   // Curated OTT Multi-Genre Shelves + Live Online Search State
   const [ottShelves, setOttShelves] = useState<OttShelvesPayload>(() => {
-    const cached = readApiCache<OttShelvesPayload>('ott-shelves:v21');
+    const cached = readApiCache<OttShelvesPayload>('ott-shelves:v22');
     const pick = (key: keyof typeof BUNDLED_OTT_SHELVES) => {
       const c = Array.isArray(cached?.[key])
         ? cached![key]!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
@@ -1745,7 +1758,10 @@ export default function App() {
       ? cached!.thirdPartyWorld!.filter((v) => !v.id.startsWith('yt-'))
       : [];
     return {
-      trendingLatest: cachedTrending,
+      trendingLatest:
+        cachedTrending.length > 0
+          ? deduplicateCinemaItems([...cachedTrending, ...BUNDLED_OTT_TRENDING_ITEMS])
+          : BUNDLED_OTT_TRENDING_ITEMS,
       hdhubLatest: pick('hdhubLatest'),
       vegaLatest: pick('vegaLatest'),
       filmyFlyLatest: pick('filmyFlyLatest'),
@@ -1795,7 +1811,7 @@ export default function App() {
         if (items.length > 0) {
           const ordered = sortCricketIndiaFirst(items);
           setLiveSportsStreams(ordered);
-          writeApiCache('live:allrounder_sports:', ordered.slice(0, 60));
+          writeApiCache('live:allrounder_sports:v2', ordered.slice(0, 60));
           return;
         }
       }
@@ -2214,7 +2230,7 @@ export default function App() {
           setTrending5kItems((prev) => {
             const next = mergeUniqueItems(append ? prev : [], incoming);
             if (page === 1 && !append && !queryText.trim()) {
-              writeApiCache('trending-5k-v2:p1', next.slice(0, 90));
+              writeApiCache('trending-5k-v3:p1', next.slice(0, 90));
             }
             return next;
           });
@@ -2284,7 +2300,7 @@ export default function App() {
           }
           if (page === 1 && !queryText.trim() && fetched.length > 0) {
             setHindiDubMovies(fetched);
-            writeApiCache('hindidub-fast-v1', fetched);
+            writeApiCache('hindidub-fast-v2', fetched);
           }
         }
       } catch {
@@ -2317,7 +2333,7 @@ export default function App() {
           }
           if (page === 1 && !queryText.trim() && fetched.length > 0) {
             setFrameXArrowItems(fetched);
-            writeApiCache('fxaw-catalog-v1', fetched);
+            writeApiCache('fxaw-catalog-v2', fetched);
           }
         }
       } catch {
@@ -3000,7 +3016,7 @@ export default function App() {
             onlyCinema(prev.bhojpuriMovies)
           ),
         };
-        writeApiCache('ott-shelves:v21', payload);
+        writeApiCache('ott-shelves:v22', payload);
         return payload;
       });
       return hasAnyItems;
@@ -3161,7 +3177,7 @@ export default function App() {
         const data = (await res.json()) as { items?: VideoItem[] };
         if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
           setFrameXArrowItems(data.items);
-          writeApiCache('fxaw-catalog-v1', data.items);
+          writeApiCache('fxaw-catalog-v2', data.items);
         }
       } catch {
         // Ignore transient network error; cached items remain visible
@@ -3176,7 +3192,7 @@ export default function App() {
         const data = (await res.json()) as { items?: VideoItem[] };
         if (Array.isArray(data.items) && data.items.length > 0 && !cancelled) {
           setHindiDubMovies((prev) => deduplicateCinemaItems([...data.items!, ...prev]).slice(0, 120));
-          writeApiCache('hindidub-fast-v1', data.items);
+          writeApiCache('hindidub-fast-v2', data.items);
         }
       } catch {
         // Keep cached Hindi Dub items visible
@@ -3830,9 +3846,15 @@ export default function App() {
         const aIsDm = a.id.startsWith('dm-') ? 1 : 0;
         const bIsDm = b.id.startsWith('dm-') ? 1 : 0;
         if (aIsDm !== bIsDm) return aIsDm - bIsDm;
-        const aNoPoster = !a.posterUrl ? 1 : 0;
-        const bNoPoster = !b.posterUrl ? 1 : 0;
+        const aNoPoster = !a.posterUrl || /webp\.iwebp\.store/i.test(a.posterUrl) ? 1 : 0;
+        const bNoPoster = !b.posterUrl || /webp\.iwebp\.store/i.test(b.posterUrl) ? 1 : 0;
         if (aNoPoster !== bNoPoster) return aNoPoster - bNoPoster;
+        const aCam = /\*?\bv\d+cam\b|\bcamrip\b|\bhdtc\b/i.test(a.title) ? 1 : 0;
+        const bCam = /\*?\bv\d+cam\b|\bcamrip\b|\bhdtc\b/i.test(b.title) ? 1 : 0;
+        if (aCam !== bCam) return aCam - bCam;
+        const aDirect = (a.servers ?? []).some((s) => s?.embedUrl && !/^\/api\//i.test(s.embedUrl)) ? 0 : 1;
+        const bDirect = (b.servers ?? []).some((s) => s?.embedUrl && !/^\/api\//i.test(s.embedUrl)) ? 0 : 1;
+        if (aDirect !== bDirect) return aDirect - bDirect;
         const yDiff = inferYearNum(b.year, b.title) - inferYearNum(a.year, a.title);
         if (yDiff !== 0) return yDiff;
         const aDoom = /avengers:\s*doomsday/i.test(a.title) ? 1 : 0;

@@ -2,17 +2,71 @@ import type { VideoItem } from '../types/video.ts';
 import { isHindiCinemaVideo } from '../utils/brandSanitizer.ts';
 import snapshot from './bundledCinemaSnapshot.json';
 
+import freshSnapshot from './bundledFreshSnapshot.json';
+
 interface BundledSnapshotShape {
   shelves: Record<string, string[]>;
   items: VideoItem[];
 }
 
+interface BundledFreshSnapshotShape {
+  generatedAt?: string;
+  frameXArrow?: VideoItem[];
+  hindiDub?: VideoItem[];
+  trending5k?: VideoItem[];
+  ottTrending?: VideoItem[];
+  liveSports?: VideoItem[];
+}
+
+const DEAD_MIRROR_HOST_RE =
+  /(?:rivestream\.app|moviesapi\.club|embed\.su|nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidfast\.(?:pro|vc|in|me)|rozgarlelo\.modiplay\.xyz)/i;
+
+const cleanItemMirrors = (it: VideoItem): VideoItem => ({
+  ...it,
+  servers: Array.isArray(it.servers)
+    ? it.servers.filter((s) => s && s.embedUrl && !DEAD_MIRROR_HOST_RE.test(s.embedUrl))
+    : [],
+});
+
 const typedSnapshot = snapshot as unknown as BundledSnapshotShape;
+const typedFresh = freshSnapshot as unknown as BundledFreshSnapshotShape;
+
+export const BUNDLED_FRAMEX_ITEMS: VideoItem[] = Array.isArray(typedFresh.frameXArrow)
+  ? typedFresh.frameXArrow
+      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-'))
+      .map(cleanItemMirrors)
+  : [];
+
+export const BUNDLED_HINDI_DUB_ITEMS: VideoItem[] = Array.isArray(typedFresh.hindiDub)
+  ? typedFresh.hindiDub
+      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-'))
+      .map(cleanItemMirrors)
+  : [];
+
+export const BUNDLED_TRENDING_5K_ITEMS: VideoItem[] = Array.isArray(typedFresh.trending5k)
+  ? typedFresh.trending5k
+      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-'))
+      .map(cleanItemMirrors)
+  : [];
+
+export const BUNDLED_OTT_TRENDING_ITEMS: VideoItem[] = Array.isArray(typedFresh.ottTrending)
+  ? typedFresh.ottTrending
+      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-'))
+      .map(cleanItemMirrors)
+  : [];
+
+export const BUNDLED_LIVE_SPORTS_ITEMS: VideoItem[] = Array.isArray(typedFresh.liveSports)
+  ? typedFresh.liveSports
+      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-'))
+      .map(cleanItemMirrors)
+  : [];
 
 export const BUNDLED_CINEMA_MOVIES: VideoItem[] = Array.isArray(typedSnapshot.items)
-  ? typedSnapshot.items.filter(
-      (it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-') && isHindiCinemaVideo(it)
-    )
+  ? typedSnapshot.items
+      .filter(
+        (it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-') && isHindiCinemaVideo(it)
+      )
+      .map(cleanItemMirrors)
   : [];
 
 const movieById = new Map<string, VideoItem>();

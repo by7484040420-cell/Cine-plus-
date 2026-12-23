@@ -60,7 +60,7 @@ jobs:
             const { execSync } = require("child_process");
             let commitCount = 0;
             try { commitCount = Number(execSync("git rev-list --count HEAD").toString().trim()) || 0; } catch {}
-            const runNum = Math.max(335, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
+            const runNum = Math.max(336, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
             const sha = String(process.env.SHORT_SHA || "").slice(0, 7);
             const manifest = {
               version: "3.3." + runNum,
@@ -107,7 +107,7 @@ jobs:
             try { commitCount = Number(execSync("git rev-list --count HEAD").toString().trim()) || 0; } catch {}
             const url = (process.env.SERVER_URL || "https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app").replace(/\/+$/, "") + "/api/github/webhook";
             const repo = process.env.REPO_NAME;
-            const buildNum = Math.max(335, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
+            const buildNum = Math.max(336, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
             fetch(url, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
