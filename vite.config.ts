@@ -101,20 +101,18 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." still resolve in production builds.
+      // Exclude unused development screenshots/recordings (assets/aistudio) from
+      // production dist/ so APK assets and OTA bundles stay ~5 MB instead of 55+ MB.
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'strip-unused-aistudio-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          const unusedDir = path.resolve(__dirname, 'dist/assets/aistudio');
+          if (fs.existsSync(unusedDir)) {
+            fs.rmSync(unusedDir, {recursive: true, force: true});
           }
         },
       },

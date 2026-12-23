@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { isNativeCapacitorApp } from './utils/appRuntime.ts';
 import './index.css';
 
 const win = window as unknown as {
@@ -10,29 +11,58 @@ const win = window as unknown as {
   __openframeOnSwUpdateAvailable?: () => void;
 };
 
-const updateSW = registerSW({
-  immediate: true,
-  onNeedRefresh() {
-    win.__openframeOnSwUpdateAvailable?.();
-  },
-  onRegisteredSW(_swUrl, registration) {
-    if (!registration) return;
-    registration.update().catch(() => {});
-    // Periodically check for deployed UI updates for long-lived tabs / installed PWAs
-    window.setInterval(() => {
-      registration.update().catch(() => {});
-    }, 5 * 60 * 1000);
-  },
-});
-
-win.__openframeApplySwUpdate = async () => {
+const purgeLegacySwAndCaches = async () => {
   try {
-    await updateSW(true);
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
+    }
+    if ('caches' in window) {
+      const names = await caches.keys();
+      await Promise.all(
+        names
+          .filter((n) => n.includes('openframe') || n.includes('workbox'))
+          .map((n) => caches.delete(n).catch(() => false))
+      );
+    }
   } catch {
-    // Fall back cleanly
+    // Ignore storage/SW restriction
   }
-  window.location.reload();
 };
+
+if (isNativeCapacitorApp()) {
+  // Never register a Service Worker inside the Capacitor Android APK:
+  // stale SW caches override APK upgrades & OTA updates with old UI/categories.
+  void purgeLegacySwAndCaches();
+  win.__openframeApplySwUpdate = async () => {
+    await purgeLegacySwAndCaches();
+    window.location.reload();
+  };
+} else {
+  const updateSW = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      win.__openframeOnSwUpdateAvailable?.();
+    },
+    onRegisteredSW(_swUrl, registration) {
+      if (!registration) return;
+      registration.update().catch(() => {});
+      // Periodically check for deployed UI updates for long-lived tabs / installed PWAs
+      window.setInterval(() => {
+        registration.update().catch(() => {});
+      }, 5 * 60 * 1000);
+    },
+  });
+
+  win.__openframeApplySwUpdate = async () => {
+    try {
+      await updateSW(true);
+    } catch {
+      // Fall back cleanly
+    }
+    window.location.reload();
+  };
+}
 
 // Keep playback alive on transient promise rejections inside third-party video players
 window.addEventListener('unhandledrejection', (event) => {

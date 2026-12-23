@@ -17879,8 +17879,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   const SHARED_STATE_PATH = resolveSharedStatePath();
 
   const DEFAULT_APP_RELEASE: SharedAppRelease = {
-    version: '3.3.245',
-    buildNumber: 245,
+    version: '3.3.320',
+    buildNumber: 320,
     title: 'CinePulse Update',
     notes:
       'Faster movie playback, improved streaming reliability, and bug fixes for CinePulse.',
@@ -19678,6 +19678,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         const full = path.join(dir, entry.name);
         const relPath = rel ? `${rel}/${entry.name}` : entry.name;
         if (entry.isDirectory()) {
+          if (relPath === 'assets/aistudio' || relPath === 'src/assets') {
+            continue;
+          }
           walkDist(full, relPath);
         } else if (!entry.name.endsWith('.map') && entry.name !== 'ota-manifest.json') {
           try {

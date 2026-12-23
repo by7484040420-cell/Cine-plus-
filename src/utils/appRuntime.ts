@@ -1416,7 +1416,7 @@ export function triggerNativeOtaUpdate(
       const timer = window.setTimeout(() => {
         cleanup();
         resolve({ ok: false, message: 'Update timed out. Check connection and try again.' });
-      }, 90000);
+      }, 180000);
 
       win.__openframeOtaProgress = (pct: number, status: string) => {
         onProgress?.(pct, status);
@@ -1598,8 +1598,8 @@ export function applyViewportMode(_options: { desktopMode: boolean; isFullDispla
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.252';
-export const OPENFRAME_BUILD_NUMBER = 252;
+export const OPENFRAME_APP_VERSION = '3.3.320';
+export const OPENFRAME_BUILD_NUMBER = 320;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 
@@ -1616,7 +1616,21 @@ export function ensureBootCacheCoherence(): void {
     const prev = localStorage.getItem(BOOT_BUILD_STORAGE_KEY);
     if (prev !== String(OPENFRAME_BUILD_NUMBER)) {
       clearCatalogApiCaches();
+      localStorage.removeItem(APPLIED_DIST_HASH_KEY);
+      localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(OPENFRAME_BUILD_NUMBER));
       localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(OPENFRAME_BUILD_NUMBER));
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        void caches
+          .keys()
+          .then((names) =>
+            Promise.all(
+              names
+                .filter((n) => n.includes('openframe') || n.includes('workbox'))
+                .map((n) => caches.delete(n).catch(() => false))
+            )
+          )
+          .catch(() => {});
+      }
     }
   } catch {
     // Ignore storage error

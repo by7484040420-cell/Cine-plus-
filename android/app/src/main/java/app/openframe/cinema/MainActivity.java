@@ -126,13 +126,14 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, DmCacheEntry> dmHlsCache = new HashMap<>();
 
     // Built-in In-App OTA Bundle Updater (Updates UI/Features/TV/Code inside APK with ZERO reinstall)
-    private static final int BUNDLED_APP_BUILD_NUMBER = 249;
+    private static final int BUNDLED_APP_BUILD_NUMBER = 320;
     private static final String OTA_PREFS_NAME = "CinePulseOtaPrefs";
     private static final String OTA_KEY_BUILD = "ota_build_number";
     private static final String OTA_KEY_VERSION = "ota_version";
     private static final String OTA_KEY_APK_UPDATE_TIME = "ota_apk_update_time";
     private ExecutorService otaExecutor = null;
     private volatile boolean otaDownloading = false;
+    private volatile boolean pendingWebViewCacheClear = false;
 
     // Native Google AdMob Engine (App Open + Interstitial + Rewarded Video)
     // Official Google Test IDs are ALWAYS used in debug/development builds;
@@ -713,6 +714,7 @@ public class MainActivity extends BridgeActivity {
                     .putLong(OTA_KEY_APK_UPDATE_TIME, apkUpdateTime)
                     .commit();
                 cleanupAllOtaDirectories();
+                pendingWebViewCacheClear = true;
                 return;
             }
 
@@ -727,6 +729,7 @@ public class MainActivity extends BridgeActivity {
                         .remove(OTA_KEY_BUILD)
                         .remove(OTA_KEY_VERSION)
                         .commit();
+                    pendingWebViewCacheClear = true;
                 }
             }
         } catch (Exception ignored) {}
@@ -802,8 +805,8 @@ public class MainActivity extends BridgeActivity {
         String current = urlStr;
         for (int hop = 0; hop <= 4; hop++) {
             conn = (HttpURLConnection) new URL(current).openConnection();
-            conn.setConnectTimeout(12000);
-            conn.setReadTimeout(25000);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
             conn.setInstanceFollowRedirects(false);
             conn.setRequestProperty("Cache-Control", "no-cache");
             conn.setRequestProperty("User-Agent", MOBILE_CHROME_UA);
@@ -878,6 +881,8 @@ public class MainActivity extends BridgeActivity {
                     String relPath = item.optString("path", "").replace('\\', '/').replaceAll("^/+", "");
                     String fileUrl = item.optString("url", "");
                     if (relPath.isEmpty() || fileUrl.isEmpty() || relPath.contains("..")) continue;
+                    // Never waste mobile bandwidth downloading unused dev screenshots/recordings or duplicate assets
+                    if (relPath.startsWith("assets/aistudio/") || relPath.startsWith("src/assets/")) continue;
 
                     String resolvedFileUrl = new URL(baseCtx, fileUrl).toString();
                     File outFile = new File(stageDir, relPath);
@@ -888,7 +893,20 @@ public class MainActivity extends BridgeActivity {
                     if (parent != null && !parent.exists() && !parent.mkdirs()) {
                         throw new IOException("Could not create directory " + relPath);
                     }
-                    byte[] data = downloadBytesFollowingRedirects(resolvedFileUrl);
+                    byte[] data = null;
+                    IOException lastErr = null;
+                    for (int attempt = 0; attempt < 2; attempt++) {
+                        try {
+                            data = downloadBytesFollowingRedirects(resolvedFileUrl);
+                            lastErr = null;
+                            break;
+                        } catch (IOException dlErr) {
+                            lastErr = dlErr;
+                        }
+                    }
+                    if (data == null) {
+                        throw lastErr != null ? lastErr : new IOException("Failed downloading " + relPath);
+                    }
                     try (FileOutputStream fos = new FileOutputStream(outFile)) {
                         fos.write(data);
                     }
@@ -933,6 +951,10 @@ public class MainActivity extends BridgeActivity {
                 mainHandler.post(() -> {
                     Bridge capBridge = getBridge();
                     if (capBridge != null) {
+                        WebView mainWv = capBridge.getWebView();
+                        if (mainWv != null) {
+                            mainWv.clearCache(true);
+                        }
                         capBridge.setServerBasePath(finalLiveDir.getAbsolutePath());
                     }
                     emitOtaResultToWebView(true, "Updated to v" + (targetVersion != null ? targetVersion : ""));
@@ -2224,6 +2246,10 @@ public class MainActivity extends BridgeActivity {
 
         final WebView webView = capBridge.getWebView();
         if (webView != null) {
+            if (pendingWebViewCacheClear) {
+                pendingWebViewCacheClear = false;
+                webView.clearCache(true);
+            }
             webView.setBackgroundColor(Color.BLACK);
             WebSettings settings = webView.getSettings();
             settings.setJavaScriptEnabled(true);
