@@ -1,8 +1,8 @@
 {
   "version": "3.3.338",
   "buildNumber": 338,
-  "commitSha": "b357e9f",
-  "generatedAt": 1798039216998,
+  "commitSha": "027f2fc",
+  "generatedAt": 1798053366115,
   "files": [
     {
       "path": "apple-touch-icon.png",
@@ -25,14 +25,14 @@
       "size": 578195
     },
     {
-      "path": "assets/index-BKnU7Jjh.css",
-      "url": "assets/index-BKnU7Jjh.css",
-      "size": 144382
+      "path": "assets/index-1sT62ISD.css",
+      "url": "assets/index-1sT62ISD.css",
+      "size": 144547
     },
     {
-      "path": "assets/index-haevNbPD.js",
-      "url": "assets/index-haevNbPD.js",
-      "size": 1772058
+      "path": "assets/index-BzMji5of.js",
+      "url": "assets/index-BzMji5of.js",
+      "size": 1773167
     },
     {
       "path": "assets/live_news_desk_1796662538667-zdM8GpeQ.jpg",
@@ -60,11 +60,6 @@
       "size": 5653
     },
     {
-      "path": "icon.svg",
-      "url": "icon.svg",
-      "size": 1304
-    },
-    {
       "path": "index.html",
       "url": "index.html",
       "size": 3253
@@ -75,24 +70,9 @@
       "size": 817
     },
     {
-      "path": "pwa-192x192.png",
-      "url": "pwa-192x192.png",
-      "size": 38800
-    },
-    {
-      "path": "pwa-512x512.png",
-      "url": "pwa-512x512.png",
-      "size": 229489
-    },
-    {
-      "path": "pwa-maskable-512x512.png",
-      "url": "pwa-maskable-512x512.png",
-      "size": 229489
-    },
-    {
       "path": "sw.js",
       "url": "sw.js",
-      "size": 3320
+      "size": 2849
     },
     {
       "path": "workbox-5a76e2bc.js",
