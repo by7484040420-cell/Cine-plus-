@@ -1,0 +1,38 @@
+<resources>
+    <string name="app_name">CinePulse</string>
+    <string name="tagline">Cinema, Live TV &amp; Watch Party</string>
+
+    <!-- Navigation -->
+    <string name="nav_browse">Browse</string>
+    <string name="nav_reels">Reels</string>
+    <string name="nav_social">Social</string>
+    <string name="nav_party">Party</string>
+    <string name="nav_library">Library</string>
+
+    <!-- Actions -->
+    <string name="action_watch_now">Watch Now</string>
+    <string name="action_add_video">Add Video</string>
+    <string name="action_watchlist">Watchlist</string>
+    <string name="action_saved">Saved</string>
+    <string name="action_download">Download</string>
+    <string name="action_party">Watch Party</string>
+    <string name="action_share">Share</string>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_close">Close</string>
+    <string name="action_back">Back</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Search & Browse -->
+    <string name="search_hint">Search movies, cricket, news, shows…</string>
+    <string name="offline_banner">Offline mode — showing bundled catalog &amp; saved library</string>
+
+    <!-- Library Sub-tabs -->
+    <string name="lib_watchlist">Watchlist</string>
+    <string name="lib_downloads">Downloads</string>
+    <string name="lib_dub">Live Dub</string>
+    <string name="lib_admin">Settings</string>
+</resources>

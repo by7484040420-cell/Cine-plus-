@@ -1,6 +1,6 @@
 {
-  "name": "CinePulse — Cinema, Live TV & Watch Party",
-  "description": "CinePulse: Live TV shows, movies, cricket, Watch Party video call & SMS, and offline downloads with automatic in-app updates.",
+  "name": "CinePulse",
+  "description": "CinePulse: Cinema, Live TV, cricket, Watch Party video call & chat, reels, and offline downloads.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

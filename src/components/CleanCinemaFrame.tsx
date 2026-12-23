@@ -376,16 +376,26 @@ export function CleanCinemaFrame({
             // @ts-expect-error fetchpriority is supported in Chromium/WebView
             fetchpriority="high"
             onLoad={() => {
-              // Anti-self-embed guard: NEVER let CinePulse render inside a video/match iframe!
+              // Anti-self-embed & 404 "Not found" guard: auto-switch to the next backup server immediately
               try {
                 const doc = iframeRef.current?.contentDocument;
-                if (doc && (doc.getElementById('root') || /\b(cinepulse|openframe)\b/i.test(doc.title || ''))) {
-                  setFrameErrored(true);
-                  if (!blockedNotifiedRef.current) {
-                    blockedNotifiedRef.current = true;
-                    onAutoBlockedRef.current?.();
+                if (doc) {
+                  const bodyText = (doc.body?.innerText || '').trim();
+                  const isSelfEmbed = Boolean(doc.getElementById('root') || /\b(cinepulse|openframe)\b/i.test(doc.title || ''));
+                  const isNotFoundPage =
+                    bodyText.length > 0 &&
+                    bodyText.length < 180 &&
+                    /^(?:not found|404\b|error\s*404|video\s*(?:not\s*found|unavailable)|page\s*not\s*found|no\s*sources?\s*found)/i.test(
+                      bodyText
+                    );
+                  if (isSelfEmbed || isNotFoundPage) {
+                    setFrameErrored(true);
+                    if (!blockedNotifiedRef.current) {
+                      blockedNotifiedRef.current = true;
+                      onAutoBlockedRef.current?.(isNotFoundPage ? 404 : undefined);
+                    }
+                    return;
                   }
-                  return;
                 }
               } catch {
                 // Cross-origin frame — safe (not self-embedded)

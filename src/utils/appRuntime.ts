@@ -355,13 +355,35 @@ export function buildVerifiedMovieMirrors(
       quality: 'Auto',
     },
     {
-      id: `srv-vssh-${cleanImdb}`,
-      label: 'Mirror · Backup',
+      id: `srv-vc-${cleanImdb}`,
+      label: 'Mirror · VidCore Backup',
       embedUrl: isSeries
-        ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}`
-        : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
-      sourceUrl: srcUrl,
-      sourceHost: 'vidsrc.sh',
+        ? `https://vidcore.net/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vidcore.net/movie/${cleanImdb}`,
+      sourceUrl: 'https://vidcore.net/',
+      sourceHost: 'vidcore.net',
+      kind: 'iframe',
+      quality: 'Auto',
+    },
+    {
+      id: `srv-vj-${cleanImdb}`,
+      label: 'Mirror · VidJoy Backup',
+      embedUrl: isSeries
+        ? `https://vidjoy.pro/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vidjoy.pro/embed/movie/${cleanImdb}`,
+      sourceUrl: 'https://vidjoy.pro/',
+      sourceHost: 'vidjoy.pro',
+      kind: 'iframe',
+      quality: 'Auto',
+    },
+    {
+      id: `srv-vf-${cleanImdb}`,
+      label: 'Mirror · VidFast Backup',
+      embedUrl: isSeries
+        ? `https://vidfast.pro/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vidfast.pro/movie/${cleanImdb}`,
+      sourceUrl: 'https://vidfast.pro/',
+      sourceHost: 'vidfast.pro',
       kind: 'iframe',
       quality: 'Auto',
     }
@@ -391,6 +413,8 @@ export function buildVerifiedTmdbMirrors(
     { id: `srv-tm-vj-${id}`, label: 'Mirror · VidJoy HD', embedUrl: `https://vidjoy.pro/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidjoy.pro/', sourceHost: 'vidjoy.pro', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-vf-${id}`, label: 'Mirror · VidFast HD', embedUrl: `https://vidfast.pro/${p}/${id}${epPath}`, sourceUrl: 'https://vidfast.pro/', sourceHost: 'vidfast.pro', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-vl-${id}`, label: 'Mirror · VidLink HD', embedUrl: `https://vidlink.pro/${p}/${id}${epPath}`, sourceUrl: 'https://vidlink.pro/', sourceHost: 'vidlink.pro', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-hn-${id}`, label: 'Mirror · HnEmbed HD', embedUrl: `https://hnembed.cc/embed/${p}/${id}${epPath}`, sourceUrl: 'https://hnembed.cc/', sourceHost: 'hnembed.cc', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-vspm-${id}`, label: 'Mirror · VidSrc.pm HD', embedUrl: `https://vidsrc.pm/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidsrc.pm/', sourceHost: 'vidsrc.pm', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-ae-${id}`, label: 'Mirror · AutoEmbed', embedUrl: isSeries ? `https://autoembed.me/tv/tmdb/${id}${epDash}` : `https://autoembed.me/movie/tmdb/${id}`, sourceUrl: 'https://autoembed.me/', sourceHost: 'autoembed.me', kind: 'iframe', quality: 'Auto' },
   ];
 }

@@ -600,12 +600,12 @@ export function TheaterPlayer({
   }, []);
 
   const allServers = useMemo(() => {
-    const baseList = [...video.servers, ...resolvedServers];
-    // Immediately synthesize full TBCPL-ecosystem backup mirrors in 0ms whenever an IMDb or TMDB ID is present
-    if (!isLiveSportsMatch && baseList.length < 4) {
+    const baseList = sanitizeEmbedServers([...video.servers, ...resolvedServers], video.imdbId);
+    // Always synthesize full backup mirrors whenever fewer than 6 healthy mirrors remain after dead-host cleanup
+    if (!isLiveSportsMatch && baseList.length < 6) {
       const imdbCandidate =
         (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) ? video.imdbId.trim().toLowerCase() : '') ||
-        baseList
+        [...video.servers, ...resolvedServers]
           .map((s) => `${s.embedUrl || ''} ${s.sourceUrl || ''}`.match(/\b(tt\d{6,10})\b/i)?.[1])
           .find(Boolean)
           ?.toLowerCase() ||
@@ -683,7 +683,7 @@ export function TheaterPlayer({
       const bHi = isHindiPreferredServer(b) ? 0 : 1;
       return aHi - bHi;
     });
-  }, [video.servers, video.imdbId, resolvedServers, isLiveSportsMatch, isFallbackTvServer]);
+  }, [video.servers, video.imdbId, video.tmdbId, video.category, video.id, video.description, resolvedServers, isLiveSportsMatch, isFallbackTvServer]);
 
   const activeVideoIdRef = useRef(video.id);
   const videoServersRef = useRef(video.servers);
