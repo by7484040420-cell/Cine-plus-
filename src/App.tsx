@@ -988,33 +988,47 @@ export default function App() {
   }, []);
 
   const checkLatestReleaseNow = useCallback(async () => {
-    let appliedRelease = false;
-    try {
-      await resolveActiveCloudOrigin();
-      const res = await fetch(apiUrl(`/api/app-update?_t=${Date.now()}`), {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(4500),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          release?: AppReleaseInfo;
-          catalogRevision?: number;
-          domainConfig?: DomainConfig;
-        };
+    const pickBestRelease = async () => {
+      let serverRelease: AppReleaseInfo | null = null;
+      let githubRelease: AppReleaseInfo | null = null;
+
+      await resolveActiveCloudOrigin().catch(() => {});
+
+      const [serverResult, githubResult] = await Promise.allSettled([
+        fetch(apiUrl(`/api/app-update?_t=${Date.now()}`), {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(4500),
+        }).then(async (res) => {
+          if (!res.ok) return null;
+          return (await res.json()) as {
+            release?: AppReleaseInfo;
+            catalogRevision?: number;
+            domainConfig?: DomainConfig;
+          };
+        }),
+        fetch(`${GITHUB_OTA_FALLBACK_MANIFEST}?_t=${Date.now()}`, {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(4500),
+        }).then(async (res) => {
+          if (!res.ok) return null;
+          return (await res.json()) as Partial<AppReleaseInfo> & {
+            zipUrl?: string;
+            publishedAt?: string;
+          };
+        }),
+      ]);
+
+      if (serverResult.status === 'fulfilled' && serverResult.value) {
+        const data = serverResult.value;
         const serverBuild =
           data.release && typeof data.release.buildNumber === 'number'
             ? data.release.buildNumber
             : 0;
         if (data.release && typeof data.release.buildNumber === 'number') {
-          appliedRelease = true;
-          const cleanRelease = sanitizeAppReleaseInfo({
+          serverRelease = sanitizeAppReleaseInfo({
             ...data.release,
             forceUpdate: true,
           });
-          setLatestRelease(cleanRelease);
-          if (cleanRelease.buildNumber > getInstalledBuildNumber()) {
-            setUpdateBannerDismissed(false);
-          }
         }
         if (
           typeof data.catalogRevision === 'number' &&
@@ -1030,23 +1044,11 @@ export default function App() {
           }
         }
       }
-    } catch {
-      // Fall back to GitHub OTA manifest below
-    }
 
-    if (!appliedRelease) {
-      try {
-        const fallbackRes = await fetch(`${GITHUB_OTA_FALLBACK_MANIFEST}?_t=${Date.now()}`, {
-          cache: 'no-store',
-          signal: AbortSignal.timeout(4500),
-        });
-        if (!fallbackRes.ok) return;
-        const m = (await fallbackRes.json()) as Partial<AppReleaseInfo> & {
-          zipUrl?: string;
-          publishedAt?: string;
-        };
+      if (githubResult.status === 'fulfilled' && githubResult.value) {
+        const m = githubResult.value;
         if (typeof m.buildNumber === 'number' && typeof m.version === 'string') {
-          setLatestRelease({
+          githubRelease = sanitizeAppReleaseInfo({
             buildNumber: m.buildNumber,
             version: m.version,
             title:
@@ -1060,13 +1062,29 @@ export default function App() {
             updatedAt: Date.now(),
             forceUpdate: true,
           });
-          if (m.buildNumber > getInstalledBuildNumber()) {
-            setUpdateBannerDismissed(false);
-          }
         }
-      } catch {
-        // Ignore transient offline errors
       }
+
+      const bestRelease =
+        serverRelease && githubRelease
+          ? githubRelease.buildNumber > serverRelease.buildNumber
+            ? githubRelease
+            : serverRelease
+          : serverRelease || githubRelease;
+
+      if (bestRelease) {
+        setLatestRelease(bestRelease);
+        const installedBuild = getInstalledBuildNumber();
+        if (bestRelease.buildNumber > installedBuild) {
+          setUpdateBannerDismissed(false);
+        }
+      }
+    };
+
+    try {
+      await pickBestRelease();
+    } catch {
+      // Ignore transient offline errors
     }
   }, [syncSharedFromServer]);
 
@@ -1116,26 +1134,56 @@ export default function App() {
       return;
     }
 
-    // Do NOT mark build as seen or hide the mandatory popup BEFORE the reload finishes!
-    // If reload fails or device is offline, popup stays locked on screen with Retry.
+    // Offline guard: keep hard lock active until internet returns
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setOtaUpdating(false);
+      setOtaErrorText('No internet connection. Please connect to internet to finish the mandatory update.');
+      return;
+    }
+
+    const prevSeenBuild = getSeenAppBuild();
+    const prevHash = getAppliedDistHash();
     try {
+      setOtaProgressPct(35);
+      setOtaStatusText('Syncing latest CinePulse bundle...');
       await syncSharedFromServer();
-      await applyAppUpdateReload();
+      setOtaProgressPct(75);
+      setOtaStatusText('Installing update and restarting...');
+      // Record target web build/hash right before reload so a web bundle with a static compiled
+      // OPENFRAME_BUILD_NUMBER reloads cleanly once without looping, while reverting on error.
       if (latestRelease) {
         setSeenAppBuild(latestRelease.buildNumber);
         setSeenBuildNumber(latestRelease.buildNumber);
         if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
       }
       setSwUpdateReady(false);
+      await applyAppUpdateReload();
       setOtaUpdating(false);
     } catch {
+      if (latestRelease) {
+        setSeenAppBuild(prevSeenBuild);
+        setSeenBuildNumber(prevSeenBuild);
+        if (prevHash) setAppliedDistHash(prevHash);
+      }
       setOtaUpdating(false);
       setOtaErrorText('Update could not complete. Please check your internet and tap Retry.');
     }
   }, [otaUpdating, latestRelease, syncSharedFromServer]);
 
+  const effectiveInstalledOrAppliedBuild = hasNativeOtaEngine()
+    ? getInstalledBuildNumber()
+    : Math.max(getInstalledBuildNumber(), seenBuildNumber);
+  const currentAppliedHash = hasNativeOtaEngine() ? '' : getAppliedDistHash();
+  const isDistHashChanged = Boolean(
+    !hasNativeOtaEngine() &&
+      latestRelease?.distHash &&
+      currentAppliedHash &&
+      latestRelease.distHash !== currentAppliedHash
+  );
   const isMandatoryUpdateActive = Boolean(
-    swUpdateReady || (latestRelease && latestRelease.buildNumber > seenBuildNumber)
+    swUpdateReady ||
+      isDistHashChanged ||
+      (latestRelease && latestRelease.buildNumber > effectiveInstalledOrAppliedBuild)
   );
 
   const isUserBusyInMedia = Boolean(
@@ -1149,18 +1197,20 @@ export default function App() {
   // Fast Mandatory In-App OTA Update across ALL apps (Android APK, PWA, & Web)
   useEffect(() => {
     if (otaUpdating) return;
-    const isNative = hasNativeOtaEngine();
+    if (!isMandatoryUpdateActive) return;
 
-    if (isNative) {
-      if (!latestRelease || latestRelease.buildNumber <= seenBuildNumber) return;
-      const now = Date.now();
+    const targetBuild = latestRelease?.buildNumber ?? effectiveInstalledOrAppliedBuild;
+    const targetHash = latestRelease?.distHash ?? '';
+    const now = Date.now();
+
+    if (hasNativeOtaEngine()) {
+      if (!latestRelease || latestRelease.buildNumber <= getInstalledBuildNumber()) return;
       if (
         autoOtaAttemptedBuildRef.current >= latestRelease.buildNumber &&
-        now - lastOtaAttemptTimeRef.current < 20_000
+        now - lastOtaAttemptTimeRef.current < 15_000
       ) {
         return;
       }
-
       autoOtaAttemptedBuildRef.current = latestRelease.buildNumber;
       lastOtaAttemptTimeRef.current = now;
       const timer = window.setTimeout(() => {
@@ -1169,24 +1219,6 @@ export default function App() {
       return () => window.clearTimeout(timer);
     }
 
-    // On a fresh Web session (no cached distHash yet and no waiting SW), record the current server bundle hash.
-    const savedHash = getAppliedDistHash();
-    if (latestRelease && !savedHash && !swUpdateReady) {
-      if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
-      setSeenAppBuild(latestRelease.buildNumber);
-      setSeenBuildNumber(latestRelease.buildNumber);
-      return;
-    }
-
-    const distChanged = Boolean(
-      latestRelease?.distHash && savedHash && latestRelease.distHash !== savedHash
-    );
-    const buildAhead = Boolean(latestRelease && latestRelease.buildNumber > seenBuildNumber);
-    if (!swUpdateReady && !buildAhead && !distChanged) return;
-    // Mandatory update stays enforced whenever a new CinePulse version is ready
-
-    const targetBuild = latestRelease?.buildNumber ?? seenBuildNumber;
-    const targetHash = latestRelease?.distHash ?? '';
     if (
       !swUpdateReady &&
       autoOtaAttemptedBuildRef.current >= targetBuild &&
@@ -1197,15 +1229,16 @@ export default function App() {
 
     autoOtaAttemptedBuildRef.current = targetBuild;
     if (targetHash) autoOtaAttemptedHashRef.current = targetHash;
-    lastOtaAttemptTimeRef.current = Date.now();
+    lastOtaAttemptTimeRef.current = now;
 
     const timer = window.setTimeout(() => {
       void handleApplyAppUpdate();
-    }, 250);
+    }, 350);
     return () => window.clearTimeout(timer);
   }, [
+    isMandatoryUpdateActive,
     latestRelease,
-    seenBuildNumber,
+    effectiveInstalledOrAppliedBuild,
     swUpdateReady,
     otaUpdating,
     isUserBusyInMedia,
@@ -1456,12 +1489,26 @@ export default function App() {
     };
   }, []);
 
-  // Lock body scroll, Escape key, browser history Back, and Android Capacitor backbutton during mandatory update
+  // Hard-lock media, body scroll, keys, context menu, browser history Back, and Android backbutton during mandatory update
   useEffect(() => {
     if (!isMandatoryUpdateActive) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.history.pushState({ ofUpdateLock: true }, '');
+
+    const pauseAllMedia = () => {
+      document.querySelectorAll('video, audio').forEach((el) => {
+        try {
+          const media = el as HTMLMediaElement;
+          media.muted = true;
+          media.pause();
+        } catch {
+          // Ignore individual media element restrictions
+        }
+      });
+    };
+    pauseAllMedia();
+
     const blockKeys = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === 'BrowserBack') {
         e.preventDefault();
@@ -1472,14 +1519,28 @@ export default function App() {
       e.preventDefault();
       e.stopPropagation();
     };
+    const blockContext = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const onOnlineRetry = () => {
+      if (otaErrorText && !otaUpdating) {
+        void handleApplyAppUpdate();
+      }
+    };
+
     window.addEventListener('keydown', blockKeys, true);
+    window.addEventListener('contextmenu', blockContext, true);
+    window.addEventListener('online', onOnlineRetry);
     document.addEventListener('backbutton', blockBack, true);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', blockKeys, true);
+      window.removeEventListener('contextmenu', blockContext, true);
+      window.removeEventListener('online', onOnlineRetry);
       document.removeEventListener('backbutton', blockBack, true);
     };
-  }, [isMandatoryUpdateActive]);
+  }, [isMandatoryUpdateActive, otaErrorText, otaUpdating, handleApplyAppUpdate]);
 
   useEffect(() => {
     if (canStepBack || isMandatoryUpdateActive) {
@@ -5053,8 +5114,7 @@ export default function App() {
   }, []);
 
   const totalNotifications =
-    social.totalUnreadSms +
-    (latestRelease && latestRelease.buildNumber > seenBuildNumber ? 1 : 0);
+    social.totalUnreadSms + (isMandatoryUpdateActive ? 1 : 0);
 
   return (
     <div
@@ -5182,7 +5242,7 @@ export default function App() {
                   </button>
                 )}
 
-                {latestRelease && latestRelease.buildNumber > seenBuildNumber && (
+                {isMandatoryUpdateActive && latestRelease && (
                   <button
                     type="button"
                     onClick={() => {
@@ -5683,8 +5743,10 @@ export default function App() {
             onOpenFeedManager={() => setFeedModalOpen(true)}
             onReleasePublished={(rel) => {
               setLatestRelease(rel);
-              setSeenAppBuild(rel.buildNumber);
-              setSeenBuildNumber(rel.buildNumber);
+              if (!hasNativeOtaEngine()) {
+                setSeenAppBuild(rel.buildNumber);
+                setSeenBuildNumber(rel.buildNumber);
+              }
             }}
             onAdConfigUpdated={setAdConfig}
             onDomainConfigUpdated={setDomainConfig}
@@ -8415,14 +8477,16 @@ export default function App() {
         onClearNotice={social.clearCallNotice}
       />
 
-      {(swUpdateReady ||
-        (latestRelease && latestRelease.buildNumber > seenBuildNumber)) && (
+      {isMandatoryUpdateActive && (
           <div
             role="dialog"
             aria-modal="true"
             aria-label="CinePulse Update Required"
-            onClick={(e) => e.stopPropagation()}
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#050507] p-5 select-none touch-none"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            className="fixed inset-0 z-[99999] flex items-center justify-center bg-black p-5 select-none touch-none"
           >
             <div className="w-full max-w-md rounded-3xl border border-rose-500/60 bg-zinc-950 p-6 sm:p-8 shadow-[0_28px_90px_-12px_rgba(225,29,72,0.65)] space-y-5 text-center">
               <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-rose-500/50 bg-zinc-900 shadow-lg shadow-rose-900/40">

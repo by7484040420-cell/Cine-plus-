@@ -83,6 +83,28 @@ export function isHindiSafeServer(srv: { label?: string; embedUrl?: string; sour
   return true;
 }
 
+export function hasExplicitHindiTag(text: string | undefined): boolean {
+  if (!text) return false;
+  return HINDI_INDICATOR_RE.test(text);
+}
+
+export function isExplicitlyNonHindi(item: {
+  title?: string;
+  description?: string;
+  channel?: string;
+}): boolean {
+  const title = item.title ?? '';
+  const hay = `${title} ${item.description ?? ''} ${item.channel ?? ''}`;
+  if (NON_HINDI_JUNK_TITLE_RE.test(title) || GAMING_VIDEO_RE.test(`${title} ${item.channel ?? ''}`)) {
+    return true;
+  }
+  const hasHindi = HINDI_INDICATOR_RE.test(hay);
+  if (HARD_NON_HINDI_ONLY_RE.test(hay)) return true;
+  if (CJK_SCRIPT_RE.test(title) && !hasHindi) return true;
+  if (NON_HINDI_LANGUAGE_RE.test(hay) && !hasHindi) return true;
+  return false;
+}
+
 export function isHindiCinemaVideo(item: {
   id: string;
   title?: string;

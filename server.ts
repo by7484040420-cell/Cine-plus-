@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process';
 import { GoogleGenAI, LiveServerMessage, Modality, Type } from '@google/genai';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { deduplicateCinemaItems, getCanonicalMovieTitleKey } from './src/utils/movieDedupe.ts';
-import { isHindiCinemaVideo, isHindiSafeServer, isNonMovieTrailerOrNewsTitle, isStrictNewTrendingMovie } from './src/utils/brandSanitizer.ts';
+import { hasExplicitHindiTag, isExplicitlyNonHindi, isHindiCinemaVideo, isHindiSafeServer, isNonMovieTrailerOrNewsTitle, isStrictNewTrendingMovie } from './src/utils/brandSanitizer.ts';
 import { isSameMovieIdentity, isStrictTitleMatch, normalizeMovieSearchTitle } from './src/utils/titleMatch.ts';
 import { detectStreamCodecTag } from './src/utils/codecCapabilities.ts';
 
@@ -3442,9 +3442,9 @@ async function startServer() {
           ? [`/series/${cleanKey}`]
           : [`/${cleanKey}`, `/series/${cleanKey}`];
 
-      const discoveredOrigin = await resolveActiveHdPlayDomain().catch(() => 'https://hdplay4u.tv');
+      const discoveredOrigin = await resolveActiveHdPlayDomain().catch(() => 'https://hdplay4u.net');
       const originsToTry = Array.from(
-        new Set(['https://hdplay4u.tv', discoveredOrigin].filter((o) => !/hdplay4u\.live/i.test(o)))
+        new Set(['https://hdplay4u.net', discoveredOrigin].filter((o) => !/hdplay4u\.live/i.test(o)))
       );
 
       for (const origin of originsToTry) {
@@ -8363,7 +8363,6 @@ async function startServer() {
     { id: 'tb-meowtv', name: 'MeowTV', url: 'https://meowtv.ru/', category: 'movies', host: 'meowtv.ru' },
     { id: 'tb-cinelite', name: 'Cinelite', url: 'https://cinelite.st/', category: 'movies', host: 'cinelite.st' },
     { id: 'tb-rivo', name: 'rivo', url: 'https://rivo.st/', category: 'movies', host: 'rivo.st' },
-    { id: 'tb-rivestream', name: 'RiveStream', url: 'https://www.rivestream.app/', category: 'movies', host: 'rivestream.app' },
     { id: 'tb-flickystream', name: 'FlickyStream', url: 'https://flickystream.mov/', category: 'movies', host: 'flickystream.mov' },
     { id: 'tb-cinemabz', name: 'CinemaBZ', url: 'https://cinema.bz/', category: 'movies', host: 'cinema.bz' },
     { id: 'tb-primeflix', name: 'primeflix', url: 'https://primeflix.to/', category: 'movies', host: 'primeflix.to' },
@@ -8416,7 +8415,6 @@ async function startServer() {
     { id: 'tb-istreameast', name: 'iStreamEast', url: 'https://streameast.cool/', category: 'livetv', host: 'streameast.cool' },
     { id: 'tb-sportsurge', name: 'SportSurge', url: 'https://v2.sportsurge.net/', category: 'livetv', host: 'v2.sportsurge.net' },
     { id: 'tb-tvgarden', name: 'TV Garden', url: 'https://famelack.com/', category: 'livetv', host: 'famelack.com' },
-    { id: 'tb-rivesports', name: 'RiveStream Sports', url: 'https://www.rivestream.app/', category: 'livetv', host: 'rivestream.app' },
     { id: 'tb-sportsbite', name: 'Sportsbite', url: 'https://sportsbite.org/', category: 'livetv', host: 'sportsbite.org' },
     { id: 'tb-stmify', name: 'Stmify', url: 'https://stmify.com/', category: 'livetv', host: 'stmify.com' },
     { id: 'tb-ppvto', name: 'ppv.to', url: 'https://ppv.st/', category: 'livetv', host: 'ppv.st' },
@@ -8974,6 +8972,12 @@ async function startServer() {
       const wantFilmyFly = (source === 'all' || source === 'cinema' || source === 'filmyfly') && page <= 25;
       const wantRedFlix = (source === 'all' || source === 'cinema' || source === 'redflix') && page <= 20;
       const wantNet27 = (source === 'all' || source === 'cinema' || source === 'net27') && page <= 5;
+      const wantMultiMovies =
+        (source === 'all' || source === 'cinema' || source === 'multimovies') &&
+        cat !== 'bhojpuri_movies' &&
+        cat !== 'punjabi' &&
+        letter === 'ALL' &&
+        page <= 30;
       const wantArchive = source === 'all' || source === 'archive';
       const wantPeertube = (source === 'all' || source === 'peertube') && page <= 40;
       const wantDailymotion = source === 'all' || source === 'dailymotion';
@@ -8990,7 +8994,7 @@ async function startServer() {
         ? `${userQuery || ''} ${year}`.trim()
         : userQuery;
 
-      const [hdPlayRes, bbEpisodes, hdHubRes, vegaRes, filmyFlyRes, redFlixRes, net27Res, thirdPartyRes, archiveRes, ptRes, dmItems] = await Promise.all([
+      const [hdPlayRes, bbEpisodes, hdHubRes, vegaRes, filmyFlyRes, redFlixRes, net27Res, multiMoviesRes, thirdPartyRes, archiveRes, ptRes, dmItems] = await Promise.all([
         wantHdPlay
           ? fetchHdPlay4uCatalog({
               q: userQuery,
@@ -9048,6 +9052,14 @@ async function startServer() {
               page,
             }).catch(() => ({ items: [], hasMore: false, totalCount: 0 }))
           : Promise.resolve({ items: [], hasMore: false, totalCount: 0 }),
+        wantMultiMovies
+          ? fetchMultiMoviesCatalogItems({
+              page,
+              type: cat === 'webseries' ? 'tv' : 'all',
+              q: userQuery,
+              limit: source === 'multimovies' ? 24 : 16,
+            }).catch(() => ({ items: [], hasMore: false }))
+          : Promise.resolve({ items: [], hasMore: false }),
         wantThirdParty
           ? fetchThirdPartyWorldCinemaCatalog({
               q: userQuery || (/^\d{4}$/.test(year) ? year : ''),
@@ -9156,6 +9168,7 @@ async function startServer() {
         return arr.filter(
           (it) =>
             (bypassTitleFilter || !isNonMovieTrailerOrNewsTitle(it.title)) &&
+            !isExplicitlyNonHindi(it) &&
             (allowGlobalArchive || isHindiCinemaVideo(it)) &&
             matchesAZLetter(it.title, letter) &&
             matchesYearFilter(it.year, it.title, year) &&
@@ -9167,10 +9180,14 @@ async function startServer() {
       const hdHubItems = filterItems(hdHubRes.items ?? []);
       const vegaItems = filterItems(vegaRes.items ?? []);
       const filmyFlyItems = filterItems(filmyFlyRes.items ?? [], source === 'filmyfly');
-      const redFlixItems = filterItems(redFlixRes.items ?? [], true);
+      const redFlixItems = filterItems(redFlixRes.items ?? [], source === 'redflix');
       const net27Items = filterItems(net27Res.items ?? [], true);
-      const thirdPartyItems = filterItems(thirdPartyRes.items ?? [], true);
-      const archiveItems = filterItems(archiveRes.items ?? [], source === 'archive' || cat === 'all');
+      const multiMoviesItems = filterItems(
+        (multiMoviesRes.items ?? []) as Array<{ id: string; title: string; year?: string; category: string; description?: string; channel?: string; servers: Array<{ embedUrl: string; sourceUrl: string; kind?: string }> }>,
+        source === 'multimovies' || source === 'all' || source === 'cinema'
+      );
+      const thirdPartyItems = filterItems(thirdPartyRes.items ?? [], source === 'thirdparty');
+      const archiveItems = filterItems(archiveRes.items ?? [], source === 'archive');
       const ptItems = filterItems(ptRes);
       const dmFiltered = filterItems(dmItems, isBiggBossQuery, isBiggBossQuery);
 
@@ -9181,6 +9198,7 @@ async function startServer() {
         imdbId?: string;
         rating?: string;
         posterUrl?: string;
+        description?: string;
         servers: Array<{ embedUrl: string; sourceUrl: string; kind?: string }>;
         category: string;
       }> = [];
@@ -9191,18 +9209,20 @@ async function startServer() {
         filmyFlyItems.length,
         redFlixItems.length,
         net27Items.length,
+        multiMoviesItems.length,
         thirdPartyItems.length,
         archiveItems.length,
         ptItems.length,
         dmFiltered.length
       );
       for (let i = 0; i < maxLen; i++) {
-        if (i < hdPlayItems.length) interleaved.push(hdPlayItems[i]);
         if (i < vegaItems.length) interleaved.push(vegaItems[i]);
         if (i < hdHubItems.length) interleaved.push(hdHubItems[i]);
         if (i < filmyFlyItems.length) interleaved.push(filmyFlyItems[i]);
-        if (i < redFlixItems.length) interleaved.push(redFlixItems[i]);
+        if (i < hdPlayItems.length) interleaved.push(hdPlayItems[i]);
+        if (i < multiMoviesItems.length) interleaved.push(multiMoviesItems[i]);
         if (i < net27Items.length) interleaved.push(net27Items[i]);
+        if (i < redFlixItems.length) interleaved.push(redFlixItems[i]);
         if (i < thirdPartyItems.length) interleaved.push(thirdPartyItems[i]);
         if (i < archiveItems.length) interleaved.push(archiveItems[i]);
         if (i < ptItems.length) interleaved.push(ptItems[i]);
@@ -9222,7 +9242,7 @@ async function startServer() {
           const saved = sharedById.get(it.id);
           if (saved && Array.isArray(saved.servers) && saved.servers.length > 0) {
             const firstSaved = saved.servers[0]?.embedUrl || '';
-            if (/(?:vidprime\.top|autoembed\.me|framextv\.app|embed\.vidrift\.net|streams\.theneozen\.com|archive\.org\/download|stream\/hdplay|stream\/dm-hls|stream\/vidaraa)/i.test(firstSaved)) {
+            if (/(?:vidprime\.top|autoembed\.me|framextv\.app|embed\.vidrift\.net|streams\.theneozen\.com|2embed\.cc|vidcore\.io|vidsrc\.to|archive\.org\/download|stream\/hdplay|stream\/dm-hls|stream\/vidaraa)/i.test(firstSaved)) {
               return { ...it, servers: saved.servers };
             }
           }
@@ -9233,12 +9253,22 @@ async function startServer() {
         finalItems.sort((a, b) => {
           const scoreDiff = scoreSearchTitleRelevance(userQuery, b.title) - scoreSearchTitleRelevance(userQuery, a.title);
           if (scoreDiff !== 0) return scoreDiff;
+          const aHi = hasExplicitHindiTag(`${a.title} ${a.description || ''}`) ? 1 : 0;
+          const bHi = hasExplicitHindiTag(`${b.title} ${b.description || ''}`) ? 1 : 0;
+          if (aHi !== bHi) return bHi - aHi;
           const aDirect = a.servers?.[0]?.kind === 'video' ? 1 : 0;
           const bDirect = b.servers?.[0]?.kind === 'video' ? 1 : 0;
           return bDirect - aDirect;
         });
       } else if (letter !== 'ALL') {
         finalItems.sort((a, b) => a.title.localeCompare(b.title));
+      } else if (source === 'all' || source === 'cinema') {
+        // Keep explicit Hindi/Hindi Dub movies at the top of the shelf
+        finalItems.sort((a, b) => {
+          const aHi = hasExplicitHindiTag(`${a.title} ${a.description || ''}`) ? 1 : 0;
+          const bHi = hasExplicitHindiTag(`${b.title} ${b.description || ''}`) ? 1 : 0;
+          return bHi - aHi;
+        });
       }
       const hasMore =
         Boolean(hdPlayRes.hasMore) ||
@@ -9247,6 +9277,7 @@ async function startServer() {
         Boolean(filmyFlyRes.hasMore) ||
         Boolean(redFlixRes.hasMore) ||
         Boolean(net27Res.hasMore) ||
+        Boolean(multiMoviesRes.hasMore) ||
         Boolean(thirdPartyRes.hasMore) ||
         Boolean(archiveRes.hasMore) ||
         ptItems.length >= 8 ||
@@ -9259,6 +9290,7 @@ async function startServer() {
         (filmyFlyRes.totalCount || filmyFlyItems.length) +
         (redFlixRes.totalCount || redFlixItems.length) +
         (net27Res.totalCount || net27Items.length) +
+        multiMoviesItems.length +
         (thirdPartyRes.totalCount || thirdPartyItems.length);
 
       const archiveBaseCount = Math.max(archiveRes.numFound || 0, source === 'all' ? 520000 : 0);
@@ -13656,7 +13688,7 @@ async function startServer() {
         const lower = srv.embedUrl.toLowerCase();
         const isKnownDead = isKnownDeadBackupHost(lower);
         const ok = isKnownDead ? false : await isEmbedUrlReachableAndEmbeddable(srv.embedUrl);
-        const isSandboxRisky = /(?:2embed\.|hdplay4u\.|vidsrc\.pm|vidfast\.|hnembed\.cc|vidlink\.pro)/i.test(lower);
+        const isSandboxRisky = /(?:hdplay4u\.|vidsrc\.pm|vidlink\.pro)/i.test(lower);
         return { srv, ok, isSandboxRisky, rank: backupHostRank(lower) };
       })
     );
@@ -18014,21 +18046,41 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                             quality: m.quality || 'HD',
                           }))
                       : [];
+                    const deadHostRe = /(?:youtube(?:-nocookie)?\.com|youtu\.be|rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|vidsrc\.me|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz)/i;
+                    const canonServer = (s: SharedVideoRecord['servers'][number]) => {
+                      let url = (s.embedUrl || '').trim();
+                      if (/^https?:\/\/(?:www\.)?vidcore\.net\b/i.test(url)) {
+                        url = url.replace(/vidcore\.net/i, 'vidcore.io');
+                      }
+                      if (/^https?:\/\/(?:www\.)?vidfast\.pro\b/i.test(url)) {
+                        url = url.replace(/vidfast\.pro/i, 'vidfast.vc');
+                      }
+                      if (/^https?:\/\/(?:www\.)?arrowtv\.net\/embed\//i.test(url)) {
+                        url = url.replace(/arrowtv\.net\/embed\//i, 'arrowtv.net/watch/');
+                      }
+                      if (/^https?:\/\/(?:www\.)?hdplay4u\.tv\b/i.test(url)) {
+                        url = url.replace(/hdplay4u\.tv/i, 'hdplay4u.net');
+                      }
+                      return url !== s.embedUrl ? { ...s, embedUrl: url } : s;
+                    };
                     const mergedMap = new Map<string, SharedVideoRecord['servers'][number]>();
-                    for (const s of [...existingSrvs, ...sandboxSafeSrvs]) {
-                      if (!s?.embedUrl || /youtube(?:-nocookie)?\.com|youtu\.be|2embed\.|nontongo\.win|vidlink\.pro/i.test(s.embedUrl)) continue;
+                    for (const rawSrv of [...existingSrvs, ...sandboxSafeSrvs]) {
+                      if (!rawSrv?.embedUrl) continue;
+                      const s = canonServer(rawSrv);
+                      if (deadHostRe.test(s.embedUrl)) continue;
                       if (!mergedMap.has(s.embedUrl)) mergedMap.set(s.embedUrl, s);
                     }
                     const rankServer = (s: SharedVideoRecord['servers'][number]) => {
                       if (s.kind === 'video') return 0;
                       const u = (s.embedUrl || '').toLowerCase();
-                      if (/framextv\.|vidsrc\.to|hnembed\.cc/.test(u)) return 1;
-                      if (/arrowtv\.|vidprime\.top|vidfast\.vc|autoembed\.me/.test(u)) return 2;
-                      if (/hdplay4u\.|vidsrc\.pm|vidfast\.pro/.test(u)) return 5;
-                      return 3;
+                      if (/streams\.theneozen\.com|embed\.vidrift\.net|autoembed\.me|vidprime\.top|framextv\./.test(u)) return 1;
+                      if (/arrowtv\.|2embed\.cc|vidcore\.|vidsrc\.to|vidsrc\.sh|hnembed\.cc/.test(u)) return 2;
+                      if (/vidfast\.vc|vidlink\.pro/.test(u)) return 3;
+                      if (/hdplay4u\./.test(u)) return 5;
+                      return 4;
                     };
                     const orderedServers = Array.from(mergedMap.values()).sort((a, b) => rankServer(a) - rankServer(b));
-                    return orderedServers.length > 0 ? { ...it, servers: orderedServers } : it;
+                    return orderedServers.length > 0 ? { ...it, servers: orderedServers } : { ...it, servers: [] };
                   }),
                 { dedupeByTitle: true }
               ).slice(0, 7500)
@@ -18181,7 +18233,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     };
     const warmUntil = Date.now() + 20 * 60 * 1000;
     if (sharedState.discoveredDomains.hdplay && !cachedHdPlayOrigin) {
-      cachedHdPlayOrigin = { origin: sharedState.discoveredDomains.hdplay, expiresAt: warmUntil };
+      const normalizedHp = sharedState.discoveredDomains.hdplay.replace(/hdplay4u\.tv/i, 'hdplay4u.net');
+      sharedState.discoveredDomains.hdplay = normalizedHp;
+      cachedHdPlayOrigin = { origin: normalizedHp, expiresAt: warmUntil };
     }
     if (sharedState.discoveredDomains.vega && !cachedVegaOrigin) {
       cachedVegaOrigin = { origin: sharedState.discoveredDomains.vega, expiresAt: warmUntil };
@@ -18922,6 +18976,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         ffMasterData,
         rfAutoData,
         n27AutoData,
+        mmAutoData,
         _tbAutoData,
       ] = await Promise.allSettled([
         fetchHdPlay4uCatalog({ cat: 'all', page: 1 }),
@@ -18947,6 +19002,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         getFilmyFlyMasterIndex(),
         fetchRedFlixCatalog({ page: 1, limit: 18 }),
         fetchNet27Catalog({ lang: 'hi', page: 1 }),
+        fetchMultiMoviesCatalogItems({ page: 1, limit: 24 }),
         fetchTbcplDirectory(forceRefresh),
       ]);
 
@@ -18976,6 +19032,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       const ffItems = ffMasterData.status === 'fulfilled' ? ffMasterData.value.entries.map((e) => e.item) : [];
       const rfItems = rfAutoData.status === 'fulfilled' ? rfAutoData.value.items : [];
       const n27Items = n27AutoData.status === 'fulfilled' ? n27AutoData.value.items : [];
+      const mmItems = mmAutoData.status === 'fulfilled' ? mmAutoData.value.items : [];
       const tpItems = [
         ...(tpWorld1.status === 'fulfilled' ? tpWorld1.value.items : []),
         ...(tpWorld2.status === 'fulfilled' ? tpWorld2.value.items : []),
@@ -18997,7 +19054,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
       // Interleave latest arrivals across all live sources so every cycle brings fresh variety
       const combinedPool: unknown[] = [];
-      const buckets = [hubItems, vgItems, ffItems, rfItems, n27Items, hpItems, hpNetItems, tpItems, dmItems];
+      const buckets = [hubItems, vgItems, ffItems, mmItems, rfItems, n27Items, hpItems, hpNetItems, tpItems, dmItems];
       const maxLen = Math.max(0, ...buckets.map((b) => b.length));
       for (let i = 0; i < maxLen; i++) {
         for (const bucket of buckets) {
@@ -19042,7 +19099,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         return yb - ya;
       });
 
-      const summary = `HDHub4u(${hubItems.length}) · Vega(${vgItems.length}) · FilmyFly(${ffItems.length}) · RedFlix(${rfItems.length}) · Net27(${n27Items.length}) · HDPlay+OTT(${hpItems.length + hpNetItems.length}) · World(${tpItems.length}) · Direct(${dmItems.length})`;
+      const summary = `HDHub4u(${hubItems.length}) · Vega(${vgItems.length}) · FilmyFly(${ffItems.length}) · MultiMovies(${mmItems.length}) · RedFlix(${rfItems.length}) · Net27(${n27Items.length}) · HDPlay+OTT(${hpItems.length + hpNetItems.length}) · World(${tpItems.length}) · Direct(${dmItems.length})`;
       sharedState.autoIngest.lastRunAt = Date.now();
       sharedState.autoIngest.lastAddedCount = newlyAdded.length;
       sharedState.autoIngest.lastSourceSummary = summary;
@@ -22821,24 +22878,61 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         if (catalogLen > 0) {
           const indicesToCheck: number[] = [];
           const seenIdx = new Set<number>();
-          const deadOrWeakRe = /(?:vidfast\.|nontongo\.win|vidlink\.pro|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz)/i;
+          const deadOrWeakRe = /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|vidsrc\.me|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz)/i;
+          const canonMirrorUrl = (rawU: string): string => {
+            let u = (rawU || '').trim();
+            if (/^https?:\/\/(?:www\.)?vidcore\.net\b/i.test(u)) u = u.replace(/vidcore\.net/i, 'vidcore.io');
+            if (/^https?:\/\/(?:www\.)?vidfast\.pro\b/i.test(u)) u = u.replace(/vidfast\.pro/i, 'vidfast.vc');
+            if (/^https?:\/\/(?:www\.)?arrowtv\.net\/embed\//i.test(u)) u = u.replace(/arrowtv\.net\/embed\//i, 'arrowtv.net/watch/');
+            if (/^https?:\/\/(?:www\.)?hdplay4u\.tv\b/i.test(u)) u = u.replace(/hdplay4u\.tv/i, 'hdplay4u.net');
+            return u;
+          };
 
-          // Priority A: missing servers, dead primary hosts, or missing IMDb IDs in top 120 newest movies
-          for (let i = 0; i < Math.min(catalogLen, 120) && indicesToCheck.length < 8; i++) {
+          // Global dead-host sweep & URL canonicalization so stale broken mirrors never persist on disk
+          for (let i = 0; i < catalogLen; i++) {
+            const it = sharedState.sharedCatalog[i];
+            if (!it || !Array.isArray(it.servers)) continue;
+            const prevLen = it.servers.length;
+            const prevSig = it.servers.map((s) => s.embedUrl).join('|');
+            const cleanedSrvs = it.servers
+              .map((s) => {
+                const nextUrl = canonMirrorUrl(s.embedUrl || '');
+                return nextUrl !== s.embedUrl ? { ...s, embedUrl: nextUrl } : s;
+              })
+              .filter((s) => s?.embedUrl && !deadOrWeakRe.test(s.embedUrl));
+            const nextSig = cleanedSrvs.map((s) => s.embedUrl).join('|');
+            if (cleanedSrvs.length !== prevLen || nextSig !== prevSig) {
+              sharedState.sharedCatalog[i] = { ...it, servers: cleanedSrvs };
+              modified = true;
+            }
+          }
+
+          const hasHttpsMirror = (it: SharedVideoRecord): boolean =>
+            (it.servers ?? []).some(
+              (s) =>
+                /^https:\/\//i.test(s.embedUrl || '') &&
+                !deadOrWeakRe.test(s.embedUrl || '') &&
+                !/hdplay4u\./i.test(s.embedUrl || '')
+            );
+
+          // Priority A: missing servers, dead primary hosts, onlyApi movies lacking HTTPS mirrors (for standalone APK), or missing IMDb IDs
+          const prioLimit = initialBoot ? 12 : 8;
+          for (let i = 0; i < Math.min(catalogLen, 300) && indicesToCheck.length < prioLimit; i++) {
             const it = sharedState.sharedCatalog[i];
             if (!it || it.published === false) continue;
             if (/live\s*cricket|live\s*news|songs?|study/i.test(it.category || '')) continue;
             const firstUrl = it.servers?.[0]?.embedUrl || '';
             const hasDeadPrimary = deadOrWeakRe.test(firstUrl);
             const hasWeakCount = (it.servers?.length ?? 0) < 3;
-            if (!it.servers || it.servers.length === 0 || hasDeadPrimary || hasWeakCount || !it.imdbId) {
+            const lacksHttps = !hasHttpsMirror(it);
+            if (!it.servers || it.servers.length === 0 || hasDeadPrimary || lacksHttps || hasWeakCount || !it.imdbId) {
               indicesToCheck.push(i);
               seenIdx.add(i);
             }
           }
 
           // Priority B: rotating sweep across entire catalog
-          const batchTarget = initialBoot ? 18 : 14;
+          const batchTarget = initialBoot ? 22 : 16;
           let scanned = 0;
           while (indicesToCheck.length < batchTarget && scanned < catalogLen) {
             const idx = healthCursor % catalogLen;
@@ -22885,6 +22979,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
                 const needsBackupAttach =
                   primaryHealth === 'dead' ||
+                  !hasHttpsMirror(updated) ||
                   (primaryHealth === 'mkv_needs_backup' && (updated.servers?.length ?? 0) < 4) ||
                   (updated.servers?.length ?? 0) < 3;
 
