@@ -82,6 +82,7 @@ import {
   prewarmStreamForVideo,
   showNativeAdmobInterstitial,
   showNativeAdmobRewardedWithResult,
+  resolveActiveCloudOrigin,
   resolveMediaUrl,
   sanitizeEmbedServers,
   searchArchiveHindiDirectFallback,
@@ -2902,6 +2903,9 @@ export function TheaterPlayer({
       status: 'checking',
       format: 'Embedded Player',
     });
+    if (!isCloudBackendHealthy()) {
+      void resolveActiveCloudOrigin();
+    }
     const localProxyBase = getNativeLocalStreamBaseUrl();
     const probeEndpoint =
       !isCloudBackendHealthy() && localProxyBase
@@ -2950,7 +2954,15 @@ export function TheaterPlayer({
                   : typeof data.latencyMs === 'number' && data.latencyMs > 2500
                     ? 'slow'
                     : 'available');
-          const isDead = Boolean(data.dead || statusLabel === 'unavailable' || statusLabel === 'unsupported');
+          const reasonLower = (data.reason || '').toLowerCase();
+          const isSoftProbeBlock =
+            statusLabel === 'auth_required' ||
+            statusLabel === 'slow' ||
+            reasonLower.includes('cloudflare') ||
+            reasonLower.includes('probe_timeout');
+          const isDead =
+            !isSoftProbeBlock &&
+            Boolean(data.dead || statusLabel === 'unavailable' || statusLabel === 'unsupported');
           probedMirrorResultsRef.current.set(rawUrl, {
             statusLabel,
             httpStatus: data.status || undefined,

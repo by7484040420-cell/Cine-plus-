@@ -4,13 +4,14 @@ import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app';
+  'https://ais-pre-bkjehg2axax74gf2r2tjcr-110169053172.asia-east1.run.app';
 export const PUBLISHED_CLOUD_API_ORIGIN =
-  'https://ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app';
+  'https://ais-pre-bkjehg2axax74gf2r2tjcr-110169053172.asia-east1.run.app';
 let resolvedHealthyCloudOrigin = '';
 let cloudBackendHealthy: boolean | null = null;
 let resolveCloudOriginPromise: Promise<string> | null = null;
 const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app',
   'https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app',
   'https://ais-pre-qondjbeh25tgvpmuciwztj-384253300801.asia-northeast1.run.app',
   'https://cine-plus.ai.studio',
@@ -540,7 +541,7 @@ async function probeHealthyCinePulseOrigin(origin: string): Promise<boolean> {
   try {
     const res = await fetch(`${origin.replace(/\/+$/, '')}/api/health?_t=${Date.now()}`, {
       cache: 'no-store',
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(7500),
     });
     if (!res.ok) return false;
     const ctype = (res.headers.get('content-type') || '').toLowerCase();
@@ -595,9 +596,10 @@ export function resolveActiveCloudOrigin(): Promise<string> {
     cloudBackendHealthy = false;
     return currentFallback;
   })().finally(() => {
+    const retryMs = cloudBackendHealthy ? 30_000 : 8_000;
     window.setTimeout(() => {
       resolveCloudOriginPromise = null;
-    }, 30_000);
+    }, retryMs);
   });
 
   return resolveCloudOriginPromise;
@@ -1771,8 +1773,8 @@ export function applyViewportMode(_options: { desktopMode: boolean; isFullDispla
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.338';
-export const OPENFRAME_BUILD_NUMBER = 338;
+export const OPENFRAME_APP_VERSION = '3.3.339';
+export const OPENFRAME_BUILD_NUMBER = 339;
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 

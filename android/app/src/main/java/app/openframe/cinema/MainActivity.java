@@ -126,7 +126,7 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, DmCacheEntry> dmHlsCache = new HashMap<>();
 
     // Built-in In-App OTA Bundle Updater (Updates UI/Features/TV/Code inside APK with ZERO reinstall)
-    private static final int BUNDLED_APP_BUILD_NUMBER = 338;
+    private static final int BUNDLED_APP_BUILD_NUMBER = 339;
     private static final String OTA_PREFS_NAME = "CinePulseOtaPrefs";
     private static final String OTA_KEY_BUILD = "ota_build_number";
     private static final String OTA_KEY_VERSION = "ota_version";
@@ -1223,10 +1223,14 @@ public class MainActivity extends BridgeActivity {
                 try {
                     conn = (HttpURLConnection) new URL(probeUrl).openConnection();
                     conn.setInstanceFollowRedirects(true);
-                    conn.setConnectTimeout(4000);
-                    conn.setReadTimeout(4500);
+                    conn.setConnectTimeout(4500);
+                    conn.setReadTimeout(5000);
                     conn.setRequestProperty("User-Agent", MOBILE_CHROME_UA);
                     conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/vnd.apple.mpegurl,*/*");
+                    try {
+                        URL parsedProbe = new URL(probeUrl);
+                        conn.setRequestProperty("Referer", parsedProbe.getProtocol() + "://" + parsedProbe.getAuthority() + "/");
+                    } catch (Exception ignored) {}
                     status = conn.getResponseCode();
                     String xfo = conn.getHeaderField("X-Frame-Options");
                     String csp = conn.getHeaderField("Content-Security-Policy");
@@ -1235,9 +1239,15 @@ public class MainActivity extends BridgeActivity {
                     String cspL = csp != null ? csp.toLowerCase(Locale.ROOT) : "";
                     String ctL = ct != null ? ct.toLowerCase(Locale.ROOT) : "";
                     if (status == 401 || status == 403) {
+                        // Match server.ts: bare HTTP probes lack WebView cookies/TLS fingerprint,
+                        // so 401/403 from Cloudflare/hotlink guards must NOT skip working iframe embeds.
                         statusLabel = "auth_required";
-                        dead = true;
+                        dead = false;
                         reason = "HTTP " + status;
+                    } else if (status == 503) {
+                        statusLabel = "slow";
+                        dead = false;
+                        reason = "HTTP 503 (checking in player)";
                     } else if (status == 404 || status == 410 || status >= 500) {
                         statusLabel = "unavailable";
                         dead = true;
@@ -1274,11 +1284,15 @@ public class MainActivity extends BridgeActivity {
                             .trim()
                             .toLowerCase(Locale.ROOT);
                         String finalUrl = conn.getURL() != null ? conn.getURL().toString().toLowerCase(Locale.ROOT) : "";
-                        if (finalUrl.contains("://ww") && finalUrl.contains("?tkn=")
+                        if (snippetRaw.contains("just a moment...")
+                            || snippetRaw.contains("attention required! | cloudflare")) {
+                            // Cloudflare JS challenges often succeed inside the real WebView iframe.
+                            statusLabel = "slow";
+                            dead = false;
+                            reason = "cloudflare_challenge";
+                        } else if (finalUrl.contains("://ww") && finalUrl.contains("?tkn=")
                             || "not found".equals(trimmedRaw)
                             || (trimmedRaw.length() < 220 && trimmedRaw.startsWith("not found"))
-                            || snippetRaw.contains("just a moment...")
-                            || snippetRaw.contains("attention required! | cloudflare")
                             || visible.contains("media not found")
                             || visible.contains("this title isn't available")
                             || visible.contains("this title isn’t available")
@@ -2405,7 +2419,7 @@ public class MainActivity extends BridgeActivity {
             settings.setDisplayZoomControls(false);
             settings.setTextZoom(100);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+                settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
                 CookieManager.getInstance().setAcceptCookie(true);
                 CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
             }
@@ -2529,7 +2543,7 @@ public class MainActivity extends BridgeActivity {
                     if ((host.endsWith("youtube.com") || host.equals("youtu.be")) && !path.startsWith("/embed/")) {
                         return true;
                     }
-                    if (host.endsWith("dailymotion.com") && !path.startsWith("/embed/")) {
+                    if (host.endsWith("dailymotion.com") && !path.startsWith("/embed/") && !path.startsWith("/player")) {
                         return true;
                     }
                     // Never allow video/iframe taps to hijack the main WebView or launch external Chrome
