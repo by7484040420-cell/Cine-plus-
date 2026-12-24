@@ -7831,6 +7831,33 @@ async function startServer() {
             quality: '1080p',
           },
           {
+            id: `srv-tp-cinelite-${cleanId}`,
+            label: 'CineLite · Verified Series HD',
+            embedUrl: `https://embed.cinelite.st/tv/${cleanId}/1/1`,
+            sourceUrl: `https://embed.cinelite.st/tv/${cleanId}/1/1`,
+            sourceHost: 'embed.cinelite.st',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-vaplayer-${cleanId}`,
+            label: 'MeowTV · Series Backup HD',
+            embedUrl: `https://vaplayer.ru/embed/tv/${cleanId}/1/1`,
+            sourceUrl: `https://vaplayer.ru/embed/tv/${cleanId}/1/1`,
+            sourceHost: 'vaplayer.ru',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-cinelitewtf-${cleanId}`,
+            label: 'CineLite Backup · Series HD',
+            embedUrl: `https://embed.cinelite.wtf/tv/${cleanId}/1/1`,
+            sourceUrl: `https://embed.cinelite.wtf/tv/${cleanId}/1/1`,
+            sourceHost: 'embed.cinelite.wtf',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
             id: `srv-tp-vidprime-${cleanId}`,
             label: 'VidPrime · Direct Series HD',
             embedUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
@@ -7883,6 +7910,33 @@ async function startServer() {
             embedUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
             sourceUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
             sourceHost: 'autoembed.me',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-cinelite-${cleanId}`,
+            label: 'CineLite · Verified HD',
+            embedUrl: `https://embed.cinelite.st/movie/${cleanId}`,
+            sourceUrl: `https://embed.cinelite.st/movie/${cleanId}`,
+            sourceHost: 'embed.cinelite.st',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-vaplayer-${cleanId}`,
+            label: 'MeowTV · Backup HD',
+            embedUrl: `https://vaplayer.ru/embed/movie/${cleanId}`,
+            sourceUrl: `https://vaplayer.ru/embed/movie/${cleanId}`,
+            sourceHost: 'vaplayer.ru',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-cinelitewtf-${cleanId}`,
+            label: 'CineLite Backup · HD',
+            embedUrl: `https://embed.cinelite.wtf/movie/${cleanId}`,
+            sourceUrl: `https://embed.cinelite.wtf/movie/${cleanId}`,
+            sourceHost: 'embed.cinelite.wtf',
             kind: 'iframe',
             quality: '1080p',
           },
@@ -7951,6 +8005,42 @@ async function startServer() {
             quality: '1080p',
           },
           {
+            id: `srv-tmdb-cinelite-${cleanId}`,
+            label: 'CineLite · Verified Series HD',
+            embedUrl: `https://embed.cinelite.st/tv/${cleanId}/1/1`,
+            sourceUrl: `https://embed.cinelite.st/tv/${cleanId}/1/1`,
+            sourceHost: 'embed.cinelite.st',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-vaplayer-${cleanId}`,
+            label: 'MeowTV · Series Backup HD',
+            embedUrl: `https://vaplayer.ru/embed/tv/${cleanId}/1/1`,
+            sourceUrl: `https://vaplayer.ru/embed/tv/${cleanId}/1/1`,
+            sourceHost: 'vaplayer.ru',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-cinelitewtf-${cleanId}`,
+            label: 'CineLite Backup · Series HD',
+            embedUrl: `https://embed.cinelite.wtf/tv/${cleanId}/1/1`,
+            sourceUrl: `https://embed.cinelite.wtf/tv/${cleanId}/1/1`,
+            sourceHost: 'embed.cinelite.wtf',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-1tube-${cleanId}`,
+            label: '1Tube · Series Backup HD',
+            embedUrl: `https://www.1tube.org/watch/tv/${cleanId}/1/1`,
+            sourceUrl: `https://www.1tube.org/watch/tv/${cleanId}/1/1`,
+            sourceHost: '1tube.org',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
             id: `srv-tmdb-arrowtv-${cleanId}`,
             label: 'ArrowTV · Fast Series HD',
             embedUrl: `https://arrowtv.net/watch/tv/${cleanId}/1/1`,
@@ -8003,6 +8093,42 @@ async function startServer() {
             embedUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
             sourceUrl: `https://autoembed.me/movie/tmdb/${cleanId}`,
             sourceHost: 'autoembed.me',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-cinelite-${cleanId}`,
+            label: 'CineLite · Verified HD',
+            embedUrl: `https://embed.cinelite.st/movie/${cleanId}`,
+            sourceUrl: `https://embed.cinelite.st/movie/${cleanId}`,
+            sourceHost: 'embed.cinelite.st',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-vaplayer-${cleanId}`,
+            label: 'MeowTV · Backup HD',
+            embedUrl: `https://vaplayer.ru/embed/movie/${cleanId}`,
+            sourceUrl: `https://vaplayer.ru/embed/movie/${cleanId}`,
+            sourceHost: 'vaplayer.ru',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-cinelitewtf-${cleanId}`,
+            label: 'CineLite Backup · HD',
+            embedUrl: `https://embed.cinelite.wtf/movie/${cleanId}`,
+            sourceUrl: `https://embed.cinelite.wtf/movie/${cleanId}`,
+            sourceHost: 'embed.cinelite.wtf',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tmdb-1tube-${cleanId}`,
+            label: '1Tube · Backup HD',
+            embedUrl: `https://www.1tube.org/watch/movie/${cleanId}`,
+            sourceUrl: `https://www.1tube.org/watch/movie/${cleanId}`,
+            sourceHost: '1tube.org',
             kind: 'iframe',
             quality: '1080p',
           },
@@ -13658,18 +13784,22 @@ async function startServer() {
       let base = 12;
       if (l.includes('streams.theneozen.com')) base = 0;
       else if (l.includes('embed.vidrift.net')) base = 1;
-      else if (l.includes('autoembed.me')) base = 2;
-      else if (l.includes('vidprime.top')) base = 3;
-      else if (l.includes('framextv.app')) base = 4;
-      else if (l.includes('dailymotion.com') || /\/videos\/embed\//.test(l)) base = 5;
-      else if (l.includes('arrowtv.')) base = 6;
-      else if (l.includes('2embed.cc')) base = 7;
-      else if (l.includes('vidcore.')) base = 8;
-      else if (l.includes('vidsrc.to')) base = 9;
-      else if (l.includes('vidsrc.sh')) base = 10;
-      else if (l.includes('hnembed.cc')) base = 11;
-      else if (l.includes('vidfast.')) base = 12;
-      else if (l.includes('vidlink.pro')) base = 13;
+      else if (l.includes('embed.cinelite.st')) base = 2;
+      else if (l.includes('autoembed.me')) base = 3;
+      else if (l.includes('vaplayer.ru')) base = 4;
+      else if (l.includes('vidprime.top')) base = 5;
+      else if (l.includes('framextv.app')) base = 6;
+      else if (l.includes('embed.cinelite.wtf')) base = 7;
+      else if (l.includes('dailymotion.com') || /\/videos\/embed\//.test(l)) base = 8;
+      else if (l.includes('arrowtv.')) base = 9;
+      else if (l.includes('1tube.org')) base = 10;
+      else if (l.includes('2embed.cc')) base = 11;
+      else if (l.includes('vidcore.')) base = 12;
+      else if (l.includes('vidsrc.to')) base = 13;
+      else if (l.includes('vidsrc.sh')) base = 14;
+      else if (l.includes('hnembed.cc')) base = 15;
+      else if (l.includes('vidfast.')) base = 16;
+      else if (l.includes('vidlink.pro')) base = 17;
       else if (/(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz)/i.test(l)) {
         base = 99;
       }
@@ -13702,7 +13832,7 @@ async function startServer() {
     // Keep verified non-blocking mirrors available even when container egress intermittently times out
     const resilientTrusted = sortedRawBackup.filter(
       (s) =>
-        /(?:streams\.theneozen\.com|embed\.vidrift\.net|autoembed\.me|vidprime\.top|framextv\.app|arrowtv\.net|2embed\.cc|vidcore\.io|vidsrc\.to)/i.test(s.embedUrl) &&
+        /(?:streams\.theneozen\.com|embed\.vidrift\.net|embed\.cinelite\.(?:st|wtf)|vaplayer\.ru|1tube\.org|autoembed\.me|vidprime\.top|framextv\.app|arrowtv\.net|2embed\.cc|vidcore\.io|vidsrc\.to)/i.test(s.embedUrl) &&
         !checkedBackups.some((c) => c.embedUrl === s.embedUrl)
     );
     const mergedCheckedBackups = [...checkedBackups, ...resilientTrusted].sort(
@@ -18035,7 +18165,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                       existingSrvs.some((s) => /\/tv\/|\/series\//i.test(s.embedUrl || ''));
                     const sandboxSafeSrvs = cleanImdb
                       ? buildThirdPartyStreamingMirrors(cleanImdb, isSeries)
-                          .filter((m) => /framextv\.|vidsrc\.to|hnembed\.cc|arrowtv\.|vidprime\.top|vidfast\.vc/i.test(m.embedUrl))
+                          .filter((m) => /embed\.cinelite\.(?:st|wtf)|vaplayer\.ru|autoembed\.me|framextv\.|vidsrc\.to|hnembed\.cc|arrowtv\.|vidprime\.top|vidfast\.vc/i.test(m.embedUrl))
                           .map((m) => ({
                             id: m.id,
                             label: m.label,
@@ -18061,6 +18191,9 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                       if (/^https?:\/\/(?:www\.)?hdplay4u\.tv\b/i.test(url)) {
                         url = url.replace(/hdplay4u\.tv/i, 'hdplay4u.net');
                       }
+                      if (/^https?:\/\/embed\.cinelite\.xyz\b/i.test(url)) {
+                        url = url.replace(/embed\.cinelite\.xyz/i, 'embed.cinelite.st');
+                      }
                       return url !== s.embedUrl ? { ...s, embedUrl: url } : s;
                     };
                     const mergedMap = new Map<string, SharedVideoRecord['servers'][number]>();
@@ -18073,8 +18206,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                     const rankServer = (s: SharedVideoRecord['servers'][number]) => {
                       if (s.kind === 'video') return 0;
                       const u = (s.embedUrl || '').toLowerCase();
-                      if (/streams\.theneozen\.com|embed\.vidrift\.net|autoembed\.me|vidprime\.top|framextv\./.test(u)) return 1;
-                      if (/arrowtv\.|2embed\.cc|vidcore\.|vidsrc\.to|vidsrc\.sh|hnembed\.cc/.test(u)) return 2;
+                      if (/streams\.theneozen\.com|embed\.vidrift\.net|embed\.cinelite\.st|autoembed\.me|vaplayer\.ru|vidprime\.top|framextv\./.test(u)) return 1;
+                      if (/embed\.cinelite\.wtf|1tube\.org|arrowtv\.|2embed\.cc|vidcore\.|vidsrc\.to|vidsrc\.sh|hnembed\.cc/.test(u)) return 2;
                       if (/vidfast\.vc|vidlink\.pro/.test(u)) return 3;
                       if (/hdplay4u\./.test(u)) return 5;
                       return 4;
@@ -22732,9 +22865,14 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   });
 
   if (process.env.NODE_ENV !== 'production') {
+    const disableHmr = process.env.DISABLE_HMR === 'true';
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: disableHmr ? false : undefined,
+        watch: disableHmr ? null : undefined,
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -22779,7 +22917,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         fetchTbcplDirectory(false),
         buildOttShelvesPayload(),
       ]);
-    }, 1200);
+    }, 5000);
     // 24/7 background consolidation, dead-stream/MKV health checker & automatic backup-mirror repair
     let healthWorkerRunning = false;
     let healthCursor = 0;
@@ -22885,6 +23023,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
             if (/^https?:\/\/(?:www\.)?vidfast\.pro\b/i.test(u)) u = u.replace(/vidfast\.pro/i, 'vidfast.vc');
             if (/^https?:\/\/(?:www\.)?arrowtv\.net\/embed\//i.test(u)) u = u.replace(/arrowtv\.net\/embed\//i, 'arrowtv.net/watch/');
             if (/^https?:\/\/(?:www\.)?hdplay4u\.tv\b/i.test(u)) u = u.replace(/hdplay4u\.tv/i, 'hdplay4u.net');
+            if (/^https?:\/\/embed\.cinelite\.xyz\b/i.test(u)) u = u.replace(/embed\.cinelite\.xyz/i, 'embed.cinelite.st');
             return u;
           };
 
@@ -23055,7 +23194,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                             ...freshUnique.filter((f) => f.kind !== 'video'),
                           ]
                         : [...existingList, ...freshUnique]
-                    ).slice(0, 12);
+                    ).slice(0, 16);
                     const oldSig = (updated.servers ?? []).map((s) => s.embedUrl).join('|');
                     const newSig = mergedServers.map((s) => s.embedUrl).join('|');
                     if (newSig !== oldSig && mergedServers.length > 0) {
@@ -23104,7 +23243,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
     setTimeout(() => {
       void runCatalogHealthAndDedupeCycle(true);
-    }, 2500);
+    }, 9000);
     setInterval(() => {
       void runCatalogHealthAndDedupeCycle(false);
     }, 90 * 1000);
@@ -23122,10 +23261,10 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
               return;
             }
             void runAutoMovieIngestCycle(false).catch(() => {});
-          }, 9000);
+          }, 20000);
         })
         .catch(() => {});
-    }, 2000);
+    }, 14000);
   });
 }
 

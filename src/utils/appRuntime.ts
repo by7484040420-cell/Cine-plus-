@@ -289,6 +289,39 @@ export function buildVerifiedMovieMirrors(
       quality: 'Auto',
     },
     {
+      id: `srv-cl-${cleanImdb}`,
+      label: 'Mirror · CineLite HD',
+      embedUrl: isSeries
+        ? `https://embed.cinelite.st/tv/${cleanImdb}/${season}/${episode}`
+        : `https://embed.cinelite.st/movie/${cleanImdb}`,
+      sourceUrl: 'https://embed.cinelite.st/',
+      sourceHost: 'embed.cinelite.st',
+      kind: 'iframe',
+      quality: 'Auto',
+    },
+    {
+      id: `srv-va-${cleanImdb}`,
+      label: 'Mirror · MeowTV HD',
+      embedUrl: isSeries
+        ? `https://vaplayer.ru/embed/tv/${cleanImdb}/${season}/${episode}`
+        : `https://vaplayer.ru/embed/movie/${cleanImdb}`,
+      sourceUrl: 'https://vaplayer.ru/',
+      sourceHost: 'vaplayer.ru',
+      kind: 'iframe',
+      quality: 'Auto',
+    },
+    {
+      id: `srv-clw-${cleanImdb}`,
+      label: 'Mirror · CineLite Backup',
+      embedUrl: isSeries
+        ? `https://embed.cinelite.wtf/tv/${cleanImdb}/${season}/${episode}`
+        : `https://embed.cinelite.wtf/movie/${cleanImdb}`,
+      sourceUrl: 'https://embed.cinelite.wtf/',
+      sourceHost: 'embed.cinelite.wtf',
+      kind: 'iframe',
+      quality: 'Auto',
+    },
+    {
       id: `srv-vsto-${cleanImdb}`,
       label: 'Mirror · VidSrc.to HD',
       embedUrl: isSeries
@@ -371,9 +404,13 @@ export function buildVerifiedTmdbMirrors(
   const epDash = isSeries ? `-${season}-${episode}` : '';
   return [
     { id: `srv-tm-vr-${id}`, label: 'Mirror · VidRift HD', embedUrl: `https://embed.vidrift.net/embed/${p}/${id}${epPath}`, sourceUrl: 'https://embed.vidrift.net/', sourceHost: 'embed.vidrift.net', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-cl-${id}`, label: 'Mirror · CineLite HD', embedUrl: `https://embed.cinelite.st/${p}/${id}${epPath}`, sourceUrl: 'https://embed.cinelite.st/', sourceHost: 'embed.cinelite.st', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-ae-${id}`, label: 'Mirror · AutoEmbed', embedUrl: isSeries ? `https://autoembed.me/tv/tmdb/${id}${epDash}` : `https://autoembed.me/movie/tmdb/${id}`, sourceUrl: 'https://autoembed.me/', sourceHost: 'autoembed.me', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-va-${id}`, label: 'Mirror · MeowTV HD', embedUrl: `https://vaplayer.ru/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vaplayer.ru/', sourceHost: 'vaplayer.ru', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-vp-${id}`, label: 'Mirror · VidPrime HD', embedUrl: `https://vidprime.top/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidprime.top/', sourceHost: 'vidprime.top', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-fx-${id}`, label: 'Mirror · FrameXTV HD', embedUrl: `https://framextv.app/embed/${p}/${id}${epPath}`, sourceUrl: 'https://framextv.app/', sourceHost: 'framextv.app', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-clw-${id}`, label: 'Mirror · CineLite Backup', embedUrl: `https://embed.cinelite.wtf/${p}/${id}${epPath}`, sourceUrl: 'https://embed.cinelite.wtf/', sourceHost: 'embed.cinelite.wtf', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-1t-${id}`, label: 'Mirror · 1Tube HD', embedUrl: `https://www.1tube.org/watch/${p}/${id}${epPath}`, sourceUrl: 'https://www.1tube.org/', sourceHost: '1tube.org', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-ar-${id}`, label: 'Mirror · ArrowTV HD', embedUrl: `https://arrowtv.net/watch/${p}/${id}${epPath}`, sourceUrl: 'https://arrowtv.net/', sourceHost: 'arrowtv.net', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-2e-${id}`, label: 'Mirror · 2Embed HD', embedUrl: isSeries ? `https://www.2embed.cc/embedtv/${id}&s=${season}&e=${episode}` : `https://www.2embed.cc/embed/${id}`, sourceUrl: 'https://www.2embed.cc/', sourceHost: '2embed.cc', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-vc-${id}`, label: 'Mirror · VidCore HD', embedUrl: `https://vidcore.io/${p}/${id}${epPath}`, sourceUrl: 'https://vidcore.io/', sourceHost: 'vidcore.io', kind: 'iframe', quality: 'Auto' },
@@ -411,6 +448,9 @@ export function rewriteDeadEmbedUrl(rawUrl: string, fallbackImdbId?: string): st
   }
   if (/^https?:\/\/(?:www\.)?vidfast\.pro\//i.test(rawUrl)) {
     return rawUrl.replace(/^(https?:\/\/)(?:www\.)?vidfast\.pro\//i, '$1vidfast.vc/');
+  }
+  if (/^https?:\/\/embed\.cinelite\.xyz\//i.test(rawUrl)) {
+    return rawUrl.replace(/^(https?:\/\/)embed\.cinelite\.xyz\//i, '$1embed.cinelite.st/');
   }
   if (!DEAD_EMBED_HOST_RE.test(rawUrl)) return rawUrl;
   const info = extractImdbAndSeriesInfo(rawUrl, fallbackImdbId);

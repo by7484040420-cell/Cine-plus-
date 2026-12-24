@@ -802,9 +802,13 @@ export function TheaterPlayer({
         /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|rozgarlelo\.modiplay\.xyz)/i.test(u || '');
       const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
       const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
+      const cineLitePick = initialServers.find((s) => /embed\.cinelite\.st/i.test(s.embedUrl));
       const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
+      const vaPlayerPick = initialServers.find((s) => /vaplayer\.ru/i.test(s.embedUrl));
       const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
       const frameXPick = initialServers.find((s) => /framextv\.app/i.test(s.embedUrl));
+      const cineLiteWtfPick = initialServers.find((s) => /embed\.cinelite\.wtf/i.test(s.embedUrl));
+      const oneTubePick = initialServers.find((s) => /1tube\.org/i.test(s.embedUrl));
       const twoEmbedPick = initialServers.find((s) => /2embed\.cc/i.test(s.embedUrl));
       const vidCorePick = initialServers.find((s) => /vidcore\.(?:io|net)/i.test(s.embedUrl));
       const arrowTvPick = initialServers.find((s) => /arrowtv\.net/i.test(s.embedUrl));
@@ -836,12 +840,20 @@ export function TheaterPlayer({
         initialPick = neoZenPick;
       } else if (vidRiftPick) {
         initialPick = vidRiftPick;
+      } else if (cineLitePick) {
+        initialPick = cineLitePick;
       } else if (autoEmbedPick) {
         initialPick = autoEmbedPick;
+      } else if (vaPlayerPick) {
+        initialPick = vaPlayerPick;
       } else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) {
         initialPick = vidPrimePick;
       } else if (frameXPick && (!inSandbox || !isKnownSandboxBlockingEmbed(frameXPick.embedUrl))) {
         initialPick = frameXPick;
+      } else if (cineLiteWtfPick) {
+        initialPick = cineLiteWtfPick;
+      } else if (oneTubePick) {
+        initialPick = oneTubePick;
       } else if (twoEmbedPick && (!inSandbox || !isKnownSandboxBlockingEmbed(twoEmbedPick.embedUrl))) {
         initialPick = twoEmbedPick;
       } else if (vidCorePick) {
@@ -1608,10 +1620,14 @@ export function TheaterPlayer({
           const bestNonYtBackup =
             nonSandboxBackups.find((b) => /streams\.theneozen\.com/i.test(b.embedUrl)) ??
             nonSandboxBackups.find((b) => /embed\.vidrift\.net/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /embed\.cinelite\.st/i.test(b.embedUrl)) ??
             nonSandboxBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /vaplayer\.ru/i.test(b.embedUrl)) ??
             nonSandboxBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ??
             nonSandboxBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /embed\.cinelite\.wtf/i.test(b.embedUrl)) ??
             nonSandboxBackups.find((b) => /arrowtv\.net/i.test(b.embedUrl)) ??
+            nonSandboxBackups.find((b) => /1tube\.org/i.test(b.embedUrl)) ??
             nonSandboxBackups.find((b) => /2embed\.cc/i.test(b.embedUrl)) ??
             nonSandboxBackups.find((b) => /vidcore\.(?:io|net)/i.test(b.embedUrl)) ??
             nonSandboxBackups.find((b) => /vidsrc\.to/i.test(b.embedUrl)) ??
@@ -2083,10 +2099,14 @@ export function TheaterPlayer({
           ) ??
           allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /embed\.cinelite\.st/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /vaplayer\.ru/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /embed\.cinelite\.wtf/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /arrowtv\.net/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /1tube\.org/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /2embed\.cc/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /vidcore\.(?:io|net)/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.to/i.test(s.embedUrl)) ??
