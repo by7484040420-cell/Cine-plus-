@@ -256,7 +256,30 @@ public class MainActivity extends BridgeActivity {
         "advertising.com",
         "springserve.com",
         "aniview.com",
-        "lkqd.net"
+        "lkqd.net",
+        "monetag.com",
+        "highperformanceformat.com",
+        "profitablegatecpm.com",
+        "profitableratecpm.com",
+        "onclicka.com",
+        "onclickperformance.com",
+        "ad-maven.com",
+        "admaven.com",
+        "popunder.net",
+        "popmyads.com",
+        "galaksion.com",
+        "evadav.com",
+        "pushground.com",
+        "richads.com",
+        "bidvertiser.com",
+        "propellerclick.com",
+        "outpush.com",
+        "adskeeper.com",
+        "realsrv.com",
+        "tsyndicate.com",
+        "magsrv.com",
+        "exosrv.com",
+        "twinrdsrv.com"
     ));
 
     private static boolean isBlockedAdUrl(Uri uri) {

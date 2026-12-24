@@ -247,7 +247,6 @@ export function CleanCinemaFrame({
   const isStrictSandboxedSportsFrame =
     isCleanSportsEmbed ||
     /(?:alrounderlive|allrounderlive|matchdekho)\./i.test(resolvedEmbedUrl);
-  const useUnrestrictedTrustedFrame = !isStrictSandboxedSportsFrame;
 
   // Live sports embeds now render directly via <AlrLiveMatchPlayer /> (no srcDoc ClearKey/fetch errors!).
   useEffect(() => {
@@ -451,11 +450,7 @@ export function CleanCinemaFrame({
               frameLoaded ? 'opacity-100' : 'opacity-0'
             } ${fillCover || tvCornerCrop ? 'transition-transform duration-200 ' : ''}${frameScaleClass}`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share"
-            sandbox={
-              useUnrestrictedTrustedFrame
-                ? undefined
-                : 'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox'
-            }
+            sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
             referrerPolicy={isStrictSandboxedSportsFrame ? 'no-referrer' : 'strict-origin-when-cross-origin'}
             allowFullScreen
           />

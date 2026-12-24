@@ -38,11 +38,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app"
+                    android:host="ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app"
                     android:pathPrefix="/party" />
                 <data
                     android:scheme="https"
-                    android:host="ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app"
+                    android:host="ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app"
                     android:pathPrefix="/watch" />
                 <data
                     android:scheme="https"

@@ -4,13 +4,14 @@ import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app';
+  'https://ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app';
 export const PUBLISHED_CLOUD_API_ORIGIN =
-  'https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app';
+  'https://ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app';
 let resolvedHealthyCloudOrigin = '';
 let cloudBackendHealthy: boolean | null = null;
 let resolveCloudOriginPromise: Promise<string> | null = null;
 const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app',
   'https://ais-pre-qondjbeh25tgvpmuciwztj-384253300801.asia-northeast1.run.app',
   'https://cine-plus.ai.studio',
   'https://ais-pre-iaowmeupjrlqcvgvsafvbi-110169053172.asia-east1.run.app',

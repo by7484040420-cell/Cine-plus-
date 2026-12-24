@@ -505,12 +505,13 @@ function estimateHourlyMbLabel(height, bitrateBps, codecText) {
 	return `${codec === "AV1" || codec === "VP9" || codec === "HEVC" ? `${codec} · ` : ""}~${mbPerHour} MB/hr`;
 }
 // src/utils/appRuntime.ts
-var DEFAULT_CLOUD_API_ORIGIN = "https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app";
-var PUBLISHED_CLOUD_API_ORIGIN = "https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app";
+var DEFAULT_CLOUD_API_ORIGIN = "https://ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app";
+var PUBLISHED_CLOUD_API_ORIGIN = "https://ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app";
 var resolvedHealthyCloudOrigin = "";
 var cloudBackendHealthy = null;
 var resolveCloudOriginPromise = null;
 var LEGACY_CLOUD_API_ORIGINS = /* @__PURE__ */ new Set([
+	"https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app",
 	"https://ais-pre-qondjbeh25tgvpmuciwztj-384253300801.asia-northeast1.run.app",
 	"https://cine-plus.ai.studio",
 	"https://ais-pre-iaowmeupjrlqcvgvsafvbi-110169053172.asia-east1.run.app",
@@ -649,7 +650,7 @@ function isRunningInSandboxedIframe() {
 function isKnownSandboxBlockingEmbed(rawUrl) {
 	return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in|cc|pm)|vidlink\.pro|2embed\.)/i.test(rawUrl || "");
 }
-var DEAD_EMBED_HOST_RE = /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz|multiembed\.mov|embed\.vidrift\.net|rivestream\.app|moviesapi\.club|embed\.su)/i;
+var DEAD_EMBED_HOST_RE = /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|rozgarlelo\.modiplay\.xyz|multiembed\.mov|rivestream\.app|moviesapi\.club|embed\.su)/i;
 function extractImdbAndSeriesInfo(rawUrl, fallbackImdbId) {
 	const imdbId = (rawUrl.match(/(tt\d{6,10})/i)?.[1] || fallbackImdbId || "").toLowerCase();
 	const isSeries = /\/(?:tv|series|show)\//i.test(rawUrl);
@@ -692,19 +693,35 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 		kind: "iframe",
 		quality: "Auto"
 	}, {
+		id: `srv-cl-${cleanImdb}`,
+		label: "Mirror · CineLite HD",
+		embedUrl: isSeries ? `https://embed.cinelite.st/tv/${cleanImdb}/${season}/${episode}` : `https://embed.cinelite.st/movie/${cleanImdb}`,
+		sourceUrl: "https://embed.cinelite.st/",
+		sourceHost: "embed.cinelite.st",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-va-${cleanImdb}`,
+		label: "Mirror · MeowTV HD",
+		embedUrl: isSeries ? `https://vaplayer.ru/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vaplayer.ru/embed/movie/${cleanImdb}`,
+		sourceUrl: "https://vaplayer.ru/",
+		sourceHost: "vaplayer.ru",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-clw-${cleanImdb}`,
+		label: "Mirror · CineLite Backup",
+		embedUrl: isSeries ? `https://embed.cinelite.wtf/tv/${cleanImdb}/${season}/${episode}` : `https://embed.cinelite.wtf/movie/${cleanImdb}`,
+		sourceUrl: "https://embed.cinelite.wtf/",
+		sourceHost: "embed.cinelite.wtf",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
 		id: `srv-vsto-${cleanImdb}`,
 		label: "Mirror · VidSrc.to HD",
 		embedUrl: isSeries ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vidsrc.to/embed/movie/${cleanImdb}`,
 		sourceUrl: srcUrl,
 		sourceHost: "vidsrc.to",
-		kind: "iframe",
-		quality: "Auto"
-	}, {
-		id: `srv-vsme-${cleanImdb}`,
-		label: "Mirror · VidSrc.me HD",
-		embedUrl: isSeries ? `https://vidsrc.me/embed/tv?imdb=${cleanImdb}&season=${season}&episode=${episode}` : `https://vidsrc.me/embed/movie?imdb=${cleanImdb}`,
-		sourceUrl: srcUrl,
-		sourceHost: "vidsrc.me",
 		kind: "iframe",
 		quality: "Auto"
 	}, {
@@ -724,14 +741,6 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 		kind: "iframe",
 		quality: "Auto"
 	}, {
-		id: `srv-vspm-${cleanImdb}`,
-		label: "Mirror · VidSrc.pm HD",
-		embedUrl: isSeries ? `https://vidsrc.pm/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vidsrc.pm/embed/movie/${cleanImdb}`,
-		sourceUrl: srcUrl,
-		sourceHost: "vidsrc.pm",
-		kind: "iframe",
-		quality: "Auto"
-	}, {
 		id: `srv-ae-${cleanImdb}`,
 		label: "Mirror · AutoEmbed",
 		embedUrl: isSeries ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}` : `https://autoembed.me/movie/imdb/${cleanImdb}`,
@@ -740,11 +749,19 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 		kind: "iframe",
 		quality: "Auto"
 	}, {
-		id: `srv-vssh-${cleanImdb}`,
-		label: "Mirror · Backup",
-		embedUrl: isSeries ? `https://vidsrc.sh/embed/tv?imdb=${cleanImdb}` : `https://vidsrc.sh/embed/movie?imdb=${cleanImdb}`,
-		sourceUrl: srcUrl,
-		sourceHost: "vidsrc.sh",
+		id: `srv-vc-${cleanImdb}`,
+		label: "Mirror · VidCore Backup",
+		embedUrl: isSeries ? `https://vidcore.io/tv/${cleanImdb}/${season}/${episode}` : `https://vidcore.io/movie/${cleanImdb}`,
+		sourceUrl: "https://vidcore.io/",
+		sourceHost: "vidcore.io",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-vf-${cleanImdb}`,
+		label: "Mirror · VidFast Backup",
+		embedUrl: isSeries ? `https://vidfast.vc/tv/${cleanImdb}/${season}/${episode}` : `https://vidfast.vc/movie/${cleanImdb}`,
+		sourceUrl: "https://vidfast.vc/",
+		sourceHost: "vidfast.vc",
 		kind: "iframe",
 		quality: "Auto"
 	});
@@ -757,6 +774,42 @@ function buildVerifiedTmdbMirrors(tmdbId, isSeries = false, season = "1", episod
 	const epPath = isSeries ? `/${season}/${episode}` : "";
 	const epDash = isSeries ? `-${season}-${episode}` : "";
 	return [
+		{
+			id: `srv-tm-vr-${id}`,
+			label: "Mirror · VidRift HD",
+			embedUrl: `https://embed.vidrift.net/embed/${p}/${id}${epPath}`,
+			sourceUrl: "https://embed.vidrift.net/",
+			sourceHost: "embed.vidrift.net",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-cl-${id}`,
+			label: "Mirror · CineLite HD",
+			embedUrl: `https://embed.cinelite.st/${p}/${id}${epPath}`,
+			sourceUrl: "https://embed.cinelite.st/",
+			sourceHost: "embed.cinelite.st",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-ae-${id}`,
+			label: "Mirror · AutoEmbed",
+			embedUrl: isSeries ? `https://autoembed.me/tv/tmdb/${id}${epDash}` : `https://autoembed.me/movie/tmdb/${id}`,
+			sourceUrl: "https://autoembed.me/",
+			sourceHost: "autoembed.me",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-va-${id}`,
+			label: "Mirror · MeowTV HD",
+			embedUrl: `https://vaplayer.ru/embed/${p}/${id}${epPath}`,
+			sourceUrl: "https://vaplayer.ru/",
+			sourceHost: "vaplayer.ru",
+			kind: "iframe",
+			quality: "Auto"
+		},
 		{
 			id: `srv-tm-vp-${id}`,
 			label: "Mirror · VidPrime HD",
@@ -776,29 +829,29 @@ function buildVerifiedTmdbMirrors(tmdbId, isSeries = false, season = "1", episod
 			quality: "Auto"
 		},
 		{
+			id: `srv-tm-clw-${id}`,
+			label: "Mirror · CineLite Backup",
+			embedUrl: `https://embed.cinelite.wtf/${p}/${id}${epPath}`,
+			sourceUrl: "https://embed.cinelite.wtf/",
+			sourceHost: "embed.cinelite.wtf",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-1t-${id}`,
+			label: "Mirror · 1Tube HD",
+			embedUrl: `https://www.1tube.org/watch/${p}/${id}${epPath}`,
+			sourceUrl: "https://www.1tube.org/",
+			sourceHost: "1tube.org",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
 			id: `srv-tm-ar-${id}`,
 			label: "Mirror · ArrowTV HD",
 			embedUrl: `https://arrowtv.net/watch/${p}/${id}${epPath}`,
 			sourceUrl: "https://arrowtv.net/",
 			sourceHost: "arrowtv.net",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
-			id: `srv-tm-vsto-${id}`,
-			label: "Mirror · VidSrc.to HD",
-			embedUrl: `https://vidsrc.to/embed/${p}/${id}${epPath}`,
-			sourceUrl: "https://vidsrc.to/",
-			sourceHost: "vidsrc.to",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
-			id: `srv-tm-vsme-${id}`,
-			label: "Mirror · VidSrc.me HD",
-			embedUrl: isSeries ? `https://vidsrc.me/embed/tv?tmdb=${id}&season=${season}&episode=${episode}` : `https://vidsrc.me/embed/movie?tmdb=${id}`,
-			sourceUrl: "https://vidsrc.me/",
-			sourceHost: "vidsrc.me",
 			kind: "iframe",
 			quality: "Auto"
 		},
@@ -814,27 +867,36 @@ function buildVerifiedTmdbMirrors(tmdbId, isSeries = false, season = "1", episod
 		{
 			id: `srv-tm-vc-${id}`,
 			label: "Mirror · VidCore HD",
-			embedUrl: `https://vidcore.net/${p}/${id}${epPath}`,
-			sourceUrl: "https://vidcore.net/",
-			sourceHost: "vidcore.net",
+			embedUrl: `https://vidcore.io/${p}/${id}${epPath}`,
+			sourceUrl: "https://vidcore.io/",
+			sourceHost: "vidcore.io",
 			kind: "iframe",
 			quality: "Auto"
 		},
 		{
-			id: `srv-tm-vj-${id}`,
-			label: "Mirror · VidJoy HD",
-			embedUrl: `https://vidjoy.pro/embed/${p}/${id}${epPath}`,
-			sourceUrl: "https://vidjoy.pro/",
-			sourceHost: "vidjoy.pro",
+			id: `srv-tm-vsto-${id}`,
+			label: "Mirror · VidSrc.to HD",
+			embedUrl: `https://vidsrc.to/embed/${p}/${id}${epPath}`,
+			sourceUrl: "https://vidsrc.to/",
+			sourceHost: "vidsrc.to",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-vssh-${id}`,
+			label: "Mirror · VidSrc.sh HD",
+			embedUrl: isSeries ? `https://vidsrc.sh/embed/tv?tmdb=${id}&season=${season}&episode=${episode}` : `https://vidsrc.sh/embed/movie?tmdb=${id}`,
+			sourceUrl: "https://vidsrc.sh/",
+			sourceHost: "vidsrc.sh",
 			kind: "iframe",
 			quality: "Auto"
 		},
 		{
 			id: `srv-tm-vf-${id}`,
 			label: "Mirror · VidFast HD",
-			embedUrl: `https://vidfast.pro/${p}/${id}${epPath}`,
-			sourceUrl: "https://vidfast.pro/",
-			sourceHost: "vidfast.pro",
+			embedUrl: `https://vidfast.vc/${p}/${id}${epPath}`,
+			sourceUrl: "https://vidfast.vc/",
+			sourceHost: "vidfast.vc",
 			kind: "iframe",
 			quality: "Auto"
 		},
@@ -848,11 +910,11 @@ function buildVerifiedTmdbMirrors(tmdbId, isSeries = false, season = "1", episod
 			quality: "Auto"
 		},
 		{
-			id: `srv-tm-ae-${id}`,
-			label: "Mirror · AutoEmbed",
-			embedUrl: isSeries ? `https://autoembed.me/tv/tmdb/${id}${epDash}` : `https://autoembed.me/movie/tmdb/${id}`,
-			sourceUrl: "https://autoembed.me/",
-			sourceHost: "autoembed.me",
+			id: `srv-tm-hn-${id}`,
+			label: "Mirror · HnEmbed HD",
+			embedUrl: `https://hnembed.cc/embed/${p}/${id}${epPath}`,
+			sourceUrl: "https://hnembed.cc/",
+			sourceHost: "hnembed.cc",
 			kind: "iframe",
 			quality: "Auto"
 		}
@@ -868,6 +930,9 @@ function rewriteDeadEmbedUrl(rawUrl, fallbackImdbId) {
 	}
 	const arrowEmbedMatch = rawUrl.match(/^(https?:\/\/(?:www\.)?arrowtv\.[a-z0-9-]+)\/embed\/(movie|tv)\/([a-zA-Z0-9_-]+(?:\/\d+\/\d+)?)/i);
 	if (arrowEmbedMatch) return `${arrowEmbedMatch[1]}/watch/${arrowEmbedMatch[2]}/${arrowEmbedMatch[3]}`;
+	if (/^https?:\/\/(?:www\.)?vidcore\.net\//i.test(rawUrl)) return rawUrl.replace(/^(https?:\/\/)(?:www\.)?vidcore\.net\//i, "$1vidcore.io/");
+	if (/^https?:\/\/(?:www\.)?vidfast\.pro\//i.test(rawUrl)) return rawUrl.replace(/^(https?:\/\/)(?:www\.)?vidfast\.pro\//i, "$1vidfast.vc/");
+	if (/^https?:\/\/embed\.cinelite\.xyz\//i.test(rawUrl)) return rawUrl.replace(/^(https?:\/\/)embed\.cinelite\.xyz\//i, "$1embed.cinelite.st/");
 	if (!DEAD_EMBED_HOST_RE.test(rawUrl)) return rawUrl;
 	const info = extractImdbAndSeriesInfo(rawUrl, fallbackImdbId);
 	if (!info.imdbId) return rawUrl;
@@ -902,9 +967,13 @@ function sanitizeEmbedServers(servers, fallbackImdbId) {
 			hadDeadMirror = true;
 			continue;
 		}
-		if (!seen.has(raw)) {
-			seen.add(raw);
-			out.push(s);
+		const normalizedUrl = rewriteDeadEmbedUrl(raw, detectedImdb);
+		if (!seen.has(normalizedUrl)) {
+			seen.add(normalizedUrl);
+			out.push(normalizedUrl !== raw ? {
+				...s,
+				embedUrl: normalizedUrl
+			} : s);
 		}
 	}
 	if ((hadDeadMirror || out.length === 0) && detectedImdb) {
@@ -1187,7 +1256,7 @@ function getInviteBaseOrigin() {
 	}
 	const saved = getSavedBackendOrigin();
 	if (saved && /^https?:\/\//i.test(saved)) return saved;
-	return getBackendOrigin() || "https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app";
+	return getBackendOrigin() || "https://ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app";
 }
 var prewarmedKeys = /* @__PURE__ */ new Set();
 function prewarmStreamForVideo(servers) {
@@ -9084,6 +9153,26 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 	import_react.useEffect(() => {
 		onAutoBlockedRef.current = onAutoBlocked;
 	}, [onAutoBlocked]);
+	import_react.useEffect(() => {
+		const onMessage = (ev) => {
+			if (iframeRef.current?.contentWindow && ev.source !== iframeRef.current.contentWindow) return;
+			const d = ev.data;
+			const msgType = typeof d === "object" && d && typeof d.type === "string" ? d.type.toUpperCase() : "";
+			const msgErr = typeof d === "object" && d && typeof d.error === "string" ? d.error.toLowerCase() : "";
+			if (!(msgType === "MEDIA_NOT_FOUND" || msgType === "VIDEO_NOT_FOUND" || msgType === "ERROR" && Number(d.code) === 404 || msgErr === "not found" || msgErr === "media not found" || typeof d === "string" && /^(?:media_not_found|not found)$/i.test(d.trim()))) return;
+			setFrameErrored(true);
+			if (loadWatchdogRef.current !== null) {
+				window.clearTimeout(loadWatchdogRef.current);
+				loadWatchdogRef.current = null;
+			}
+			if (!blockedNotifiedRef.current) {
+				blockedNotifiedRef.current = true;
+				onAutoBlockedRef.current?.(404);
+			}
+		};
+		window.addEventListener("message", onMessage);
+		return () => window.removeEventListener("message", onMessage);
+	}, [embedUrl, reloadNonce]);
 	const isLegacyYoutube = isYoutubeUrl(embedUrl);
 	const isSandboxBlockedFrame = !isLegacyYoutube && isRunningInSandboxedIframe() && isKnownSandboxBlockingEmbed(embedUrl);
 	import_react.useEffect(() => {
@@ -9129,7 +9218,6 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 	const isSelfOrInvalid = !isLegacyYoutube && isInvalidOrSelfEmbedUrl(resolvedEmbedUrl);
 	const isCleanSportsEmbed = /^\/api\/sports\/embed\b/i.test(sanitizedEmbedUrl) || /\/api\/sports\/embed\b/i.test(resolvedEmbedUrl);
 	const isStrictSandboxedSportsFrame = isCleanSportsEmbed || /(?:alrounderlive|allrounderlive|matchdekho)\./i.test(resolvedEmbedUrl);
-	const useUnrestrictedTrustedFrame = !isStrictSandboxedSportsFrame;
 	import_react.useEffect(() => {
 		if (!isCleanSportsEmbed) setSportsSrcDoc(null);
 	}, [isCleanSportsEmbed]);
@@ -9240,13 +9328,18 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 					onLoad: () => {
 						try {
 							const doc = iframeRef.current?.contentDocument;
-							if (doc && (doc.getElementById("root") || /\b(cinepulse|openframe)\b/i.test(doc.title || ""))) {
-								setFrameErrored(true);
-								if (!blockedNotifiedRef.current) {
-									blockedNotifiedRef.current = true;
-									onAutoBlockedRef.current?.();
+							if (doc) {
+								const bodyText = (doc.body?.innerText || "").trim();
+								const isSelfEmbed = Boolean(doc.getElementById("root") || /\b(cinepulse|openframe)\b/i.test(doc.title || ""));
+								const isNotFoundPage = bodyText.length > 0 && bodyText.length < 180 && /^(?:not found|404\b|error\s*404|video\s*(?:not\s*found|unavailable)|page\s*not\s*found|no\s*sources?\s*found)/i.test(bodyText);
+								if (isSelfEmbed || isNotFoundPage) {
+									setFrameErrored(true);
+									if (!blockedNotifiedRef.current) {
+										blockedNotifiedRef.current = true;
+										onAutoBlockedRef.current?.(isNotFoundPage ? 404 : void 0);
+									}
+									return;
 								}
-								return;
 							}
 						} catch {}
 						setFrameLoaded(true);
@@ -9268,7 +9361,7 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 					},
 					className: `h-full w-full border-0 transform-gpu transition-opacity duration-200 ${frameLoaded ? "opacity-100" : "opacity-0"} ${fillCover || tvCornerCrop ? "transition-transform duration-200 " : ""}${frameScaleClass}`,
 					allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share",
-					sandbox: useUnrestrictedTrustedFrame ? void 0 : "allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox",
+					sandbox: "allow-scripts allow-same-origin allow-forms allow-presentation",
 					referrerPolicy: isStrictSandboxedSportsFrame ? "no-referrer" : "strict-origin-when-cross-origin",
 					allowFullScreen: true
 				}, `${embedUrl}-${isCleanSportsEmbed ? "srcdoc" : "src"}-${dataSaver ? "low" : "hd"}-${muted ? "m" : "u"}-${reloadNonce}`)]
@@ -16059,9 +16152,9 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		return /24x7\s*tv|other\s*feed|streams2\.sofast\.tv\/ptnr-yupptv\/title-cricketgold|Willow_TV\.m3u8|b17adfe543354fdd8d189b110617cddd/i.test(`${srv.label || ""} ${srv.embedUrl || ""}`);
 	}, []);
 	const allServers = import_react.useMemo(() => {
-		const baseList = [...video.servers, ...resolvedServers];
-		if (!isLiveSportsMatch && baseList.length < 4) {
-			const imdbCandidate = (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) ? video.imdbId.trim().toLowerCase() : "") || baseList.map((s) => `${s.embedUrl || ""} ${s.sourceUrl || ""}`.match(/\b(tt\d{6,10})\b/i)?.[1]).find(Boolean)?.toLowerCase() || "";
+		const baseList = sanitizeEmbedServers([...video.servers, ...resolvedServers], video.imdbId);
+		if (!isLiveSportsMatch && baseList.length < 6) {
+			const imdbCandidate = (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) ? video.imdbId.trim().toLowerCase() : "") || [...video.servers, ...resolvedServers].map((s) => `${s.embedUrl || ""} ${s.sourceUrl || ""}`.match(/\b(tt\d{6,10})\b/i)?.[1]).find(Boolean)?.toLowerCase() || "";
 			const isSeriesItem = (video.category || "").toLowerCase() === "series";
 			const hasDirectNonApi = baseList.some((s) => s.embedUrl && !/^\/api\//i.test(s.embedUrl));
 			const includeHdPlay = baseList.some((s) => /hdplay4u\.tv/i.test(s.embedUrl || "")) || !hasDirectNonApi;
@@ -16107,6 +16200,10 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 	}, [
 		video.servers,
 		video.imdbId,
+		video.tmdbId,
+		video.category,
+		video.id,
+		video.description,
 		resolvedServers,
 		isLiveSportsMatch,
 		isFallbackTvServer
@@ -16196,42 +16293,44 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			const usableDirect = directCandidates.filter((s) => backendReady || !isBackendOnlyStream(s.embedUrl));
 			const hdPlayDirect = backendReady ? usableDirect.filter((s) => /^\/api\/stream\/hdplay\//i.test(s.embedUrl)) : [];
 			const reliableDirect = usableDirect.filter((s) => !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl));
-			const isDeadHost = (u) => /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|embed\.vidrift\.net|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i.test(u || "");
+			const isDeadHost = (u) => /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|rozgarlelo\.modiplay\.xyz)/i.test(u || "");
 			const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
-			const hdPlayIframePick = initialServers.find((s) => /hdplay4u\.tv/i.test(s.embedUrl));
+			const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
+			const cineLitePick = initialServers.find((s) => /embed\.cinelite\.st/i.test(s.embedUrl));
+			const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
+			const vaPlayerPick = initialServers.find((s) => /vaplayer\.ru/i.test(s.embedUrl));
 			const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
 			const frameXPick = initialServers.find((s) => /framextv\.app/i.test(s.embedUrl));
-			const vidSrcToPick = initialServers.find((s) => /vidsrc\.to/i.test(s.embedUrl));
-			const vidSrcMePick = initialServers.find((s) => /vidsrc\.me/i.test(s.embedUrl));
+			const cineLiteWtfPick = initialServers.find((s) => /embed\.cinelite\.wtf/i.test(s.embedUrl));
+			const oneTubePick = initialServers.find((s) => /1tube\.org/i.test(s.embedUrl));
 			const twoEmbedPick = initialServers.find((s) => /2embed\.cc/i.test(s.embedUrl));
-			const vidCorePick = initialServers.find((s) => /vidcore\.net/i.test(s.embedUrl));
-			const vidJoyPick = initialServers.find((s) => /vidjoy\.pro/i.test(s.embedUrl));
-			const hnEmbedPick = initialServers.find((s) => /hnembed\.cc/i.test(s.embedUrl));
-			const vidSrcPmPick = initialServers.find((s) => /vidsrc\.pm/i.test(s.embedUrl));
-			const vidFastPick = initialServers.find((s) => /vidfast\.pro/i.test(s.embedUrl));
-			const vidLinkPick = initialServers.find((s) => /vidlink\.pro/i.test(s.embedUrl));
+			const vidCorePick = initialServers.find((s) => /vidcore\.(?:io|net)/i.test(s.embedUrl));
 			const arrowTvPick = initialServers.find((s) => /arrowtv\.net/i.test(s.embedUrl));
-			const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
+			const vidSrcToPick = initialServers.find((s) => /vidsrc\.to/i.test(s.embedUrl));
+			const hnEmbedPick = initialServers.find((s) => /hnembed\.cc/i.test(s.embedUrl));
+			const vidFastPick = initialServers.find((s) => /vidfast\.(?:vc|pro)/i.test(s.embedUrl));
+			const vidLinkPick = initialServers.find((s) => /vidlink\.pro/i.test(s.embedUrl));
 			const vidSrcShPick = initialServers.find((s) => /vidsrc\.sh/i.test(s.embedUrl));
 			const safeCleanIframePick = initialServers.find((s) => s.kind === "iframe" && !isDeadHost(s.embedUrl) && (backendReady || !isBackendOnlyStream(s.embedUrl)) && (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl)));
 			if (hdPlayDirect.length > 0) initialPick = hdPlayDirect[0];
 			else if (reliableDirect.length > 0) initialPick = [...reliableDirect].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? reliableDirect[0];
 			else if (usableDirect.length > 0) initialPick = [...usableDirect].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? usableDirect[0];
 			else if (neoZenPick) initialPick = neoZenPick;
-			else if (hdPlayIframePick) initialPick = hdPlayIframePick;
+			else if (vidRiftPick) initialPick = vidRiftPick;
+			else if (cineLitePick) initialPick = cineLitePick;
+			else if (autoEmbedPick) initialPick = autoEmbedPick;
+			else if (vaPlayerPick) initialPick = vaPlayerPick;
 			else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) initialPick = vidPrimePick;
 			else if (frameXPick && (!inSandbox || !isKnownSandboxBlockingEmbed(frameXPick.embedUrl))) initialPick = frameXPick;
-			else if (vidSrcToPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcToPick.embedUrl))) initialPick = vidSrcToPick;
-			else if (vidSrcMePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcMePick.embedUrl))) initialPick = vidSrcMePick;
+			else if (cineLiteWtfPick) initialPick = cineLiteWtfPick;
+			else if (oneTubePick) initialPick = oneTubePick;
 			else if (twoEmbedPick && (!inSandbox || !isKnownSandboxBlockingEmbed(twoEmbedPick.embedUrl))) initialPick = twoEmbedPick;
 			else if (vidCorePick) initialPick = vidCorePick;
-			else if (vidJoyPick) initialPick = vidJoyPick;
+			else if (arrowTvPick) initialPick = arrowTvPick;
+			else if (vidSrcToPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcToPick.embedUrl))) initialPick = vidSrcToPick;
 			else if (hnEmbedPick && (!inSandbox || !isKnownSandboxBlockingEmbed(hnEmbedPick.embedUrl))) initialPick = hnEmbedPick;
-			else if (vidSrcPmPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcPmPick.embedUrl))) initialPick = vidSrcPmPick;
 			else if (vidFastPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidFastPick.embedUrl))) initialPick = vidFastPick;
 			else if (vidLinkPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidLinkPick.embedUrl))) initialPick = vidLinkPick;
-			else if (arrowTvPick) initialPick = arrowTvPick;
-			else if (autoEmbedPick) initialPick = autoEmbedPick;
 			else if (vidSrcShPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcShPick.embedUrl))) initialPick = vidSrcShPick;
 			else if (safeCleanIframePick) initialPick = safeCleanIframePick;
 			else if (inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
@@ -16773,7 +16872,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 					} catch {}
 					return true;
 				});
-				const bestBackup = nonSandboxBackups.find((b) => /streams\.theneozen\.com/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /rivestream\.app/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /moviesapi\.club/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.su/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /multiembed\.mov/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.vidrift\.net/i.test(b.embedUrl)) ?? nonSandboxBackups[0] ?? (inSandbox ? data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl) && !isKnownSandboxBlockingEmbed(b.embedUrl)) : data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl)));
+				const bestBackup = nonSandboxBackups.find((b) => /streams\.theneozen\.com/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.vidrift\.net/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.cinelite\.st/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vaplayer\.ru/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.cinelite\.wtf/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /arrowtv\.net/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /1tube\.org/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /2embed\.cc/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidcore\.(?:io|net)/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidsrc\.to/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /hnembed\.cc/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => !/(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|nontongo\.win|vidsrc\.xyz|vidsrc\.cc)/i.test(b.embedUrl)) ?? nonSandboxBackups[0] ?? (inSandbox ? data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl) && !isKnownSandboxBlockingEmbed(b.embedUrl)) : data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl)));
 				const nextPick = bestDirect ?? bestBackup;
 				if (nextPick) {
 					const savedSec = Math.max(videoElRef.current && Number.isFinite(videoElRef.current.currentTime) ? videoElRef.current.currentTime : 0, lastKnownPlaybackSecRef.current || 0);
@@ -17049,7 +17148,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		const inSandbox = isRunningInSandboxedIframe();
 		const isPlayableCandidate = (s) => s.id !== failedServer.id && isHindiSafeServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl) && !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl) && !(inSandbox && s.kind === "iframe" && isKnownSandboxBlockingEmbed(s.embedUrl));
 		const backendReady = isCloudBackendHealthy();
-		const nextServer = isLiveSportsMatch ? allServers.find((s) => s.id !== failedServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : (backendReady ? allServers.find((s) => isPlayableCandidate(s) && /^\/api\/stream\/hdplay\//i.test(s.embedUrl)) : void 0) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl)) && !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /hdplay4u\.tv/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.to/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.me/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /2embed\.cc/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidcore\.net/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidjoy\.pro/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /hnembed\.cc/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.pm/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidfast\.pro/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidlink\.pro/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /arrowtv\.net/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.sh/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "iframe" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && (backendReady || !/^\/api\//i.test(s.embedUrl)));
+		const nextServer = isLiveSportsMatch ? allServers.find((s) => s.id !== failedServer.id && !isFallbackTvServer(s) && !autoBlockedIdsRef.current.has(s.id) && !autoBlockedIdsRef.current.has(s.embedUrl)) : (backendReady ? allServers.find((s) => isPlayableCandidate(s) && /^\/api\/stream\/hdplay\//i.test(s.embedUrl)) : void 0) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl)) && !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "video" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /embed\.cinelite\.st/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vaplayer\.ru/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /embed\.cinelite\.wtf/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /arrowtv\.net/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /1tube\.org/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /2embed\.cc/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidcore\.(?:io|net)/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.to/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /hnembed\.cc/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidfast\.(?:vc|pro)/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidlink\.pro/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.sh/i.test(s.embedUrl)) ?? allServers.find((s) => isPlayableCandidate(s) && s.kind === "iframe" && (backendReady || !/^\/api\//i.test(s.embedUrl))) ?? allServers.find((s) => isPlayableCandidate(s) && (backendReady || !/^\/api\//i.test(s.embedUrl)));
 		if (nextServer) {
 			setPlaybackPhase("NEXT_AUTHORIZED_SOURCE");
 			setProxyFallbackUrl(null);
@@ -60006,25 +60105,30 @@ function App() {
 		};
 	}, []);
 	const checkLatestReleaseNow = import_react.useCallback(async () => {
-		let appliedRelease = false;
-		try {
-			await resolveActiveCloudOrigin();
-			const res = await fetch(apiUrl(`/api/app-update?_t=${Date.now()}`), {
+		const pickBestRelease = async () => {
+			let serverRelease = null;
+			let githubRelease = null;
+			await resolveActiveCloudOrigin().catch(() => {});
+			const [serverResult, githubResult] = await Promise.allSettled([fetch(apiUrl(`/api/app-update?_t=${Date.now()}`), {
 				cache: "no-store",
 				signal: AbortSignal.timeout(4500)
-			});
-			if (res.ok) {
-				const data = await res.json();
+			}).then(async (res) => {
+				if (!res.ok) return null;
+				return await res.json();
+			}), fetch(`${GITHUB_OTA_FALLBACK_MANIFEST}?_t=${Date.now()}`, {
+				cache: "no-store",
+				signal: AbortSignal.timeout(4500)
+			}).then(async (res) => {
+				if (!res.ok) return null;
+				return await res.json();
+			})]);
+			if (serverResult.status === "fulfilled" && serverResult.value) {
+				const data = serverResult.value;
 				const serverBuild = data.release && typeof data.release.buildNumber === "number" ? data.release.buildNumber : 0;
-				if (data.release && typeof data.release.buildNumber === "number") {
-					appliedRelease = true;
-					const cleanRelease = sanitizeAppReleaseInfo({
-						...data.release,
-						forceUpdate: true
-					});
-					setLatestRelease(cleanRelease);
-					if (cleanRelease.buildNumber > getInstalledBuildNumber()) setUpdateBannerDismissed(false);
-				}
+				if (data.release && typeof data.release.buildNumber === "number") serverRelease = sanitizeAppReleaseInfo({
+					...data.release,
+					forceUpdate: true
+				});
 				if (typeof data.catalogRevision === "number" && data.catalogRevision > seenCatalogRevisionRef.current) syncSharedFromServer();
 				if (data.domainConfig && serverBuild >= getInstalledBuildNumber()) {
 					setDomainConfig(data.domainConfig);
@@ -60034,16 +60138,9 @@ function App() {
 					}
 				}
 			}
-		} catch {}
-		if (!appliedRelease) try {
-			const fallbackRes = await fetch(`${GITHUB_OTA_FALLBACK_MANIFEST}?_t=${Date.now()}`, {
-				cache: "no-store",
-				signal: AbortSignal.timeout(4500)
-			});
-			if (!fallbackRes.ok) return;
-			const m = await fallbackRes.json();
-			if (typeof m.buildNumber === "number" && typeof m.version === "string") {
-				setLatestRelease({
+			if (githubResult.status === "fulfilled" && githubResult.value) {
+				const m = githubResult.value;
+				if (typeof m.buildNumber === "number" && typeof m.version === "string") githubRelease = sanitizeAppReleaseInfo({
 					buildNumber: m.buildNumber,
 					version: m.version,
 					title: typeof m.title === "string" && m.title ? m.title : `CinePulse v${m.version} Update`,
@@ -60054,8 +60151,16 @@ function App() {
 					updatedAt: Date.now(),
 					forceUpdate: true
 				});
-				if (m.buildNumber > getInstalledBuildNumber()) setUpdateBannerDismissed(false);
 			}
+			const bestRelease = serverRelease && githubRelease ? githubRelease.buildNumber > serverRelease.buildNumber ? githubRelease : serverRelease : serverRelease || githubRelease;
+			if (bestRelease) {
+				setLatestRelease(bestRelease);
+				const installedBuild = getInstalledBuildNumber();
+				if (bestRelease.buildNumber > installedBuild) setUpdateBannerDismissed(false);
+			}
+		};
+		try {
+			await pickBestRelease();
 		} catch {}
 	}, [syncSharedFromServer]);
 	import_react.useEffect(() => {
@@ -60099,17 +60204,33 @@ function App() {
 			setOtaErrorText(res.message || "Update download failed. Please check internet and tap Update Again.");
 			return;
 		}
+		if (typeof navigator !== "undefined" && navigator.onLine === false) {
+			setOtaUpdating(false);
+			setOtaErrorText("No internet connection. Please connect to internet to finish the mandatory update.");
+			return;
+		}
+		const prevSeenBuild = getSeenAppBuild();
+		const prevHash = getAppliedDistHash();
 		try {
+			setOtaProgressPct(35);
+			setOtaStatusText("Syncing latest CinePulse bundle...");
 			await syncSharedFromServer();
-			await applyAppUpdateReload();
+			setOtaProgressPct(75);
+			setOtaStatusText("Installing update and restarting...");
 			if (latestRelease) {
 				setSeenAppBuild(latestRelease.buildNumber);
 				setSeenBuildNumber(latestRelease.buildNumber);
 				if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
 			}
 			setSwUpdateReady(false);
+			await applyAppUpdateReload();
 			setOtaUpdating(false);
 		} catch {
+			if (latestRelease) {
+				setSeenAppBuild(prevSeenBuild);
+				setSeenBuildNumber(prevSeenBuild);
+				if (prevHash) setAppliedDistHash(prevHash);
+			}
 			setOtaUpdating(false);
 			setOtaErrorText("Update could not complete. Please check your internet and tap Retry.");
 		}
@@ -60118,14 +60239,20 @@ function App() {
 		latestRelease,
 		syncSharedFromServer
 	]);
-	const isMandatoryUpdateActive = Boolean(swUpdateReady || latestRelease && latestRelease.buildNumber > seenBuildNumber);
+	const effectiveInstalledOrAppliedBuild = hasNativeOtaEngine() ? getInstalledBuildNumber() : Math.max(getInstalledBuildNumber(), seenBuildNumber);
+	const currentAppliedHash = hasNativeOtaEngine() ? "" : getAppliedDistHash();
+	const isDistHashChanged = Boolean(!hasNativeOtaEngine() && latestRelease?.distHash && currentAppliedHash && latestRelease.distHash !== currentAppliedHash);
+	const isMandatoryUpdateActive = Boolean(swUpdateReady || isDistHashChanged || latestRelease && latestRelease.buildNumber > effectiveInstalledOrAppliedBuild);
 	const isUserBusyInMedia = Boolean(activeVideoId || partyTargetVideo || dubTargetVideo || addModalOpen || social.callState.status !== "idle");
 	import_react.useEffect(() => {
 		if (otaUpdating) return;
+		if (!isMandatoryUpdateActive) return;
+		const targetBuild = latestRelease?.buildNumber ?? effectiveInstalledOrAppliedBuild;
+		const targetHash = latestRelease?.distHash ?? "";
+		const now = Date.now();
 		if (hasNativeOtaEngine()) {
-			if (!latestRelease || latestRelease.buildNumber <= seenBuildNumber) return;
-			const now = Date.now();
-			if (autoOtaAttemptedBuildRef.current >= latestRelease.buildNumber && now - lastOtaAttemptTimeRef.current < 2e4) return;
+			if (!latestRelease || latestRelease.buildNumber <= getInstalledBuildNumber()) return;
+			if (autoOtaAttemptedBuildRef.current >= latestRelease.buildNumber && now - lastOtaAttemptTimeRef.current < 15e3) return;
 			autoOtaAttemptedBuildRef.current = latestRelease.buildNumber;
 			lastOtaAttemptTimeRef.current = now;
 			const timer = window.setTimeout(() => {
@@ -60133,29 +60260,18 @@ function App() {
 			}, 250);
 			return () => window.clearTimeout(timer);
 		}
-		const savedHash = getAppliedDistHash();
-		if (latestRelease && !savedHash && !swUpdateReady) {
-			if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
-			setSeenAppBuild(latestRelease.buildNumber);
-			setSeenBuildNumber(latestRelease.buildNumber);
-			return;
-		}
-		const distChanged = Boolean(latestRelease?.distHash && savedHash && latestRelease.distHash !== savedHash);
-		const buildAhead = Boolean(latestRelease && latestRelease.buildNumber > seenBuildNumber);
-		if (!swUpdateReady && !buildAhead && !distChanged) return;
-		const targetBuild = latestRelease?.buildNumber ?? seenBuildNumber;
-		const targetHash = latestRelease?.distHash ?? "";
 		if (!swUpdateReady && autoOtaAttemptedBuildRef.current >= targetBuild && (!targetHash || autoOtaAttemptedHashRef.current === targetHash)) return;
 		autoOtaAttemptedBuildRef.current = targetBuild;
 		if (targetHash) autoOtaAttemptedHashRef.current = targetHash;
-		lastOtaAttemptTimeRef.current = Date.now();
+		lastOtaAttemptTimeRef.current = now;
 		const timer = window.setTimeout(() => {
 			handleApplyAppUpdate();
-		}, 250);
+		}, 350);
 		return () => window.clearTimeout(timer);
 	}, [
+		isMandatoryUpdateActive,
 		latestRelease,
-		seenBuildNumber,
+		effectiveInstalledOrAppliedBuild,
 		swUpdateReady,
 		otaUpdating,
 		isUserBusyInMedia,
@@ -60368,6 +60484,16 @@ function App() {
 		const prevOverflow = document.body.style.overflow;
 		document.body.style.overflow = "hidden";
 		window.history.pushState({ ofUpdateLock: true }, "");
+		const pauseAllMedia = () => {
+			document.querySelectorAll("video, audio").forEach((el) => {
+				try {
+					const media = el;
+					media.muted = true;
+					media.pause();
+				} catch {}
+			});
+		};
+		pauseAllMedia();
 		const blockKeys = (e) => {
 			if (e.key === "Escape" || e.key === "BrowserBack") {
 				e.preventDefault();
@@ -60378,14 +60504,30 @@ function App() {
 			e.preventDefault();
 			e.stopPropagation();
 		};
+		const blockContext = (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+		};
+		const onOnlineRetry = () => {
+			if (otaErrorText && !otaUpdating) handleApplyAppUpdate();
+		};
 		window.addEventListener("keydown", blockKeys, true);
+		window.addEventListener("contextmenu", blockContext, true);
+		window.addEventListener("online", onOnlineRetry);
 		document.addEventListener("backbutton", blockBack, true);
 		return () => {
 			document.body.style.overflow = prevOverflow;
 			window.removeEventListener("keydown", blockKeys, true);
+			window.removeEventListener("contextmenu", blockContext, true);
+			window.removeEventListener("online", onOnlineRetry);
 			document.removeEventListener("backbutton", blockBack, true);
 		};
-	}, [isMandatoryUpdateActive]);
+	}, [
+		isMandatoryUpdateActive,
+		otaErrorText,
+		otaUpdating,
+		handleApplyAppUpdate
+	]);
 	import_react.useEffect(() => {
 		if (canStepBack || isMandatoryUpdateActive) {
 			const state = window.history.state;
@@ -62827,7 +62969,7 @@ function App() {
 	const handleSearchBarClear = import_react.useCallback(() => {
 		setSearchQuery("");
 	}, []);
-	const totalNotifications = social.totalUnreadSms + (latestRelease && latestRelease.buildNumber > seenBuildNumber ? 1 : 0);
+	const totalNotifications = social.totalUnreadSms + (isMandatoryUpdateActive ? 1 : 0);
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: systemPipActive ? "fixed inset-0 z-[999] bg-black text-zinc-100 overflow-hidden" : "min-h-screen w-full max-w-full overflow-x-clip cp-cinema-canvas text-zinc-100 pb-20 md:pb-12",
 		children: [
@@ -62945,7 +63087,7 @@ function App() {
 												" — Tap to open Chat & Call"
 											]
 										}),
-										latestRelease && latestRelease.buildNumber > seenBuildNumber && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										isMandatoryUpdateActive && latestRelease && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 											type: "button",
 											onClick: () => {
 												setNotificationsOpen(false);
@@ -63425,8 +63567,10 @@ function App() {
 						onOpenFeedManager: () => setFeedModalOpen(true),
 						onReleasePublished: (rel) => {
 							setLatestRelease(rel);
-							setSeenAppBuild(rel.buildNumber);
-							setSeenBuildNumber(rel.buildNumber);
+							if (!hasNativeOtaEngine()) {
+								setSeenAppBuild(rel.buildNumber);
+								setSeenBuildNumber(rel.buildNumber);
+							}
 						},
 						onAdConfigUpdated: setAdConfig,
 						onDomainConfigUpdated: setDomainConfig
@@ -65799,12 +65943,15 @@ function App() {
 				onSendInCallSms: (toUserId, text) => social.sendDirectSms(toUserId, text),
 				onClearNotice: social.clearCallNotice
 			}),
-			(swUpdateReady || latestRelease && latestRelease.buildNumber > seenBuildNumber) && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			isMandatoryUpdateActive && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				role: "dialog",
 				"aria-modal": "true",
 				"aria-label": "CinePulse Update Required",
-				onClick: (e) => e.stopPropagation(),
-				className: "fixed inset-0 z-[9999] flex items-center justify-center bg-[#050507] p-5 select-none touch-none",
+				onClick: (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+				},
+				className: "fixed inset-0 z-[99999] flex items-center justify-center bg-black p-5 select-none touch-none",
 				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "w-full max-w-md rounded-3xl border border-rose-500/60 bg-zinc-950 p-6 sm:p-8 shadow-[0_28px_90px_-12px_rgba(225,29,72,0.65)] space-y-5 text-center",
 					children: [
