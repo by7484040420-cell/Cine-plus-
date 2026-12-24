@@ -170,6 +170,21 @@ export async function fetchDownloadQualityOptions(video: VideoItem): Promise<Dow
     if (primaryUrl) qs.set('url', primaryUrl);
     qs.set('title', cleanTitle);
     if (video.category) qs.set('category', video.category);
+    if (video.year) qs.set('year', String(video.year));
+    const imdbHint =
+      video.imdbId ||
+      video.id.match(/^(?:hp4u|tp|imdb)-(tt\d{6,10})/i)?.[1] ||
+      video.servers
+        .map((s) => `${s.embedUrl || ''} ${s.sourceUrl || ''}`.match(/\b(tt\d{6,10})\b/i)?.[1])
+        .find(Boolean);
+    const tmdbHint =
+      video.tmdbId ||
+      video.id.match(/^n27-(\d{2,10})$/i)?.[1] ||
+      video.servers
+        .map((s) => s.embedUrl?.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1])
+        .find(Boolean);
+    if (imdbHint) qs.set('imdbId', imdbHint.toLowerCase());
+    if (tmdbHint) qs.set('tmdbId', tmdbHint);
     if (video.servers.length > 0) {
       qs.set(
         'servers',
@@ -236,6 +251,9 @@ export async function resolveVideoDownload(params: {
   category?: string;
   knownServers?: EmbedServer[];
   knownDownloads?: DownloadOption[];
+  imdbId?: string;
+  tmdbId?: string;
+  year?: string;
 }): Promise<ResolvedDownloadTarget> {
   const cleanTitle = sanitizeDisplayTitle(params.title || 'openframe-video');
   const slug = sanitizeDownloadSlug(cleanTitle);
@@ -292,6 +310,9 @@ export async function resolveVideoDownload(params: {
     if (primaryUrl) qs.set('url', primaryUrl);
     qs.set('title', cleanTitle);
     if (params.category) qs.set('category', params.category);
+    if (params.year) qs.set('year', String(params.year));
+    if (params.imdbId) qs.set('imdbId', params.imdbId.toLowerCase());
+    if (params.tmdbId) qs.set('tmdbId', params.tmdbId);
     const res = await fetch(apiUrl(`/api/media/download-resolve?${qs.toString()}`), {
       signal: AbortSignal.timeout(12000),
     });

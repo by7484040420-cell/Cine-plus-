@@ -13490,9 +13490,9 @@ async function startServer() {
         backupServers.push({
           id: `srv-mirror-dm-${dm.id}`,
           label: 'Backup Server · Mirror HD',
-          embedUrl: `https://www.dailymotion.com/embed/video/${encodeURIComponent(
-            dm.id!
-          )}?autoplay=0&ui-logo=0&queue-enable=false&sharing-enable=false&ui-start-screen-info=false`,
+            embedUrl: `https://www.dailymotion.com/embed/video/${encodeURIComponent(
+              dm.id!
+            )}?autoplay=1&playsinline=1&ui-logo=0&queue-enable=false&sharing-enable=false&ui-start-screen-info=false`,
           sourceUrl: `https://www.dailymotion.com/video/${encodeURIComponent(dm.id!)}`,
           sourceHost: 'stream-hd',
           kind: 'iframe',
@@ -15663,8 +15663,20 @@ async function startServer() {
         }).catch(() => null)) || undefined;
       }
 
+      let tmdbId: string | undefined;
+      if (cleanTitle) {
+        const net27Hit = await Promise.race([
+          resolveNet27TmdbByTitle(cleanTitle).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2200)),
+        ]);
+        if (net27Hit?.tmdbId && /^\d{2,10}$/.test(net27Hit.tmdbId)) {
+          tmdbId = net27Hit.tmdbId;
+        }
+      }
+
       const payload = {
         imdbId: imdbId || undefined,
+        tmdbId: tmdbId || undefined,
         rating,
         votes,
         plot,
@@ -15992,6 +16004,15 @@ async function startServer() {
     const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
     const title = typeof req.query.title === 'string' ? req.query.title.trim() : '';
     const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+    const yearParam = typeof req.query.year === 'string' ? req.query.year.trim() : '';
+    const imdbParam =
+      typeof req.query.imdbId === 'string' && /^tt\d{6,10}$/i.test(req.query.imdbId.trim())
+        ? req.query.imdbId.trim().toLowerCase()
+        : '';
+    const tmdbParam =
+      typeof req.query.tmdbId === 'string' && /^\d{2,10}$/.test(req.query.tmdbId.trim())
+        ? req.query.tmdbId.trim()
+        : '';
     const serversRaw = typeof req.query.servers === 'string' ? req.query.servers.trim() : '';
 
     const cleanSlug =
@@ -16445,34 +16466,62 @@ async function startServer() {
         }
       }
 
-      // 6. Guaranteed download links for EVERY movie (when direct MP4 isn't exposed yet)
+      // 6. Guaranteed download links for EVERY movie (auto-resolves IMDb/TMDb even when missing on the card)
       if (optionsMap.size === 0) {
-        const imdbHit = candidateUrls
-          .map((u) => u.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase())
-          .find(Boolean);
-        const tmdbHit = candidateUrls
-          .map((u) => u.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1])
-          .find(Boolean);
+        let imdbHit =
+          imdbParam ||
+          candidateUrls
+            .map((u) => u.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase())
+            .find(Boolean) ||
+          '';
+        let tmdbHit =
+          tmdbParam ||
+          candidateUrls
+            .map((u) => u.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1])
+            .find(Boolean) ||
+          '';
+        const cleanLookupTitle = (title || '')
+          .replace(/\b(full\s*movie|hindi\s*dub(?:bed)?|hd|4k|1080p|720p|480p|dual\s*audio)\b/gi, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+
+        if (!imdbHit && !tmdbHit && cleanLookupTitle.length >= 2) {
+          const [resolvedImdb, resolvedTmdb] = await Promise.all([
+            Promise.race([
+              resolveImdbIdByTitle(cleanLookupTitle, yearParam || undefined).catch(() => null),
+              new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+            ]),
+            Promise.race([
+              resolveNet27TmdbByTitle(cleanLookupTitle).catch(() => null),
+              new Promise<null>((resolve) => setTimeout(() => resolve(null), 2200)),
+            ]),
+          ]);
+          if (resolvedImdb) imdbHit = resolvedImdb.toLowerCase();
+          if (resolvedTmdb?.tmdbId) tmdbHit = resolvedTmdb.tmdbId;
+        }
+
         const sourcePage = candidateUrls.find((u) => /^https?:\/\//i.test(u) && !/imdb\.com/i.test(u));
-        const cleanQuery = encodeURIComponent(
-          (title || 'hindi movie')
-            .replace(/\b(full\s*movie|hindi\s*dub(?:bed)?|hd|4k|1080p|720p|480p|dual\s*audio)\b/gi, '')
-            .replace(/\s{2,}/g, ' ')
-            .trim() || title || 'movie'
-        );
+        const cleanQuery = encodeURIComponent(cleanLookupTitle || title || 'hindi movie');
         const isTv = category.toLowerCase() === 'series';
 
         if (imdbHit) {
           addOption({
             directUrl: `https://dl.vidsrc.vip/${isTv ? 'tv' : 'movie'}/${imdbHit}`,
-            label: 'Fast Mirror · 1080p Full HD Download',
+            label: 'Fast Mirror · 1080p / 720p / 480p Download',
             qualityHint: '1080p Full HD',
-            format: 'MIRROR',
+            format: 'MP4',
+            isExternalMirror: true,
+          });
+          addOption({
+            directUrl: `https://hdplay4u.net/${imdbHit}`,
+            label: 'HDPlay4u · Hindi Dub HD Stream & Save',
+            qualityHint: '720p HD',
+            format: 'HD',
             isExternalMirror: true,
           });
           addOption({
             directUrl: `https://autoembed.me/${isTv ? 'tv' : 'movie'}/imdb/${imdbHit}`,
-            label: 'HD Mirror · 720p HD Stream & Save',
+            label: 'AutoEmbed · Backup HD Download Mirror',
             qualityHint: '720p HD',
             format: 'MIRROR',
             isExternalMirror: true,
@@ -16480,14 +16529,14 @@ async function startServer() {
         } else if (tmdbHit) {
           addOption({
             directUrl: `https://dl.vidsrc.vip/${isTv ? 'tv' : 'movie'}/${tmdbHit}`,
-            label: 'Fast Mirror · 1080p Full HD Download',
+            label: 'Fast Mirror · 1080p / 720p / 480p Download',
             qualityHint: '1080p Full HD',
-            format: 'MIRROR',
+            format: 'MP4',
             isExternalMirror: true,
           });
           addOption({
             directUrl: `https://autoembed.me/${isTv ? 'tv' : 'movie'}/tmdb/${tmdbHit}`,
-            label: 'HD Mirror · 720p HD Stream & Save',
+            label: 'AutoEmbed · Backup HD Download Mirror',
             qualityHint: '720p HD',
             format: 'MIRROR',
             isExternalMirror: true,
@@ -16502,16 +16551,20 @@ async function startServer() {
             isExternalMirror: true,
           });
         }
-        // Always include reliable Hindi movie search download portals so no title is ever empty
+        const activeFfOrigin = (
+          cachedFilmyFlyOrigin?.origin ||
+          persistedDiscoveredDomains.filmyfly ||
+          'https://www.filmyfly.gifts'
+        ).replace(/\/+$/, '');
         addOption({
-          directUrl: `https://filmyfly.vet/site-search.html?to-search=${cleanQuery}`,
+          directUrl: `${activeFfOrigin}/site-search.html?to-search=${cleanQuery}`,
           label: 'Hindi Movie Download · 480p / 720p / 1080p',
           qualityHint: '720p HD',
           format: 'LINK',
           isExternalMirror: true,
         });
         addOption({
-          directUrl: `https://archive.org/search?query=${cleanQuery}+hindi&and%5B%5D=mediatype%3A%22movies%22`,
+          directUrl: `https://archive.org/search?query=${cleanQuery}&and%5B%5D=mediatype%3A%22movies%22`,
           label: 'Open Archive · 360p / 480p Saver MP4',
           qualityHint: '360p Saver',
           format: 'MP4',
@@ -19775,9 +19828,36 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     });
   });
 
+  // Runtime discovery config so installed APKs & PWAs automatically follow new backend URLs
+  app.get('/api/runtime-config', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const host = (req.get('host') || '').trim();
+    const inferredOrigin =
+      host && !/^(localhost|127\.0\.0\.1|0\.0\.0\.0)/i.test(host)
+        ? `${req.protocol}://${host}`
+        : '';
+    const apiOrigin = (process.env.APP_PUBLIC_ORIGIN || inferredOrigin || '').replace(/\/+$/, '');
+    res.json({
+      version: sharedState.appRelease.version,
+      buildNumber: sharedState.appRelease.buildNumber,
+      commitSha: sharedState.appRelease.commitSha ?? '',
+      distHash: sharedState.appRelease.distHash ?? '',
+      apiOrigin: apiOrigin || undefined,
+      otaManifestUrl: sharedState.appRelease.otaManifestUrl ?? '',
+      catalogRevision: sharedState.catalogRevision,
+      updatedAt: Date.now(),
+    });
+  });
+
   // Live built bundle manifest for zero-reinstall Android APK OTA updates
-  app.get('/api/ota/manifest', (_req: Request, res: Response) => {
+  app.get('/api/ota/manifest', (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
+    const host = (req.get('host') || '').trim();
+    const inferredOrigin =
+      host && !/^(localhost|127\.0\.0\.1|0\.0\.0\.0)/i.test(host)
+        ? `${req.protocol}://${host}`
+        : '';
+    const apiOrigin = (process.env.APP_PUBLIC_ORIGIN || inferredOrigin || '').replace(/\/+$/, '');
     const distDir = path.resolve(process.cwd(), 'dist');
     const files: Array<{ path: string; url: string; size: number }> = [];
     const walkDist = (dir: string, rel: string) => {
@@ -19790,7 +19870,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
             continue;
           }
           walkDist(full, relPath);
-        } else if (!entry.name.endsWith('.map') && entry.name !== 'ota-manifest.json') {
+        } else if (!entry.name.endsWith('.map') && entry.name !== 'ota-manifest.json' && entry.name !== 'runtime-config.json') {
           try {
             const st = fs.statSync(full);
             files.push({
@@ -19809,6 +19889,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       version: sharedState.appRelease.version,
       buildNumber: sharedState.appRelease.buildNumber,
       commitSha: sharedState.appRelease.commitSha ?? '',
+      distHash: sharedState.appRelease.distHash ?? '',
+      ...(apiOrigin ? { apiOrigin } : {}),
       generatedAt: Date.now(),
       files,
     });

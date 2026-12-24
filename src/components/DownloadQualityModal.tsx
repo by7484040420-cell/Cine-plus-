@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
+  Copy,
   Download,
   Film,
   HardDriveDownload,
@@ -9,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { VideoItem } from '../types/video.ts';
+import { copyTextSafe } from '../utils/appRuntime.ts';
 import { sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
 import {
   downloadToPhoneFiles,
@@ -40,6 +42,7 @@ export function DownloadQualityModal({
   const [lastDownloadOption, setLastDownloadOption] = useState<DownloadQualityOption | null>(null);
   const [progress, setProgress] = useState<DownloadProgressInfo | null>(null);
   const [offlineSaved, setOfflineSaved] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!video) return;
@@ -271,15 +274,37 @@ export function DownloadQualityModal({
 
                         <div className="flex items-center gap-2 shrink-0">
                           {opt.isExternalMirror ? (
-                            <a
-                              href={opt.directUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="cp-btn-primary inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap"
-                            >
-                              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Download Link</span>
-                            </a>
+                            <>
+                              <a
+                                href={opt.directUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="cp-btn-primary inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap"
+                              >
+                                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Download Link</span>
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  void copyTextSafe(opt.directUrl).then((ok) => {
+                                    if (ok) {
+                                      setCopiedId(opt.id);
+                                      window.setTimeout(() => setCopiedId((prev) => (prev === opt.id ? null : prev)), 2000);
+                                    }
+                                  });
+                                }}
+                                title="Copy download link"
+                                className="cp-btn-glass inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-zinc-200 whitespace-nowrap"
+                              >
+                                {copiedId === opt.id ? (
+                                  <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                                <span>{copiedId === opt.id ? 'Copied' : 'Copy'}</span>
+                              </button>
+                            </>
                           ) : (
                             <>
                               <button

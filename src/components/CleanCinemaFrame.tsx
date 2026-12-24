@@ -106,21 +106,46 @@ function isInvalidOrSelfEmbedUrl(rawUrl: string): boolean {
 }
 
 function prepareEmbedUrl(rawUrl: string, autoplay: boolean, muted: boolean): string {
+  const lower = (rawUrl || '').toLowerCase();
+  const isDailymotion = lower.includes('dailymotion.com');
+  const isVimeo = lower.includes('vimeo.com');
+  const isArchive = lower.includes('archive.org');
+  const isVidLink = lower.includes('vidlink.pro');
+  const isVidSrc = /vidsrc\.|hnembed\.cc|autoembed\.me|2embed\./i.test(lower);
+  const isPeerTube = /\/videos\/embed\//i.test(lower);
   try {
     const parsed = new URL(rawUrl);
     if (autoplay) {
-      parsed.searchParams.set('autoplay', '1');
-      parsed.searchParams.set('autoPlay', 'true');
-      parsed.searchParams.set('play', '1');
-      parsed.searchParams.set('playsinline', '1');
+      if (isVidLink) {
+        parsed.searchParams.set('autoplay', 'true');
+      } else {
+        parsed.searchParams.set('autoplay', '1');
+      }
+      if (isDailymotion || isVimeo || isArchive || isPeerTube || isVidSrc) {
+        parsed.searchParams.set('playsinline', '1');
+      }
+      if (isPeerTube) {
+        parsed.searchParams.set('autoplay', '1');
+        parsed.searchParams.set('peertubeLink', '0');
+      }
+      if (isDailymotion) {
+        parsed.searchParams.set('queue-enable', 'false');
+        parsed.searchParams.set('ui-start-screen-info', 'false');
+        parsed.searchParams.set('mute', muted ? '1' : '0');
+      } else if (isVimeo || isPeerTube) {
+        parsed.searchParams.set('muted', muted ? '1' : '0');
+      }
+    } else if (isDailymotion) {
+      parsed.searchParams.set('mute', muted ? '1' : '0');
     }
-    parsed.searchParams.set('mute', muted ? '1' : '0');
-    parsed.searchParams.set('muted', muted ? '1' : '0');
     return parsed.toString();
   } catch {
+    if (!autoplay) return rawUrl;
     const sep = rawUrl.includes('?') ? '&' : '?';
-    const soundQs = `mute=${muted ? '1' : '0'}&muted=${muted ? '1' : '0'}`;
-    return `${rawUrl}${sep}${autoplay ? `autoplay=1&autoPlay=true&play=1&playsinline=1&${soundQs}` : soundQs}`;
+    if (isDailymotion) {
+      return `${rawUrl}${sep}autoplay=1&playsinline=1&mute=${muted ? '1' : '0'}`;
+    }
+    return `${rawUrl}${sep}autoplay=${isVidLink ? 'true' : '1'}`;
   }
 }
 

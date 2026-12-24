@@ -4,13 +4,15 @@ import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app';
+  'https://ais-pre-vbnmjak2ccbjdzsayddxcu-110169053172.asia-east1.run.app';
 export const PUBLISHED_CLOUD_API_ORIGIN =
-  'https://ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app';
+  'https://ais-pre-vbnmjak2ccbjdzsayddxcu-110169053172.asia-east1.run.app';
 let resolvedHealthyCloudOrigin = '';
 let cloudBackendHealthy: boolean | null = null;
 let resolveCloudOriginPromise: Promise<string> | null = null;
 const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app',
+  'https://ais-dev-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app',
   'https://ais-pre-bkjehg2axax74gf2r2tjcr-110169053172.asia-east1.run.app',
   'https://ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app',
   'https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app',
@@ -27,6 +29,8 @@ const LEGACY_CLOUD_API_ORIGINS = new Set([
 ]);
 export const GITHUB_OTA_FALLBACK_MANIFEST =
   'https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json';
+export const GITHUB_RUNTIME_CONFIG_URL =
+  'https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/runtime-config.json';
 
 export function sanitizeOtaManifestUrl(rawUrl?: string): string | undefined {
   if (!rawUrl || typeof rawUrl !== 'string') return undefined;
@@ -559,6 +563,40 @@ export function isCloudBackendHealthy(): boolean {
   return cloudBackendHealthy === true;
 }
 
+async function fetchRemoteDiscoveredOrigins(): Promise<string[]> {
+  const discovered: string[] = [];
+  const pushValid = (raw: unknown) => {
+    if (typeof raw !== 'string') return;
+    const norm = normalizeDomainToOrigin(raw);
+    if (norm && /^https:\/\//i.test(norm) && !LEGACY_CLOUD_API_ORIGINS.has(norm) && !discovered.includes(norm)) {
+      discovered.push(norm);
+    }
+  };
+  const urls = [GITHUB_RUNTIME_CONFIG_URL, GITHUB_OTA_FALLBACK_MANIFEST];
+  const results = await Promise.allSettled(
+    urls.map((u) =>
+      fetch(`${u}?_t=${Date.now()}`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(4500),
+      }).then((r) => (r.ok ? r.json() : null))
+    )
+  );
+  for (const res of results) {
+    if (res.status !== 'fulfilled' || !res.value || typeof res.value !== 'object') continue;
+    const cfg = res.value as {
+      apiOrigin?: unknown;
+      serverUrl?: unknown;
+      fallbackApiOrigins?: unknown;
+    };
+    pushValid(cfg.apiOrigin);
+    pushValid(cfg.serverUrl);
+    if (Array.isArray(cfg.fallbackApiOrigins)) {
+      for (const item of cfg.fallbackApiOrigins) pushValid(item);
+    }
+  }
+  return discovered;
+}
+
 export function resolveActiveCloudOrigin(): Promise<string> {
   if (!isNativeCapacitorApp()) {
     cloudBackendHealthy = true;
@@ -569,22 +607,30 @@ export function resolveActiveCloudOrigin(): Promise<string> {
   const currentFallback = getBackendOrigin();
   const envOrigin = (import.meta as unknown as { env?: { VITE_API_BASE_URL?: string } })?.env
     ?.VITE_API_BASE_URL;
-  const candidates = Array.from(
-    new Set(
-      [envOrigin || '', currentFallback, PUBLISHED_CLOUD_API_ORIGIN, DEFAULT_CLOUD_API_ORIGIN]
-        .map((u) => u.trim().replace(/\/+$/, ''))
-        .filter((u) => Boolean(u) && !LEGACY_CLOUD_API_ORIGINS.has(u))
-    )
-  );
 
   resolveCloudOriginPromise = (async () => {
+    const remoteOrigins = await fetchRemoteDiscoveredOrigins().catch(() => [] as string[]);
+    const candidates = Array.from(
+      new Set(
+        [
+          ...remoteOrigins,
+          envOrigin || '',
+          currentFallback,
+          PUBLISHED_CLOUD_API_ORIGIN,
+          DEFAULT_CLOUD_API_ORIGIN,
+        ]
+          .map((u) => u.trim().replace(/\/+$/, ''))
+          .filter((u) => Boolean(u) && !LEGACY_CLOUD_API_ORIGINS.has(u))
+      )
+    );
+
     for (const candidate of candidates) {
       if (await probeHealthyCinePulseOrigin(candidate)) {
         const prev = resolvedHealthyCloudOrigin || currentFallback;
         resolvedHealthyCloudOrigin = candidate;
         cloudBackendHealthy = true;
-        if (prev && prev !== candidate) {
-          clearCatalogApiCaches();
+        if (prev !== candidate) {
+          if (prev) clearCatalogApiCaches();
           try {
             localStorage.setItem(BACKEND_ORIGIN_STORAGE_KEY, candidate);
           } catch {
@@ -1574,16 +1620,19 @@ export function triggerNativeOtaUpdate(
     return Promise.resolve({ ok: false, message: 'Native OTA engine unavailable' });
   }
 
-  if (release.buildNumber <= getInstalledBuildNumber()) {
+  const installedBuild = getInstalledBuildNumber();
+  const hasNewHash = Boolean(release.distHash && release.distHash !== getAppliedDistHash());
+  if (release.buildNumber <= installedBuild && !hasNewHash) {
     return Promise.resolve({ ok: true, message: 'Already running latest build.' });
   }
 
   const safeManifestUrl = sanitizeOtaManifestUrl(release.otaManifestUrl);
+  const activeOrigin = resolvedHealthyCloudOrigin || DEFAULT_CLOUD_API_ORIGIN;
   const rawCandidates = [
     safeManifestUrl || '',
     GITHUB_OTA_FALLBACK_MANIFEST,
     apiUrl('/api/ota/manifest'),
-    `${DEFAULT_CLOUD_API_ORIGIN}/api/ota/manifest`,
+    `${activeOrigin.replace(/\/+$/, '')}/api/ota/manifest`,
   ].filter((u) => Boolean(u) && !/by7484040420-cell\/Ai(?:\/|$)/i.test(u));
   const manifestCandidates = Array.from(new Set(rawCandidates));
 

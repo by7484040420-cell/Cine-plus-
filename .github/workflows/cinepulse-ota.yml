@@ -29,15 +29,16 @@ jobs:
 
       - name: Install dependencies & build web bundle
         env:
-          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-bkjehg2axax74gf2r2tjcr-110169053172.asia-east1.run.app' }}
+          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || '' }}
         run: |
           npm install --no-audit --no-fund
           npm run build
 
-      - name: Generate ota-manifest.json inside dist
+      - name: Generate ota-manifest.json & runtime-config.json inside dist
         env:
           BUILD_NUM: ${{ github.run_number }}
           SHORT_SHA: ${{ github.sha }}
+          SERVER_URL: ${{ vars.CINEPULSE_SERVER_URL || '' }}
         run: |
           node -e '
             const fs = require("fs");
@@ -51,7 +52,7 @@ jobs:
                 if (entry.isDirectory()) {
                   if (r === "assets/aistudio" || r === "src/assets") continue;
                   walk(full, r);
-                } else if (!entry.name.endsWith(".map") && entry.name !== "ota-manifest.json") {
+                } else if (!entry.name.endsWith(".map") && entry.name !== "ota-manifest.json" && entry.name !== "runtime-config.json") {
                   files.push({ path: r, url: r, size: fs.statSync(full).size });
                 }
               }
@@ -62,15 +63,26 @@ jobs:
             try { commitCount = Number(execSync("git rev-list --count HEAD").toString().trim()) || 0; } catch {}
             const runNum = Math.max(339, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
             const sha = String(process.env.SHORT_SHA || "").slice(0, 7);
+            const apiOrigin = String(process.env.SERVER_URL || "").trim().replace(/\/+$/, "");
             const manifest = {
               version: "3.3." + runNum,
               buildNumber: runNum,
               commitSha: sha,
+              distHash: sha,
+              ...(apiOrigin ? { apiOrigin, fallbackApiOrigins: [apiOrigin] } : {}),
               generatedAt: Date.now(),
               files,
             };
             fs.writeFileSync(path.join(distDir, "ota-manifest.json"), JSON.stringify(manifest, null, 2));
-            console.log("Generated ota-manifest.json for build #" + runNum + " (" + files.length + " files)");
+            const runtimeConfig = {
+              version: "3.3." + runNum,
+              buildNumber: runNum,
+              commitSha: sha,
+              ...(apiOrigin ? { apiOrigin, fallbackApiOrigins: [apiOrigin] } : {}),
+              updatedAt: Date.now(),
+            };
+            fs.writeFileSync(path.join(distDir, "runtime-config.json"), JSON.stringify(runtimeConfig, null, 2));
+            console.log("Generated ota-manifest.json + runtime-config.json for build #" + runNum + " (" + files.length + " files)");
           '
 
       - name: Publish live OTA bundle to ota-dist branch
@@ -105,7 +117,9 @@ jobs:
             const { execSync } = require("child_process");
             let commitCount = 0;
             try { commitCount = Number(execSync("git rev-list --count HEAD").toString().trim()) || 0; } catch {}
-            const url = (process.env.SERVER_URL || "https://ais-pre-bkjehg2axax74gf2r2tjcr-110169053172.asia-east1.run.app").replace(/\/+$/, "") + "/api/github/webhook";
+            const serverOrigin = String(process.env.SERVER_URL || "").trim().replace(/\/+$/, "");
+            if (!serverOrigin) process.exit(0);
+            const url = serverOrigin + "/api/github/webhook";
             const repo = process.env.REPO_NAME;
             const buildNum = Math.max(339, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
             fetch(url, {
@@ -117,6 +131,7 @@ jobs:
                 commitSha: String(process.env.COMMIT_SHA || "").slice(0, 7),
                 buildNumber: buildNum,
                 version: "3.3." + buildNum,
+                apiOrigin: serverOrigin,
                 title: "New CinePulse Update Ready",
                 notes: (process.env.COMMIT_MSG || "Updated CinePulse UI, live channels, and features.").slice(0, 280),
                 otaManifestUrl: "https://raw.githubusercontent.com/" + repo + "/ota-dist/ota-manifest.json",

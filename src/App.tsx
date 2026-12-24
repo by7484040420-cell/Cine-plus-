@@ -1046,7 +1046,15 @@ export default function App() {
       }
 
       if (githubResult.status === 'fulfilled' && githubResult.value) {
-        const m = githubResult.value;
+        const m = githubResult.value as Partial<AppReleaseInfo> & {
+          apiOrigin?: string;
+          commitSha?: string;
+          zipUrl?: string;
+          publishedAt?: string;
+        };
+        if (typeof m.apiOrigin === 'string' && /^https:\/\//i.test(m.apiOrigin.trim())) {
+          setSavedBackendOrigin(m.apiOrigin.trim());
+        }
         if (typeof m.buildNumber === 'number' && typeof m.version === 'string') {
           githubRelease = sanitizeAppReleaseInfo({
             buildNumber: m.buildNumber,
@@ -1058,7 +1066,12 @@ export default function App() {
             notes: typeof m.notes === 'string' ? m.notes : 'New CinePulse update available.',
             otaManifestUrl: GITHUB_OTA_FALLBACK_MANIFEST,
             apkUrl: typeof m.apkUrl === 'string' ? m.apkUrl : undefined,
-            distHash: typeof m.distHash === 'string' ? m.distHash : undefined,
+            distHash:
+              typeof m.distHash === 'string'
+                ? m.distHash
+                : typeof m.commitSha === 'string'
+                ? m.commitSha
+                : undefined,
             updatedAt: Date.now(),
             forceUpdate: true,
           });
@@ -1075,8 +1088,38 @@ export default function App() {
       if (bestRelease) {
         setLatestRelease(bestRelease);
         const installedBuild = getInstalledBuildNumber();
-        if (bestRelease.buildNumber > installedBuild) {
+        const isNewerBuild = bestRelease.buildNumber > installedBuild;
+        const isNewerHash = Boolean(
+          bestRelease.distHash && bestRelease.distHash !== getAppliedDistHash()
+        );
+        if (isNewerBuild || isNewerHash) {
           setUpdateBannerDismissed(false);
+        }
+        // Zero-touch automatic background OTA update inside native APK when online
+        if (
+          hasNativeOtaEngine() &&
+          (isNewerBuild || isNewerHash) &&
+          typeof navigator !== 'undefined' &&
+          navigator.onLine !== false
+        ) {
+          const attemptKey = `cinepulse_auto_ota_${bestRelease.buildNumber}_${bestRelease.distHash || ''}`;
+          try {
+            if (!sessionStorage.getItem(attemptKey)) {
+              sessionStorage.setItem(attemptKey, '1');
+              void triggerNativeOtaUpdate(bestRelease, (pct, status) => {
+                setOtaProgressPct(pct);
+                setOtaStatusText(status);
+              }).then((res) => {
+                if (res.ok) {
+                  setSeenAppBuild(bestRelease.buildNumber);
+                  setSeenBuildNumber(bestRelease.buildNumber);
+                  if (bestRelease.distHash) setAppliedDistHash(bestRelease.distHash);
+                }
+              });
+            }
+          } catch {
+            // Ignore sessionStorage restrictions
+          }
         }
       }
     };

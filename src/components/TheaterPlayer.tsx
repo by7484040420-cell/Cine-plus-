@@ -231,6 +231,7 @@ export function TheaterPlayer({
   const [needsSoundTap, setNeedsSoundTap] = useState(false);
   const [movieDetails, setMovieDetails] = useState<{
     imdbId?: string;
+    tmdbId?: string;
     rating?: string;
     votes?: string;
     plot?: string;
@@ -606,6 +607,7 @@ export function TheaterPlayer({
     if (!isLiveSportsMatch && baseList.length < 6) {
       const imdbCandidate =
         (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) ? video.imdbId.trim().toLowerCase() : '') ||
+        (movieDetails?.imdbId && /^tt\d{6,10}$/i.test(movieDetails.imdbId.trim()) ? movieDetails.imdbId.trim().toLowerCase() : '') ||
         [...video.servers, ...resolvedServers]
           .map((s) => `${s.embedUrl || ''} ${s.sourceUrl || ''}`.match(/\b(tt\d{6,10})\b/i)?.[1])
           .find(Boolean)
@@ -622,6 +624,7 @@ export function TheaterPlayer({
       }
       const tmdbId =
         video.tmdbId ||
+        movieDetails?.tmdbId ||
         video.id.match(/^n27-(\d{2,10})$/i)?.[1] ||
         video.description?.match(/TMDB\s*#(\d{2,10})\b/i)?.[1] ||
         baseList
@@ -634,7 +637,7 @@ export function TheaterPlayer({
         baseList.push(...buildVerifiedTmdbMirrors(tmdbId, isSeriesItem));
       }
     }
-    const cleaned = sanitizeEmbedServers(baseList, video.imdbId);
+    const cleaned = sanitizeEmbedServers(baseList, video.imdbId || movieDetails?.imdbId);
     // Deduplicate by embedUrl keeping richer metadata (verified / isExactMatch / latencyMs)
     const byUrl = new Map<string, EmbedServer>();
     for (const s of cleaned) {
@@ -684,7 +687,7 @@ export function TheaterPlayer({
       const bHi = isHindiPreferredServer(b) ? 0 : 1;
       return aHi - bHi;
     });
-  }, [video.servers, video.imdbId, video.tmdbId, video.category, video.id, video.description, resolvedServers, isLiveSportsMatch, isFallbackTvServer]);
+  }, [video.servers, video.imdbId, video.tmdbId, video.category, video.id, video.description, movieDetails, resolvedServers, isLiveSportsMatch, isFallbackTvServer]);
 
   const activeVideoIdRef = useRef(video.id);
   const videoServersRef = useRef(video.servers);
@@ -1399,6 +1402,7 @@ export function TheaterPlayer({
       const caps = getBrowserCodecCapabilities();
       const extractedImdb =
         video.imdbId ||
+        movieDetails?.imdbId ||
         video.id.match(/^(?:hp4u|tp|imdb)-(tt\d{6,10})/i)?.[1] ||
         (server.embedUrl || server.sourceUrl || '').match(/\b(tt\d{6,10})\b/i)?.[1];
       setResolvingMirror(true);
@@ -1450,6 +1454,8 @@ export function TheaterPlayer({
       };
 
       const extractedTmdb =
+        video.tmdbId ||
+        movieDetails?.tmdbId ||
         video.id.match(/^n27-(\d{2,10})$/i)?.[1] ||
         server.embedUrl.match(/embed\.vidrift\.net\/embed\/(?:movie|tv)\/(\d{2,10})/i)?.[1] ||
         '';
@@ -1708,7 +1714,7 @@ export function TheaterPlayer({
         }
       }
     },
-    [video.id, video.title, video.category, video.imdbId, video.posterUrl, video.year, scoreDirectServerForSaver, onRepairMovieItem]
+    [video.id, video.title, video.category, video.imdbId, video.tmdbId, video.posterUrl, video.year, movieDetails?.imdbId, movieDetails?.tmdbId, scoreDirectServerForSaver, onRepairMovieItem]
   );
 
   useEffect(() => {
@@ -1822,6 +1828,7 @@ export function TheaterPlayer({
       .then((r) => (r.ok ? r.json() : null))
       .then((data: {
         imdbId?: string;
+        tmdbId?: string;
         rating?: string;
         votes?: string;
         plot?: string;
@@ -1839,12 +1846,14 @@ export function TheaterPlayer({
           onRepairMovieItem &&
           ((data.rating && !video.rating) ||
             (data.imdbId && !video.imdbId) ||
+            (data.tmdbId && !video.tmdbId) ||
             (data.posterUrl && !video.posterUrl) ||
             (data.castProfiles && data.castProfiles.length > 0 && !(video.castProfiles?.length)))
         ) {
           onRepairMovieItem({
             ...video,
             imdbId: video.imdbId || data.imdbId,
+            tmdbId: video.tmdbId || data.tmdbId,
             rating: video.rating || data.rating,
             votes: video.votes || data.votes,
             director: video.director || data.director,
