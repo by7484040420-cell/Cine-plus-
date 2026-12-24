@@ -227,6 +227,9 @@ function rewriteM3u8Manifest(
       if (options?.saver && isNestedPlaylist) {
         out += '&saver=1';
       }
+      if (basePrefix && isNestedPlaylist) {
+        out += '&abs=1';
+      }
       return out;
     } catch {
       return rawRef;

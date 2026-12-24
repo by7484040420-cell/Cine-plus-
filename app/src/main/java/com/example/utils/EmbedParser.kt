@@ -12,7 +12,7 @@ data class ParsedEmbed(
 object EmbedParser {
 
     private val DEAD_HOST_REGEX = Regex(
-        "(?:nontongo\\.win|vidsrc\\.xyz|vidsrc\\.cc|vidsrc\\.sh|vidfast\\.vc|rozgarlelo\\.modiplay\\.xyz|multiembed\\.mov|embed\\.vidrift\\.net|rivestream\\.app|moviesapi\\.club|embed\\.su)",
+        "(?:nontongo\\.win|vidsrc\\.xyz|vidsrc\\.cc|vidsrc\\.me|vidjoy\\.pro|rozgarlelo\\.modiplay\\.xyz|multiembed\\.mov|embed\\.vidrift\\.net|streams\\.theneozen\\.com|2embed\\.cc|rivestream\\.app|moviesapi\\.club|embed\\.su|hdplay4u\\.net/(?:movie|embed)/)",
         RegexOption.IGNORE_CASE
     )
 
@@ -59,7 +59,7 @@ object EmbedParser {
             list += StreamSource(
                 id = "bk_hp4u_$id",
                 label = "HDPlay4u · Hindi HD",
-                url = if (isSeries) "https://hdplay4u.tv/series/$id?embed=1" else "https://hdplay4u.tv/$id",
+                url = if (isSeries) "https://hdplay4u.net/series/$id?embed=1" else "https://hdplay4u.net/$id",
                 quality = "1080p",
                 language = "Hindi / Multi",
                 type = StreamSourceType.EMBED,

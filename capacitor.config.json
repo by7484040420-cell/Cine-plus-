@@ -71,7 +71,13 @@
       "*.fancode.com",
       "ais-pre-bkjehg2axax74gf2r2tjcr-110169053172.asia-east1.run.app",
       "*.ai.studio",
-      "*.run.app"
+      "*.run.app",
+      "ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app",
+      "ais-dev-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app",
+      "embed.cinelite.wtf",
+      "embed.cinelite.st",
+      "elysianora.top",
+      "*.elysianora.top"
     ]
   },
   "android": {

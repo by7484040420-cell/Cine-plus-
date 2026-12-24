@@ -4,13 +4,14 @@ import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-bkjehg2axax74gf2r2tjcr-110169053172.asia-east1.run.app';
+  'https://ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app';
 export const PUBLISHED_CLOUD_API_ORIGIN =
-  'https://ais-pre-bkjehg2axax74gf2r2tjcr-110169053172.asia-east1.run.app';
+  'https://ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app';
 let resolvedHealthyCloudOrigin = '';
 let cloudBackendHealthy: boolean | null = null;
 let resolveCloudOriginPromise: Promise<string> | null = null;
 const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-bkjehg2axax74gf2r2tjcr-110169053172.asia-east1.run.app',
   'https://ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app',
   'https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app',
   'https://ais-pre-qondjbeh25tgvpmuciwztj-384253300801.asia-northeast1.run.app',
@@ -660,7 +661,15 @@ export function resolveMediaUrl(url: string): string {
       }
     }
     if (url.startsWith('/api/')) {
-      return `${getBackendOrigin()}${url}`;
+      const isHlsManifest =
+        url.startsWith('/api/stream/hdplay/') ||
+        url.startsWith('/api/stream/vidaraa/') ||
+        url.startsWith('/api/stream/dm-hls/');
+      const fullUrl = `${getBackendOrigin()}${url}`;
+      if (isHlsManifest && !/[?&]abs=1(?:&|$)/.test(fullUrl)) {
+        return `${fullUrl}${fullUrl.includes('?') ? '&' : '?'}abs=1`;
+      }
+      return fullUrl;
     }
   }
   return url;
