@@ -46,12 +46,12 @@ export function isSlowNetworkConnection(dataSaver = false): boolean {
 }
 
 export function getInitialAbrEstimateBps(dataSaver = false): number {
-  if (typeof navigator === 'undefined') return 75_000;
+  if (typeof navigator === 'undefined') return 60_000;
   const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
-  if (dataSaver || conn?.saveData) return 60_000;
-  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 55_000;
-  if (conn?.effectiveType === '3g') return 75_000;
-  return 95_000;
+  if (dataSaver || conn?.saveData) return 45_000;
+  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 45_000;
+  if (conn?.effectiveType === '3g') return 60_000;
+  return 75_000;
 }
 
 function formatHlsLevelLabel(
@@ -326,23 +326,23 @@ export function useHlsVideo(
         abrBandWidthFactor: initialDataSaver ? 0.5 : slowNet ? 0.55 : 0.72,
         abrBandWidthUpFactor: initialDataSaver ? 0.3 : slowNet ? 0.35 : 0.5,
         abrMaxWithRealBitrate: true,
-        maxBufferLength: initialDataSaver ? 35 : slowNet ? 45 : 75,
-        maxMaxBufferLength: initialDataSaver ? 100 : slowNet ? 140 : 180,
-        maxBufferSize: initialDataSaver ? 45 * 1000 * 1000 : 120 * 1000 * 1000,
-        backBufferLength: initialDataSaver ? 20 : 45,
-        maxBufferHole: 1.5,
-        nudgeMaxRetry: 6,
+        maxBufferLength: initialDataSaver ? 20 : slowNet ? 26 : 45,
+        maxMaxBufferLength: initialDataSaver ? 60 : slowNet ? 90 : 120,
+        maxBufferSize: initialDataSaver ? 30 * 1000 * 1000 : 80 * 1000 * 1000,
+        backBufferLength: initialDataSaver ? 15 : 30,
+        maxBufferHole: 2.0,
+        nudgeMaxRetry: 8,
         nudgeOffset: 0.25,
         lowLatencyMode: false,
-        manifestLoadingTimeOut: 14000,
-        manifestLoadingMaxRetry: 5,
-        manifestLoadingRetryDelay: 400,
-        levelLoadingTimeOut: 14000,
-        levelLoadingMaxRetry: 5,
-        levelLoadingRetryDelay: 400,
-        fragLoadingTimeOut: 22000,
-        fragLoadingMaxRetry: 6,
-        fragLoadingRetryDelay: 350,
+        manifestLoadingTimeOut: 24000,
+        manifestLoadingMaxRetry: 7,
+        manifestLoadingRetryDelay: 500,
+        levelLoadingTimeOut: 24000,
+        levelLoadingMaxRetry: 7,
+        levelLoadingRetryDelay: 500,
+        fragLoadingTimeOut: 35000,
+        fragLoadingMaxRetry: 8,
+        fragLoadingRetryDelay: 500,
       });
       hlsRef.current = hls;
 
@@ -457,8 +457,12 @@ export function useHlsVideo(
           hls.currentLevel = -1;
           hls.nextLevel = -1;
         } else {
-          // Default (-1): Locked strictly at <=480p (or lowest on very slow net) until user manually chooses higher quality
-          const startCap = isSlowNetworkConnection(dataSaverRef.current)
+          // Default (-1): Start smoothly at <=360p on slow/mobile/unknown networks (like Reels) so weak net plays fast; user can raise anytime
+          const shouldStartLow =
+            dataSaverRef.current ||
+            isSlowNetworkConnection(false) ||
+            isNativeCapacitorApp();
+          const startCap = shouldStartLow
             ? findPreferredCappedLevel(rawLevels, 360)
             : cap480Idx;
           hls.autoLevelCapping = startCap;
@@ -560,9 +564,9 @@ export function useHlsVideo(
                 ? `Media decode or codec error (${data.details}).`
                 : `Playback error (${data.details}).`,
           };
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 4 && httpCode !== 401 && httpCode !== 403 && httpCode !== 404 && httpCode !== 410) {
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 7 && httpCode !== 401 && httpCode !== 403 && httpCode !== 404 && httpCode !== 410) {
             networkRetries += 1;
-            const delay = Math.min(2500, networkRetries * 500);
+            const delay = Math.min(3500, networkRetries * 500);
             window.setTimeout(() => {
               try {
                 hls.startLoad(savedTime > 2 ? savedTime : -1);

@@ -916,11 +916,29 @@ public class MainActivity extends BridgeActivity {
                     if (parent != null && !parent.exists() && !parent.mkdirs()) {
                         throw new IOException("Could not create directory " + relPath);
                     }
+                    long expectedSize = item.optLong("size", 0L);
                     byte[] data = null;
                     IOException lastErr = null;
-                    for (int attempt = 0; attempt < 2; attempt++) {
+                    int maxAttempts = 4;
+                    for (int attempt = 0; attempt < maxAttempts; attempt++) {
                         try {
-                            data = downloadBytesFollowingRedirects(resolvedFileUrl);
+                            if (attempt > 0) {
+                                emitOtaProgressToWebView(
+                                    Math.min(95, 10 + Math.round((i * 85f) / Math.max(1, total))),
+                                    "Retrying file (" + (i + 1) + "/" + total + ")..."
+                                );
+                                try {
+                                    Thread.sleep(Math.min(3000L, 600L * attempt));
+                                } catch (InterruptedException ie) {
+                                    Thread.currentThread().interrupt();
+                                    throw new IOException("Update interrupted.");
+                                }
+                            }
+                            byte[] candidate = downloadBytesFollowingRedirects(resolvedFileUrl);
+                            if (expectedSize > 0L && candidate.length != expectedSize) {
+                                throw new IOException("Incomplete download for " + relPath);
+                            }
+                            data = candidate;
                             lastErr = null;
                             break;
                         } catch (IOException dlErr) {

@@ -1523,22 +1523,31 @@ export default function App() {
       e.preventDefault();
       e.stopPropagation();
     };
-    const onOnlineRetry = () => {
-      if (otaErrorText && !otaUpdating) {
-        void handleApplyAppUpdate();
-      }
-    };
-
     window.addEventListener('keydown', blockKeys, true);
     window.addEventListener('contextmenu', blockContext, true);
-    window.addEventListener('online', onOnlineRetry);
     document.addEventListener('backbutton', blockBack, true);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', blockKeys, true);
       window.removeEventListener('contextmenu', blockContext, true);
-      window.removeEventListener('online', onOnlineRetry);
       document.removeEventListener('backbutton', blockBack, true);
+    };
+  }, [isMandatoryUpdateActive]);
+
+  // Self-heal transient OTA download failures automatically while keeping the mandatory lock active
+  useEffect(() => {
+    if (!isMandatoryUpdateActive || !otaErrorText || otaUpdating) return;
+    const onOnlineRetry = () => {
+      void handleApplyAppUpdate();
+    };
+    window.addEventListener('online', onOnlineRetry);
+    const retryTimer = window.setInterval(() => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      void handleApplyAppUpdate();
+    }, 12_000);
+    return () => {
+      window.removeEventListener('online', onOnlineRetry);
+      window.clearInterval(retryTimer);
     };
   }, [isMandatoryUpdateActive, otaErrorText, otaUpdating, handleApplyAppUpdate]);
 

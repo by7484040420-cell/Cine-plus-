@@ -313,7 +313,7 @@ export function CleanCinemaFrame({
               <p className="text-sm font-semibold text-white max-w-md">
                 {isSandboxBlockedFrame || resolvingMirror
                   ? 'Connecting to CinePulse HD stream...'
-                  : 'Currently unavailable. No verified stream responded for this title right now. Tap Retry or Find Verified Backup.'}
+                  : 'Connection is slow or this server is busy right now. Tap Retry or Find Verified Backup.'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {!isLegacyYoutube && !isSandboxBlockedFrame && !isSelfOrInvalid && (

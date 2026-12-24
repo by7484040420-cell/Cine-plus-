@@ -78,7 +78,7 @@ define(['./workbox-5ccb27be'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "index.html",
-    "revision": "1b61617c1732c440387638e863520edd"
+    "revision": "6126da9e74b95c9addab8fae6969a92a"
   }, {
     "url": "apple-touch-icon.png",
     "revision": "61096e40edfd398827b343b3dc397cf0"
@@ -95,10 +95,10 @@ define(['./workbox-5ccb27be'], (function (workbox) { 'use strict';
     "url": "assets/rolldown-runtime-DRW34idl.js",
     "revision": null
   }, {
-    "url": "assets/index-mHRyLVcK.js",
+    "url": "assets/index-cDH1IJP-.css",
     "revision": null
   }, {
-    "url": "assets/index-cDH1IJP-.css",
+    "url": "assets/index-4obPQMbF.js",
     "revision": null
   }, {
     "url": "assets/hls-CONClOqn.js",
@@ -117,7 +117,7 @@ define(['./workbox-5ccb27be'], (function (workbox) { 'use strict';
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html"), {
     denylist: [/^\/api\//, /^\/ws\//]
   }));
-  workbox.registerRoute(/\/api\/(youtube|archive|free-movies|peertube|live-hub|ott-shelves|tv-shows|movies|hdplay|hdhub4u|vegamovies|filmyfly).*/i, new workbox.StaleWhileRevalidate({
+  workbox.registerRoute(/\/api\/(?:youtube|archive|free-movies|peertube|live-hub|ott-shelves|tv-shows|movies\/catalog|(?:hdplay|hdhub4u|vegamovies|filmyfly)\/catalog)\b/i, new workbox.StaleWhileRevalidate({
     "cacheName": "openframe-catalog-api-cache",
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 120,

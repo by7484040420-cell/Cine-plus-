@@ -25,7 +25,7 @@ export default defineConfig(() => {
           runtimeCaching: [
             {
               urlPattern:
-                /\/api\/(youtube|archive|free-movies|peertube|live-hub|ott-shelves|tv-shows|movies|hdplay|hdhub4u|vegamovies|filmyfly).*/i,
+                /\/api\/(?:youtube|archive|free-movies|peertube|live-hub|ott-shelves|tv-shows|movies\/catalog|(?:hdplay|hdhub4u|vegamovies|filmyfly)\/catalog)\b/i,
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'openframe-catalog-api-cache',

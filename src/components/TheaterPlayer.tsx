@@ -1698,7 +1698,7 @@ export function TheaterPlayer({
                 format: server.kind === 'iframe' ? 'Embedded Player' : 'Direct Video',
                 lastError: data.reason || 'No verified playable stream responded for this title.',
               });
-              setFallbackNotice('Currently unavailable across verified feeds. Please check back later or tap Retry.');
+              setFallbackNotice('Slow connection or stream busy. Tap Retry or try Data Saver Lite mode.');
             }
           }
         }
@@ -2061,7 +2061,7 @@ export function TheaterPlayer({
           format: failedServer.kind === 'iframe' ? 'Embedded Player' : 'Direct Video',
           lastError: reason || 'No verified playable stream responded for this title.',
         });
-        setFallbackNotice('Currently unavailable across verified feeds. Please check back later or tap Retry.');
+        setFallbackNotice('Slow connection or stream busy. Tap Retry or switch to Lite quality.');
         return;
       }
 
@@ -2102,23 +2102,24 @@ export function TheaterPlayer({
               s.kind === 'video' &&
               (backendReady || !/^\/api\//i.test(s.embedUrl))
           ) ??
-          allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /embed\.cinelite\.st/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /hdplay4u\.(?:net|tv)/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /vaplayer\.ru/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /embed\.cinelite\.wtf/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /arrowtv\.net/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /1tube\.org/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /2embed\.cc/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /vidcore\.(?:io|net)/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.to/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /hnembed\.cc/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /vidfast\.(?:vc|pro)/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /vidlink\.pro/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.sh/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /2embed\.cc/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /vaplayer\.ru/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /streams\.theneozen\.com/i.test(s.embedUrl)) ??
+          allServers.find((s) => isPlayableCandidate(s) && /embed\.vidrift\.net/i.test(s.embedUrl)) ??
           allServers.find(
             (s) =>
               isPlayableCandidate(s) &&
@@ -2163,28 +2164,28 @@ export function TheaterPlayer({
       const quickTmdb = video.id.match(/^n27-(\d{2,10})$/i)?.[1];
       if (quickTmdb) {
         const isSeriesItem = video.category.toLowerCase() === 'series';
-        const emergencyVidRift: EmbedServer = {
-          id: `srv-emergency-vr-${quickTmdb}`,
-          label: 'Mirror · VidRift',
+        const emergencyCineLite: EmbedServer = {
+          id: `srv-emergency-cl-${quickTmdb}`,
+          label: 'Mirror · CineLite HD',
           embedUrl: isSeriesItem
-            ? `https://embed.vidrift.net/embed/tv/${quickTmdb}/1/1`
-            : `https://embed.vidrift.net/embed/movie/${quickTmdb}`,
-          sourceUrl: `https://embed.vidrift.net/embed/${isSeriesItem ? 'tv' : 'movie'}/${quickTmdb}`,
-          sourceHost: 'embed.vidrift.net',
+            ? `https://embed.cinelite.st/tv/${quickTmdb}/1/1`
+            : `https://embed.cinelite.st/movie/${quickTmdb}`,
+          sourceUrl: `https://embed.cinelite.st/${isSeriesItem ? 'tv' : 'movie'}/${quickTmdb}`,
+          sourceHost: 'embed.cinelite.st',
           kind: 'iframe',
           quality: 'Auto',
         };
         if (
-          !autoBlockedIdsRef.current.has(emergencyVidRift.id) &&
-          !autoBlockedIdsRef.current.has(emergencyVidRift.embedUrl)
+          !autoBlockedIdsRef.current.has(emergencyCineLite.id) &&
+          !autoBlockedIdsRef.current.has(emergencyCineLite.embedUrl)
         ) {
           setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
           setResolvedServers((prev) =>
-            prev.some((s) => s.embedUrl === emergencyVidRift.embedUrl) ? prev : [...prev, emergencyVidRift]
+            prev.some((s) => s.embedUrl === emergencyCineLite.embedUrl) ? prev : [...prev, emergencyCineLite]
           );
-          setSelectedServerId(emergencyVidRift.id);
+          setSelectedServerId(emergencyCineLite.id);
           setEmbedBlocked(false);
-          setFallbackNotice('Switched to backup VidRift player.');
+          setFallbackNotice('Switched to backup CineLite HD player.');
           return;
         }
       }
@@ -2198,7 +2199,7 @@ export function TheaterPlayer({
         format: failedServer.kind === 'iframe' ? 'Embedded Player' : 'Direct Video',
         lastError: reason || 'No verified playable stream responded for this title.',
       });
-      setFallbackNotice('Currently unavailable across verified feeds. Please check back later or tap Retry.');
+      setFallbackNotice('Slow connection or stream busy. Tap Retry or switch to Lite quality.');
     },
     [allServers, runStreamResolver, isLiveSportsMatch, isFallbackTvServer, video.id, video.category, recordDiagnostic]
   );
@@ -2752,16 +2753,17 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
     // Allow realistic buffering time (8.5s–14s) so working 4G/proxy streams are NOT killed prematurely; HTTP errors still fail fast!
-    const watchdogMs = slow ? 14000 : isManagedDirect ? 10500 : 8500;
+    const watchdogMs = slow ? 26000 : isManagedDirect ? 19000 : 17000;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
-      if (
-        el &&
-        !isAnyAdVisible &&
-        !el.seeking &&
-        lastKnownPlaybackSecRef.current <= 1 &&
-        (el.error !== null || (el.readyState < 2 && el.currentTime === 0))
-      ) {
+      if (!el || isAnyAdVisible || el.seeking || lastKnownPlaybackSecRef.current > 1) {
+        return;
+      }
+      // Never kill a slow-network video that is actively loading or already has buffered data!
+      if (el.error === null && (el.readyState >= 1 || (el.networkState === 2 && el.buffered.length > 0))) {
+        return;
+      }
+      if (el.error !== null || (el.readyState < 2 && el.currentTime === 0)) {
         handleVideoElementError();
       }
     }, watchdogMs);
@@ -3459,6 +3461,13 @@ export function TheaterPlayer({
                         !autoBlockedIdsRef.current.has(s.embedUrl) &&
                         !/youtube(?:-nocookie)?\.com|youtu\.be/i.test(s.embedUrl)
                     );
+                  if (isActiveDirectHls && selectedHlsLevel !== -2) {
+                    // On slow internet, drop HLS quality to Lite (lowest) first instead of jumping away from a working Hindi movie!
+                    setSelectedHlsLevel(-2);
+                    setFallbackNotice('Slow net detected — lowered quality to Lite for smooth playback.');
+                    setIsBuffering(true);
+                    return;
+                  }
                   if (fasterAlternative) {
                     autoHopCountRef.current += 1;
                     autoBlockedIdsRef.current.add(activeServer.id);
@@ -3469,7 +3478,7 @@ export function TheaterPlayer({
                     autoResolveAttemptedRef.current.add(video.id);
                     void runStreamResolver(activeServer, true);
                   }
-                }, isActiveDirectHls ? 6500 : 6000);
+                }, isActiveDirectHls ? 15000 : 14000);
               }}
               onTimeUpdate={(e) => { handleVideoTimeUpdate(); syncBufferMetrics(e.currentTarget); }}
               onError={() => handleVideoElementError()}
