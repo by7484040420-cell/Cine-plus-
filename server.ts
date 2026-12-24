@@ -325,7 +325,7 @@ function rewriteM3u8Manifest(
         picked =
           compact.length > 0
             ? compact
-            : [...variants].sort((a, b) => (a.height - b.height) || (a.bandwidth - b.bandwidth)).slice(0, 2);
+            : [...variants].sort((a, b) => (a.height - b.height) || (a.bandwidth - b.bandwidth)).slice(0, 1);
         // Prefer AV1 / VP9 / lowest-MB-efficient variants first in saver mode
         picked.sort((a, b) => (b.codecRank - a.codecRank) || (a.height - b.height) || (a.bandwidth - b.bandwidth));
       } else {
@@ -7333,7 +7333,7 @@ async function startServer() {
     }
     const postPath = normalizeVegaPath(rawPath);
     const controller = new AbortController();
-    const connectTimer = setTimeout(() => controller.abort(), 14000);
+    const connectTimer = setTimeout(() => controller.abort(), 7000);
     req.on('close', () => {
       clearTimeout(connectTimer);
       controller.abort();
@@ -12364,8 +12364,8 @@ async function startServer() {
       servers.sort((a, b) => {
         const rank = (u: string) => {
           const l = u.toLowerCase();
-          if (l.includes('embed.vidrift.net')) return 0;
-          if (l.includes('streams.theneozen.com')) return 1;
+          if (l.includes('embed.vidrift.net')) return 99;
+          if (l.includes('streams.theneozen.com')) return 99;
           if (l.includes('arrowtv.')) return 2;
           if (l.includes('vidprime.top')) return 3;
           if (l.includes('vidsrc.to')) return 4;
@@ -18177,7 +18177,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                             quality: m.quality || 'HD',
                           }))
                       : [];
-                    const deadHostRe = /(?:youtube(?:-nocookie)?\.com|youtu\.be|rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|vidsrc\.me|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz)/i;
+                    const deadHostRe = /(?:youtube(?:-nocookie)?\.com|youtu\.be|rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|vidsrc\.me|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz|streams\.theneozen\.com|embed\.vidrift\.net|2embed\.cc)/i;
+                    const legacyScraperRe = /^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i;
                     const canonServer = (s: SharedVideoRecord['servers'][number]) => {
                       let url = (s.embedUrl || '').trim();
                       if (/^https?:\/\/(?:www\.)?vidcore\.net\b/i.test(url)) {
@@ -18192,26 +18193,44 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                       if (/^https?:\/\/(?:www\.)?hdplay4u\.tv\b/i.test(url)) {
                         url = url.replace(/hdplay4u\.tv/i, 'hdplay4u.net');
                       }
+                      if (/^https?:\/\/(?:www\.)?hdplay4u\.net\/(?:movie|embed)\/(tt\d+)/i.test(url)) {
+                        url = url.replace(/hdplay4u\.net\/(?:movie|embed)\/(tt\d+)/i, 'hdplay4u.net/$1');
+                      }
                       if (/^https?:\/\/embed\.cinelite\.xyz\b/i.test(url)) {
                         url = url.replace(/embed\.cinelite\.xyz/i, 'embed.cinelite.st');
                       }
                       return url !== s.embedUrl ? { ...s, embedUrl: url } : s;
                     };
+                    const hdPlayHlsSrv: SharedVideoRecord['servers'][number][] =
+                      cleanImdb && !isSeries
+                        ? [
+                            {
+                              id: `srv-hdplay-hls-${cleanImdb}`,
+                              label: 'Server 1 · Adaptive HLS (Low-MB / Hindi)',
+                              embedUrl: `/api/stream/hdplay/${cleanImdb}.m3u8`,
+                              sourceUrl: `https://hdplay4u.net/${cleanImdb}`,
+                              sourceHost: 'cinepulse-hls',
+                              kind: 'video',
+                              quality: 'Auto HLS',
+                            },
+                          ]
+                        : [];
                     const mergedMap = new Map<string, SharedVideoRecord['servers'][number]>();
-                    for (const rawSrv of [...existingSrvs, ...sandboxSafeSrvs]) {
+                    for (const rawSrv of [...hdPlayHlsSrv, ...existingSrvs, ...sandboxSafeSrvs]) {
                       if (!rawSrv?.embedUrl) continue;
                       const s = canonServer(rawSrv);
                       if (deadHostRe.test(s.embedUrl)) continue;
                       if (!mergedMap.has(s.embedUrl)) mergedMap.set(s.embedUrl, s);
                     }
                     const rankServer = (s: SharedVideoRecord['servers'][number]) => {
-                      if (s.kind === 'video') return 0;
                       const u = (s.embedUrl || '').toLowerCase();
-                      if (/streams\.theneozen\.com|embed\.vidrift\.net|embed\.cinelite\.st|autoembed\.me|vaplayer\.ru|vidprime\.top|framextv\./.test(u)) return 1;
-                      if (/embed\.cinelite\.wtf|1tube\.org|arrowtv\.|2embed\.cc|vidcore\.|vidsrc\.to|vidsrc\.sh|hnembed\.cc/.test(u)) return 2;
-                      if (/vidfast\.vc|vidlink\.pro/.test(u)) return 3;
-                      if (/hdplay4u\./.test(u)) return 5;
-                      return 4;
+                      if (/^\/api\/stream\/hdplay\//.test(u)) return 0;
+                      if (/^\/api\/stream\/(?:vidaraa|dm-hls)\//.test(u)) return 1;
+                      if (legacyScraperRe.test(u)) return 99;
+                      if (s.kind === 'video') return 2;
+                      if (/framextv\.|arrowtv\.net\/(?:watch|movie)\/|embed\.cinelite\.wtf|vidcore\.io/.test(u)) return 3;
+                      if (/hdplay4u\.net\/(?:watch\/)?tt|vidprime\.top|vidsrc\.sh|autoembed\.me|hnembed\.cc|vaplayer\.ru|vidfast\.vc|vidlink\.pro|vidsrc\.to|embed\.cinelite\.st/.test(u)) return 4;
+                      return 5;
                     };
                     const orderedServers = Array.from(mergedMap.values()).sort((a, b) => rankServer(a) - rankServer(b));
                     return orderedServers.length > 0 ? { ...it, servers: orderedServers } : { ...it, servers: [] };
@@ -23017,13 +23036,16 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         if (catalogLen > 0) {
           const indicesToCheck: number[] = [];
           const seenIdx = new Set<number>();
-          const deadOrWeakRe = /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|vidsrc\.me|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz)/i;
+          const deadOrWeakRe = /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|vidsrc\.me|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz|streams\.theneozen\.com|embed\.vidrift\.net|2embed\.cc)/i;
           const canonMirrorUrl = (rawU: string): string => {
             let u = (rawU || '').trim();
             if (/^https?:\/\/(?:www\.)?vidcore\.net\b/i.test(u)) u = u.replace(/vidcore\.net/i, 'vidcore.io');
             if (/^https?:\/\/(?:www\.)?vidfast\.pro\b/i.test(u)) u = u.replace(/vidfast\.pro/i, 'vidfast.vc');
             if (/^https?:\/\/(?:www\.)?arrowtv\.net\/embed\//i.test(u)) u = u.replace(/arrowtv\.net\/embed\//i, 'arrowtv.net/watch/');
             if (/^https?:\/\/(?:www\.)?hdplay4u\.tv\b/i.test(u)) u = u.replace(/hdplay4u\.tv/i, 'hdplay4u.net');
+            if (/^https?:\/\/(?:www\.)?hdplay4u\.net\/(?:movie|embed)\/(tt\d+)/i.test(u)) {
+              u = u.replace(/hdplay4u\.net\/(?:movie|embed)\/(tt\d+)/i, 'hdplay4u.net/$1');
+            }
             if (/^https?:\/\/embed\.cinelite\.xyz\b/i.test(u)) u = u.replace(/embed\.cinelite\.xyz/i, 'embed.cinelite.st');
             return u;
           };
@@ -23055,14 +23077,15 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                 !/hdplay4u\./i.test(s.embedUrl || '')
             );
 
-          // Priority A: missing servers, dead primary hosts, onlyApi movies lacking HTTPS mirrors (for standalone APK), or missing IMDb IDs
-          const prioLimit = initialBoot ? 12 : 8;
-          for (let i = 0; i < Math.min(catalogLen, 300) && indicesToCheck.length < prioLimit; i++) {
+          // Priority A: full A-to-Z sweep for missing servers, dead/scraper primary hosts, missing HTTPS mirrors, or missing IMDb IDs
+          const prioLimit = initialBoot ? 16 : 12;
+          const legacyScraperPrimaryRe = /^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i;
+          for (let i = 0; i < catalogLen && indicesToCheck.length < prioLimit; i++) {
             const it = sharedState.sharedCatalog[i];
             if (!it || it.published === false) continue;
             if (/live\s*cricket|live\s*news|songs?|study/i.test(it.category || '')) continue;
             const firstUrl = it.servers?.[0]?.embedUrl || '';
-            const hasDeadPrimary = deadOrWeakRe.test(firstUrl);
+            const hasDeadPrimary = deadOrWeakRe.test(firstUrl) || legacyScraperPrimaryRe.test(firstUrl);
             const hasWeakCount = (it.servers?.length ?? 0) < 3;
             const lacksHttps = !hasHttpsMirror(it);
             if (!it.servers || it.servers.length === 0 || hasDeadPrimary || lacksHttps || hasWeakCount || !it.imdbId) {

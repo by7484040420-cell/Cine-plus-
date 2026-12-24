@@ -334,15 +334,15 @@ export function useHlsVideo(
         nudgeMaxRetry: 8,
         nudgeOffset: 0.25,
         lowLatencyMode: false,
-        manifestLoadingTimeOut: 24000,
-        manifestLoadingMaxRetry: 7,
-        manifestLoadingRetryDelay: 500,
-        levelLoadingTimeOut: 24000,
-        levelLoadingMaxRetry: 7,
-        levelLoadingRetryDelay: 500,
-        fragLoadingTimeOut: 35000,
-        fragLoadingMaxRetry: 8,
-        fragLoadingRetryDelay: 500,
+        manifestLoadingTimeOut: 10000,
+        manifestLoadingMaxRetry: 2,
+        manifestLoadingRetryDelay: 350,
+        levelLoadingTimeOut: 10000,
+        levelLoadingMaxRetry: 3,
+        levelLoadingRetryDelay: 350,
+        fragLoadingTimeOut: 16000,
+        fragLoadingMaxRetry: 4,
+        fragLoadingRetryDelay: 400,
       });
       hlsRef.current = hls;
 
@@ -564,7 +564,7 @@ export function useHlsVideo(
                 ? `Media decode or codec error (${data.details}).`
                 : `Playback error (${data.details}).`,
           };
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 7 && httpCode !== 401 && httpCode !== 403 && httpCode !== 404 && httpCode !== 410) {
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 3 && httpCode !== 401 && httpCode !== 403 && httpCode !== 404 && httpCode !== 410) {
             networkRetries += 1;
             const delay = Math.min(3500, networkRetries * 500);
             window.setTimeout(() => {
