@@ -648,7 +648,7 @@ function isRunningInSandboxedIframe() {
 	}
 }
 function isKnownSandboxBlockingEmbed(rawUrl) {
-	return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in|cc|pm)|vidlink\.pro|2embed\.)/i.test(rawUrl || "");
+	return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in|cc|pm)|vidlink\.pro|2embed\.|vaplayer\.ru|theneozen\.com)/i.test(rawUrl || "");
 }
 var DEAD_EMBED_HOST_RE = /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|rozgarlelo\.modiplay\.xyz|multiembed\.mov|rivestream\.app|moviesapi\.club|embed\.su)/i;
 function extractImdbAndSeriesInfo(rawUrl, fallbackImdbId) {
@@ -670,13 +670,21 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 	if (includeHdPlay) list.push({
 		id: `srv-hp4u-hi-${cleanImdb}`,
 		label: "HDPlay4u · Hindi Dub HD",
-		embedUrl: `https://hdplay4u.tv/${cleanImdb}`,
-		sourceUrl: `https://hdplay4u.tv/${cleanImdb}`,
-		sourceHost: "hdplay4u.tv",
+		embedUrl: `https://hdplay4u.net/${cleanImdb}`,
+		sourceUrl: `https://hdplay4u.net/${cleanImdb}`,
+		sourceHost: "hdplay4u.net",
 		kind: "iframe",
 		quality: "1080p"
 	});
 	list.push({
+		id: `srv-cl-${cleanImdb}`,
+		label: "Mirror · CineLite HD",
+		embedUrl: isSeries ? `https://embed.cinelite.st/tv/${cleanImdb}/${season}/${episode}` : `https://embed.cinelite.st/movie/${cleanImdb}`,
+		sourceUrl: "https://embed.cinelite.st/",
+		sourceHost: "embed.cinelite.st",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
 		id: `srv-vpr-${cleanImdb}`,
 		label: "Mirror · VidPrime HD",
 		embedUrl: isSeries ? `https://vidprime.top/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vidprime.top/embed/movie/${cleanImdb}`,
@@ -693,22 +701,6 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 		kind: "iframe",
 		quality: "Auto"
 	}, {
-		id: `srv-cl-${cleanImdb}`,
-		label: "Mirror · CineLite HD",
-		embedUrl: isSeries ? `https://embed.cinelite.st/tv/${cleanImdb}/${season}/${episode}` : `https://embed.cinelite.st/movie/${cleanImdb}`,
-		sourceUrl: "https://embed.cinelite.st/",
-		sourceHost: "embed.cinelite.st",
-		kind: "iframe",
-		quality: "Auto"
-	}, {
-		id: `srv-va-${cleanImdb}`,
-		label: "Mirror · MeowTV HD",
-		embedUrl: isSeries ? `https://vaplayer.ru/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vaplayer.ru/embed/movie/${cleanImdb}`,
-		sourceUrl: "https://vaplayer.ru/",
-		sourceHost: "vaplayer.ru",
-		kind: "iframe",
-		quality: "Auto"
-	}, {
 		id: `srv-clw-${cleanImdb}`,
 		label: "Mirror · CineLite Backup",
 		embedUrl: isSeries ? `https://embed.cinelite.wtf/tv/${cleanImdb}/${season}/${episode}` : `https://embed.cinelite.wtf/movie/${cleanImdb}`,
@@ -717,11 +709,35 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 		kind: "iframe",
 		quality: "Auto"
 	}, {
+		id: `srv-ar-${cleanImdb}`,
+		label: "Mirror · ArrowTV HD",
+		embedUrl: isSeries ? `https://arrowtv.net/watch/tv/${cleanImdb}/${season}/${episode}` : `https://arrowtv.net/watch/movie/${cleanImdb}`,
+		sourceUrl: "https://arrowtv.net/",
+		sourceHost: "arrowtv.net",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
 		id: `srv-vsto-${cleanImdb}`,
 		label: "Mirror · VidSrc.to HD",
 		embedUrl: isSeries ? `https://vidsrc.to/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vidsrc.to/embed/movie/${cleanImdb}`,
 		sourceUrl: srcUrl,
 		sourceHost: "vidsrc.to",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-ae-${cleanImdb}`,
+		label: "Mirror · AutoEmbed",
+		embedUrl: isSeries ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}` : `https://autoembed.me/movie/imdb/${cleanImdb}`,
+		sourceUrl: srcUrl,
+		sourceHost: "autoembed.me",
+		kind: "iframe",
+		quality: "Auto"
+	}, {
+		id: `srv-va-${cleanImdb}`,
+		label: "Mirror · MeowTV HD",
+		embedUrl: isSeries ? `https://vaplayer.ru/embed/tv/${cleanImdb}/${season}/${episode}` : `https://vaplayer.ru/embed/movie/${cleanImdb}`,
+		sourceUrl: "https://vaplayer.ru/",
+		sourceHost: "vaplayer.ru",
 		kind: "iframe",
 		quality: "Auto"
 	}, {
@@ -738,14 +754,6 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 		embedUrl: isSeries ? `https://hnembed.cc/embed/tv/${cleanImdb}/${season}/${episode}` : `https://hnembed.cc/embed/movie/${cleanImdb}`,
 		sourceUrl: srcUrl,
 		sourceHost: "hnembed.cc",
-		kind: "iframe",
-		quality: "Auto"
-	}, {
-		id: `srv-ae-${cleanImdb}`,
-		label: "Mirror · AutoEmbed",
-		embedUrl: isSeries ? `https://autoembed.me/tv/imdb/${cleanImdb}-${season}-${episode}` : `https://autoembed.me/movie/imdb/${cleanImdb}`,
-		sourceUrl: srcUrl,
-		sourceHost: "autoembed.me",
 		kind: "iframe",
 		quality: "Auto"
 	}, {
@@ -775,38 +783,11 @@ function buildVerifiedTmdbMirrors(tmdbId, isSeries = false, season = "1", episod
 	const epDash = isSeries ? `-${season}-${episode}` : "";
 	return [
 		{
-			id: `srv-tm-vr-${id}`,
-			label: "Mirror · VidRift HD",
-			embedUrl: `https://embed.vidrift.net/embed/${p}/${id}${epPath}`,
-			sourceUrl: "https://embed.vidrift.net/",
-			sourceHost: "embed.vidrift.net",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
 			id: `srv-tm-cl-${id}`,
 			label: "Mirror · CineLite HD",
 			embedUrl: `https://embed.cinelite.st/${p}/${id}${epPath}`,
 			sourceUrl: "https://embed.cinelite.st/",
 			sourceHost: "embed.cinelite.st",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
-			id: `srv-tm-ae-${id}`,
-			label: "Mirror · AutoEmbed",
-			embedUrl: isSeries ? `https://autoembed.me/tv/tmdb/${id}${epDash}` : `https://autoembed.me/movie/tmdb/${id}`,
-			sourceUrl: "https://autoembed.me/",
-			sourceHost: "autoembed.me",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
-			id: `srv-tm-va-${id}`,
-			label: "Mirror · MeowTV HD",
-			embedUrl: `https://vaplayer.ru/embed/${p}/${id}${epPath}`,
-			sourceUrl: "https://vaplayer.ru/",
-			sourceHost: "vaplayer.ru",
 			kind: "iframe",
 			quality: "Auto"
 		},
@@ -838,6 +819,15 @@ function buildVerifiedTmdbMirrors(tmdbId, isSeries = false, season = "1", episod
 			quality: "Auto"
 		},
 		{
+			id: `srv-tm-ar-${id}`,
+			label: "Mirror · ArrowTV HD",
+			embedUrl: `https://arrowtv.net/watch/${p}/${id}${epPath}`,
+			sourceUrl: "https://arrowtv.net/",
+			sourceHost: "arrowtv.net",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
 			id: `srv-tm-1t-${id}`,
 			label: "Mirror · 1Tube HD",
 			embedUrl: `https://www.1tube.org/watch/${p}/${id}${epPath}`,
@@ -847,11 +837,38 @@ function buildVerifiedTmdbMirrors(tmdbId, isSeries = false, season = "1", episod
 			quality: "Auto"
 		},
 		{
-			id: `srv-tm-ar-${id}`,
-			label: "Mirror · ArrowTV HD",
-			embedUrl: `https://arrowtv.net/watch/${p}/${id}${epPath}`,
-			sourceUrl: "https://arrowtv.net/",
-			sourceHost: "arrowtv.net",
+			id: `srv-tm-vsto-${id}`,
+			label: "Mirror · VidSrc.to HD",
+			embedUrl: `https://vidsrc.to/embed/${p}/${id}${epPath}`,
+			sourceUrl: "https://vidsrc.to/",
+			sourceHost: "vidsrc.to",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-ae-${id}`,
+			label: "Mirror · AutoEmbed",
+			embedUrl: isSeries ? `https://autoembed.me/tv/tmdb/${id}${epDash}` : `https://autoembed.me/movie/tmdb/${id}`,
+			sourceUrl: "https://autoembed.me/",
+			sourceHost: "autoembed.me",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-va-${id}`,
+			label: "Mirror · MeowTV HD",
+			embedUrl: `https://vaplayer.ru/embed/${p}/${id}${epPath}`,
+			sourceUrl: "https://vaplayer.ru/",
+			sourceHost: "vaplayer.ru",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-vr-${id}`,
+			label: "Mirror · VidRift HD",
+			embedUrl: `https://embed.vidrift.net/embed/${p}/${id}${epPath}`,
+			sourceUrl: "https://embed.vidrift.net/",
+			sourceHost: "embed.vidrift.net",
 			kind: "iframe",
 			quality: "Auto"
 		},
@@ -870,15 +887,6 @@ function buildVerifiedTmdbMirrors(tmdbId, isSeries = false, season = "1", episod
 			embedUrl: `https://vidcore.io/${p}/${id}${epPath}`,
 			sourceUrl: "https://vidcore.io/",
 			sourceHost: "vidcore.io",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
-			id: `srv-tm-vsto-${id}`,
-			label: "Mirror · VidSrc.to HD",
-			embedUrl: `https://vidsrc.to/embed/${p}/${id}${epPath}`,
-			sourceUrl: "https://vidsrc.to/",
-			sourceHost: "vidsrc.to",
 			kind: "iframe",
 			quality: "Auto"
 		},
@@ -933,6 +941,7 @@ function rewriteDeadEmbedUrl(rawUrl, fallbackImdbId) {
 	if (/^https?:\/\/(?:www\.)?vidcore\.net\//i.test(rawUrl)) return rawUrl.replace(/^(https?:\/\/)(?:www\.)?vidcore\.net\//i, "$1vidcore.io/");
 	if (/^https?:\/\/(?:www\.)?vidfast\.pro\//i.test(rawUrl)) return rawUrl.replace(/^(https?:\/\/)(?:www\.)?vidfast\.pro\//i, "$1vidfast.vc/");
 	if (/^https?:\/\/embed\.cinelite\.xyz\//i.test(rawUrl)) return rawUrl.replace(/^(https?:\/\/)embed\.cinelite\.xyz\//i, "$1embed.cinelite.st/");
+	if (/^https?:\/\/(?:www\.)?hdplay4u\.tv\//i.test(rawUrl)) return rawUrl.replace(/^(https?:\/\/)(?:www\.)?hdplay4u\.tv\//i, "$1hdplay4u.net/");
 	if (!DEAD_EMBED_HOST_RE.test(rawUrl)) return rawUrl;
 	const info = extractImdbAndSeriesInfo(rawUrl, fallbackImdbId);
 	if (!info.imdbId) return rawUrl;
@@ -1125,7 +1134,7 @@ async function fetchDirectHdPlayFallback(options) {
 				id: `srv-hp4u-hls-${idSlug}`,
 				label: "Server 1 · Direct HLS (Multi-Audio · No Block)",
 				embedUrl: `/api/stream/hdplay/${encodeURIComponent(cleanImdb)}.m3u8${isSeries ? "?s=1&ep=1" : ""}`,
-				sourceUrl: `https://hdplay4u.tv${cleanPath}`,
+				sourceUrl: `https://hdplay4u.net${cleanPath}`,
 				sourceHost: "openframe-direct",
 				kind: "video",
 				quality: "1080p",
@@ -1135,9 +1144,9 @@ async function fetchDirectHdPlayFallback(options) {
 			const servers = cleanImdb ? options.preferDirectEmbeds ? [...directEmbedMirrors, ...hlsServer ? [hlsServer] : []] : [...hlsServer ? [hlsServer] : [], ...directEmbedMirrors] : [{
 				id: `srv-hp4u-${idSlug}`,
 				label: "Server 1 · HD Stream",
-				embedUrl: `https://hdplay4u.tv${cleanPath}?embed=1`,
-				sourceUrl: `https://hdplay4u.tv${cleanPath}`,
-				sourceHost: "hdplay4u.tv",
+				embedUrl: `https://hdplay4u.net${cleanPath}?embed=1`,
+				sourceUrl: `https://hdplay4u.net${cleanPath}`,
+				sourceHost: "hdplay4u.net",
 				kind: "iframe",
 				quality: "1080p"
 			}];
@@ -1879,9 +1888,9 @@ function parseEmbedInput(rawInput) {
 		const imdbId = candidate.toLowerCase();
 		return {
 			ok: true,
-			embedUrl: `https://hdplay4u.tv/${imdbId}`,
-			sourceUrl: `https://hdplay4u.tv/watch/${imdbId}`,
-			sourceHost: "hdplay4u.tv",
+			embedUrl: `https://hdplay4u.net/${imdbId}`,
+			sourceUrl: `https://hdplay4u.net/watch/${imdbId}`,
+			sourceHost: "hdplay4u.net",
 			providerLabel: "HD Cinema Iframe (Multi-Audio)",
 			kind: "iframe"
 		};
@@ -1892,7 +1901,7 @@ function parseEmbedInput(rawInput) {
 	} catch {
 		return {
 			ok: false,
-			error: "Invalid URL format. Example: https://hdplay4u.tv/watch/tt33056753 or YouTube/MP4 link"
+			error: "Invalid URL format. Example: https://hdplay4u.net/watch/tt33056753 or YouTube/MP4 link"
 		};
 	}
 	if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return {
@@ -2010,15 +2019,15 @@ function parseEmbedInput(rawInput) {
 			kind: "iframe"
 		};
 	}
-	if (host === "hdplay4u.tv" || host.endsWith(".hdplay4u.tv")) {
+	if (/^(?:[a-z0-9-]+\.)?hdplay4u\.(?:net|tv|cc|org)$/i.test(host)) {
 		const epMatch = parsed.pathname.match(/^\/(?:series\/)?(tt\d{6,10}|tmdb-(?:tv|movie)-\d+)\/(s-\d+\/ep-\d+)/i);
 		if (epMatch?.[1] && epMatch?.[2]) {
 			const keyId = epMatch[1].toLowerCase();
 			return {
 				ok: true,
-				embedUrl: `https://hdplay4u.tv/${keyId}/${epMatch[2].toLowerCase()}`,
-				sourceUrl: `https://hdplay4u.tv/series/${keyId}`,
-				sourceHost: "hdplay4u.tv",
+				embedUrl: `https://hdplay4u.net/${keyId}/${epMatch[2].toLowerCase()}`,
+				sourceUrl: `https://hdplay4u.net/series/${keyId}`,
+				sourceHost: "hdplay4u.net",
 				providerLabel: "HD Series Episode Iframe",
 				kind: "iframe"
 			};
@@ -2028,9 +2037,9 @@ function parseEmbedInput(rawInput) {
 			const keyId = seriesMatch[1].toLowerCase();
 			return {
 				ok: true,
-				embedUrl: `https://hdplay4u.tv/series/${keyId}?embed=1`,
-				sourceUrl: `https://hdplay4u.tv/series/${keyId}`,
-				sourceHost: "hdplay4u.tv",
+				embedUrl: `https://hdplay4u.net/series/${keyId}?embed=1`,
+				sourceUrl: `https://hdplay4u.net/series/${keyId}`,
+				sourceHost: "hdplay4u.net",
 				providerLabel: "HD Series Iframe (All Episodes)",
 				kind: "iframe"
 			};
@@ -2040,9 +2049,9 @@ function parseEmbedInput(rawInput) {
 			const keyId = movieMatch[1].toLowerCase();
 			return {
 				ok: true,
-				embedUrl: `https://hdplay4u.tv/${keyId}`,
-				sourceUrl: `https://hdplay4u.tv/watch/${keyId}`,
-				sourceHost: "hdplay4u.tv",
+				embedUrl: `https://hdplay4u.net/${keyId}`,
+				sourceUrl: `https://hdplay4u.net/watch/${keyId}`,
+				sourceHost: "hdplay4u.net",
 				providerLabel: "HD Cinema Iframe (Multi-Audio)",
 				kind: "iframe"
 			};
@@ -9361,7 +9370,7 @@ function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", poste
 					},
 					className: `h-full w-full border-0 transform-gpu transition-opacity duration-200 ${frameLoaded ? "opacity-100" : "opacity-0"} ${fillCover || tvCornerCrop ? "transition-transform duration-200 " : ""}${frameScaleClass}`,
 					allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share",
-					sandbox: "allow-scripts allow-same-origin allow-forms allow-presentation",
+					sandbox: isNativeCapacitorApp() || isKnownSandboxBlockingEmbed(resolvedEmbedUrl) ? void 0 : "allow-scripts allow-same-origin allow-forms allow-presentation",
 					referrerPolicy: isStrictSandboxedSportsFrame ? "no-referrer" : "strict-origin-when-cross-origin",
 					allowFullScreen: true
 				}, `${embedUrl}-${isCleanSportsEmbed ? "srcdoc" : "src"}-${dataSaver ? "low" : "hd"}-${muted ? "m" : "u"}-${reloadNonce}`)]
@@ -16157,7 +16166,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			const imdbCandidate = (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) ? video.imdbId.trim().toLowerCase() : "") || [...video.servers, ...resolvedServers].map((s) => `${s.embedUrl || ""} ${s.sourceUrl || ""}`.match(/\b(tt\d{6,10})\b/i)?.[1]).find(Boolean)?.toLowerCase() || "";
 			const isSeriesItem = (video.category || "").toLowerCase() === "series";
 			const hasDirectNonApi = baseList.some((s) => s.embedUrl && !/^\/api\//i.test(s.embedUrl));
-			const includeHdPlay = baseList.some((s) => /hdplay4u\.tv/i.test(s.embedUrl || "")) || !hasDirectNonApi;
+			const includeHdPlay = baseList.some((s) => /hdplay4u\.(?:net|tv)/i.test(s.embedUrl || "")) || !hasDirectNonApi;
 			if (imdbCandidate) baseList.push(...buildVerifiedMovieMirrors(imdbCandidate, isSeriesItem, "1", "1", includeHdPlay));
 			const tmdbId = video.tmdbId || video.id.match(/^n27-(\d{2,10})$/i)?.[1] || video.description?.match(/TMDB\s*#(\d{2,10})\b/i)?.[1] || baseList.map((s) => s.embedUrl?.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1]).find(Boolean) || "";
 			if (tmdbId) baseList.push(...buildVerifiedTmdbMirrors(tmdbId, isSeriesItem));
@@ -16294,19 +16303,20 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			const hdPlayDirect = backendReady ? usableDirect.filter((s) => /^\/api\/stream\/hdplay\//i.test(s.embedUrl)) : [];
 			const reliableDirect = usableDirect.filter((s) => !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl));
 			const isDeadHost = (u) => /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|rozgarlelo\.modiplay\.xyz)/i.test(u || "");
-			const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
-			const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
+			const hdPlayNetPick = initialServers.find((s) => s.kind === "iframe" && /hdplay4u\.(?:net|tv)/i.test(s.embedUrl));
 			const cineLitePick = initialServers.find((s) => /embed\.cinelite\.st/i.test(s.embedUrl));
-			const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
-			const vaPlayerPick = initialServers.find((s) => /vaplayer\.ru/i.test(s.embedUrl));
 			const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
 			const frameXPick = initialServers.find((s) => /framextv\.app/i.test(s.embedUrl));
 			const cineLiteWtfPick = initialServers.find((s) => /embed\.cinelite\.wtf/i.test(s.embedUrl));
+			const arrowTvPick = initialServers.find((s) => /arrowtv\.net/i.test(s.embedUrl));
 			const oneTubePick = initialServers.find((s) => /1tube\.org/i.test(s.embedUrl));
+			const vidSrcToPick = initialServers.find((s) => /vidsrc\.to/i.test(s.embedUrl));
+			const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
+			const vaPlayerPick = initialServers.find((s) => /vaplayer\.ru/i.test(s.embedUrl));
+			const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
+			const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
 			const twoEmbedPick = initialServers.find((s) => /2embed\.cc/i.test(s.embedUrl));
 			const vidCorePick = initialServers.find((s) => /vidcore\.(?:io|net)/i.test(s.embedUrl));
-			const arrowTvPick = initialServers.find((s) => /arrowtv\.net/i.test(s.embedUrl));
-			const vidSrcToPick = initialServers.find((s) => /vidsrc\.to/i.test(s.embedUrl));
 			const hnEmbedPick = initialServers.find((s) => /hnembed\.cc/i.test(s.embedUrl));
 			const vidFastPick = initialServers.find((s) => /vidfast\.(?:vc|pro)/i.test(s.embedUrl));
 			const vidLinkPick = initialServers.find((s) => /vidlink\.pro/i.test(s.embedUrl));
@@ -16315,19 +16325,20 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			if (hdPlayDirect.length > 0) initialPick = hdPlayDirect[0];
 			else if (reliableDirect.length > 0) initialPick = [...reliableDirect].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? reliableDirect[0];
 			else if (usableDirect.length > 0) initialPick = [...usableDirect].sort((a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet))[0] ?? usableDirect[0];
-			else if (neoZenPick) initialPick = neoZenPick;
-			else if (vidRiftPick) initialPick = vidRiftPick;
+			else if (hdPlayNetPick) initialPick = hdPlayNetPick;
 			else if (cineLitePick) initialPick = cineLitePick;
-			else if (autoEmbedPick) initialPick = autoEmbedPick;
-			else if (vaPlayerPick) initialPick = vaPlayerPick;
 			else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) initialPick = vidPrimePick;
 			else if (frameXPick && (!inSandbox || !isKnownSandboxBlockingEmbed(frameXPick.embedUrl))) initialPick = frameXPick;
 			else if (cineLiteWtfPick) initialPick = cineLiteWtfPick;
+			else if (arrowTvPick) initialPick = arrowTvPick;
 			else if (oneTubePick) initialPick = oneTubePick;
+			else if (vidSrcToPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcToPick.embedUrl))) initialPick = vidSrcToPick;
+			else if (autoEmbedPick) initialPick = autoEmbedPick;
+			else if (vaPlayerPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vaPlayerPick.embedUrl))) initialPick = vaPlayerPick;
+			else if (neoZenPick && (!inSandbox || !isKnownSandboxBlockingEmbed(neoZenPick.embedUrl))) initialPick = neoZenPick;
+			else if (vidRiftPick) initialPick = vidRiftPick;
 			else if (twoEmbedPick && (!inSandbox || !isKnownSandboxBlockingEmbed(twoEmbedPick.embedUrl))) initialPick = twoEmbedPick;
 			else if (vidCorePick) initialPick = vidCorePick;
-			else if (arrowTvPick) initialPick = arrowTvPick;
-			else if (vidSrcToPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcToPick.embedUrl))) initialPick = vidSrcToPick;
 			else if (hnEmbedPick && (!inSandbox || !isKnownSandboxBlockingEmbed(hnEmbedPick.embedUrl))) initialPick = hnEmbedPick;
 			else if (vidFastPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidFastPick.embedUrl))) initialPick = vidFastPick;
 			else if (vidLinkPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidLinkPick.embedUrl))) initialPick = vidLinkPick;
@@ -16872,7 +16883,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 					} catch {}
 					return true;
 				});
-				const bestBackup = nonSandboxBackups.find((b) => /streams\.theneozen\.com/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.vidrift\.net/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.cinelite\.st/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vaplayer\.ru/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.cinelite\.wtf/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /arrowtv\.net/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /1tube\.org/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /2embed\.cc/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidcore\.(?:io|net)/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidsrc\.to/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /hnembed\.cc/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => !/(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|nontongo\.win|vidsrc\.xyz|vidsrc\.cc)/i.test(b.embedUrl)) ?? nonSandboxBackups[0] ?? (inSandbox ? data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl) && !isKnownSandboxBlockingEmbed(b.embedUrl)) : data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl)));
+				const bestBackup = nonSandboxBackups.find((b) => /hdplay4u\.(?:net|tv)/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.cinelite\.st/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.cinelite\.wtf/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /arrowtv\.net/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /1tube\.org/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidsrc\.to/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vaplayer\.ru/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /streams\.theneozen\.com/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /embed\.vidrift\.net/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /2embed\.cc/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /vidcore\.(?:io|net)/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => /hnembed\.cc/i.test(b.embedUrl)) ?? nonSandboxBackups.find((b) => !/(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|nontongo\.win|vidsrc\.xyz|vidsrc\.cc)/i.test(b.embedUrl)) ?? nonSandboxBackups[0] ?? (inSandbox ? data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl) && !isKnownSandboxBlockingEmbed(b.embedUrl)) : data.backupServers?.find((b) => isHindiSafeServer(b) && !autoBlockedIdsRef.current.has(b.id) && !autoBlockedIdsRef.current.has(b.embedUrl)));
 				const nextPick = bestDirect ?? bestBackup;
 				if (nextPick) {
 					const savedSec = Math.max(videoElRef.current && Number.isFinite(videoElRef.current.currentTime) ? videoElRef.current.currentTime : 0, lastKnownPlaybackSecRef.current || 0);

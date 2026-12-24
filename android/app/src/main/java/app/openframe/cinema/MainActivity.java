@@ -1175,7 +1175,6 @@ public class MainActivity extends BridgeActivity {
                 String qs = qIdx >= 0 ? rawTarget.substring(qIdx) : "";
                 String[] hpHosts = new String[] {
                     "https://hdplay4u.net",
-                    "https://hdplay4u.tv",
                     "https://hdplay4u.cc",
                     "https://hdplay4u.org"
                 };

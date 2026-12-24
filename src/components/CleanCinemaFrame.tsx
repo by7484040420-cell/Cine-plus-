@@ -14,6 +14,7 @@ import {
 import {
   closeNativeYoutubePlayer,
   isKnownSandboxBlockingEmbed,
+  isNativeCapacitorApp,
   isRunningInSandboxedIframe,
   optimizeEmbedUrl,
   optimizePosterUrl,
@@ -450,7 +451,11 @@ export function CleanCinemaFrame({
               frameLoaded ? 'opacity-100' : 'opacity-0'
             } ${fillCover || tvCornerCrop ? 'transition-transform duration-200 ' : ''}${frameScaleClass}`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+            sandbox={
+              isNativeCapacitorApp() || isKnownSandboxBlockingEmbed(resolvedEmbedUrl)
+                ? undefined
+                : 'allow-scripts allow-same-origin allow-forms allow-presentation'
+            }
             referrerPolicy={isStrictSandboxedSportsFrame ? 'no-referrer' : 'strict-origin-when-cross-origin'}
             allowFullScreen
           />

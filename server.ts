@@ -2932,7 +2932,7 @@ async function startServer() {
 
   const HDPLAY_CANDIDATES = [
     'https://hdplay4u.net',
-    'https://hdplay4u.tv',
+    'https://hdplay4u.net',
     'https://hdplay4u.cc',
     'https://hdplay4u.to',
     'https://hdplay4u.lol',
@@ -13782,24 +13782,25 @@ async function startServer() {
     const backupHostRank = (u: string): number => {
       const l = u.toLowerCase();
       let base = 12;
-      if (l.includes('streams.theneozen.com')) base = 0;
-      else if (l.includes('embed.vidrift.net')) base = 1;
-      else if (l.includes('embed.cinelite.st')) base = 2;
-      else if (l.includes('autoembed.me')) base = 3;
-      else if (l.includes('vaplayer.ru')) base = 4;
-      else if (l.includes('vidprime.top')) base = 5;
-      else if (l.includes('framextv.app')) base = 6;
-      else if (l.includes('embed.cinelite.wtf')) base = 7;
+      if (l.includes('hdplay4u.net')) base = 0;
+      else if (l.includes('embed.cinelite.st')) base = 1;
+      else if (l.includes('vidprime.top')) base = 2;
+      else if (l.includes('framextv.app')) base = 3;
+      else if (l.includes('embed.cinelite.wtf')) base = 4;
+      else if (l.includes('arrowtv.')) base = 5;
+      else if (l.includes('1tube.org')) base = 6;
+      else if (l.includes('vidsrc.to')) base = 7;
       else if (l.includes('dailymotion.com') || /\/videos\/embed\//.test(l)) base = 8;
-      else if (l.includes('arrowtv.')) base = 9;
-      else if (l.includes('1tube.org')) base = 10;
-      else if (l.includes('2embed.cc')) base = 11;
-      else if (l.includes('vidcore.')) base = 12;
-      else if (l.includes('vidsrc.to')) base = 13;
-      else if (l.includes('vidsrc.sh')) base = 14;
-      else if (l.includes('hnembed.cc')) base = 15;
-      else if (l.includes('vidfast.')) base = 16;
-      else if (l.includes('vidlink.pro')) base = 17;
+      else if (l.includes('autoembed.me')) base = 9;
+      else if (l.includes('vaplayer.ru')) base = 10;
+      else if (l.includes('streams.theneozen.com')) base = 11;
+      else if (l.includes('embed.vidrift.net')) base = 12;
+      else if (l.includes('2embed.cc')) base = 13;
+      else if (l.includes('vidcore.')) base = 14;
+      else if (l.includes('vidsrc.sh')) base = 15;
+      else if (l.includes('hnembed.cc')) base = 16;
+      else if (l.includes('vidfast.')) base = 17;
+      else if (l.includes('vidlink.pro')) base = 18;
       else if (/(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz)/i.test(l)) {
         base = 99;
       }
@@ -13818,7 +13819,7 @@ async function startServer() {
         const lower = srv.embedUrl.toLowerCase();
         const isKnownDead = isKnownDeadBackupHost(lower);
         const ok = isKnownDead ? false : await isEmbedUrlReachableAndEmbeddable(srv.embedUrl);
-        const isSandboxRisky = /(?:hdplay4u\.|vidsrc\.pm|vidlink\.pro)/i.test(lower);
+        const isSandboxRisky = /(?:vaplayer\.ru|theneozen\.com|vidsrc\.pm|vidlink\.pro)/i.test(lower);
         return { srv, ok, isSandboxRisky, rank: backupHostRank(lower) };
       })
     );
@@ -13832,7 +13833,7 @@ async function startServer() {
     // Keep verified non-blocking mirrors available even when container egress intermittently times out
     const resilientTrusted = sortedRawBackup.filter(
       (s) =>
-        /(?:streams\.theneozen\.com|embed\.vidrift\.net|embed\.cinelite\.(?:st|wtf)|vaplayer\.ru|1tube\.org|autoembed\.me|vidprime\.top|framextv\.app|arrowtv\.net|2embed\.cc|vidcore\.io|vidsrc\.to)/i.test(s.embedUrl) &&
+        /(?:hdplay4u\.net|embed\.cinelite\.(?:st|wtf)|vidprime\.top|framextv\.app|arrowtv\.net|1tube\.org|vidsrc\.to|autoembed\.me|vaplayer\.ru|streams\.theneozen\.com|embed\.vidrift\.net|2embed\.cc|vidcore\.io)/i.test(s.embedUrl) &&
         !checkedBackups.some((c) => c.embedUrl === s.embedUrl)
     );
     const mergedCheckedBackups = [...checkedBackups, ...resilientTrusted].sort(
@@ -13841,7 +13842,7 @@ async function startServer() {
     const finalBackups =
       mergedCheckedBackups.length > 0
         ? mergedCheckedBackups
-        : sortedRawBackup.filter((s) => !/(?:hdplay4u\.)/i.test(s.embedUrl) && !isKnownDeadBackupHost(s.embedUrl));
+        : sortedRawBackup.filter((s) => !isKnownDeadBackupHost(s.embedUrl));
 
     const finalResult = {
       embedAllowed,
@@ -14913,7 +14914,7 @@ async function startServer() {
           saver: isSaver,
           maxBandwidthBps: 980_000,
           maxHeight: 480,
-          referer: refererForManifest || 'https://hdplay4u.tv/',
+          referer: refererForManifest || 'https://hdplay4u.net/',
           segTag: true,
           proxyBase: getCrossOriginProxyBase(req),
         });
@@ -14983,7 +14984,7 @@ async function startServer() {
             saver: isSaver,
             maxBandwidthBps: 980_000,
             maxHeight: 480,
-            referer: refererForManifest || 'https://hdplay4u.tv/',
+            referer: refererForManifest || 'https://hdplay4u.net/',
             segTag: true,
             proxyBase: getCrossOriginProxyBase(req),
           });

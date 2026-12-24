@@ -59,9 +59,9 @@ export function parseEmbedInput(rawInput: string): ParsedEmbedResult | ParsedEmb
     const imdbId = candidate.toLowerCase();
     return {
       ok: true,
-      embedUrl: `https://hdplay4u.tv/${imdbId}`,
-      sourceUrl: `https://hdplay4u.tv/watch/${imdbId}`,
-      sourceHost: 'hdplay4u.tv',
+      embedUrl: `https://hdplay4u.net/${imdbId}`,
+      sourceUrl: `https://hdplay4u.net/watch/${imdbId}`,
+      sourceHost: 'hdplay4u.net',
       providerLabel: 'HD Cinema Iframe (Multi-Audio)',
       kind: 'iframe',
     };
@@ -73,7 +73,7 @@ export function parseEmbedInput(rawInput: string): ParsedEmbedResult | ParsedEmb
   } catch {
     return {
       ok: false,
-      error: 'Invalid URL format. Example: https://hdplay4u.tv/watch/tt33056753 or YouTube/MP4 link',
+      error: 'Invalid URL format. Example: https://hdplay4u.net/watch/tt33056753 or YouTube/MP4 link',
     };
   }
 
@@ -247,16 +247,16 @@ export function parseEmbedInput(rawInput: string): ParsedEmbedResult | ParsedEmb
   }
 
   // HDPlay4u full movie & series iframe normalization (/watch/tt..., /series/tt..., /series/tmdb-tv-..., /tt...)
-  if (host === 'hdplay4u.tv' || host.endsWith('.hdplay4u.tv')) {
+  if (/^(?:[a-z0-9-]+\.)?hdplay4u\.(?:net|tv|cc|org)$/i.test(host)) {
     const epMatch = parsed.pathname.match(/^\/(?:series\/)?(tt\d{6,10}|tmdb-(?:tv|movie)-\d+)\/(s-\d+\/ep-\d+)/i);
     if (epMatch?.[1] && epMatch?.[2]) {
       const keyId = epMatch[1].toLowerCase();
       const epPath = epMatch[2].toLowerCase();
       return {
         ok: true,
-        embedUrl: `https://hdplay4u.tv/${keyId}/${epPath}`,
-        sourceUrl: `https://hdplay4u.tv/series/${keyId}`,
-        sourceHost: 'hdplay4u.tv',
+        embedUrl: `https://hdplay4u.net/${keyId}/${epPath}`,
+        sourceUrl: `https://hdplay4u.net/series/${keyId}`,
+        sourceHost: 'hdplay4u.net',
         providerLabel: 'HD Series Episode Iframe',
         kind: 'iframe',
       };
@@ -267,9 +267,9 @@ export function parseEmbedInput(rawInput: string): ParsedEmbedResult | ParsedEmb
       const keyId = seriesMatch[1].toLowerCase();
       return {
         ok: true,
-        embedUrl: `https://hdplay4u.tv/series/${keyId}?embed=1`,
-        sourceUrl: `https://hdplay4u.tv/series/${keyId}`,
-        sourceHost: 'hdplay4u.tv',
+        embedUrl: `https://hdplay4u.net/series/${keyId}?embed=1`,
+        sourceUrl: `https://hdplay4u.net/series/${keyId}`,
+        sourceHost: 'hdplay4u.net',
         providerLabel: 'HD Series Iframe (All Episodes)',
         kind: 'iframe',
       };
@@ -280,9 +280,9 @@ export function parseEmbedInput(rawInput: string): ParsedEmbedResult | ParsedEmb
       const keyId = movieMatch[1].toLowerCase();
       return {
         ok: true,
-        embedUrl: `https://hdplay4u.tv/${keyId}`,
-        sourceUrl: `https://hdplay4u.tv/watch/${keyId}`,
-        sourceHost: 'hdplay4u.tv',
+        embedUrl: `https://hdplay4u.net/${keyId}`,
+        sourceUrl: `https://hdplay4u.net/watch/${keyId}`,
+        sourceHost: 'hdplay4u.net',
         providerLabel: 'HD Cinema Iframe (Multi-Audio)',
         kind: 'iframe',
       };
