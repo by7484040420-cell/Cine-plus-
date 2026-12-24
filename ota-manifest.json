@@ -1,8 +1,8 @@
 {
-  "version": "3.3.343",
-  "buildNumber": 343,
-  "commitSha": "63fa97d",
-  "generatedAt": 1798125682871,
+  "version": "3.3.344",
+  "buildNumber": 344,
+  "commitSha": "d88eeb2",
+  "generatedAt": 1798133398428,
   "files": [
     {
       "path": "apple-touch-icon.png",
@@ -10,9 +10,9 @@
       "size": 34916
     },
     {
-      "path": "assets/catalog-data-HfQle2xH.js",
-      "url": "assets/catalog-data-HfQle2xH.js",
-      "size": 2779071
+      "path": "assets/catalog-data-DmvogdZ6.js",
+      "url": "assets/catalog-data-DmvogdZ6.js",
+      "size": 3525686
     },
     {
       "path": "assets/cricket_stadium_hero_1796662536401-Kz0WI8d1.jpg",
@@ -25,9 +25,9 @@
       "size": 577275
     },
     {
-      "path": "assets/index-Be7JSsAe.js",
-      "url": "assets/index-Be7JSsAe.js",
-      "size": 1776754
+      "path": "assets/index-Bf4Bpuwx.js",
+      "url": "assets/index-Bf4Bpuwx.js",
+      "size": 1776797
     },
     {
       "path": "assets/index-cDH1IJP-.css",
