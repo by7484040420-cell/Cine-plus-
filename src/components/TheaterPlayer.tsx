@@ -1575,13 +1575,27 @@ export function TheaterPlayer({
           data.directServers.length > 0 &&
           !data.directServers.some((d) => d.embedUrl === server.embedUrl);
 
+        const isUnresolvedManagedProxy =
+          server.kind === 'video' &&
+          /^\/api\/(?:filmyfly|vegamovies|hdhub4u)\/stream/i.test(server.embedUrl) &&
+          (data.directServers ?? []).filter(
+            (d) =>
+              d.embedUrl !== server.embedUrl &&
+              !/^\/api\/filmyfly\/stream/i.test(d.embedUrl) &&
+              !autoBlockedIdsRef.current.has(d.id) &&
+              !autoBlockedIdsRef.current.has(d.embedUrl)
+          ).length === 0 &&
+          (data.backupServers ?? []).length > 0;
+
         // NEVER interrupt a working iframe or already-playing <video> just because a background mirror exists.
-        // Auto-switch when user taps Auto-Fix, verified Multi-Audio HLS upgrade exists, HDHub4u file link is replaced, embedding is blocked, or host rejects sandboxing.
+        // Auto-switch when user taps Auto-Fix, verified Multi-Audio HLS upgrade exists, HDHub4u file link is replaced,
+        // managed proxy has no working direct stream while verified backup mirrors exist, embedding is blocked, or host rejects sandboxing.
         const shouldAutoSwitch =
           !isAlreadyPlayingVideo &&
           (forceFindMirrors ||
             hasLiveHdPlayUpgrade ||
             isDeadHdHubFileStream ||
+            isUnresolvedManagedProxy ||
             (server.kind === 'iframe' &&
               (data.embedAllowed === false ||
                 (inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)))));
@@ -2154,9 +2168,9 @@ export function TheaterPlayer({
       }
 
       if (!autoResolveAttemptedRef.current.has(video.id)) {
-        setPlaybackPhase('SOURCE_FAILED');
+        setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
         autoResolveAttemptedRef.current.add(video.id);
-        setFallbackNotice('Backup mirrors unavailable — searching for another verified source...');
+        setFallbackNotice('Searching verified mirrors for this title...');
         void runStreamResolver(failedServer, true);
         return;
       }

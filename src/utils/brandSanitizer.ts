@@ -111,6 +111,7 @@ export function isHindiCinemaVideo(item: {
   category?: string;
   description?: string;
   channel?: string;
+  servers?: Array<{ label?: string }>;
   isCustom?: boolean;
 }): boolean {
   const title = item.title ?? '';
@@ -139,8 +140,9 @@ export function isHindiCinemaVideo(item: {
     return true;
   }
 
+  const serverLabels = Array.isArray(item.servers) ? item.servers.map((s) => s?.label || '').join(' ') : '';
   const hay = `${title} ${item.description ?? ''} ${item.channel ?? ''}`;
-  const hasHindi = HINDI_INDICATOR_RE.test(hay);
+  const hasHindi = HINDI_INDICATOR_RE.test(hay) || /\b(?:HI|HIN)\b/.test(serverLabels);
 
   // Reject any explicitly non-Hindi / English-only / Chinese-only / raw-foreign movie
   if (HARD_NON_HINDI_ONLY_RE.test(hay)) {

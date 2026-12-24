@@ -3220,38 +3220,77 @@ export default function App() {
       }
 
       const encoded = encodeURIComponent(clean);
-      const [hdPlayRes, hubRes, vegaRes, movieRes, studyRes, tvRes, worldTvRes, songRes, liveRes] =
-        await Promise.allSettled([
-          fetch(apiUrl(`/api/hdplay/catalog?q=${encoded}&page=1`)).then((r) =>
-            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
-          ),
-          fetch(apiUrl(`/api/hdhub4u/catalog?q=${encoded}&page=1`)).then((r) =>
-            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
-          ),
-          fetch(apiUrl(`/api/vegamovies/catalog?q=${encoded}&page=1`)).then((r) =>
-            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
-          ),
-          fetch(apiUrl(`/api/movies/catalog?q=${encoded}&page=1`)).then((r) =>
-            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
-          ),
-          fetch(apiUrl(`/api/study?q=${encoded}&page=1`)).then((r) =>
-            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
-          ),
-          fetch(apiUrl(`/api/tv-shows?q=${encoded}&page=1`)).then((r) =>
-            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
-          ),
-          fetch(apiUrl(`/api/world-tv?q=${encoded}&page=1`)).then((r) =>
-            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
-          ),
-          fetch(apiUrl(`/api/music/songs?q=${encoded}&page=1`)).then((r) =>
-            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
-          ),
-          fetch(apiUrl(`/api/live-hub?section=news_hindi&q=${encoded}&page=1`)).then((r) =>
-            r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
-          ),
-        ]);
+      const [
+        hdPlayRes,
+        hubRes,
+        vegaRes,
+        filmyRes,
+        redFlixRes,
+        net27Res,
+        mmRes,
+        movieRes,
+        studyRes,
+        tvRes,
+        worldTvRes,
+        songRes,
+        liveRes,
+      ] = await Promise.allSettled([
+        fetch(apiUrl(`/api/hdplay/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/hdhub4u/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/vegamovies/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/filmyfly/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/redflix/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/net27/catalog?lang=hi&q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/multimovies/catalog?q=${encoded}&page=1&limit=20`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/movies/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(6500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/study?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/tv-shows?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/world-tv?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/music/songs?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/live-hub?section=news_hindi&q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+      ]);
       const collected: VideoItem[] = [];
-      for (const settled of [hdPlayRes, hubRes, vegaRes, movieRes, songRes, liveRes, tvRes, studyRes, worldTvRes]) {
+      for (const settled of [
+        hdPlayRes,
+        movieRes,
+        hubRes,
+        vegaRes,
+        filmyRes,
+        mmRes,
+        redFlixRes,
+        net27Res,
+        songRes,
+        liveRes,
+        tvRes,
+        studyRes,
+        worldTvRes,
+      ]) {
         if (settled.status === 'fulfilled' && Array.isArray(settled.value.items)) {
           collected.push(...settled.value.items.filter((v) => !isYoutubeLegacyItem(v)));
         }
