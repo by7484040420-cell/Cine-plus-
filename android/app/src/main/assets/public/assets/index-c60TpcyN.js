@@ -15412,6 +15412,27 @@ function recordPlaybackOutcome(event, options) {
 	}
 	return existing;
 }
+/**
+* Returns real collected stats for a provider host, or null if no real playback samples exist yet.
+*/
+function getProviderHealthStats(providerHost) {
+	const host = (providerHost || "").trim().toLowerCase();
+	if (!host) return null;
+	return readStatsMap()[host] ?? null;
+}
+/**
+* Returns an empirical reliability score in [0..1] only when real samples exist (otherwise null).
+*/
+function getEmpiricalProviderScore(providerHost, networkBucket) {
+	const stats = getProviderHealthStats(providerHost);
+	if (!stats || stats.samples === 0) return null;
+	const net = stats.networkStats[networkBucket];
+	return {
+		successRate: net && net.samples >= 3 ? net.successes / net.samples : stats.successRate,
+		avgStartupMs: stats.avgStartupMs,
+		samples: stats.samples
+	};
+}
 // src/utils/providerRegistry.ts
 /**
 * Single centralized registry of ALL existing CinePulse providers + audited services.
@@ -17239,16 +17260,27 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		const isHindiPreferredServer = (srv) => /\b(hindi|hin|hinglish|hdhub|vega|hdplay4u|archive)\b/i.test(`${srv.label || ""} ${srv.sourceHost || ""} ${srv.embedUrl || ""}`);
 		const isPrimaryStableIframe = (srv) => /(?:vidprime\.top|framextv\.app|vidsrc\.to)/i.test(srv.embedUrl || "");
 		const isCineLiteIframe = (srv) => /embed\.cinelite\.(?:st|wtf)/i.test(srv.embedUrl || "");
-		const rankHindiFirst = (srv) => {
-			if (isHindiLockedHls(srv)) return 0;
-			if (srv.kind === "video" && isHindiPreferredServer(srv)) return isHlsStreamUrl(srv.embedUrl) ? 1 : 2;
-			if (srv.kind === "video") return isHlsStreamUrl(srv.embedUrl) ? 3 : 4;
-			if (isHindiPreferredServer(srv)) return 5;
-			if (isPrimaryStableIframe(srv)) return 6;
-			if (isCineLiteIframe(srv)) return 7;
-			return 8;
+		const netBucket = detectNetworkBucket(Boolean(dataSaver));
+		const scoreServer = (srv) => {
+			const host = (srv.sourceHost || extractHost(srv.embedUrl) || "").toLowerCase();
+			const emp = host ? getEmpiricalProviderScore(host, netBucket) : null;
+			let base = 800;
+			if (isHindiLockedHls(srv)) base = 0;
+			else if (srv.kind === "video" && isHindiPreferredServer(srv)) base = isHlsStreamUrl(srv.embedUrl) ? 100 : 200;
+			else if (srv.kind === "video") base = isHlsStreamUrl(srv.embedUrl) ? 300 : 400;
+			else if (isHindiPreferredServer(srv)) base = 500;
+			else if (isPrimaryStableIframe(srv)) base = 600;
+			else if (isCineLiteIframe(srv)) base = 700;
+			if (emp && emp.samples >= 1) {
+				if (emp.samples >= 2 && emp.successRate < .25) base += 450;
+				else {
+					base -= Math.round(emp.successRate * 40);
+					if (emp.avgStartupMs !== null) base += Math.min(35, Math.round(emp.avgStartupMs / 300));
+				}
+			}
+			return base;
 		};
-		return safeUnique.sort((a, b) => rankHindiFirst(a) - rankHindiFirst(b));
+		return safeUnique.sort((a, b) => scoreServer(a) - scoreServer(b));
 	}, [
 		video.servers,
 		video.imdbId,
@@ -17259,7 +17291,8 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		movieDetails,
 		resolvedServers,
 		isLiveSportsMatch,
-		isFallbackTvServer
+		isFallbackTvServer,
+		dataSaver
 	]);
 	const activeVideoIdRef = import_react.useRef(video.id);
 	const videoServersRef = import_react.useRef(video.servers);
@@ -17464,9 +17497,19 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		setRemuxSeekBaseSec(0);
 		adCountdownValRef.current = null;
 		setAdCountdownSec(null);
-		if (initCanShowVastRef.current && !initIsLiveSportsRef.current) {
-			lastAdAttemptAtRef.current = Date.now();
+		const PREROLL_COOLDOWN_MS = 24e4;
+		const nowTs = Date.now();
+		let lastSessionPreRoll = 0;
+		try {
+			lastSessionPreRoll = Number(sessionStorage.getItem("cp_last_preroll_at") || 0);
+		} catch {}
+		const cooldownReady = !lastSessionPreRoll || nowTs - lastSessionPreRoll >= PREROLL_COOLDOWN_MS;
+		if (initCanShowVastRef.current && !initIsLiveSportsRef.current && cooldownReady) {
+			lastAdAttemptAtRef.current = nowTs;
 			lastAdmobTriggerKeyRef.current = "";
+			try {
+				sessionStorage.setItem("cp_last_preroll_at", String(nowTs));
+			} catch {}
 			setPreRollDismissed(false);
 		} else setPreRollDismissed(true);
 		prewarmStreamForVideo(videoServersRef.current);
@@ -20230,133 +20273,168 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "border-b border-white/[0.06] bg-zinc-950/90 px-3 sm:px-4 py-2.5 space-y-2.5",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex flex-wrap items-center justify-between gap-2",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-1.5",
-						children: [
-							activeServer && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								disabled: resolvingMirror,
-								onClick: () => void runStreamResolver(activeServer, true),
-								className: "cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-50",
-								title: "Auto-switch to a faster working stream",
-								children: [resolvingMirror ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
-									className: "h-3.5 w-3.5 animate-spin text-rose-400",
-									"aria-hidden": "true"
-								}) : /* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
-									className: "h-3.5 w-3.5 text-rose-400",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Auto-Fix" })]
-							}),
-							allServers.length > 1 && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: () => setShowServerDrawer((v) => !v),
-								className: "cp-btn-subtle inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0",
-								title: "Switch stream feed",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx(SlidersHorizontal, {
-										className: "h-3.5 w-3.5 text-zinc-400",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex flex-wrap items-center justify-between gap-2",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-1.5",
+							children: [
+								activeServer && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									disabled: resolvingMirror,
+									onClick: () => void runStreamResolver(activeServer, true),
+									className: "cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-50",
+									title: "Auto-switch to a faster working stream",
+									children: [resolvingMirror ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
+										className: "h-3.5 w-3.5 animate-spin text-rose-400",
 										"aria-hidden": "true"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Feed" }),
-									/* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, {
-										className: `h-3.5 w-3.5 text-zinc-400 transition-transform ${showServerDrawer ? "rotate-180" : ""}`,
+									}) : /* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
+										className: "h-3.5 w-3.5 text-rose-400",
 										"aria-hidden": "true"
-									})
-								]
-							}),
-							activeServer && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-								className: `hidden sm:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap ${playbackPhase === "ERROR" ? "border-rose-500/40 bg-rose-950/50 text-rose-200" : playbackPhase === "SOURCE_FAILED" || playbackPhase === "NEXT_AUTHORIZED_SOURCE" ? "border-amber-500/40 bg-amber-950/50 text-amber-200" : "border-white/10 bg-zinc-900/90 text-zinc-300"}`,
-								title: "Currently active playback source",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: `h-1.5 w-1.5 rounded-full ${playbackPhase === "ERROR" ? "bg-rose-400" : playbackPhase === "SOURCE_FAILED" || playbackPhase === "NEXT_AUTHORIZED_SOURCE" ? "bg-amber-400 animate-pulse" : "bg-emerald-400"}`,
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: playbackPhase === "ERROR" ? "Source unavailable · Tap Auto-Fix" : playbackPhase === "SOURCE_FAILED" || playbackPhase === "NEXT_AUTHORIZED_SOURCE" ? "Switching to backup…" : activeServer.kind === "video" ? isActiveDirectHls ? `Direct HLS${activeServer.quality ? ` · ${activeServer.quality}` : ""}` : `Direct MP4${activeServer.quality ? ` · ${activeServer.quality}` : ""}` : `Feed ${Math.max(1, allServers.findIndex((s) => s.id === activeServer.id) + 1)}${activeServer.quality ? ` · ${activeServer.quality}` : ""}` })]
-							})
-						]
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex flex-wrap items-center gap-1.5",
-						children: [
-							hasNativeAdmobEngine() && adConfig?.enabled && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								disabled: rewardedBusy || isAdFreeActive,
-								onClick: () => void handleWatchRewardedForAdFree(),
-								title: "Watch 1 video ad to unlock 2 hours ad-free across CinePulse",
-								className: "cp-btn-subtle inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-80",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Gift, {
-									className: `h-3.5 w-3.5 ${isAdFreeActive ? "text-emerald-400" : "text-amber-400"}`,
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isAdFreeActive ? `Ad-Free ${Math.floor(adFreeRemainingSec / 60)}m` : rewardedBusy ? "Loading Ad…" : "1 Ad = 2 Hr Free" })]
-							}),
-							(isNativeSystemPipSupported() || activeServer?.kind === "video") && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: () => void handleTogglePiP(),
-								title: "Float video outside app",
-								className: "cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(PictureInPicture2, {
-									className: "h-3.5 w-3.5 text-zinc-300",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Pop Out" })]
-							}),
-							onMinimizeToPop && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: () => {
-									const resumeTime = videoElRef.current?.currentTime ?? currentTimeSec;
-									stopSpeech();
-									closeNativeYoutubePlayer();
-									exitFullDisplay();
-									onMinimizeToPop({
-										video,
-										serverId: activeServer?.id,
-										seekSec: resumeTime > 1 ? resumeTime : void 0
-									});
-								},
-								title: "Minimize to floating popup inside app",
-								className: "cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(PictureInPicture2, {
-									className: "h-3.5 w-3.5 text-zinc-300",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Mini" })]
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: toggleFullDisplay,
-								title: "Rotate screen & open Full Screen",
-								className: "cp-btn-primary inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0",
-								children: [isFullDisplay ? /* @__PURE__ */ import_jsx_runtime.jsx(Minimize2, {
-									className: "h-3.5 w-3.5",
-									"aria-hidden": "true"
-								}) : /* @__PURE__ */ import_jsx_runtime.jsx(RotateCw, {
-									className: "h-3.5 w-3.5",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isFullDisplay ? "Exit Full" : "Full Screen" })]
-							})
-						]
-					})]
-				}), showServerDrawer && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "space-y-2 border-t border-white/[0.06] pt-2.5",
-					children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex flex-wrap items-center gap-1.5",
-						children: [(showAllServers ? allServers : allServers.slice(0, 4)).map((srv, idx) => {
-							const isSelected = activeServer?.id === srv.id;
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Auto-Fix" })]
+								}),
+								allServers.length > 1 && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => setShowServerDrawer((v) => !v),
+									className: "cp-btn-subtle inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0",
+									title: "Switch stream feed",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx(SlidersHorizontal, {
+											className: "h-3.5 w-3.5 text-zinc-400",
+											"aria-hidden": "true"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Feed" }),
+										/* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, {
+											className: `h-3.5 w-3.5 text-zinc-400 transition-transform ${showServerDrawer ? "rotate-180" : ""}`,
+											"aria-hidden": "true"
+										})
+									]
+								}),
+								activeServer && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+									className: `hidden sm:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap ${playbackPhase === "ERROR" ? "border-rose-500/40 bg-rose-950/50 text-rose-200" : playbackPhase === "SOURCE_FAILED" || playbackPhase === "NEXT_AUTHORIZED_SOURCE" ? "border-amber-500/40 bg-amber-950/50 text-amber-200" : "border-white/10 bg-zinc-900/90 text-zinc-300"}`,
+									title: "Currently active playback source",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: `h-1.5 w-1.5 rounded-full ${playbackPhase === "ERROR" ? "bg-rose-400" : playbackPhase === "SOURCE_FAILED" || playbackPhase === "NEXT_AUTHORIZED_SOURCE" ? "bg-amber-400 animate-pulse" : "bg-emerald-400"}`,
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: playbackPhase === "ERROR" ? "Source unavailable · Tap Auto-Fix" : playbackPhase === "SOURCE_FAILED" || playbackPhase === "NEXT_AUTHORIZED_SOURCE" ? "Switching to backup…" : (() => {
+										const activeIdx = Math.max(0, allServers.findIndex((s) => s.id === activeServer.id));
+										if (/\/api\/stream\/hdplay\//i.test(activeServer.embedUrl || "") || activeServer.kind === "video" && /\b(hindi|hin|hdhub|vega|hdplay)\b/i.test(`${activeServer.label || ""} ${activeServer.sourceHost || ""} ${activeServer.embedUrl || ""}`)) return `Server ${activeIdx + 1} · Hindi HD`;
+										if (activeServer.kind === "video") return `Server ${activeIdx + 1} · Direct HD`;
+										return `Server ${activeIdx + 1} · ${activeIdx === 0 ? "Fast HD" : "Backup"}`;
+									})() })]
+								})
+							]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex flex-wrap items-center gap-1.5",
+							children: [
+								hasNativeAdmobEngine() && adConfig?.enabled && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									disabled: rewardedBusy || isAdFreeActive,
+									onClick: () => void handleWatchRewardedForAdFree(),
+									title: "Watch 1 video ad to unlock 2 hours ad-free across CinePulse",
+									className: "cp-btn-subtle inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-80",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Gift, {
+										className: `h-3.5 w-3.5 ${isAdFreeActive ? "text-emerald-400" : "text-amber-400"}`,
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isAdFreeActive ? `Ad-Free ${Math.floor(adFreeRemainingSec / 60)}m` : rewardedBusy ? "Loading Ad…" : "1 Ad = 2 Hr Free" })]
+								}),
+								(isNativeSystemPipSupported() || activeServer?.kind === "video") && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => void handleTogglePiP(),
+									title: "Float video outside app",
+									className: "cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(PictureInPicture2, {
+										className: "h-3.5 w-3.5 text-zinc-300",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Pop Out" })]
+								}),
+								onMinimizeToPop && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => {
+										const resumeTime = videoElRef.current?.currentTime ?? currentTimeSec;
+										stopSpeech();
+										closeNativeYoutubePlayer();
+										exitFullDisplay();
+										onMinimizeToPop({
+											video,
+											serverId: activeServer?.id,
+											seekSec: resumeTime > 1 ? resumeTime : void 0
+										});
+									},
+									title: "Minimize to floating popup inside app",
+									className: "cp-btn-glass inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(PictureInPicture2, {
+										className: "h-3.5 w-3.5 text-zinc-300",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Mini" })]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: toggleFullDisplay,
+									title: "Rotate screen & open Full Screen",
+									className: "cp-btn-primary inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0",
+									children: [isFullDisplay ? /* @__PURE__ */ import_jsx_runtime.jsx(Minimize2, {
+										className: "h-3.5 w-3.5",
+										"aria-hidden": "true"
+									}) : /* @__PURE__ */ import_jsx_runtime.jsx(RotateCw, {
+										className: "h-3.5 w-3.5",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isFullDisplay ? "Exit Full" : "Full Screen" })]
+								})
+							]
+						})]
+					}),
+					!isLiveSportsMatch && activeServer && activeServer.kind === "iframe" && !/hdplay4u\.net/i.test(activeServer.embedUrl || "") && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-amber-950/20 px-3 py-2 text-[11px] text-amber-200/90",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
+							"Backup player: agar audio English ho to player ke gear icon (⚙️) se ",
+							/* @__PURE__ */ import_jsx_runtime.jsx("strong", { children: "Hindi" }),
+							" chuno."
+						] }), (() => {
+							const hindiDirectSrv = allServers.find((s) => s.id !== activeServer.id && (/\/api\/stream\/hdplay\//i.test(s.embedUrl || "") || s.kind === "video" && /\b(hindi|hin|hdhub|vega|hdplay)\b/i.test(`${s.label || ""} ${s.embedUrl || ""}`)));
+							if (!hindiDirectSrv) return null;
 							return /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: () => {
 									autoHopCountRef.current = 0;
-									handleSelectServerWithResume(srv, false);
+									handleSelectServerWithResume(hindiDirectSrv, false);
 								},
-								className: `min-h-[34px] rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${isSelected ? "cp-chip-active" : "cp-chip"}`,
-								children: `Feed ${idx + 1}${srv.quality ? ` · ${srv.quality}` : ""}`
-							}, srv.id);
-						}), allServers.length > 4 && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: () => setShowAllServers((v) => !v),
-							className: "cp-btn-subtle min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0",
-							children: showAllServers ? "Less" : `+${allServers.length - 4}`
-						})]
+								className: "shrink-0 rounded-lg bg-amber-500/20 border border-amber-400/35 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-500/30 transition",
+								children: "Switch to Hindi Direct"
+							});
+						})()]
+					}),
+					showServerDrawer && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "space-y-2 border-t border-white/[0.06] pt-2.5",
+						children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex flex-wrap items-center gap-1.5",
+							children: [(showAllServers ? allServers : allServers.slice(0, 3)).map((srv, idx) => {
+								const isSelected = activeServer?.id === srv.id;
+								const host = (srv.sourceHost || extractHost(srv.embedUrl) || "").toLowerCase();
+								const emp = host ? getEmpiricalProviderScore(host, detectNetworkBucket(Boolean(dataSaver))) : null;
+								const shortLabel = /\/api\/stream\/hdplay\//i.test(srv.embedUrl || "") || srv.kind === "video" && /\b(hindi|hin|hdhub|vega|hdplay)\b/i.test(`${srv.label || ""} ${srv.sourceHost || ""} ${srv.embedUrl || ""}`) ? `Server ${idx + 1} · Hindi HD` : srv.kind === "video" ? `Server ${idx + 1} · Direct HD` : `Server ${idx + 1} · ${idx === 0 ? "Fast HD" : "Backup"}`;
+								const realBadge = emp && emp.samples >= 2 && emp.successRate >= .7 && emp.avgStartupMs !== null ? `${(emp.avgStartupMs / 1e3).toFixed(1)}s` : emp && emp.samples >= 2 && emp.successRate < .35 ? "Slow" : null;
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => {
+										autoHopCountRef.current = 0;
+										handleSelectServerWithResume(srv, false);
+									},
+									className: `inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${isSelected ? "cp-chip-active" : "cp-chip"}`,
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: shortLabel }), realBadge && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: `rounded px-1 py-0.5 text-[9px] font-bold ${realBadge === "Slow" ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300"}`,
+										children: realBadge
+									})]
+								}, srv.id);
+							}), allServers.length > 3 && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: () => setShowAllServers((v) => !v),
+								className: "cp-btn-subtle min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0",
+								children: showAllServers ? "Show Top 3" : `+${allServers.length - 3} Backups`
+							})]
+						})
 					})
-				})]
+				]
 			}),
 			!isLiveSportsMatch && activeServer?.kind === "video" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "border-b border-white/[0.06] bg-zinc-950/80 px-4 py-4 sm:px-6 space-y-3",

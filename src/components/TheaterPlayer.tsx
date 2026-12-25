@@ -128,6 +128,7 @@ import {
   classifyPlaybackFailure,
   detectNetworkBucket,
   extractHost,
+  getEmpiricalProviderScore,
   getMaxHeightForBudget,
   getSavedDataBudget,
   performanceEngine,
@@ -699,17 +700,35 @@ export function TheaterPlayer({
       /(?:vidprime\.top|framextv\.app|vidsrc\.to)/i.test(srv.embedUrl || '');
     const isCineLiteIframe = (srv: EmbedServer): boolean =>
       /embed\.cinelite\.(?:st|wtf)/i.test(srv.embedUrl || '');
-    const rankHindiFirst = (srv: EmbedServer): number => {
-      if (isHindiLockedHls(srv)) return 0;
-      if (srv.kind === 'video' && isHindiPreferredServer(srv)) return isHlsStreamUrl(srv.embedUrl) ? 1 : 2;
-      if (srv.kind === 'video') return isHlsStreamUrl(srv.embedUrl) ? 3 : 4;
-      if (isHindiPreferredServer(srv)) return 5;
-      if (isPrimaryStableIframe(srv)) return 6;
-      if (isCineLiteIframe(srv)) return 7;
-      return 8;
+    const netBucket = detectNetworkBucket(Boolean(dataSaver));
+    const scoreServer = (srv: EmbedServer): number => {
+      const host = (srv.sourceHost || extractHost(srv.embedUrl) || '').toLowerCase();
+      const emp = host ? getEmpiricalProviderScore(host, netBucket) : null;
+      // Base tier (lower = better)
+      let base = 800;
+      if (isHindiLockedHls(srv)) base = 0;
+      else if (srv.kind === 'video' && isHindiPreferredServer(srv)) base = isHlsStreamUrl(srv.embedUrl) ? 100 : 200;
+      else if (srv.kind === 'video') base = isHlsStreamUrl(srv.embedUrl) ? 300 : 400;
+      else if (isHindiPreferredServer(srv)) base = 500;
+      else if (isPrimaryStableIframe(srv)) base = 600;
+      else if (isCineLiteIframe(srv)) base = 700;
+      // Real telemetry adjustment (only when genuine samples exist!)
+      if (emp && emp.samples >= 1) {
+        if (emp.samples >= 2 && emp.successRate < 0.25) {
+          // Demote hosts that repeatedly failed on this device/network
+          base += 450;
+        } else {
+          // Reward high real success rate and fast startup time
+          base -= Math.round(emp.successRate * 40);
+          if (emp.avgStartupMs !== null) {
+            base += Math.min(35, Math.round(emp.avgStartupMs / 300));
+          }
+        }
+      }
+      return base;
     };
-    return safeUnique.sort((a, b) => rankHindiFirst(a) - rankHindiFirst(b));
-  }, [video.servers, video.imdbId, video.tmdbId, video.category, video.id, video.description, movieDetails, resolvedServers, isLiveSportsMatch, isFallbackTvServer]);
+    return safeUnique.sort((a, b) => scoreServer(a) - scoreServer(b));
+  }, [video.servers, video.imdbId, video.tmdbId, video.category, video.id, video.description, movieDetails, resolvedServers, isLiveSportsMatch, isFallbackTvServer, dataSaver]);
 
   const activeVideoIdRef = useRef(video.id);
   const videoServersRef = useRef(video.servers);
@@ -982,9 +1001,20 @@ export function TheaterPlayer({
     setRemuxSeekBaseSec(0);
     adCountdownValRef.current = null;
     setAdCountdownSec(null);
-    if (initCanShowVastRef.current && !initIsLiveSportsRef.current) {
-      lastAdAttemptAtRef.current = Date.now();
+    // Balanced ad pacing: max 1 pre-roll every 4 minutes so quick movie/episode switches feel smooth
+    const PREROLL_COOLDOWN_MS = 4 * 60 * 1000;
+    const nowTs = Date.now();
+    let lastSessionPreRoll = 0;
+    try {
+      lastSessionPreRoll = Number(sessionStorage.getItem('cp_last_preroll_at') || 0);
+    } catch {}
+    const cooldownReady = !lastSessionPreRoll || nowTs - lastSessionPreRoll >= PREROLL_COOLDOWN_MS;
+    if (initCanShowVastRef.current && !initIsLiveSportsRef.current && cooldownReady) {
+      lastAdAttemptAtRef.current = nowTs;
       lastAdmobTriggerKeyRef.current = '';
+      try {
+        sessionStorage.setItem('cp_last_preroll_at', String(nowTs));
+      } catch {}
       setPreRollDismissed(false);
     } else {
       setPreRollDismissed(true);
@@ -4651,11 +4681,21 @@ export function TheaterPlayer({
                     ? 'Source unavailable · Tap Auto-Fix'
                     : playbackPhase === 'SOURCE_FAILED' || playbackPhase === 'NEXT_AUTHORIZED_SOURCE'
                     ? 'Switching to backup…'
-                    : activeServer.kind === 'video'
-                    ? isActiveDirectHls
-                      ? `Direct HLS${activeServer.quality ? ` · ${activeServer.quality}` : ''}`
-                      : `Direct MP4${activeServer.quality ? ` · ${activeServer.quality}` : ''}`
-                    : `Feed ${Math.max(1, allServers.findIndex((s) => s.id === activeServer.id) + 1)}${activeServer.quality ? ` · ${activeServer.quality}` : ''}`}
+                    : (() => {
+                        const activeIdx = Math.max(
+                          0,
+                          allServers.findIndex((s) => s.id === activeServer.id)
+                        );
+                        const isHindiDirect =
+                          /\/api\/stream\/hdplay\//i.test(activeServer.embedUrl || '') ||
+                          (activeServer.kind === 'video' &&
+                            /\b(hindi|hin|hdhub|vega|hdplay)\b/i.test(
+                              `${activeServer.label || ''} ${activeServer.sourceHost || ''} ${activeServer.embedUrl || ''}`
+                            ));
+                        if (isHindiDirect) return `Server ${activeIdx + 1} · Hindi HD`;
+                        if (activeServer.kind === 'video') return `Server ${activeIdx + 1} · Direct HD`;
+                        return `Server ${activeIdx + 1} · ${activeIdx === 0 ? 'Fast HD' : 'Backup'}`;
+                      })()}
                 </span>
               </span>
             )}
@@ -4734,11 +4774,63 @@ export function TheaterPlayer({
           </div>
         </div>
 
+        {/* Clean Hindi Audio Tip when a third-party iframe backup is active */}
+        {!isLiveSportsMatch &&
+          activeServer &&
+          activeServer.kind === 'iframe' &&
+          !/hdplay4u\.net/i.test(activeServer.embedUrl || '') && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-amber-950/20 px-3 py-2 text-[11px] text-amber-200/90">
+              <span>
+                Backup player: agar audio English ho to player ke gear icon (⚙️) se <strong>Hindi</strong> chuno.
+              </span>
+              {(() => {
+                const hindiDirectSrv = allServers.find(
+                  (s) =>
+                    s.id !== activeServer.id &&
+                    (/\/api\/stream\/hdplay\//i.test(s.embedUrl || '') ||
+                      (s.kind === 'video' && /\b(hindi|hin|hdhub|vega|hdplay)\b/i.test(`${s.label || ''} ${s.embedUrl || ''}`)))
+                );
+                if (!hindiDirectSrv) return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      autoHopCountRef.current = 0;
+                      handleSelectServerWithResume(hindiDirectSrv, false);
+                    }}
+                    className="shrink-0 rounded-lg bg-amber-500/20 border border-amber-400/35 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-500/30 transition"
+                  >
+                    Switch to Hindi Direct
+                  </button>
+                );
+              })()}
+            </div>
+          )}
+
         {showServerDrawer && (
           <div className="space-y-2 border-t border-white/[0.06] pt-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              {(showAllServers ? allServers : allServers.slice(0, 4)).map((srv, idx) => {
+              {(showAllServers ? allServers : allServers.slice(0, 3)).map((srv, idx) => {
                 const isSelected = activeServer?.id === srv.id;
+                const host = (srv.sourceHost || extractHost(srv.embedUrl) || '').toLowerCase();
+                const emp = host ? getEmpiricalProviderScore(host, detectNetworkBucket(Boolean(dataSaver))) : null;
+                const isHindiDirect =
+                  /\/api\/stream\/hdplay\//i.test(srv.embedUrl || '') ||
+                  (srv.kind === 'video' &&
+                    /\b(hindi|hin|hdhub|vega|hdplay)\b/i.test(
+                      `${srv.label || ''} ${srv.sourceHost || ''} ${srv.embedUrl || ''}`
+                    ));
+                const shortLabel = isHindiDirect
+                  ? `Server ${idx + 1} · Hindi HD`
+                  : srv.kind === 'video'
+                  ? `Server ${idx + 1} · Direct HD`
+                  : `Server ${idx + 1} · ${idx === 0 ? 'Fast HD' : 'Backup'}`;
+                const realBadge =
+                  emp && emp.samples >= 2 && emp.successRate >= 0.7 && emp.avgStartupMs !== null
+                    ? `${(emp.avgStartupMs / 1000).toFixed(1)}s`
+                    : emp && emp.samples >= 2 && emp.successRate < 0.35
+                    ? 'Slow'
+                    : null;
                 return (
                   <button
                     key={srv.id}
@@ -4747,21 +4839,32 @@ export function TheaterPlayer({
                       autoHopCountRef.current = 0;
                       handleSelectServerWithResume(srv, false);
                     }}
-                    className={`min-h-[34px] rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
                       isSelected ? 'cp-chip-active' : 'cp-chip'
                     }`}
                   >
-                    {`Feed ${idx + 1}${srv.quality ? ` · ${srv.quality}` : ''}`}
+                    <span>{shortLabel}</span>
+                    {realBadge && (
+                      <span
+                        className={`rounded px-1 py-0.5 text-[9px] font-bold ${
+                          realBadge === 'Slow'
+                            ? 'bg-amber-500/20 text-amber-300'
+                            : 'bg-emerald-500/20 text-emerald-300'
+                        }`}
+                      >
+                        {realBadge}
+                      </span>
+                    )}
                   </button>
                 );
               })}
-              {allServers.length > 4 && (
+              {allServers.length > 3 && (
                 <button
                   type="button"
                   onClick={() => setShowAllServers((v) => !v)}
                   className="cp-btn-subtle min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0"
                 >
-                  {showAllServers ? 'Less' : `+${allServers.length - 4}`}
+                  {showAllServers ? 'Show Top 3' : `+${allServers.length - 3} Backups`}
                 </button>
               )}
             </div>
