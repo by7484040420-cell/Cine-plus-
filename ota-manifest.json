@@ -1,9 +1,13 @@
 {
-  "version": "3.3.347",
-  "buildNumber": 347,
-  "commitSha": "8a6b138",
-  "distHash": "8a6b138",
-  "generatedAt": 1798138083347,
+  "version": "3.3.348",
+  "buildNumber": 348,
+  "commitSha": "479b7db",
+  "distHash": "479b7db",
+  "apiOrigin": "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app",
+  "fallbackApiOrigins": [
+    "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app"
+  ],
+  "generatedAt": 1798165524768,
   "files": [
     {
       "path": "apple-touch-icon.png",
@@ -26,9 +30,9 @@
       "size": 577275
     },
     {
-      "path": "assets/index-DQHCx-c7.js",
-      "url": "assets/index-DQHCx-c7.js",
-      "size": 1781218
+      "path": "assets/index-BzygNEWh.js",
+      "url": "assets/index-BzygNEWh.js",
+      "size": 1792772
     },
     {
       "path": "assets/index-cDH1IJP-.css",

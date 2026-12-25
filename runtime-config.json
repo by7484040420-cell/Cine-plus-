@@ -1,6 +1,10 @@
 {
-  "version": "3.3.347",
-  "buildNumber": 347,
-  "commitSha": "8a6b138",
-  "updatedAt": 1798138083347
+  "version": "3.3.348",
+  "buildNumber": 348,
+  "commitSha": "479b7db",
+  "apiOrigin": "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app",
+  "fallbackApiOrigins": [
+    "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app"
+  ],
+  "updatedAt": 1798165524768
 }
