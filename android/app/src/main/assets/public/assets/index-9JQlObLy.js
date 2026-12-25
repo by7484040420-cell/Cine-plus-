@@ -2,7 +2,7 @@ import { n as __exportAll } from "./rolldown-runtime-Cl9McFps.js";
 import { n as require_client, r as require_react, t as require_jsx_runtime } from "./vendor-react-CrEe3FCe.js";
 import { $ as LogIn, A as RotateCw, At as CircleCheck, B as PhoneIncoming, Bt as Activity, C as ShieldCheck, Ct as Database, D as Server, Dt as Clock, E as Settings, Et as CloudUpload, F as Plus, Ft as Check, G as Music, H as Pause, I as Play, It as Bookmark, J as Mic, K as Monitor, L as PictureInPicture2, Lt as Bell, M as Rocket, Mt as ChevronRight, N as RefreshCw, Nt as ChevronLeft, O as Send, Ot as Clapperboard, P as Radio, Pt as ChevronDown, Q as Maximize2, R as Phone, Rt as ArrowRight, S as ShieldOff, St as Download, T as Share2, Tt as Copy, U as PanelRightOpen, V as PenLine, W as PanelRightClose, X as MessageCircle, Y as MicOff, Z as Megaphone, _ as Star, _t as FilePlay, a as VolumeX, at as House, b as Slash, bt as ExternalLink, c as VideoOff, ct as HardDriveDownload, d as Upload, dt as GraduationCap, et as Lock, f as Tv, ft as Gift, g as Sun, gt as FileText, h as Trash2, ht as Film, i as WifiOff, it as Languages, j as RotateCcw, jt as ChevronUp, k as Search, kt as CircleX, l as Users, lt as GripHorizontal, m as TriangleAlert, mt as Flag, n as X, nt as Link2, o as Volume2, ot as Heart, p as Trophy, pt as Gauge, q as Minimize2, r as Wifi, rt as LayoutGrid, s as Video, st as HardDrive, t as Zap, tt as LoaderCircle, u as UserPlus, ut as Globe, v as Sparkles, vt as Eye, w as ShieldAlert, wt as Crown, x as SkipForward, xt as Expand, y as SlidersHorizontal, yt as EyeOff, z as PhoneOff, zt as ArrowLeft } from "./vendor-ui-CSt3a7Rl.js";
 import { t as Hls } from "./hls-BlpZtCLe.js";
-import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-CzuVk50F.js";
+import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-BWc9F59s.js";
 // \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
@@ -628,7 +628,7 @@ function isRunningInSandboxedIframe() {
 function isKnownSandboxBlockingEmbed(rawUrl) {
 	return /(?:^|\/\/|\.)(?:vidfast\.(?:pro|in|me|vc)|hnembed\.cc|vidsrc\.(?:to|sh|me|xyz|in|cc|pm)|vidlink\.pro|2embed\.|vaplayer\.ru|theneozen\.com)/i.test(rawUrl || "");
 }
-var DEAD_EMBED_HOST_RE = /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|rozgarlelo\.modiplay\.xyz|multiembed\.mov|rivestream\.app|moviesapi\.club|embed\.su)/i;
+var DEAD_EMBED_HOST_RE = /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|rozgarlelo\.modiplay\.xyz|multiembed\.mov|rivestream\.app|moviesapi\.club|embed\.su|arrowtv\.net\/(?:watch|embed)\/|1tube\.org\/watch\/)/i;
 function extractImdbAndSeriesInfo(rawUrl, fallbackImdbId) {
 	const imdbId = (rawUrl.match(/(tt\d{6,10})/i)?.[1] || fallbackImdbId || "").toLowerCase();
 	const isSeries = /\/(?:tv|series|show)\//i.test(rawUrl);
@@ -684,14 +684,6 @@ function buildVerifiedMovieMirrors(imdbId, isSeries = false, season = "1", episo
 		embedUrl: isSeries ? `https://embed.cinelite.wtf/tv/${cleanImdb}/${season}/${episode}` : `https://embed.cinelite.wtf/movie/${cleanImdb}`,
 		sourceUrl: "https://embed.cinelite.wtf/",
 		sourceHost: "embed.cinelite.wtf",
-		kind: "iframe",
-		quality: "Auto"
-	}, {
-		id: `srv-ar-${cleanImdb}`,
-		label: "Mirror · ArrowTV HD",
-		embedUrl: isSeries ? `https://arrowtv.net/watch/tv/${cleanImdb}/${season}/${episode}` : `https://arrowtv.net/watch/movie/${cleanImdb}`,
-		sourceUrl: "https://arrowtv.net/",
-		sourceHost: "arrowtv.net",
 		kind: "iframe",
 		quality: "Auto"
 	}, {
@@ -761,15 +753,6 @@ function buildVerifiedTmdbMirrors(tmdbId, isSeries = false, season = "1", episod
 	const epDash = isSeries ? `-${season}-${episode}` : "";
 	return [
 		{
-			id: `srv-tm-cl-${id}`,
-			label: "Mirror · CineLite HD",
-			embedUrl: `https://embed.cinelite.st/${p}/${id}${epPath}`,
-			sourceUrl: "https://embed.cinelite.st/",
-			sourceHost: "embed.cinelite.st",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
 			id: `srv-tm-vp-${id}`,
 			label: "Mirror · VidPrime HD",
 			embedUrl: `https://vidprime.top/embed/${p}/${id}${epPath}`,
@@ -788,38 +771,29 @@ function buildVerifiedTmdbMirrors(tmdbId, isSeries = false, season = "1", episod
 			quality: "Auto"
 		},
 		{
-			id: `srv-tm-clw-${id}`,
-			label: "Mirror · CineLite Backup",
-			embedUrl: `https://embed.cinelite.wtf/${p}/${id}${epPath}`,
-			sourceUrl: "https://embed.cinelite.wtf/",
-			sourceHost: "embed.cinelite.wtf",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
-			id: `srv-tm-ar-${id}`,
-			label: "Mirror · ArrowTV HD",
-			embedUrl: `https://arrowtv.net/watch/${p}/${id}${epPath}`,
-			sourceUrl: "https://arrowtv.net/",
-			sourceHost: "arrowtv.net",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
-			id: `srv-tm-1t-${id}`,
-			label: "Mirror · 1Tube HD",
-			embedUrl: `https://www.1tube.org/watch/${p}/${id}${epPath}`,
-			sourceUrl: "https://www.1tube.org/",
-			sourceHost: "1tube.org",
-			kind: "iframe",
-			quality: "Auto"
-		},
-		{
 			id: `srv-tm-vsto-${id}`,
 			label: "Mirror · VidSrc.to HD",
 			embedUrl: `https://vidsrc.to/embed/${p}/${id}${epPath}`,
 			sourceUrl: "https://vidsrc.to/",
 			sourceHost: "vidsrc.to",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-cl-${id}`,
+			label: "Mirror · CineLite Backup",
+			embedUrl: `https://embed.cinelite.st/${p}/${id}${epPath}`,
+			sourceUrl: "https://embed.cinelite.st/",
+			sourceHost: "embed.cinelite.st",
+			kind: "iframe",
+			quality: "Auto"
+		},
+		{
+			id: `srv-tm-clw-${id}`,
+			label: "Mirror · CineLite Alt",
+			embedUrl: `https://embed.cinelite.wtf/${p}/${id}${epPath}`,
+			sourceUrl: "https://embed.cinelite.wtf/",
+			sourceHost: "embed.cinelite.wtf",
 			kind: "iframe",
 			quality: "Auto"
 		},
@@ -17198,8 +17172,8 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			return unique.sort((a, b) => rank(a) - rank(b));
 		}
 		const safeUnique = isLiveSportsMatch ? unique : (() => {
-			const noFilmyFly = unique.filter((s) => !/\/api\/filmyfly\/|filmyfly\./i.test(`${s.embedUrl || ""} ${s.sourceHost || ""}`));
-			const pool = noFilmyFly.length > 0 ? noFilmyFly : unique;
+			const cleanEmbedPool = unique.filter((s) => !/\/api\/filmyfly\/|filmyfly\.|arrowtv\.net\/(?:watch|embed)\/|1tube\.org\/watch\//i.test(`${s.embedUrl || ""} ${s.sourceHost || ""}`) && !/\[SAMPLE\]/i.test(String(s.label || "")));
+			const pool = cleanEmbedPool.length > 0 ? cleanEmbedPool : unique;
 			const hindiSafe = pool.filter((s) => isHindiSafeServer(s));
 			return hindiSafe.length > 0 ? hindiSafe : pool;
 		})();
@@ -24102,15 +24076,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27811608",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27811608",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27811608",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt27811608",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt27811608",
@@ -24188,24 +24153,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1003596",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1003596",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1003596",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1003596",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -24525,15 +24472,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt4154796",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt4154796",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt4154796",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt4154796",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt4154796",
@@ -24697,15 +24635,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1728763",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1728763",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1728763",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-vidcore-1728763",
 					"label": "VidCore · HD Backup",
 					"embedUrl": "https://vidcore.io/movie/1728763",
@@ -24729,15 +24658,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt43723233",
 					"sourceUrl": "https://framextv.app/embed/movie/tt43723233",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt43723233",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt43723233",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt43723233",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24828,15 +24748,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt43723233",
 					"sourceUrl": "https://vidsrc.to/embed/movie/tt43723233",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1728763",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1728763",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1728763",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -24937,15 +24848,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt32378175",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt32378175",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt32378175",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt32378175",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt32378175",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25051,15 +24953,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt28228084",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt28228084",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt28228084",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt28228084",
 					"label": "HDPlay4u · HI, TA, TE 1080p",
 					"embedUrl": "https://hdplay4u.net/tt28228084",
@@ -25137,15 +25030,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt37727240",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt37727240",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt37727240",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37727240",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37727240",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25249,15 +25133,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1145110",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1145110",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1145110",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-autoembed-1145110",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1145110",
@@ -25299,15 +25174,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/1145110",
 					"sourceUrl": "https://vidsrc.to/embed/movie/1145110",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1145110",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1145110",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1145110",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -25353,15 +25219,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt33044571",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt33044571",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-atomic-hp-hp4u-tt33044571-srv-tp-arrowtv-tt33044571",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33044571",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33044571",
 					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
@@ -25480,15 +25337,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt39139918",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt39139918",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-atomic-hp-hp4u-tt39139918-srv-tp-arrowtv-tt39139918",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39139918",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39139918",
 					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
@@ -25621,15 +25469,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt39379564-srv-tp-arrowtv-tt39379564",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39379564",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39379564",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-watch-L2xhbWJv",
 					"label": "Watch Online · Mirror Stream",
 					"embedUrl": "https://hdplay4u.net/watch/tt39379564",
@@ -25748,15 +25587,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1170608",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1170608",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1170608",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-cinelitewtf-tt31378509",
 					"label": "CineLite Backup · HD",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt31378509",
@@ -25771,15 +25601,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt31378509",
 					"sourceUrl": "https://framextv.app/embed/movie/tt31378509",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt31378509",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31378509",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31378509",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -25852,15 +25673,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt31378509",
 					"sourceUrl": "https://vidsrc.to/embed/movie/tt31378509",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1170608",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1170608",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1170608",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26010,24 +25822,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt38866383-srv-tp-arrowtv-tt38866383",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38866383",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38866383",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1395907",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1395907",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1395907",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-watch-L2FkaHVy",
 					"label": "Watch Online · Mirror Stream",
 					"embedUrl": "https://hdplay4u.net/watch/tt38866383",
@@ -26114,15 +25908,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt38866383",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt38866383",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1395907",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1395907",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1395907",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26227,24 +26012,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt46065968-srv-tp-arrowtv-tt46065968",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt46065968",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt46065968",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1772549",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1772549",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1772549",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt46065968-srv-hp4u-tt46065968",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt46065968",
@@ -26322,15 +26089,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt46065968",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt46065968",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1772549",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1772549",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1772549",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26471,24 +26229,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt33095251-srv-tp-arrowtv-tt33095251",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33095251",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33095251",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1329016",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1329016",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1329016",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt33095251-srv-hp4u-tt33095251",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt33095251",
@@ -26566,15 +26306,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt33095251",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt33095251",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1329016",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1329016",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1329016",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26697,24 +26428,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt9123066-srv-tp-arrowtv-tt9123066",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt9123066",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt9123066",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1794929",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1794929",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1794929",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-watch-L2Rvb3Ny",
 					"label": "Watch Online · Mirror Stream",
 					"embedUrl": "https://hdplay4u.net/watch/tt9123066",
@@ -26801,15 +26514,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt9123066",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt9123066",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1794929",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1794929",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1794929",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -26901,15 +26605,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt27730178",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt27730178",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt27730178",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27730178",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27730178",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27068,24 +26763,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt36408401-srv-tp-arrowtv-tt36408401",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36408401",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36408401",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1457866",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1457866",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1457866",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt36408401-srv-hp4u-tt36408401",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt36408401",
@@ -27163,15 +26840,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt36408401",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt36408401",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1457866",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1457866",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1457866",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27294,24 +26962,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt33321821-srv-tp-arrowtv-tt33321821",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33321821",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33321821",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1785611",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1785611",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1785611",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt33321821-srv-hp4u-tt33321821",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt33321821",
@@ -27389,15 +27039,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt33321821",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt33321821",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1785611",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1785611",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1785611",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27524,15 +27165,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt40628210",
 					"sourceUrl": "https://framextv.app/embed/movie/tt40628210",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt40628210",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40628210",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40628210",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -27664,15 +27296,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt52595852",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt52595852",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt52595852",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt52595852",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt52595852",
@@ -27768,15 +27391,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt37369064",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt37369064",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-atomic-hp-hp4u-tt37369064-srv-tp-arrowtv-tt37369064",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37369064",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37369064",
 					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
@@ -27918,15 +27532,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1003596",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-autoembed-1003596",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1003596",
@@ -27950,15 +27555,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/1003596",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/1003596",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1003596",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -28040,15 +27636,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt37539573",
 					"sourceUrl": "https://framextv.app/embed/movie/tt37539573",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt37539573",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37539573",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37539573",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28180,15 +27767,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt40039371",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40039371",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40039371",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt40039371",
 					"label": "HDPlay4u · HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt40039371",
@@ -28293,15 +27871,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1640649",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1640649",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1640649",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1640649",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1640649",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28424,15 +27993,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35309713",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1413976",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1413976",
@@ -28447,15 +28007,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1413976",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1413976",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1413976",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1413976",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1413976",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28566,15 +28117,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1413976",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1413976",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1413976",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -28641,15 +28183,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt36580813",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36580813",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36580813",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1444088",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1444088",
@@ -28664,15 +28197,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1444088",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1444088",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1444088",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1444088",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1444088",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28849,15 +28373,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt51000136",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1822888",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1822888",
@@ -28872,15 +28387,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1822888",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1822888",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1822888",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1822888",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1822888",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -28962,15 +28468,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1822888",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1822888",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1822888",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1822888",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1822888",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29084,15 +28581,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34515768",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34515768",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34515768",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1384528",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1384528",
@@ -29107,15 +28595,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1384528",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1384528",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1384528",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1384528",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1384528",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29197,15 +28676,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1384528",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1384528",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1384528",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1384528",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1384528",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29319,24 +28789,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt31806773-srv-tp-arrowtv-tt31806773",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31806773",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31806773",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1375156",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1375156",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1375156",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt31806773",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
@@ -29416,15 +28868,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdplay4u.net",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1375156",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1375156",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1375156",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -29478,15 +28921,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt38354266",
 					"sourceUrl": "https://framextv.app/embed/movie/tt38354266",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt38354266",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38354266",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38354266",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29618,15 +29052,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt33529930-srv-tp-arrowtv-tt33529930",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33529930",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33529930",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1221191",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1221191",
@@ -29641,15 +29066,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1221191",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1221191",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1221191",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1221191",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1221191",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -29731,15 +29147,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/1221191",
 					"sourceUrl": "https://vidsrc.to/embed/movie/1221191",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1221191",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1221191",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1221191",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -29831,15 +29238,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt32338669",
 					"sourceUrl": "https://framextv.app/embed/movie/tt32338669",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt32338669",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30007,15 +29405,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35856037",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1437396",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1437396",
@@ -30030,15 +29419,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1437396",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1437396",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1437396",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1437396",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1437396",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30149,15 +29529,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidaraa",
 					"kind": "iframe",
 					"quality": "HD"
-				},
-				{
-					"id": "srv-tmdb-1tube-1437396",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1437396",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1437396",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -30242,15 +29613,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39219651",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39219651",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39219651",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1600653",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1600653",
@@ -30265,15 +29627,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1600653",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1600653",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1600653",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1600653",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1600653",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30476,15 +29829,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt46182660",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt46182660/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt46182660/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -30583,15 +29927,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/1548290",
 					"sourceUrl": "https://framextv.app/embed/movie/1548290",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1548290",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1548290",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1548290",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30731,15 +30066,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt33056753",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33056753",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33056753",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1450342",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1450342",
@@ -30754,15 +30080,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1450342",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1450342",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1450342",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1450342",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1450342",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -30853,15 +30170,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1450342",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1450342",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1450342",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1450342",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1450342",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -30957,29 +30265,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39131708",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39131708",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39131708",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1440539",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1440539",
 					"sourceUrl": "https://framextv.app/embed/movie/1440539",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1440539",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1440539",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1440539",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31120,15 +30410,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt14371256",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt14371256",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt14371256",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-858035",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/858035",
@@ -31143,15 +30424,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/858035",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/858035",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-858035",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/858035",
-					"sourceUrl": "https://arrowtv.net/watch/movie/858035",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31244,15 +30516,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-858035",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/858035",
-					"sourceUrl": "https://www.1tube.org/watch/movie/858035",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -31333,24 +30596,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/1654581",
 					"sourceUrl": "https://framextv.app/embed/movie/1654581",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt40855841",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40855841",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40855841",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1654581",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1654581",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1654581",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31518,29 +30763,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt31192372",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31192372",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31192372",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1101412",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1101412",
 					"sourceUrl": "https://framextv.app/embed/movie/1101412",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1101412",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1101412",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1101412",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -31690,15 +30917,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37593192",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37593192",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37593192",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt37593192",
 					"label": "HDPlay4u · EN, HI, TA, TE 1080p",
 					"embedUrl": "https://hdplay4u.net/tt37593192",
@@ -31808,15 +31026,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt28773062",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt28773062",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt28773062",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt28773062",
 					"label": "HDPlay4u · HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt28773062",
@@ -31903,15 +31112,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/1081010",
 					"sourceUrl": "https://framextv.app/embed/movie/1081010",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1081010",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1081010",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1081010",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32043,24 +31243,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38973703",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38973703",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38973703",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1623160",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1623160",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1623160",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt38973703-srv-hp4u-tt38973703",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt38973703",
@@ -32147,15 +31329,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt38973703",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt38973703",
 					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1623160",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1623160",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1623160",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -32251,29 +31424,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt47656914",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-framextv-tt36463894",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/tt36463894",
 					"sourceUrl": "https://framextv.app/embed/movie/tt36463894",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt36463894",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36463894",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36463894",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32495,29 +31650,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35866986",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35866986",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35866986",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1437511",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1437511",
 					"sourceUrl": "https://framextv.app/embed/movie/1437511",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1437511",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1437511",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1437511",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32658,15 +31795,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38840418",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38840418",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38840418",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-cinelitewtf-tt38840418",
 					"label": "CineLite Backup · HD",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt38840418",
@@ -32803,15 +31931,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34890576",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34890576",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34890576",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1400940",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1400940",
@@ -32826,15 +31945,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1400940",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1400940",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1400940",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1400940",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1400940",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -32918,15 +32028,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1400940",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1400940",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1400940",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -32998,15 +32099,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt36893729",
 					"sourceUrl": "https://framextv.app/embed/movie/tt36893729",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt36893729",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36893729",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36893729",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33156,15 +32248,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt13609648",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt13609648",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt13609648",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt13609648",
 					"label": "HDPlay4u · EN, HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt13609648",
@@ -33292,15 +32375,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt36823912",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36823912",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36823912",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1506401",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1506401",
@@ -33315,15 +32389,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1506401",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1506401",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1506401",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1506401",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1506401",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33434,15 +32499,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1506401",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1506401",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1506401",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -33505,15 +32561,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt30850718",
 					"sourceUrl": "https://framextv.app/embed/movie/tt30850718",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt30850718",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt30850718",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt30850718",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33650,15 +32697,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt37267166",
 					"sourceUrl": "https://framextv.app/embed/movie/tt37267166",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt37267166",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37267166",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37267166",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -33853,15 +32891,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27419420",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27419420",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27419420",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1153576",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1153576",
@@ -33876,24 +32905,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt0111301",
 					"sourceUrl": "https://framextv.app/embed/movie/tt0111301",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1153576",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1153576",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1153576",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt0111301",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt0111301",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt0111301",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34079,15 +33090,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt40415766",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40415766",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40415766",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1645554",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1645554",
@@ -34260,15 +33262,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt36413910",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36413910",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36413910",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1458300",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1458300",
@@ -34437,15 +33430,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt34691287",
 					"sourceUrl": "https://framextv.app/embed/movie/tt34691287",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt34691287",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34691287",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34691287",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34640,15 +33624,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37510326",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37510326",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37510326",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1281331",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1281331",
@@ -34663,15 +33638,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1281331",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1281331",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1281331",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1281331",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1281331",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -34773,15 +33739,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1281331",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1281331",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1281331",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -34866,15 +33823,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27369017",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27369017",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27369017",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1058424",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1058424",
@@ -34889,15 +33837,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1058424",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1058424",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1058424",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1058424",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1058424",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35065,15 +34004,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39316936",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39316936",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39316936",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1611767",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1611767",
@@ -35088,15 +34018,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1611767",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1611767",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1611767",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1611767",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1611767",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35180,15 +34101,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1611767",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1611767",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1611767",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -35242,15 +34154,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt39303509",
 					"sourceUrl": "https://framextv.app/embed/movie/tt39303509",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt39303509",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39303509",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39303509",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35400,15 +34303,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1617448",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1617448",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1617448",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-vidcore-1617448",
 					"label": "VidCore · HD Backup",
 					"embedUrl": "https://vidcore.io/movie/1617448",
@@ -35432,15 +34326,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt34686688",
 					"sourceUrl": "https://framextv.app/embed/movie/tt34686688",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt34686688",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34686688",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34686688",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35542,15 +34427,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1617448",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1617448",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1617448",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -35626,29 +34502,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt41296534",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt41296534",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt41296534",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1434462",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1434462",
 					"sourceUrl": "https://framextv.app/embed/movie/1434462",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1434462",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1434462",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1434462",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -35763,15 +34621,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt2321555",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt2321555",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt2321555",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt2321555",
 					"label": "HDPlay4u · EN, HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt2321555",
@@ -35871,15 +34720,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1117898",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1117898",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1117898",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1117898",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1117898",
@@ -35939,15 +34779,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/1117898",
 					"sourceUrl": "https://vidsrc.to/embed/movie/1117898",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1117898",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1117898",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1117898",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -36051,15 +34882,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt27988879-srv-tp-arrowtv-tt27988879",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27988879",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27988879",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-656908",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/656908",
@@ -36074,15 +34896,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/656908",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/656908",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-656908",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/656908",
-					"sourceUrl": "https://arrowtv.net/watch/movie/656908",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36184,15 +34997,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-656908",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/656908",
-					"sourceUrl": "https://www.1tube.org/watch/movie/656908",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -36268,29 +35072,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37501891",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37501891",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37501891",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1505644",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1505644",
 					"sourceUrl": "https://framextv.app/embed/movie/1505644",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1505644",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1505644",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1505644",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36440,15 +35226,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt7631058-srv-tp-arrowtv-tt7631058",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt7631058/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt7631058/1/1",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt7631058-srv-tp-cinelite-tt7631058",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://embed.cinelite.st/tv/tt7631058/1/1",
@@ -36567,15 +35344,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt4357198",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt4357198",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt4357198",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-467905",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/467905",
@@ -36590,15 +35358,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/467905",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/467905",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-467905",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/467905",
-					"sourceUrl": "https://arrowtv.net/watch/movie/467905",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36709,15 +35468,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-467905",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/467905",
-					"sourceUrl": "https://www.1tube.org/watch/movie/467905",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -36784,15 +35534,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt43986787",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt43986787",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt43986787",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1740967",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1740967",
@@ -36807,15 +35548,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1740967",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1740967",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1740967",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1740967",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1740967",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -36908,15 +35640,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1740967",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1740967",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1740967",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -36992,15 +35715,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt16995302",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt16995302",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt16995302",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1137888",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1137888",
@@ -37015,15 +35729,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1137888",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1137888",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1137888",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1137888",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1137888",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37125,15 +35830,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1137888",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1137888",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1137888",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -37200,29 +35896,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt43089752",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt43089752",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt43089752",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1803837",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1803837",
 					"sourceUrl": "https://framextv.app/embed/movie/1803837",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1803837",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1803837",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1803837",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37399,29 +36077,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38265603",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38265603",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38265603",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1544847",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1544847",
 					"sourceUrl": "https://framextv.app/embed/movie/1544847",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1544847",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1544847",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1544847",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37580,15 +36240,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38192494",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38192494",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38192494",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1402181",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1402181",
@@ -37603,15 +36254,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1402181",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1402181",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1402181",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1402181",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1402181",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -37770,15 +36412,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt30768979",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt30768979",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt30768979",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt30768979",
 					"label": "HDPlay4u · HI, TA, TE, ML, KN 1080p",
 					"embedUrl": "https://hdplay4u.net/tt30768979",
@@ -37884,15 +36517,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt39378361",
 					"sourceUrl": "https://framextv.app/embed/movie/tt39378361",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt39378361",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39378361",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39378361",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38015,15 +36639,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35682855",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35682855",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35682855",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1431738",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1431738",
@@ -38038,15 +36653,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1431738",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1431738",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1431738",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1431738",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1431738",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38130,15 +36736,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1431738",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1431738",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1431738",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -38214,15 +36811,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39313274",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39313274",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39313274",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-framextv-tt33402927",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/tt33402927",
@@ -38241,15 +36829,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt33402927",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33402927",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33402927",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-cinelitewtf-tt33402927",
 					"label": "CineLite Backup · HD",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt33402927",
@@ -38264,15 +36843,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt28291501",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt28291501",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt28291501",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt28291501",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt28291501",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38539,24 +37109,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt18270542-srv-tp-arrowtv-tt18270542",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt18270542",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt18270542",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-940009",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/940009",
-					"sourceUrl": "https://arrowtv.net/watch/movie/940009",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt18270542-srv-hp4u-tt18270542",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt18270542",
@@ -38636,15 +37188,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-940009",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/940009",
-					"sourceUrl": "https://www.1tube.org/watch/movie/940009",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -38698,15 +37241,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt41740111",
 					"sourceUrl": "https://framextv.app/embed/movie/tt41740111",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt41740111",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt41740111",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt41740111",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38829,15 +37363,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1384514",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1384514",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1384514",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-vidcore-1384514",
 					"label": "VidCore · HD Backup",
 					"embedUrl": "https://vidcore.io/movie/1384514",
@@ -38852,15 +37377,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt34498564",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt34498564",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt34498564",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34498564",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34498564",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -38953,15 +37469,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1384514",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1384514",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1384514",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -39024,15 +37531,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt50107649",
 					"sourceUrl": "https://framextv.app/embed/movie/tt50107649",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt50107649",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt50107649",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt50107649",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39169,15 +37667,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt29218808",
 					"sourceUrl": "https://framextv.app/embed/movie/tt29218808",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt29218808",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt29218808",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt29218808",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39325,15 +37814,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34339725",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34339725",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34339725",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt34339725",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt34339725",
@@ -39452,15 +37932,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt22084616",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt22084616",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt22084616",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt22084616",
 					"label": "HDPlay4u · EN, HI, TA, TE, ML, KN 1080p",
 					"embedUrl": "https://hdplay4u.net/tt22084616",
@@ -39557,15 +38028,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt23865918",
 					"sourceUrl": "https://framextv.app/embed/movie/tt23865918",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt23865918",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt23865918",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt23865918",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -39743,15 +38205,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27811608",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27811608",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27811608",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt27811608",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt27811608",
@@ -39888,15 +38341,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt37369064",
 					"sourceUrl": "https://framextv.app/embed/movie/tt37369064",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt37369064",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37369064",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37369064",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -40041,15 +38485,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt44090225",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt44090225",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt44090225",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt44090225",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt44090225",
@@ -40163,15 +38598,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt46065968",
 					"sourceUrl": "https://framextv.app/embed/movie/tt46065968",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt46065968",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt46065968",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt46065968",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -40293,15 +38719,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt33095251",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33095251",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33095251",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt33095251",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt33095251",
@@ -40415,15 +38832,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/tv/tt50164002/1/1",
 					"sourceUrl": "https://framextv.app/embed/tv/tt50164002/1/1",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt50164002",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt50164002/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt50164002/1/1",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -40545,15 +38953,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt36580813",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36580813",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36580813",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt36580813",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt36580813",
@@ -40671,15 +39070,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt31812476",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt31812476/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt31812476/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt31812476",
 					"label": "VidSrc · Backup Series HD",
 					"embedUrl": "https://vidsrc.to/embed/tv/tt31812476",
@@ -40793,15 +39183,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/tv/tt41743360/1/1",
 					"sourceUrl": "https://framextv.app/embed/tv/tt41743360/1/1",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt41743360",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt41743360/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt41743360/1/1",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -40946,15 +39327,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt2321555",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt2321555",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt2321555",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt2321555",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt2321555",
@@ -41072,15 +39444,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35309713",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt35309713",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt35309713",
@@ -41194,15 +39557,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt39018561",
 					"sourceUrl": "https://framextv.app/embed/movie/tt39018561",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt39018561",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39018561",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39018561",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41347,15 +39701,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt47656914",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-vidsrc-tt47656914",
 					"label": "VidSrc · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.to/embed/movie/tt47656914",
@@ -41469,15 +39814,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt51000136",
 					"sourceUrl": "https://framextv.app/embed/movie/tt51000136",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt51000136",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -41621,15 +39957,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27811608",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27811608",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27811608",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt27811608",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt27811608",
@@ -41707,24 +40034,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1003596",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1003596",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1003596",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1003596",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -42044,15 +40353,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt4154796",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt4154796",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt4154796",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt4154796",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt4154796",
@@ -42216,15 +40516,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1728763",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1728763",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1728763",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-vidcore-1728763",
 					"label": "VidCore · HD Backup",
 					"embedUrl": "https://vidcore.io/movie/1728763",
@@ -42248,15 +40539,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt43723233",
 					"sourceUrl": "https://framextv.app/embed/movie/tt43723233",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt43723233",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt43723233",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt43723233",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42347,15 +40629,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt43723233",
 					"sourceUrl": "https://vidsrc.to/embed/movie/tt43723233",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1728763",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1728763",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1728763",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42456,15 +40729,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt32378175",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt32378175",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt32378175",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt32378175",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt32378175",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42570,15 +40834,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt28228084",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt28228084",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt28228084",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt28228084",
 					"label": "HDPlay4u · HI, TA, TE 1080p",
 					"embedUrl": "https://hdplay4u.net/tt28228084",
@@ -42656,15 +40911,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt37727240",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt37727240",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt37727240",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37727240",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37727240",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -42768,15 +41014,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1145110",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1145110",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1145110",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-autoembed-1145110",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1145110",
@@ -42818,15 +41055,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/1145110",
 					"sourceUrl": "https://vidsrc.to/embed/movie/1145110",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1145110",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1145110",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1145110",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -42872,15 +41100,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt33044571",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt33044571",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-atomic-hp-hp4u-tt33044571-srv-tp-arrowtv-tt33044571",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33044571",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33044571",
 					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
@@ -42999,15 +41218,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt39139918",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt39139918",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-atomic-hp-hp4u-tt39139918-srv-tp-arrowtv-tt39139918",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39139918",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39139918",
 					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
@@ -43140,15 +41350,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt39379564-srv-tp-arrowtv-tt39379564",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39379564",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39379564",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-watch-L2xhbWJv",
 					"label": "Watch Online · Mirror Stream",
 					"embedUrl": "https://hdplay4u.net/watch/tt39379564",
@@ -43267,15 +41468,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1170608",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1170608",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1170608",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-cinelitewtf-tt31378509",
 					"label": "CineLite Backup · HD",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt31378509",
@@ -43290,15 +41482,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt31378509",
 					"sourceUrl": "https://framextv.app/embed/movie/tt31378509",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt31378509",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31378509",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31378509",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -43371,15 +41554,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt31378509",
 					"sourceUrl": "https://vidsrc.to/embed/movie/tt31378509",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1170608",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1170608",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1170608",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -43529,24 +41703,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt38866383-srv-tp-arrowtv-tt38866383",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38866383",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38866383",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1395907",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1395907",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1395907",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-watch-L2FkaHVy",
 					"label": "Watch Online · Mirror Stream",
 					"embedUrl": "https://hdplay4u.net/watch/tt38866383",
@@ -43633,15 +41789,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt38866383",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt38866383",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1395907",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1395907",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1395907",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -43746,24 +41893,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt46065968-srv-tp-arrowtv-tt46065968",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt46065968",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt46065968",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1772549",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1772549",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1772549",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt46065968-srv-hp4u-tt46065968",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt46065968",
@@ -43841,15 +41970,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt46065968",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt46065968",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1772549",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1772549",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1772549",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -43990,24 +42110,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt33095251-srv-tp-arrowtv-tt33095251",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33095251",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33095251",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1329016",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1329016",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1329016",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt33095251-srv-hp4u-tt33095251",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt33095251",
@@ -44085,15 +42187,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt33095251",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt33095251",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1329016",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1329016",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1329016",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44216,24 +42309,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt9123066-srv-tp-arrowtv-tt9123066",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt9123066",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt9123066",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1794929",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1794929",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1794929",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-watch-L2Rvb3Ny",
 					"label": "Watch Online · Mirror Stream",
 					"embedUrl": "https://hdplay4u.net/watch/tt9123066",
@@ -44320,15 +42395,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt9123066",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt9123066",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1794929",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1794929",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1794929",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44420,15 +42486,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt27730178",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt27730178",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt27730178",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27730178",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27730178",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44587,24 +42644,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt36408401-srv-tp-arrowtv-tt36408401",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36408401",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36408401",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1457866",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1457866",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1457866",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt36408401-srv-hp4u-tt36408401",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt36408401",
@@ -44682,15 +42721,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt36408401",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt36408401",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1457866",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1457866",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1457866",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -44813,24 +42843,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt33321821-srv-tp-arrowtv-tt33321821",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33321821",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33321821",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1785611",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1785611",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1785611",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt33321821-srv-hp4u-tt33321821",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt33321821",
@@ -44908,15 +42920,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt33321821",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt33321821",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1785611",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1785611",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1785611",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45043,15 +43046,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt40628210",
 					"sourceUrl": "https://framextv.app/embed/movie/tt40628210",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt40628210",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40628210",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40628210",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45183,15 +43177,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt52595852",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt52595852",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt52595852",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt52595852",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt52595852",
@@ -45287,15 +43272,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt37369064",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt37369064",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-atomic-hp-hp4u-tt37369064-srv-tp-arrowtv-tt37369064",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37369064",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37369064",
 					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
@@ -45437,15 +43413,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1003596",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-autoembed-1003596",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1003596",
@@ -45469,15 +43436,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/1003596",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/1003596",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1003596",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -45559,15 +43517,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt37539573",
 					"sourceUrl": "https://framextv.app/embed/movie/tt37539573",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt37539573",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37539573",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37539573",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45699,15 +43648,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt40039371",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40039371",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40039371",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt40039371",
 					"label": "HDPlay4u · HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt40039371",
@@ -45812,15 +43752,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1640649",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1640649",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1640649",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1640649",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1640649",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -45943,15 +43874,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35309713",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1413976",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1413976",
@@ -45966,15 +43888,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1413976",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1413976",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1413976",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1413976",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1413976",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -46085,15 +43998,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1413976",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1413976",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1413976",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -46160,15 +44064,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt36580813",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36580813",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36580813",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1444088",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1444088",
@@ -46183,15 +44078,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1444088",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1444088",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1444088",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1444088",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1444088",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -46368,15 +44254,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt51000136",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1822888",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1822888",
@@ -46391,15 +44268,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1822888",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1822888",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1822888",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1822888",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1822888",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -46481,15 +44349,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1822888",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1822888",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1822888",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1822888",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1822888",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -46603,15 +44462,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34515768",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34515768",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34515768",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1384528",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1384528",
@@ -46626,15 +44476,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1384528",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1384528",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1384528",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1384528",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1384528",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -46716,15 +44557,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1384528",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1384528",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1384528",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1384528",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1384528",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -46838,24 +44670,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt31806773-srv-tp-arrowtv-tt31806773",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31806773",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31806773",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1375156",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1375156",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1375156",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt31806773",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
@@ -46935,15 +44749,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdplay4u.net",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1375156",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1375156",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1375156",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -46997,15 +44802,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt38354266",
 					"sourceUrl": "https://framextv.app/embed/movie/tt38354266",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt38354266",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38354266",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38354266",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47137,15 +44933,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt33529930-srv-tp-arrowtv-tt33529930",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33529930",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33529930",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1221191",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1221191",
@@ -47160,15 +44947,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1221191",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1221191",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1221191",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1221191",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1221191",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47250,15 +45028,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/1221191",
 					"sourceUrl": "https://vidsrc.to/embed/movie/1221191",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1221191",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1221191",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1221191",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -47350,15 +45119,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt32338669",
 					"sourceUrl": "https://framextv.app/embed/movie/tt32338669",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt32338669",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47526,15 +45286,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35856037",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1437396",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1437396",
@@ -47549,15 +45300,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1437396",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1437396",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1437396",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1437396",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1437396",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47668,15 +45410,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidaraa",
 					"kind": "iframe",
 					"quality": "HD"
-				},
-				{
-					"id": "srv-tmdb-1tube-1437396",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1437396",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1437396",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -47761,15 +45494,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39219651",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39219651",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39219651",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1600653",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1600653",
@@ -47784,15 +45508,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1600653",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1600653",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1600653",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1600653",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1600653",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -47995,15 +45710,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt46182660",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt46182660/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt46182660/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -48102,15 +45808,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/1548290",
 					"sourceUrl": "https://framextv.app/embed/movie/1548290",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1548290",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1548290",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1548290",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -48250,15 +45947,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt33056753",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33056753",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33056753",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1450342",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1450342",
@@ -48273,15 +45961,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1450342",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1450342",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1450342",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1450342",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1450342",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -48372,15 +46051,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1450342",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1450342",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1450342",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1450342",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1450342",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -48476,29 +46146,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39131708",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39131708",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39131708",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1440539",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1440539",
 					"sourceUrl": "https://framextv.app/embed/movie/1440539",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1440539",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1440539",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1440539",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -48639,15 +46291,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt14371256",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt14371256",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt14371256",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-858035",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/858035",
@@ -48662,15 +46305,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/858035",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/858035",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-858035",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/858035",
-					"sourceUrl": "https://arrowtv.net/watch/movie/858035",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -48763,15 +46397,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-858035",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/858035",
-					"sourceUrl": "https://www.1tube.org/watch/movie/858035",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -48852,24 +46477,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/1654581",
 					"sourceUrl": "https://framextv.app/embed/movie/1654581",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt40855841",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40855841",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40855841",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1654581",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1654581",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1654581",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -49037,29 +46644,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt31192372",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31192372",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31192372",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1101412",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1101412",
 					"sourceUrl": "https://framextv.app/embed/movie/1101412",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1101412",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1101412",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1101412",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -49209,15 +46798,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37593192",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37593192",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37593192",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt37593192",
 					"label": "HDPlay4u · EN, HI, TA, TE 1080p",
 					"embedUrl": "https://hdplay4u.net/tt37593192",
@@ -49327,15 +46907,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt28773062",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt28773062",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt28773062",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt28773062",
 					"label": "HDPlay4u · HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt28773062",
@@ -49422,15 +46993,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/1081010",
 					"sourceUrl": "https://framextv.app/embed/movie/1081010",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1081010",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1081010",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1081010",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -49562,24 +47124,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38973703",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38973703",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38973703",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1623160",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1623160",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1623160",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt38973703-srv-hp4u-tt38973703",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt38973703",
@@ -49666,15 +47210,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt38973703",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt38973703",
 					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1623160",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1623160",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1623160",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -49770,29 +47305,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt47656914",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-framextv-tt36463894",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/tt36463894",
 					"sourceUrl": "https://framextv.app/embed/movie/tt36463894",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt36463894",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36463894",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36463894",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -50014,29 +47531,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35866986",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35866986",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35866986",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1437511",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1437511",
 					"sourceUrl": "https://framextv.app/embed/movie/1437511",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1437511",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1437511",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1437511",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -50177,15 +47676,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38840418",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38840418",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38840418",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-cinelitewtf-tt38840418",
 					"label": "CineLite Backup · HD",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt38840418",
@@ -50322,15 +47812,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34890576",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34890576",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34890576",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1400940",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1400940",
@@ -50345,15 +47826,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1400940",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1400940",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1400940",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1400940",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1400940",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -50437,15 +47909,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1400940",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1400940",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1400940",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -50517,15 +47980,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt36893729",
 					"sourceUrl": "https://framextv.app/embed/movie/tt36893729",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt36893729",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36893729",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36893729",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -50675,15 +48129,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt13609648",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt13609648",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt13609648",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt13609648",
 					"label": "HDPlay4u · EN, HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt13609648",
@@ -50811,15 +48256,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt36823912",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36823912",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36823912",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1506401",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1506401",
@@ -50834,15 +48270,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1506401",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1506401",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1506401",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1506401",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1506401",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -50953,15 +48380,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1506401",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1506401",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1506401",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -51024,15 +48442,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt30850718",
 					"sourceUrl": "https://framextv.app/embed/movie/tt30850718",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt30850718",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt30850718",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt30850718",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -51169,15 +48578,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt37267166",
 					"sourceUrl": "https://framextv.app/embed/movie/tt37267166",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt37267166",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37267166",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37267166",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -51372,15 +48772,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27419420",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27419420",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27419420",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1153576",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1153576",
@@ -51395,24 +48786,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt0111301",
 					"sourceUrl": "https://framextv.app/embed/movie/tt0111301",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1153576",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1153576",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1153576",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt0111301",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt0111301",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt0111301",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -51598,15 +48971,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt40415766",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40415766",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40415766",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1645554",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1645554",
@@ -51779,15 +49143,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt36413910",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36413910",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36413910",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1458300",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1458300",
@@ -51956,15 +49311,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt34691287",
 					"sourceUrl": "https://framextv.app/embed/movie/tt34691287",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt34691287",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34691287",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34691287",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -52159,15 +49505,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37510326",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37510326",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37510326",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1281331",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1281331",
@@ -52182,15 +49519,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1281331",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1281331",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1281331",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1281331",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1281331",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -52292,15 +49620,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1281331",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1281331",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1281331",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -52385,15 +49704,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27369017",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27369017",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27369017",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1058424",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1058424",
@@ -52408,15 +49718,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1058424",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1058424",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1058424",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1058424",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1058424",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -52584,15 +49885,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39316936",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39316936",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39316936",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1611767",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1611767",
@@ -52607,15 +49899,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1611767",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1611767",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1611767",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1611767",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1611767",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -52699,15 +49982,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1611767",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1611767",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1611767",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -52761,15 +50035,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt39303509",
 					"sourceUrl": "https://framextv.app/embed/movie/tt39303509",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt39303509",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39303509",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39303509",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -52919,15 +50184,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1617448",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1617448",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1617448",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-vidcore-1617448",
 					"label": "VidCore · HD Backup",
 					"embedUrl": "https://vidcore.io/movie/1617448",
@@ -52951,15 +50207,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt34686688",
 					"sourceUrl": "https://framextv.app/embed/movie/tt34686688",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt34686688",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34686688",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34686688",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -53061,15 +50308,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1617448",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1617448",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1617448",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -53145,29 +50383,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt41296534",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt41296534",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt41296534",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1434462",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1434462",
 					"sourceUrl": "https://framextv.app/embed/movie/1434462",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1434462",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1434462",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1434462",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -53282,15 +50502,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt2321555",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt2321555",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt2321555",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt2321555",
 					"label": "HDPlay4u · EN, HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt2321555",
@@ -53390,15 +50601,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1117898",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1117898",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1117898",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1117898",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1117898",
@@ -53458,15 +50660,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/1117898",
 					"sourceUrl": "https://vidsrc.to/embed/movie/1117898",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1117898",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1117898",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1117898",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -53570,15 +50763,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt27988879-srv-tp-arrowtv-tt27988879",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27988879",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27988879",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-656908",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/656908",
@@ -53593,15 +50777,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/656908",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/656908",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-656908",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/656908",
-					"sourceUrl": "https://arrowtv.net/watch/movie/656908",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -53703,15 +50878,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-656908",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/656908",
-					"sourceUrl": "https://www.1tube.org/watch/movie/656908",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -53787,29 +50953,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37501891",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37501891",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37501891",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1505644",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1505644",
 					"sourceUrl": "https://framextv.app/embed/movie/1505644",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1505644",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1505644",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1505644",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -53959,15 +51107,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt7631058-srv-tp-arrowtv-tt7631058",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt7631058/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt7631058/1/1",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt7631058-srv-tp-cinelite-tt7631058",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://embed.cinelite.st/tv/tt7631058/1/1",
@@ -54086,15 +51225,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt4357198",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt4357198",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt4357198",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-467905",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/467905",
@@ -54109,15 +51239,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/467905",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/467905",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-467905",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/467905",
-					"sourceUrl": "https://arrowtv.net/watch/movie/467905",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -54228,15 +51349,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-467905",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/467905",
-					"sourceUrl": "https://www.1tube.org/watch/movie/467905",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -54303,15 +51415,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt43986787",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt43986787",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt43986787",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1740967",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1740967",
@@ -54326,15 +51429,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1740967",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1740967",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1740967",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1740967",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1740967",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -54427,15 +51521,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1740967",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1740967",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1740967",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -54511,15 +51596,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt16995302",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt16995302",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt16995302",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1137888",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1137888",
@@ -54534,15 +51610,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1137888",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1137888",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1137888",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1137888",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1137888",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -54644,15 +51711,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1137888",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1137888",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1137888",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -54719,29 +51777,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt43089752",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt43089752",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt43089752",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1803837",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1803837",
 					"sourceUrl": "https://framextv.app/embed/movie/1803837",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1803837",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1803837",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1803837",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -54918,29 +51958,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38265603",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38265603",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38265603",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1544847",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1544847",
 					"sourceUrl": "https://framextv.app/embed/movie/1544847",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1544847",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1544847",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1544847",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -55099,15 +52121,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38192494",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38192494",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38192494",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1402181",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1402181",
@@ -55122,15 +52135,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1402181",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1402181",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1402181",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1402181",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1402181",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -55289,15 +52293,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt30768979",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt30768979",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt30768979",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt30768979",
 					"label": "HDPlay4u · HI, TA, TE, ML, KN 1080p",
 					"embedUrl": "https://hdplay4u.net/tt30768979",
@@ -55403,15 +52398,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt39378361",
 					"sourceUrl": "https://framextv.app/embed/movie/tt39378361",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt39378361",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39378361",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39378361",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -55534,15 +52520,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35682855",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35682855",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35682855",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1431738",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1431738",
@@ -55557,15 +52534,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1431738",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1431738",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1431738",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1431738",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1431738",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -55649,15 +52617,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1431738",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1431738",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1431738",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -55733,15 +52692,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39313274",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39313274",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39313274",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-framextv-tt33402927",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/tt33402927",
@@ -55760,15 +52710,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt33402927",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33402927",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33402927",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-cinelitewtf-tt33402927",
 					"label": "CineLite Backup · HD",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt33402927",
@@ -55783,15 +52724,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt28291501",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt28291501",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt28291501",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt28291501",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt28291501",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -56058,24 +52990,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt18270542-srv-tp-arrowtv-tt18270542",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt18270542",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt18270542",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-940009",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/940009",
-					"sourceUrl": "https://arrowtv.net/watch/movie/940009",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt18270542-srv-hp4u-tt18270542",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt18270542",
@@ -56155,15 +53069,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-940009",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/940009",
-					"sourceUrl": "https://www.1tube.org/watch/movie/940009",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -56217,15 +53122,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt41740111",
 					"sourceUrl": "https://framextv.app/embed/movie/tt41740111",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt41740111",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt41740111",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt41740111",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -56348,15 +53244,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1384514",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1384514",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1384514",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-vidcore-1384514",
 					"label": "VidCore · HD Backup",
 					"embedUrl": "https://vidcore.io/movie/1384514",
@@ -56371,15 +53258,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt34498564",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt34498564",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt34498564",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34498564",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34498564",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -56472,15 +53350,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1384514",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1384514",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1384514",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -56543,15 +53412,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt50107649",
 					"sourceUrl": "https://framextv.app/embed/movie/tt50107649",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt50107649",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt50107649",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt50107649",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -56688,15 +53548,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt29218808",
 					"sourceUrl": "https://framextv.app/embed/movie/tt29218808",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt29218808",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt29218808",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt29218808",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -56844,15 +53695,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34339725",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34339725",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34339725",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt34339725",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt34339725",
@@ -56971,15 +53813,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt22084616",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt22084616",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt22084616",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt22084616",
 					"label": "HDPlay4u · EN, HI, TA, TE, ML, KN 1080p",
 					"embedUrl": "https://hdplay4u.net/tt22084616",
@@ -57076,15 +53909,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt23865918",
 					"sourceUrl": "https://framextv.app/embed/movie/tt23865918",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt23865918",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt23865918",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt23865918",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -57235,15 +54059,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt33095251",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33095251",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33095251",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt33095251",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt33095251",
@@ -57298,15 +54113,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1329016",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1329016",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1329016",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt33095251-srv-hp4u-tt33095251",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt33095251",
@@ -57339,15 +54145,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/1329016",
 					"sourceUrl": "https://vidsrc.to/embed/movie/1329016",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1329016",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1329016",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1329016",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -57487,15 +54284,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35309713",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt35309713",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt35309713",
@@ -57568,15 +54356,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1413976",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1413976",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1413976",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-vidcore-1413976",
 					"label": "VidCore · HD Backup",
 					"embedUrl": "https://vidcore.io/movie/1413976",
@@ -57636,15 +54415,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1413976",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1413976",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1413976",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1413976",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1413976",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -57739,15 +54509,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt51000136",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt51000136",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt51000136",
@@ -57820,15 +54581,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1822888",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1822888",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1822888",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt51000136",
 					"label": "HDPlay4u · EN, HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt51000136",
@@ -57861,15 +54613,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1822888",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1822888",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1822888",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1822888",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1822888",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -57960,15 +54703,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt32338669",
 					"sourceUrl": "https://framextv.app/embed/movie/tt32338669",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt32338669",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -58162,15 +54896,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35856037",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt35856037",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt35856037",
@@ -58243,15 +54968,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1437396",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1437396",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1437396",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt35856037",
 					"label": "HDPlay4u · EN, HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt35856037",
@@ -58313,15 +55029,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidaraa",
 					"kind": "iframe",
 					"quality": "HD"
-				},
-				{
-					"id": "srv-tmdb-1tube-1437396",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1437396",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1437396",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				},
 				{
 					"id": "srv-vega-vega-20817-bkp-r",
@@ -58392,15 +55099,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt29218808",
 					"sourceUrl": "https://framextv.app/embed/movie/tt29218808",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt29218808",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt29218808",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt29218808",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -58517,24 +55215,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1003596",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1003596",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1003596",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1003596",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -58704,15 +55384,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt4357198",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt4357198",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt4357198",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt4357198",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt4357198",
@@ -58763,15 +55434,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/467905",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/467905",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-467905",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/467905",
-					"sourceUrl": "https://arrowtv.net/watch/movie/467905",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -58835,15 +55497,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/467905",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/467905",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-467905",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/467905",
-					"sourceUrl": "https://www.1tube.org/watch/movie/467905",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -58925,15 +55578,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt34691287",
 					"sourceUrl": "https://framextv.app/embed/movie/tt34691287",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt34691287",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34691287",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34691287",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -59145,15 +55789,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35866986",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35866986",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35866986",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt35866986",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt35866986",
@@ -59213,15 +55848,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/1437511",
 					"sourceUrl": "https://framextv.app/embed/movie/1437511",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1437511",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1437511",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1437511",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -59343,15 +55969,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt16995302",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt16995302",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt16995302",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt16995302",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt16995302",
@@ -59424,15 +56041,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1137888",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1137888",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1137888",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt16995302",
 					"label": "HDPlay4u · EN, HI, TA, TE 1080p",
 					"embedUrl": "https://hdplay4u.net/tt16995302",
@@ -59483,15 +56091,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1137888",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1137888",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1137888",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1137888",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1137888",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -59586,15 +56185,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34382912",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34382912",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34382912",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt34382912",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt34382912",
@@ -59676,15 +56266,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1379537",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1379537",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1379537",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-vidcore-1379537",
 					"label": "VidCore · HD Backup",
 					"embedUrl": "https://vidcore.io/movie/1379537",
@@ -59735,15 +56316,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/1379537",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/1379537",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1379537",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1379537",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1379537",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -59816,15 +56388,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt34890576",
 					"sourceUrl": "https://framextv.app/embed/movie/tt34890576",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt34890576",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34890576",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34890576",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -59910,15 +56473,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1400940",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1400940",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1400940",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt34890576",
 					"label": "HDPlay4u · EN, HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt34890576",
@@ -59951,15 +56505,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1400940",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1400940",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1400940",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1400940",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1400940",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -60041,15 +56586,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt35512499",
 					"sourceUrl": "https://framextv.app/embed/movie/tt35512499",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt35512499",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35512499",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35512499",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -60176,15 +56712,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt39107065",
 					"sourceUrl": "https://framextv.app/embed/movie/tt39107065",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt39107065",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39107065",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39107065",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -60324,15 +56851,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27369017",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27369017",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27369017",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt27369017",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt27369017",
@@ -60410,15 +56928,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1058424",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1058424",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1058424",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1058424",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1058424",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -60544,15 +57053,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt34383465",
 					"sourceUrl": "https://framextv.app/embed/movie/tt34383465",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt34383465",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34383465",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34383465",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -60757,15 +57257,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt27811608",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27811608",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27811608",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt27811608",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt27811608",
@@ -60843,24 +57334,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1003596",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1003596",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1003596",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1003596",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -61180,15 +57653,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt4154796",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt4154796",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt4154796",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt4154796",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt4154796",
@@ -61352,15 +57816,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1728763",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1728763",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1728763",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-vidcore-1728763",
 					"label": "VidCore · HD Backup",
 					"embedUrl": "https://vidcore.io/movie/1728763",
@@ -61384,15 +57839,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt43723233",
 					"sourceUrl": "https://framextv.app/embed/movie/tt43723233",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt43723233",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt43723233",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt43723233",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -61483,15 +57929,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt43723233",
 					"sourceUrl": "https://vidsrc.to/embed/movie/tt43723233",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1728763",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1728763",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1728763",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -61592,15 +58029,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt32378175",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt32378175",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt32378175",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt32378175",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt32378175",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -61706,15 +58134,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt28228084",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt28228084",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt28228084",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt28228084",
 					"label": "HDPlay4u · HI, TA, TE 1080p",
 					"embedUrl": "https://hdplay4u.net/tt28228084",
@@ -61792,15 +58211,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt37727240",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt37727240",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt37727240",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37727240",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37727240",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -61904,15 +58314,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1145110",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1145110",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1145110",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-autoembed-1145110",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1145110",
@@ -61954,15 +58355,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/1145110",
 					"sourceUrl": "https://vidsrc.to/embed/movie/1145110",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1145110",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1145110",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1145110",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -62008,15 +58400,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt33044571",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt33044571",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-atomic-hp-hp4u-tt33044571-srv-tp-arrowtv-tt33044571",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33044571",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33044571",
 					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
@@ -62135,15 +58518,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt39139918",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt39139918",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-atomic-hp-hp4u-tt39139918-srv-tp-arrowtv-tt39139918",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39139918",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39139918",
 					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
@@ -62276,15 +58650,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt39379564-srv-tp-arrowtv-tt39379564",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39379564",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39379564",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-watch-L2xhbWJv",
 					"label": "Watch Online · Mirror Stream",
 					"embedUrl": "https://hdplay4u.net/watch/tt39379564",
@@ -62403,15 +58768,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1170608",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1170608",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1170608",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-cinelitewtf-tt31378509",
 					"label": "CineLite Backup · HD",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt31378509",
@@ -62426,15 +58782,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt31378509",
 					"sourceUrl": "https://framextv.app/embed/movie/tt31378509",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt31378509",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31378509",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31378509",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -62507,15 +58854,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/tt31378509",
 					"sourceUrl": "https://vidsrc.to/embed/movie/tt31378509",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1170608",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1170608",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1170608",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -62665,24 +59003,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt38866383-srv-tp-arrowtv-tt38866383",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38866383",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38866383",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1395907",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1395907",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1395907",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-watch-L2FkaHVy",
 					"label": "Watch Online · Mirror Stream",
 					"embedUrl": "https://hdplay4u.net/watch/tt38866383",
@@ -62769,15 +59089,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt38866383",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt38866383",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1395907",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1395907",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1395907",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -62882,24 +59193,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt46065968-srv-tp-arrowtv-tt46065968",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt46065968",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt46065968",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1772549",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1772549",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1772549",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt46065968-srv-hp4u-tt46065968",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt46065968",
@@ -62977,15 +59270,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt46065968",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt46065968",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1772549",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1772549",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1772549",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -63126,24 +59410,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt33095251-srv-tp-arrowtv-tt33095251",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33095251",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33095251",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1329016",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1329016",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1329016",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt33095251-srv-hp4u-tt33095251",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt33095251",
@@ -63221,15 +59487,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt33095251",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt33095251",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1329016",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1329016",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1329016",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -63352,24 +59609,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt9123066-srv-tp-arrowtv-tt9123066",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt9123066",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt9123066",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1794929",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1794929",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1794929",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hdhub-watch-L2Rvb3Ny",
 					"label": "Watch Online · Mirror Stream",
 					"embedUrl": "https://hdplay4u.net/watch/tt9123066",
@@ -63456,15 +59695,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt9123066",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt9123066",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1794929",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1794929",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1794929",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -63556,15 +59786,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt27730178",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt27730178",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt27730178",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt27730178",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt27730178",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -63723,24 +59944,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt36408401-srv-tp-arrowtv-tt36408401",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36408401",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36408401",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1457866",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1457866",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1457866",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt36408401-srv-hp4u-tt36408401",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt36408401",
@@ -63818,15 +60021,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt36408401",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt36408401",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1457866",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1457866",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1457866",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -63949,24 +60143,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt33321821-srv-tp-arrowtv-tt33321821",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33321821",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33321821",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1785611",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1785611",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1785611",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt33321821-srv-hp4u-tt33321821",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt33321821",
@@ -64044,15 +60220,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt33321821",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt33321821",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1785611",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1785611",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1785611",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -64179,15 +60346,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt40628210",
 					"sourceUrl": "https://framextv.app/embed/movie/tt40628210",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt40628210",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40628210",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40628210",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -64319,15 +60477,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt52595852",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt52595852",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt52595852",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt52595852",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt52595852",
@@ -64423,15 +60572,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt37369064",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/tt37369064",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-atomic-hp-hp4u-tt37369064-srv-tp-arrowtv-tt37369064",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37369064",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37369064",
 					"sourceHost": "openframe-direct",
 					"kind": "iframe",
 					"quality": "1080p"
@@ -64573,15 +60713,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tmdb-arrowtv-1003596",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1003596",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-autoembed-1003596",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/tmdb/1003596",
@@ -64605,15 +60736,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/1003596",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/1003596",
 					"sourceHost": "vaplayer.ru",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1003596",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1003596",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -64695,15 +60817,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt37539573",
 					"sourceUrl": "https://framextv.app/embed/movie/tt37539573",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt37539573",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37539573",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37539573",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -64835,15 +60948,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt40039371",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40039371",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40039371",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt40039371",
 					"label": "HDPlay4u · HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt40039371",
@@ -64948,15 +61052,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1640649",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1640649",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1640649",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1640649",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1640649",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -65079,15 +61174,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35309713",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35309713",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1413976",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1413976",
@@ -65102,15 +61188,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1413976",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1413976",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1413976",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1413976",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1413976",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -65221,15 +61298,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1413976",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1413976",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1413976",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -65296,15 +61364,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt36580813",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36580813",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36580813",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1444088",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1444088",
@@ -65319,15 +61378,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1444088",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1444088",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1444088",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1444088",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1444088",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -65504,15 +61554,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt51000136",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1822888",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1822888",
@@ -65527,15 +61568,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1822888",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1822888",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1822888",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1822888",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1822888",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -65617,15 +61649,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1822888",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1822888",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1822888",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1822888",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1822888",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -65739,15 +61762,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34515768",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34515768",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34515768",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1384528",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1384528",
@@ -65762,15 +61776,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1384528",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1384528",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1384528",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1384528",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1384528",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -65852,15 +61857,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1384528",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1384528",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1384528",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1384528",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1384528",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -65974,24 +61970,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt31806773-srv-tp-arrowtv-tt31806773",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31806773",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31806773",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1375156",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1375156",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1375156",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt31806773",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt31806773",
@@ -66071,15 +62049,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdplay4u.net",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1375156",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1375156",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1375156",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -66133,15 +62102,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt38354266",
 					"sourceUrl": "https://framextv.app/embed/movie/tt38354266",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt38354266",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38354266",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38354266",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -66273,15 +62233,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-atomic-hp-hp4u-tt33529930-srv-tp-arrowtv-tt33529930",
-					"label": "Mirror · 1080p",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33529930",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33529930",
-					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1221191",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1221191",
@@ -66296,15 +62247,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1221191",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1221191",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1221191",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1221191",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1221191",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -66386,15 +62328,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vidsrc.to/embed/movie/1221191",
 					"sourceUrl": "https://vidsrc.to/embed/movie/1221191",
 					"sourceHost": "vidsrc.to",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1221191",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1221191",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1221191",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -66486,15 +62419,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/tt32338669",
 					"sourceUrl": "https://framextv.app/embed/movie/tt32338669",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt32338669",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -66662,15 +62586,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35856037",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1437396",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1437396",
@@ -66685,15 +62600,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1437396",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1437396",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1437396",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1437396",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1437396",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -66804,15 +62710,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidaraa",
 					"kind": "iframe",
 					"quality": "HD"
-				},
-				{
-					"id": "srv-tmdb-1tube-1437396",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1437396",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1437396",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -66897,15 +62794,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39219651",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39219651",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39219651",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1600653",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1600653",
@@ -66920,15 +62808,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1600653",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1600653",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1600653",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1600653",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1600653",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -67131,15 +63010,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "framextv.app",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt46182660",
-					"label": "ArrowTV · Watch Series HD",
-					"embedUrl": "https://arrowtv.net/watch/tv/tt46182660/1/1",
-					"sourceUrl": "https://arrowtv.net/watch/tv/tt46182660/1/1",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -67238,15 +63108,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/1548290",
 					"sourceUrl": "https://framextv.app/embed/movie/1548290",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1548290",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1548290",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1548290",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -67386,15 +63247,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt33056753",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt33056753",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt33056753",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1450342",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1450342",
@@ -67409,15 +63261,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/1450342",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/1450342",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1450342",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1450342",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1450342",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -67508,15 +63351,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://autoembed.me/movie/tmdb/1450342",
 					"sourceUrl": "https://autoembed.me/movie/tmdb/1450342",
 					"sourceHost": "autoembed.me",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1450342",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1450342",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1450342",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -67612,29 +63446,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39131708",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39131708",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39131708",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1440539",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1440539",
 					"sourceUrl": "https://framextv.app/embed/movie/1440539",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1440539",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1440539",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1440539",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -67775,15 +63591,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt14371256",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt14371256",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt14371256",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-858035",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/858035",
@@ -67798,15 +63605,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://embed.cinelite.wtf/movie/858035",
 					"sourceUrl": "https://embed.cinelite.wtf/movie/858035",
 					"sourceHost": "embed.cinelite.wtf",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-858035",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/858035",
-					"sourceUrl": "https://arrowtv.net/watch/movie/858035",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -67899,15 +63697,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "autoembed.me",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-858035",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/858035",
-					"sourceUrl": "https://www.1tube.org/watch/movie/858035",
-					"sourceHost": "1tube.org",
-					"kind": "iframe",
-					"quality": "1080p"
 				}
 			],
 			"downloads": [],
@@ -67988,24 +63777,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/1654581",
 					"sourceUrl": "https://framextv.app/embed/movie/1654581",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt40855841",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt40855841",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt40855841",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1654581",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1654581",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1654581",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -68173,29 +63944,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt31192372",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt31192372",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt31192372",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1101412",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1101412",
 					"sourceUrl": "https://framextv.app/embed/movie/1101412",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1101412",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1101412",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1101412",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -68345,15 +64098,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt37593192",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37593192",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37593192",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt37593192",
 					"label": "HDPlay4u · EN, HI, TA, TE 1080p",
 					"embedUrl": "https://hdplay4u.net/tt37593192",
@@ -68463,15 +64207,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt28773062",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt28773062",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt28773062",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-hp4u-tt28773062",
 					"label": "HDPlay4u · HI 1080p",
 					"embedUrl": "https://hdplay4u.net/tt28773062",
@@ -68558,15 +64293,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://framextv.app/embed/movie/1081010",
 					"sourceUrl": "https://framextv.app/embed/movie/1081010",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1081010",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1081010",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1081010",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -68698,24 +64424,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38973703",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38973703",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38973703",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1623160",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1623160",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1623160",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-atomic-hp-hp4u-tt38973703-srv-hp4u-tt38973703",
 					"label": "Mirror · 1080p",
 					"embedUrl": "https://hdplay4u.net/tt38973703",
@@ -68802,15 +64510,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "https://vaplayer.ru/embed/movie/tt38973703",
 					"sourceUrl": "https://vaplayer.ru/embed/movie/tt38973703",
 					"sourceHost": "openframe-direct",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-1tube-1623160",
-					"label": "1Tube · Backup HD",
-					"embedUrl": "https://www.1tube.org/watch/movie/1623160",
-					"sourceUrl": "https://www.1tube.org/watch/movie/1623160",
-					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
 				}
@@ -68906,29 +64605,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt47656914",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-framextv-tt36463894",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/tt36463894",
 					"sourceUrl": "https://framextv.app/embed/movie/tt36463894",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt36463894",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36463894",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36463894",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -69150,29 +64831,11 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt35866986",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35866986",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35866986",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tmdb-framextv-1437511",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/1437511",
 					"sourceUrl": "https://framextv.app/embed/movie/1437511",
 					"sourceHost": "framextv.app",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
-					"id": "srv-tmdb-arrowtv-1437511",
-					"label": "ArrowTV · Fast HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/1437511",
-					"sourceUrl": "https://arrowtv.net/watch/movie/1437511",
-					"sourceHost": "arrowtv.net",
 					"kind": "iframe",
 					"quality": "1080p"
 				},
@@ -69713,15 +65376,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39018561",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39018561",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39018561",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt39018561",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt39018561",
@@ -69866,15 +65520,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt47656914",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt47656914",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt47656914",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt47656914",
@@ -70017,15 +65662,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.pm",
 					"kind": "iframe",
 					"quality": "Auto"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt51000136",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt51000136",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
 				},
 				{
 					"id": "srv-tp-autoembed-tt51000136",
@@ -70280,15 +65916,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt32338669",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt32338669",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt32338669",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt32338669",
@@ -70431,15 +66058,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.pm",
 					"kind": "iframe",
 					"quality": "Auto"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt35856037",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt35856037",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
 				},
 				{
 					"id": "srv-tp-autoembed-tt35856037",
@@ -70586,15 +66204,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt39219651",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt39219651",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt39219651",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt39219651",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt39219651",
@@ -70739,15 +66348,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt41296534",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt41296534",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt41296534",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt41296534",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt41296534",
@@ -70881,15 +66481,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.pm",
 					"kind": "iframe",
 					"quality": "Auto"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt37501891",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt37501891",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt37501891",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
 				},
 				{
 					"id": "srv-tp-autoembed-tt37501891",
@@ -71727,15 +67318,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt38265603",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38265603",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38265603",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt38265603",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt38265603",
@@ -72495,15 +68077,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt18933846",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt18933846",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt18933846",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt18933846",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt18933846",
@@ -72628,15 +68201,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.pm",
 					"kind": "iframe",
 					"quality": "Auto"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt36267730",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt36267730",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt36267730",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
 				},
 				{
 					"id": "srv-tp-autoembed-tt36267730",
@@ -72765,15 +68329,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt7526136",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt7526136",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt7526136",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt7526136",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt7526136",
@@ -72898,15 +68453,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.pm",
 					"kind": "iframe",
 					"quality": "Auto"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt34498564",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34498564",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34498564",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
 				},
 				{
 					"id": "srv-tp-autoembed-tt34498564",
@@ -73035,15 +68581,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto"
 				},
 				{
-					"id": "srv-tp-arrowtv-tt34284946",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt34284946",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt34284946",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
-				},
-				{
 					"id": "srv-tp-autoembed-tt34284946",
 					"label": "AutoEmbed · Verified HD",
 					"embedUrl": "https://autoembed.me/movie/imdb/tt34284946",
@@ -73168,15 +68705,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.pm",
 					"kind": "iframe",
 					"quality": "Auto"
-				},
-				{
-					"id": "srv-tp-arrowtv-tt38097205",
-					"label": "ArrowTV · Watch HD Player",
-					"embedUrl": "https://arrowtv.net/watch/movie/tt38097205",
-					"sourceUrl": "https://arrowtv.net/watch/movie/tt38097205",
-					"sourceHost": "arrowtv.net",
-					"kind": "iframe",
-					"quality": "1080p"
 				},
 				{
 					"id": "srv-tp-autoembed-tt38097205",

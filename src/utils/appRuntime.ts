@@ -234,7 +234,7 @@ export function isKnownSandboxBlockingEmbed(rawUrl: string): boolean {
 }
 
 const DEAD_EMBED_HOST_RE =
-  /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|rozgarlelo\.modiplay\.xyz|multiembed\.mov|rivestream\.app|moviesapi\.club|embed\.su)/i;
+  /(?:nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|rozgarlelo\.modiplay\.xyz|multiembed\.mov|rivestream\.app|moviesapi\.club|embed\.su|arrowtv\.net\/(?:watch|embed)\/|1tube\.org\/watch\/)/i;
 
 function extractImdbAndSeriesInfo(rawUrl: string, fallbackImdbId?: string): {
   imdbId: string;
@@ -318,17 +318,6 @@ export function buildVerifiedMovieMirrors(
         : `https://embed.cinelite.wtf/movie/${cleanImdb}`,
       sourceUrl: 'https://embed.cinelite.wtf/',
       sourceHost: 'embed.cinelite.wtf',
-      kind: 'iframe',
-      quality: 'Auto',
-    },
-    {
-      id: `srv-ar-${cleanImdb}`,
-      label: 'Mirror · ArrowTV HD',
-      embedUrl: isSeries
-        ? `https://arrowtv.net/watch/tv/${cleanImdb}/${season}/${episode}`
-        : `https://arrowtv.net/watch/movie/${cleanImdb}`,
-      sourceUrl: 'https://arrowtv.net/',
-      sourceHost: 'arrowtv.net',
       kind: 'iframe',
       quality: 'Auto',
     },
@@ -425,13 +414,11 @@ export function buildVerifiedTmdbMirrors(
   const epPath = isSeries ? `/${season}/${episode}` : '';
   const epDash = isSeries ? `-${season}-${episode}` : '';
   return [
-    { id: `srv-tm-cl-${id}`, label: 'Mirror · CineLite HD', embedUrl: `https://embed.cinelite.st/${p}/${id}${epPath}`, sourceUrl: 'https://embed.cinelite.st/', sourceHost: 'embed.cinelite.st', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-vp-${id}`, label: 'Mirror · VidPrime HD', embedUrl: `https://vidprime.top/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidprime.top/', sourceHost: 'vidprime.top', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-fx-${id}`, label: 'Mirror · FrameXTV HD', embedUrl: `https://framextv.app/embed/${p}/${id}${epPath}`, sourceUrl: 'https://framextv.app/', sourceHost: 'framextv.app', kind: 'iframe', quality: 'Auto' },
-    { id: `srv-tm-clw-${id}`, label: 'Mirror · CineLite Backup', embedUrl: `https://embed.cinelite.wtf/${p}/${id}${epPath}`, sourceUrl: 'https://embed.cinelite.wtf/', sourceHost: 'embed.cinelite.wtf', kind: 'iframe', quality: 'Auto' },
-    { id: `srv-tm-ar-${id}`, label: 'Mirror · ArrowTV HD', embedUrl: `https://arrowtv.net/watch/${p}/${id}${epPath}`, sourceUrl: 'https://arrowtv.net/', sourceHost: 'arrowtv.net', kind: 'iframe', quality: 'Auto' },
-    { id: `srv-tm-1t-${id}`, label: 'Mirror · 1Tube HD', embedUrl: `https://www.1tube.org/watch/${p}/${id}${epPath}`, sourceUrl: 'https://www.1tube.org/', sourceHost: '1tube.org', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-vsto-${id}`, label: 'Mirror · VidSrc.to HD', embedUrl: `https://vidsrc.to/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vidsrc.to/', sourceHost: 'vidsrc.to', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-cl-${id}`, label: 'Mirror · CineLite Backup', embedUrl: `https://embed.cinelite.st/${p}/${id}${epPath}`, sourceUrl: 'https://embed.cinelite.st/', sourceHost: 'embed.cinelite.st', kind: 'iframe', quality: 'Auto' },
+    { id: `srv-tm-clw-${id}`, label: 'Mirror · CineLite Alt', embedUrl: `https://embed.cinelite.wtf/${p}/${id}${epPath}`, sourceUrl: 'https://embed.cinelite.wtf/', sourceHost: 'embed.cinelite.wtf', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-ae-${id}`, label: 'Mirror · AutoEmbed', embedUrl: isSeries ? `https://autoembed.me/tv/tmdb/${id}${epDash}` : `https://autoembed.me/movie/tmdb/${id}`, sourceUrl: 'https://autoembed.me/', sourceHost: 'autoembed.me', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-va-${id}`, label: 'Mirror · MeowTV HD', embedUrl: `https://vaplayer.ru/embed/${p}/${id}${epPath}`, sourceUrl: 'https://vaplayer.ru/', sourceHost: 'vaplayer.ru', kind: 'iframe', quality: 'Auto' },
     { id: `srv-tm-vr-${id}`, label: 'Mirror · VidRift HD', embedUrl: `https://embed.vidrift.net/embed/${p}/${id}${epPath}`, sourceUrl: 'https://embed.vidrift.net/', sourceHost: 'embed.vidrift.net', kind: 'iframe', quality: 'Auto' },

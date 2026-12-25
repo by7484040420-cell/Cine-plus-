@@ -8231,15 +8231,6 @@ async function startServer() {
             quality: '1080p',
           },
           {
-            id: `srv-tp-arrowtv-${cleanId}`,
-            label: 'ArrowTV · Watch Series HD',
-            embedUrl: `${arrowOrigin}/watch/tv/${cleanId}/1/1`,
-            sourceUrl: `${arrowOrigin}/watch/tv/${cleanId}/1/1`,
-            sourceHost: new URL(arrowOrigin).hostname,
-            kind: 'iframe',
-            quality: '1080p',
-          },
-          {
             id: `srv-tp-vidsrc-${cleanId}`,
             label: 'VidSrc · Backup Series HD',
             embedUrl: `https://vidsrc.to/embed/tv/${cleanId}`,
@@ -8314,15 +8305,6 @@ async function startServer() {
             quality: '1080p',
           },
           {
-            id: `srv-tp-arrowtv-${cleanId}`,
-            label: 'ArrowTV · Watch HD Player',
-            embedUrl: `${arrowOrigin}/watch/movie/${cleanId}`,
-            sourceUrl: `${arrowOrigin}/watch/movie/${cleanId}`,
-            sourceHost: new URL(arrowOrigin).hostname,
-            kind: 'iframe',
-            quality: '1080p',
-          },
-          {
             id: `srv-tp-vidsrc-${cleanId}`,
             label: 'VidSrc · Backup Mirror HD',
             embedUrl: `https://vidsrc.to/embed/movie/${cleanId}`,
@@ -8383,24 +8365,6 @@ async function startServer() {
             embedUrl: `https://embed.cinelite.wtf/tv/${cleanId}/1/1`,
             sourceUrl: `https://embed.cinelite.wtf/tv/${cleanId}/1/1`,
             sourceHost: 'embed.cinelite.wtf',
-            kind: 'iframe',
-            quality: '1080p',
-          },
-          {
-            id: `srv-tmdb-1tube-${cleanId}`,
-            label: '1Tube · Series Backup HD',
-            embedUrl: `https://www.1tube.org/watch/tv/${cleanId}/1/1`,
-            sourceUrl: `https://www.1tube.org/watch/tv/${cleanId}/1/1`,
-            sourceHost: '1tube.org',
-            kind: 'iframe',
-            quality: '1080p',
-          },
-          {
-            id: `srv-tmdb-arrowtv-${cleanId}`,
-            label: 'ArrowTV · Fast Series HD',
-            embedUrl: `https://arrowtv.net/watch/tv/${cleanId}/1/1`,
-            sourceUrl: `https://arrowtv.net/watch/tv/${cleanId}/1/1`,
-            sourceHost: 'arrowtv.net',
             kind: 'iframe',
             quality: '1080p',
           },
@@ -8475,24 +8439,6 @@ async function startServer() {
             embedUrl: `https://embed.cinelite.wtf/movie/${cleanId}`,
             sourceUrl: `https://embed.cinelite.wtf/movie/${cleanId}`,
             sourceHost: 'embed.cinelite.wtf',
-            kind: 'iframe',
-            quality: '1080p',
-          },
-          {
-            id: `srv-tmdb-1tube-${cleanId}`,
-            label: '1Tube · Backup HD',
-            embedUrl: `https://www.1tube.org/watch/movie/${cleanId}`,
-            sourceUrl: `https://www.1tube.org/watch/movie/${cleanId}`,
-            sourceHost: '1tube.org',
-            kind: 'iframe',
-            quality: '1080p',
-          },
-          {
-            id: `srv-tmdb-arrowtv-${cleanId}`,
-            label: 'ArrowTV · Fast HD Player',
-            embedUrl: `https://arrowtv.net/watch/movie/${cleanId}`,
-            sourceUrl: `https://arrowtv.net/watch/movie/${cleanId}`,
-            sourceHost: 'arrowtv.net',
             kind: 'iframe',
             quality: '1080p',
           },
@@ -18626,7 +18572,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                       existingSrvs.some((s) => /\/tv\/|\/series\//i.test(s.embedUrl || ''));
                     const sandboxSafeSrvs = cleanImdb
                       ? buildThirdPartyStreamingMirrors(cleanImdb, isSeries)
-                          .filter((m) => /embed\.cinelite\.(?:st|wtf)|vaplayer\.ru|autoembed\.me|framextv\.|vidsrc\.to|hnembed\.cc|arrowtv\.|vidprime\.top|vidfast\.vc/i.test(m.embedUrl))
+                          .filter((m) => /embed\.cinelite\.(?:st|wtf)|vaplayer\.ru|autoembed\.me|framextv\.|vidsrc\.to|hnembed\.cc|vidprime\.top|vidfast\.vc/i.test(m.embedUrl))
                           .map((m) => ({
                             id: m.id,
                             label: m.label,
@@ -18637,7 +18583,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                             quality: m.quality || 'HD',
                           }))
                       : [];
-                    const deadHostRe = /(?:youtube(?:-nocookie)?\.com|youtu\.be|rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|vidsrc\.me|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz|streams\.theneozen\.com|embed\.vidrift\.net|2embed\.cc)/i;
+                    const deadHostRe = /(?:youtube(?:-nocookie)?\.com|youtu\.be|rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|vidsrc\.me|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz|streams\.theneozen\.com|embed\.vidrift\.net|2embed\.cc|arrowtv\.net\/(?:watch|embed)\/|1tube\.org\/watch\/)/i;
                     const legacyScraperRe = /^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i;
                     const canonServer = (s: SharedVideoRecord['servers'][number]) => {
                       let url = (s.embedUrl || '').trim();
@@ -18646,9 +18592,6 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
                       }
                       if (/^https?:\/\/(?:www\.)?vidfast\.pro\b/i.test(url)) {
                         url = url.replace(/vidfast\.pro/i, 'vidfast.vc');
-                      }
-                      if (/^https?:\/\/(?:www\.)?arrowtv\.net\/embed\//i.test(url)) {
-                        url = url.replace(/arrowtv\.net\/embed\//i, 'arrowtv.net/watch/');
                       }
                       if (/^https?:\/\/(?:www\.)?hdplay4u\.tv\b/i.test(url)) {
                         url = url.replace(/hdplay4u\.tv/i, 'hdplay4u.net');
@@ -23988,12 +23931,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         if (catalogLen > 0) {
           const indicesToCheck: number[] = [];
           const seenIdx = new Set<number>();
-          const deadOrWeakRe = /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|vidsrc\.me|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz|streams\.theneozen\.com|embed\.vidrift\.net|2embed\.cc)/i;
+          const deadOrWeakRe = /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|vidsrc\.me|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|rozgarlelo\.modiplay\.xyz|streams\.theneozen\.com|embed\.vidrift\.net|2embed\.cc|arrowtv\.net\/(?:watch|embed)\/|1tube\.org\/watch\/)/i;
           const canonMirrorUrl = (rawU: string): string => {
             let u = (rawU || '').trim();
             if (/^https?:\/\/(?:www\.)?vidcore\.net\b/i.test(u)) u = u.replace(/vidcore\.net/i, 'vidcore.io');
             if (/^https?:\/\/(?:www\.)?vidfast\.pro\b/i.test(u)) u = u.replace(/vidfast\.pro/i, 'vidfast.vc');
-            if (/^https?:\/\/(?:www\.)?arrowtv\.net\/embed\//i.test(u)) u = u.replace(/arrowtv\.net\/embed\//i, 'arrowtv.net/watch/');
             if (/^https?:\/\/(?:www\.)?hdplay4u\.tv\b/i.test(u)) u = u.replace(/hdplay4u\.tv/i, 'hdplay4u.net');
             if (/^https?:\/\/(?:www\.)?hdplay4u\.net\/(?:movie|embed)\/(tt\d+)/i.test(u)) {
               u = u.replace(/hdplay4u\.net\/(?:movie|embed)\/(tt\d+)/i, 'hdplay4u.net/$1');

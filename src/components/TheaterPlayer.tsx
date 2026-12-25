@@ -671,8 +671,13 @@ export function TheaterPlayer({
     const safeUnique = isLiveSportsMatch
       ? unique
       : (() => {
-          const noFilmyFly = unique.filter((s) => !/\/api\/filmyfly\/|filmyfly\./i.test(`${s.embedUrl || ''} ${s.sourceHost || ''}`));
-          const pool = noFilmyFly.length > 0 ? noFilmyFly : unique;
+          const cleanEmbedPool = unique.filter(
+            (s) =>
+              !/\/api\/filmyfly\/|filmyfly\.|arrowtv\.net\/(?:watch|embed)\/|1tube\.org\/watch\//i.test(
+                `${s.embedUrl || ''} ${s.sourceHost || ''}`
+              ) && !/\[SAMPLE\]/i.test(String(s.label || ''))
+          );
+          const pool = cleanEmbedPool.length > 0 ? cleanEmbedPool : unique;
           const hindiSafe = pool.filter((s) => isHindiSafeServer(s));
           return hindiSafe.length > 0 ? hindiSafe : pool;
         })();
