@@ -3669,6 +3669,9 @@ export default function App() {
         const aIsDm = a.id.startsWith('dm-') ? 1 : 0;
         const bIsDm = b.id.startsWith('dm-') ? 1 : 0;
         if (aIsDm !== bIsDm) return aIsDm - bIsDm;
+        const aPlayable = hasDirectExternalServer(a) ? 1 : 0;
+        const bPlayable = hasDirectExternalServer(b) ? 1 : 0;
+        if (aPlayable !== bPlayable) return bPlayable - aPlayable;
         const aPosterRank = hasDirectHttpsPoster(a) ? 2 : a.posterUrl ? 1 : 0;
         const bPosterRank = hasDirectHttpsPoster(b) ? 2 : b.posterUrl ? 1 : 0;
         if (aPosterRank !== bPosterRank) return bPosterRank - aPosterRank;
@@ -3677,9 +3680,11 @@ export default function App() {
         return String(b.addedAt || '').localeCompare(String(a.addedAt || ''));
       });
 
+    const kingLatest = newMovies.find((v) => /^king\b/i.test(v.title) && inferYearNum(v.year, v.title) >= 2026);
     const avengers = newMovies.find((v) => /avengers[:\s]+doomsday/i.test(v.title));
     const picks: VideoItem[] = [];
-    if (avengers) picks.push(avengers);
+    if (kingLatest) picks.push(kingLatest);
+    if (avengers && !picks.some((p) => p.id === avengers.id)) picks.push(avengers);
     for (const candidate of newMovies) {
       if (!picks.some((p) => p.id === candidate.id)) {
         picks.push(candidate);

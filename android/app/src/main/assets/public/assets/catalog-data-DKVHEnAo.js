@@ -39573,21 +39573,60 @@ var bundledCinemaSnapshot_default = {
 			"category": "Series",
 			"duration": "Full Series",
 			"channel": "FilmyFly · 4K",
-			"servers": [{
-				"id": "srv-ff-ff-2097292279901755761",
-				"label": "Server 1 · FilmyFly Direct (4K)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-2097292279901755761&title=Matka%20King%20S01%20(2026)%20Hindi",
-				"sourceUrl": "https://www.filmyfly.gifts/2026/08/matka-king-s01-2026-hindi-web-series-download.html",
-				"sourceHost": "filmyfly",
-				"kind": "video",
-				"quality": "4K"
-			}],
+			"servers": [
+				{
+					"id": "srv-cl-tt16997004",
+					"label": "Mirror · CineLite HD",
+					"embedUrl": "https://embed.cinelite.st/tv/tt16997004/1/1",
+					"sourceUrl": "https://embed.cinelite.st/",
+					"sourceHost": "embed.cinelite.st",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-vpr-tt16997004",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/tt16997004/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt16997004/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ftv-tt16997004",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/tv/tt16997004/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt16997004/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-clw-tt16997004",
+					"label": "Mirror · CineLite Backup",
+					"embedUrl": "https://embed.cinelite.wtf/tv/tt16997004/1/1",
+					"sourceUrl": "https://embed.cinelite.wtf/",
+					"sourceHost": "embed.cinelite.wtf",
+					"kind": "iframe",
+					"quality": "Auto"
+				},
+				{
+					"id": "srv-ff-ff-2097292279901755761",
+					"label": "Server 1 · FilmyFly Direct (4K)",
+					"embedUrl": "/api/filmyfly/stream?id=ff-2097292279901755761&title=Matka%20King%20S01%20(2026)%20Hindi",
+					"sourceUrl": "https://www.filmyfly.gifts/2026/08/matka-king-s01-2026-hindi-web-series-download.html",
+					"sourceHost": "filmyfly",
+					"kind": "video",
+					"quality": "4K"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5011.png",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Matka King S01 (2026) Hindi Completed Web Series HEVC ESub Download — Watch & download 4K fast direct stream inside CinePulse.",
 			"addedAt": "2026-08-11",
-			"published": true
+			"published": true,
+			"imdbId": "tt16997004"
 		},
 		{
 			"id": "ff-4660181086589671724",

@@ -2,7 +2,7 @@ import { n as __exportAll } from "./rolldown-runtime-Cl9McFps.js";
 import { n as require_client, r as require_react, t as require_jsx_runtime } from "./vendor-react-CrEe3FCe.js";
 import { $ as LogIn, A as RotateCw, At as CircleCheck, B as PhoneIncoming, Bt as Activity, C as ShieldCheck, Ct as Database, D as Server, Dt as Clock, E as Settings, Et as CloudUpload, F as Plus, Ft as Check, G as Music, H as Pause, I as Play, It as Bookmark, J as Mic, K as Monitor, L as PictureInPicture2, Lt as Bell, M as Rocket, Mt as ChevronRight, N as RefreshCw, Nt as ChevronLeft, O as Send, Ot as Clapperboard, P as Radio, Pt as ChevronDown, Q as Maximize2, R as Phone, Rt as ArrowRight, S as ShieldOff, St as Download, T as Share2, Tt as Copy, U as PanelRightOpen, V as PenLine, W as PanelRightClose, X as MessageCircle, Y as MicOff, Z as Megaphone, _ as Star, _t as FilePlay, a as VolumeX, at as House, b as Slash, bt as ExternalLink, c as VideoOff, ct as HardDriveDownload, d as Upload, dt as GraduationCap, et as Lock, f as Tv, ft as Gift, g as Sun, gt as FileText, h as Trash2, ht as Film, i as WifiOff, it as Languages, j as RotateCcw, jt as ChevronUp, k as Search, kt as CircleX, l as Users, lt as GripHorizontal, m as TriangleAlert, mt as Flag, n as X, nt as Link2, o as Volume2, ot as Heart, p as Trophy, pt as Gauge, q as Minimize2, r as Wifi, rt as LayoutGrid, s as Video, st as HardDrive, t as Zap, tt as LoaderCircle, u as UserPlus, ut as Globe, v as Sparkles, vt as Eye, w as ShieldAlert, wt as Crown, x as SkipForward, xt as Expand, y as SlidersHorizontal, yt as EyeOff, z as PhoneOff, zt as ArrowLeft } from "./vendor-ui-CSt3a7Rl.js";
 import { t as Hls } from "./hls-BlpZtCLe.js";
-import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-MfUI9bKp.js";
+import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-DKVHEnAo.js";
 // \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
@@ -1082,6 +1082,41 @@ function resolveMediaUrl(url) {
 		}
 	}
 	return url;
+}
+async function searchCinemetaExactImdbFallback(rawTitle, expectedYear, isSeriesHint = false) {
+	const cleanTitle = (rawTitle || "").replace(/\b(?:s\d{1,2}(?:e\d{1,2})?|season\s*\d+|completed?|web\s*series|hindi|dubbed?|bollywood|hdcam|hqcam|hevc|esub|clean|hdtc|full\s*movie|full\s*series|4k|1080p|720p|480p|dual\s*audio|multi\s*audio)\b/gi, " ").replace(/\(\s*\d{4}\s*\)/g, " ").replace(/[^a-zA-Z0-9\s:.-]+/g, " ").replace(/\s{2,}/g, " ").trim();
+	if (cleanTitle.length < 2) return null;
+	const order = isSeriesHint ? ["series", "movie"] : ["movie", "series"];
+	const wantYear = (expectedYear || "").match(/\b(19\d{2}|20\d{2})\b/)?.[1] ?? "";
+	for (const kind of order) try {
+		const url = `https://v3-cinemeta.strem.io/catalog/${kind}/top/search=${encodeURIComponent(cleanTitle)}.json`;
+		const res = await fetch(url, { signal: AbortSignal.timeout(5500) });
+		if (!res.ok) continue;
+		const data = await res.json();
+		const exact = (Array.isArray(data.metas) ? data.metas : []).find((m) => {
+			const imdb = String(m.imdb_id || m.id || "").trim().toLowerCase();
+			if (!/^tt\d{6,10}$/.test(imdb)) return false;
+			const mName = String(m.name || "").trim();
+			if (!isStrictTitleMatch(cleanTitle, mName)) return false;
+			if (wantYear && m.releaseInfo) {
+				const mYear = String(m.releaseInfo).match(/\b(19\d{2}|20\d{2})\b/)?.[1];
+				if (mYear && Math.abs(Number(mYear) - Number(wantYear)) > 1) return false;
+			}
+			return true;
+		});
+		if (exact) {
+			const imdbId = String(exact.imdb_id || exact.id).trim().toLowerCase();
+			const isSeries = kind === "series" || exact.type === "series";
+			const mirrors = buildVerifiedMovieMirrors(imdbId, isSeries, "1", "1", false).filter((srv) => !/(?:vidfast\.vc|vidcore\.io|netplayz\.top|rivestream\.app|rivo\.st)/i.test(srv.embedUrl));
+			return {
+				imdbId,
+				isSeries,
+				title: String(exact.name || cleanTitle),
+				servers: mirrors
+			};
+		}
+	} catch {}
+	return null;
 }
 async function fetchDirectHdPlayFallback(options) {
 	const localBase = getNativeLocalStreamBaseUrl();
@@ -17744,12 +17779,40 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		const tryHdPlayClientFallback = async (forceSwitch) => {
 			const cleanTitle = normalizeMovieSearchTitle(sanitizeDisplayTitle(targetVideoTitle));
 			if (cleanTitle.length < 2) return false;
-			const [directHp, iaMirrors] = await Promise.all([fetchDirectHdPlayFallback({
-				q: cleanTitle,
-				page: 1,
-				preferDirectEmbeds: true
-			}), searchArchiveHindiDirectFallback(cleanTitle, 3)]);
+			const isSeriesGuess = /\b(?:series|season|s\d{1,2}|ep(?:isode)?)\b/i.test(`${video.category || ""} ${targetVideoTitle}`);
+			const [directHp, iaMirrors, cinemetaHit] = await Promise.all([
+				fetchDirectHdPlayFallback({
+					q: cleanTitle,
+					page: 1,
+					preferDirectEmbeds: true
+				}),
+				searchArchiveHindiDirectFallback(cleanTitle, 3),
+				searchCinemetaExactImdbFallback(targetVideoTitle, video.year, isSeriesGuess)
+			]);
 			if (activeVideoIdRef.current !== targetVideoId) return false;
+			if (cinemetaHit && cinemetaHit.servers.length > 0) {
+				const cmServers = cinemetaHit.servers.map((srv) => ({
+					...srv,
+					id: `srv-cm-${srv.id}`
+				})).filter((srv) => isHindiSafeServer(srv));
+				if (cmServers.length > 0) {
+					setResolvedServers((prev) => {
+						const map = /* @__PURE__ */ new Map();
+						for (const s of prev) map.set(s.embedUrl, s);
+						for (const s of cmServers) if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+						return Array.from(map.values());
+					});
+					if (forceSwitch) {
+						const firstCm = cmServers.find((x) => !autoBlockedIdsRef.current.has(x.id) && !autoBlockedIdsRef.current.has(x.embedUrl)) ?? cmServers[0];
+						if (firstCm) {
+							setSelectedServerId(firstCm.id);
+							setEmbedBlocked(false);
+							setFallbackNotice(`Loaded verified IMDb mirrors for ${cinemetaHit.title}.`);
+							return true;
+						}
+					}
+				}
+			}
 			const altServers = [...(directHp.items ?? []).filter((hp) => !isNonMovieTrailerOrNewsTitle(hp.title) && !/\b(song|ost|jukebox|shemaroo|lyrical|audio\s*song|video\s*song)\b/i.test(hp.title || "") && isSameMovieIdentity(hp.title, targetVideoTitle, {
 				targetYear: video.year,
 				candidateYear: hp.year,
@@ -82343,6 +82406,9 @@ function App() {
 			const aIsDm = a.id.startsWith("dm-") ? 1 : 0;
 			const bIsDm = b.id.startsWith("dm-") ? 1 : 0;
 			if (aIsDm !== bIsDm) return aIsDm - bIsDm;
+			const aPlayable = hasDirectExternalServer(a) ? 1 : 0;
+			const bPlayable = hasDirectExternalServer(b) ? 1 : 0;
+			if (aPlayable !== bPlayable) return bPlayable - aPlayable;
 			const aPosterRank = hasDirectHttpsPoster(a) ? 2 : a.posterUrl ? 1 : 0;
 			const bPosterRank = hasDirectHttpsPoster(b) ? 2 : b.posterUrl ? 1 : 0;
 			if (aPosterRank !== bPosterRank) return bPosterRank - aPosterRank;
@@ -82350,9 +82416,11 @@ function App() {
 			if (yDiff !== 0) return yDiff;
 			return String(b.addedAt || "").localeCompare(String(a.addedAt || ""));
 		});
+		const kingLatest = newMovies.find((v) => /^king\b/i.test(v.title) && inferYearNum(v.year, v.title) >= 2026);
 		const avengers = newMovies.find((v) => /avengers[:\s]+doomsday/i.test(v.title));
 		const picks = [];
-		if (avengers) picks.push(avengers);
+		if (kingLatest) picks.push(kingLatest);
+		if (avengers && !picks.some((p) => p.id === avengers.id)) picks.push(avengers);
 		for (const candidate of newMovies) {
 			if (!picks.some((p) => p.id === candidate.id)) picks.push(candidate);
 			if (picks.length >= 6) break;

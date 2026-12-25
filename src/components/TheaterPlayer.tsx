@@ -86,6 +86,7 @@ import {
   resolveMediaUrl,
   sanitizeEmbedServers,
   searchArchiveHindiDirectFallback,
+  searchCinemetaExactImdbFallback,
   setNativeImmersiveMode,
 } from '../utils/appRuntime.ts';
 import {
@@ -1412,11 +1413,45 @@ export function TheaterPlayer({
       const tryHdPlayClientFallback = async (forceSwitch: boolean): Promise<boolean> => {
         const cleanTitle = normalizeMovieSearchTitle(sanitizeDisplayTitle(targetVideoTitle));
         if (cleanTitle.length < 2) return false;
-        const [directHp, iaMirrors] = await Promise.all([
+        const isSeriesGuess = /\b(?:series|season|s\d{1,2}|ep(?:isode)?)\b/i.test(`${video.category || ''} ${targetVideoTitle}`);
+        const [directHp, iaMirrors, cinemetaHit] = await Promise.all([
           fetchDirectHdPlayFallback({ q: cleanTitle, page: 1, preferDirectEmbeds: true }),
           searchArchiveHindiDirectFallback(cleanTitle, 3),
+          searchCinemetaExactImdbFallback(targetVideoTitle, video.year, isSeriesGuess),
         ]);
         if (activeVideoIdRef.current !== targetVideoId) return false;
+        if (cinemetaHit && cinemetaHit.servers.length > 0) {
+          const cmServers = cinemetaHit.servers
+            .map((srv) => ({
+              ...srv,
+              id: `srv-cm-${srv.id}`,
+            }))
+            .filter((srv) => isHindiSafeServer(srv));
+          if (cmServers.length > 0) {
+            setResolvedServers((prev) => {
+              const map = new Map<string, EmbedServer>();
+              for (const s of prev) map.set(s.embedUrl, s);
+              for (const s of cmServers) {
+                if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+              }
+              return Array.from(map.values());
+            });
+            if (forceSwitch) {
+              const firstCm =
+                cmServers.find(
+                  (x) =>
+                    !autoBlockedIdsRef.current.has(x.id) &&
+                    !autoBlockedIdsRef.current.has(x.embedUrl)
+                ) ?? cmServers[0];
+              if (firstCm) {
+                setSelectedServerId(firstCm.id);
+                setEmbedBlocked(false);
+                setFallbackNotice(`Loaded verified IMDb mirrors for ${cinemetaHit.title}.`);
+                return true;
+              }
+            }
+          }
+        }
         const matchedHpItems = (directHp.items ?? []).filter(
           (hp) =>
             !isNonMovieTrailerOrNewsTitle(hp.title) && !/\b(song|ost|jukebox|shemaroo|lyrical|audio\s*song|video\s*song)\b/i.test(hp.title || "") &&
