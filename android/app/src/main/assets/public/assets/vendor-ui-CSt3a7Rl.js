@@ -1536,6 +1536,26 @@ var ShieldCheck = createLucideIcon("shield-check", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ShieldOff = createLucideIcon("shield-off", [
+	["path", {
+		d: "m2 2 20 20",
+		key: "1ooewy"
+	}],
+	["path", {
+		d: "M5 5a1 1 0 0 0-1 1v7c0 5 3.5 7.5 7.67 8.94a1 1 0 0 0 .67.01c2.35-.82 4.48-1.97 5.9-3.71",
+		key: "1jlk70"
+	}],
+	["path", {
+		d: "M9.309 3.652A12.252 12.252 0 0 0 11.24 2.28a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1v7a9.784 9.784 0 0 1-.08 1.264",
+		key: "18rp1v"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var SkipForward = createLucideIcon("skip-forward", [["path", {
 	d: "M21 4v16",
 	key: "7j8fe9"
@@ -2020,4 +2040,4 @@ var Zap = createLucideIcon("zap", [["path", {
 	d: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
 	key: "1xq2db"
 }]]);
-export { Lock as $, RotateCcw as A, ChevronUp as At, PenLine as B, ShieldAlert as C, Crown as Ct, Send as D, Clapperboard as Dt, Server as E, Clock as Et, Play as F, Bookmark as Ft, Monitor as G, PanelRightOpen as H, PictureInPicture2 as I, Bell as It, MicOff as J, Minimize2 as K, Phone as L, ArrowRight as Lt, RefreshCw as M, ChevronLeft as Mt, Radio as N, ChevronDown as Nt, Search as O, CircleX as Ot, Plus as P, Check as Pt, LogIn as Q, PhoneOff as R, ArrowLeft as Rt, ShieldCheck as S, Database as St, Settings as T, CloudUpload as Tt, PanelRightClose as U, Pause as V, Music as W, Megaphone as X, MessageCircle as Y, Maximize2 as Z, Star as _, Eye as _t, VolumeX as a, Heart as at, Slash as b, Expand as bt, VideoOff as c, GripHorizontal as ct, Upload as d, Gift as dt, LoaderCircle as et, Tv as f, Gauge as ft, Sun as g, FilePlay as gt, Trash2 as h, FileText as ht, WifiOff as i, House as it, Rocket as j, ChevronRight as jt, RotateCw as k, CircleCheck as kt, Users as l, Globe as lt, TriangleAlert as m, Film as mt, X as n, LayoutGrid as nt, Volume2 as o, HardDrive as ot, Trophy as p, Flag as pt, Mic as q, Wifi as r, Languages as rt, Video as s, HardDriveDownload as st, Zap as t, Link2 as tt, UserPlus as u, GraduationCap as ut, Sparkles as v, EyeOff as vt, Share2 as w, Copy as wt, SkipForward as x, Download as xt, SlidersHorizontal as y, ExternalLink as yt, PhoneIncoming as z, Activity as zt };
+export { LogIn as $, RotateCw as A, CircleCheck as At, PhoneIncoming as B, Activity as Bt, ShieldCheck as C, Database as Ct, Server as D, Clock as Dt, Settings as E, CloudUpload as Et, Plus as F, Check as Ft, Music as G, Pause as H, Play as I, Bookmark as It, Mic as J, Monitor as K, PictureInPicture2 as L, Bell as Lt, Rocket as M, ChevronRight as Mt, RefreshCw as N, ChevronLeft as Nt, Send as O, Clapperboard as Ot, Radio as P, ChevronDown as Pt, Maximize2 as Q, Phone as R, ArrowRight as Rt, ShieldOff as S, Download as St, Share2 as T, Copy as Tt, PanelRightOpen as U, PenLine as V, PanelRightClose as W, MessageCircle as X, MicOff as Y, Megaphone as Z, Star as _, FilePlay as _t, VolumeX as a, House as at, Slash as b, ExternalLink as bt, VideoOff as c, HardDriveDownload as ct, Upload as d, GraduationCap as dt, Lock as et, Tv as f, Gift as ft, Sun as g, FileText as gt, Trash2 as h, Film as ht, WifiOff as i, Languages as it, RotateCcw as j, ChevronUp as jt, Search as k, CircleX as kt, Users as l, GripHorizontal as lt, TriangleAlert as m, Flag as mt, X as n, Link2 as nt, Volume2 as o, Heart as ot, Trophy as p, Gauge as pt, Minimize2 as q, Wifi as r, LayoutGrid as rt, Video as s, HardDrive as st, Zap as t, LoaderCircle as tt, UserPlus as u, Globe as ut, Sparkles as v, Eye as vt, ShieldAlert as w, Crown as wt, SkipForward as x, Expand as xt, SlidersHorizontal as y, EyeOff as yt, PhoneOff as z, ArrowLeft as zt };

@@ -15,7 +15,7 @@ import { deduplicateCinemaItems, getCanonicalMovieTitleKey } from './src/utils/m
 import { hasExplicitHindiTag, isExplicitlyNonHindi, isHindiCinemaVideo, isHindiSafeServer, isNonMovieTrailerOrNewsTitle, isStrictNewTrendingMovie } from './src/utils/brandSanitizer.ts';
 import { isSameMovieIdentity, isStrictTitleMatch, normalizeMovieSearchTitle } from './src/utils/titleMatch.ts';
 import { detectStreamCodecTag } from './src/utils/codecCapabilities.ts';
-import { CINEPULSE_PROVIDER_INVENTORY } from './src/utils/providerRegistry.ts';
+import { CINEPULSE_PROVIDER_INVENTORY, listDynamicProviderPlugins, validateProviderPluginConfig } from './src/utils/providerRegistry.ts';
 
 const PARTY_UPLOAD_DIR = path.join(os.tmpdir(), 'openframe-party-media');
 const MAX_PARTY_UPLOAD_BYTES = 180 * 1024 * 1024;
@@ -22886,6 +22886,242 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       lastSourceSummary: sharedState.autoIngest?.lastSourceSummary ?? '',
       timestamp: Date.now(),
     });
+  });
+
+  // Automated Provider Quality Control (QC) Engine — controlled intervals, no credential leaks
+  interface ProviderQcProbeResult {
+    url: string;
+    host: string;
+    httpStatus: number;
+    latencyMs: number;
+    xFrameOptions: string;
+    cspFrameAncestors: string;
+    iframeBlocked: boolean;
+    reachable: boolean;
+    failureReason: string | null;
+    checkedAt: number;
+  }
+  interface ProviderQcRecord {
+    providerId: string;
+    name: string;
+    category: string;
+    authorizationStatus: string;
+    authorizationRequirements: string;
+    webCompatibility: string;
+    androidCompatibility: string;
+    formats: string[];
+    healthStatus: 'healthy' | 'degraded' | 'blocked_iframe' | 'unreachable' | 'unprobed';
+    lastVerifiedAt: number | null;
+    startupLatencyMs: number | null;
+    successRatePct: number | null;
+    totalSamples: number;
+    failureReason: string | null;
+    probes: ProviderQcProbeResult[];
+  }
+  let providerQcCache: { lastRunAt: number | null; running: boolean; records: ProviderQcRecord[] } = {
+    lastRunAt: null,
+    running: false,
+    records: [],
+  };
+  let lastManualQcAt = 0;
+
+  async function probeProviderPublicUrl(url: string): Promise<ProviderQcProbeResult> {
+    const t0 = Date.now();
+    let host = url;
+    try {
+      host = new URL(url).hostname;
+    } catch {}
+    try {
+      const resp = await fetch(url, {
+        method: 'GET',
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36',
+        },
+        signal: AbortSignal.timeout(4500),
+      });
+      const xfo = (resp.headers.get('x-frame-options') || '').trim();
+      const cspRaw = resp.headers.get('content-security-policy') || '';
+      const cspFa = (cspRaw.match(/frame-ancestors[^;]*/i)?.[0] || '').trim();
+      const iframeBlocked =
+        /^(deny|sameorigin)$/i.test(xfo) ||
+        /frame-ancestors\s+['"]?(none|self)['"]?/i.test(cspFa);
+      // Cancel body immediately so QC uses minimal bandwidth
+      try {
+        await resp.body?.cancel();
+      } catch {}
+      const reachable = resp.status >= 200 && resp.status < 400;
+      return {
+        url,
+        host,
+        httpStatus: resp.status,
+        latencyMs: Date.now() - t0,
+        xFrameOptions: xfo || '-',
+        cspFrameAncestors: cspFa || '-',
+        iframeBlocked,
+        reachable,
+        failureReason: !reachable
+          ? `HTTP ${resp.status}${iframeBlocked ? ' + iframe blocked' : ''}`
+          : iframeBlocked
+          ? `Iframe blocked (${xfo || cspFa})`
+          : null,
+        checkedAt: Date.now(),
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Network error';
+      return {
+        url,
+        host,
+        httpStatus: 0,
+        latencyMs: Date.now() - t0,
+        xFrameOptions: '-',
+        cspFrameAncestors: '-',
+        iframeBlocked: false,
+        reachable: false,
+        failureReason: /abort|timeout/i.test(msg) ? 'Timeout (>4.5s)' : msg.slice(0, 80),
+        checkedAt: Date.now(),
+      };
+    }
+  }
+
+  async function runProviderQualityCheck(): Promise<ProviderQcRecord[]> {
+    if (providerQcCache.running) return providerQcCache.records;
+    providerQcCache.running = true;
+    try {
+      const records: ProviderQcRecord[] = [];
+      for (const provider of CINEPULSE_PROVIDER_INVENTORY) {
+        const probeUrls = Array.isArray(provider.probeUrls) ? provider.probeUrls.slice(0, 12) : [];
+        const probes = probeUrls.length
+          ? await Promise.all(probeUrls.map((u) => probeProviderPublicUrl(u)))
+          : [];
+        const matchedBrain = provider.healthHosts
+          .map((h) => streamBrainHostStats.get(h.toLowerCase()))
+          .filter((x): x is NonNullable<typeof x> => Boolean(x));
+        const okSamples = matchedBrain.reduce((sum, x) => sum + (x.ok || 0), 0);
+        const failSamples = matchedBrain.reduce((sum, x) => sum + (x.fail || 0), 0);
+        const totalSamples = okSamples + failSamples;
+        const successRatePct = totalSamples > 0 ? Math.round((okSamples / totalSamples) * 100) : null;
+        const brainLatency = matchedBrain.length
+          ? Math.round(matchedBrain.reduce((sum, x) => sum + (x.avgLatencyMs || 0), 0) / matchedBrain.length)
+          : null;
+        const reachableProbes = probes.filter((p) => p.reachable);
+        const unblockedProbes = probes.filter((p) => p.reachable && !p.iframeBlocked);
+        const avgProbeLatency = reachableProbes.length
+          ? Math.round(reachableProbes.reduce((sum, p) => sum + p.latencyMs, 0) / reachableProbes.length)
+          : null;
+        let healthStatus: ProviderQcRecord['healthStatus'] = 'unprobed';
+        let failureReason: string | null = null;
+        if (probes.length > 0) {
+          if (provider.authorizationStatus === 'iframe_blocked' || (reachableProbes.length > 0 && unblockedProbes.length === 0 && provider.playbackKind === 'iframe')) {
+            healthStatus = 'blocked_iframe';
+            failureReason = probes.find((p) => p.failureReason)?.failureReason || 'Iframe embedding blocked by HTTP header';
+          } else if (reachableProbes.length === probes.length && unblockedProbes.length === probes.length) {
+            healthStatus = 'healthy';
+          } else if (reachableProbes.length > 0) {
+            healthStatus = 'degraded';
+            const bad = probes.filter((p) => !p.reachable || p.iframeBlocked).map((p) => `${p.host}: ${p.failureReason || 'issue'}`);
+            failureReason = bad.slice(0, 3).join('; ');
+          } else {
+            healthStatus = 'unreachable';
+            failureReason = probes[0]?.failureReason || 'All probes unreachable';
+          }
+        } else if (totalSamples > 0) {
+          healthStatus = failSamples > okSamples ? 'degraded' : 'healthy';
+        }
+        records.push({
+          providerId: provider.id,
+          name: provider.name,
+          category: provider.category,
+          authorizationStatus: provider.authorizationStatus,
+          authorizationRequirements: provider.authorizationRequirements,
+          webCompatibility: provider.webCompatibility,
+          androidCompatibility: provider.androidCompatibility,
+          formats: provider.formats,
+          healthStatus,
+          lastVerifiedAt: probes.length > 0 ? Date.now() : null,
+          startupLatencyMs: avgProbeLatency ?? brainLatency,
+          successRatePct,
+          totalSamples,
+          failureReason,
+          probes,
+        });
+      }
+      providerQcCache = {
+        lastRunAt: Date.now(),
+        running: false,
+        records,
+      };
+      return records;
+    } finally {
+      providerQcCache.running = false;
+    }
+  }
+
+  // Schedule non-blocking QC check shortly after boot and every 15 minutes
+  setTimeout(() => {
+    void runProviderQualityCheck();
+  }, 18_000);
+  setInterval(() => {
+    void runProviderQualityCheck();
+  }, 15 * 60 * 1000);
+
+  app.get('/api/providers/qc', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      running: providerQcCache.running,
+      lastRunAt: providerQcCache.lastRunAt,
+      catalogRevision: sharedState.catalogRevision,
+      buildNumber: sharedState.appRelease.buildNumber,
+      version: sharedState.appRelease.version,
+      dynamicPluginsCount: listDynamicProviderPlugins().length,
+      records: providerQcCache.records.length > 0
+        ? providerQcCache.records
+        : CINEPULSE_PROVIDER_INVENTORY.map((p) => ({
+            providerId: p.id,
+            name: p.name,
+            category: p.category,
+            authorizationStatus: p.authorizationStatus,
+            authorizationRequirements: p.authorizationRequirements,
+            webCompatibility: p.webCompatibility,
+            androidCompatibility: p.androidCompatibility,
+            formats: p.formats,
+            healthStatus: 'unprobed' as const,
+            lastVerifiedAt: null,
+            startupLatencyMs: null,
+            successRatePct: null,
+            totalSamples: 0,
+            failureReason: null,
+            probes: [],
+          })),
+    });
+  });
+
+  app.post('/api/providers/qc/run', async (_req: Request, res: Response) => {
+    const now = Date.now();
+    if (now - lastManualQcAt < 15_000 && providerQcCache.records.length > 0) {
+      res.json({
+        ok: true,
+        cached: true,
+        lastRunAt: providerQcCache.lastRunAt,
+        records: providerQcCache.records,
+      });
+      return;
+    }
+    lastManualQcAt = now;
+    const records = await runProviderQualityCheck();
+    res.json({
+      ok: true,
+      cached: false,
+      lastRunAt: providerQcCache.lastRunAt,
+      records,
+    });
+  });
+
+  // Plug-in validation gate for adding future authorized providers via config
+  app.post('/api/providers/plugins/validate', (req: Request, res: Response) => {
+    const result = validateProviderPluginConfig(req.body ?? {});
+    res.status(result.ok ? 200 : 400).json(result);
   });
 
   // Centralized live provider inventory & health matrix across all existing CinePulse sources

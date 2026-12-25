@@ -13,7 +13,9 @@ import {
   extractApiStreamPath,
   getCanonicalMovieKey,
   getProviderAdapterForServer,
+  isIframeBlockedHost,
   isRemuxEligibleStreamUrl,
+  validateProviderPluginConfig,
 } from '../src/utils/providerRegistry.ts';
 import {
   classifyPlaybackFailure,
@@ -272,4 +274,65 @@ test('Canonical movie key and cloud origin stay aligned across web and APK', () 
   assert.ok(OPENFRAME_BUILD_NUMBER >= 346);
   assert.equal(getCanonicalMovieKey({ id: 'hp4u-tt1234567', imdbId: 'TT1234567', title: 'Foo', year: '2025' }), 'imdb:tt1234567');
   assert.equal(getCanonicalMovieKey({ id: 'x1', title: 'Pushpa 2: The Rule!', year: '2024' }), 'title:pushpa 2 the rule:2024');
+});
+
+test('V5 audit tracks netplayz, rivestream, rivo, cinelite and SmartBrain demotes iframe-blocked hosts', () => {
+  const ids = new Set(CINEPULSE_PROVIDER_INVENTORY.map((p) => p.id));
+  for (const id of ['cinelite', 'netplayz_dir', 'rivestream_dir', 'rivo_dir']) {
+    assert.ok(ids.has(id), `Missing audited provider: ${id}`);
+  }
+  assert.equal(isIframeBlockedHost('https://netplayz.top/'), true);
+  assert.equal(isIframeBlockedHost('https://www.rivestream.app/'), true);
+  assert.equal(isIframeBlockedHost('https://rivo.st/'), true);
+  assert.equal(isIframeBlockedHost('https://vidfast.vc/movie/tt123'), true);
+  assert.equal(isIframeBlockedHost('https://vidcore.io/'), true);
+  assert.equal(isIframeBlockedHost('https://embed.cinelite.st/movie/tt123'), false);
+
+  const ranked = rankAuthorizedSources([
+    { id: 'blocked', label: 'VidFast', embedUrl: 'https://vidfast.vc/movie/tt123', sourceUrl: '', sourceHost: 'vidfast.vc', kind: 'iframe' },
+    { id: 'allowed', label: 'CineLite', embedUrl: 'https://embed.cinelite.st/movie/tt123', sourceUrl: '', sourceHost: 'embed.cinelite.st', kind: 'iframe' },
+  ]);
+  assert.equal(ranked[0].server.id, 'allowed');
+  assert.ok(ranked[1].blockedReason?.includes('iframe'));
+});
+
+test('V5 provider plug-in validator enforces HTTPS, SSRF safety, authorization, and uniqueness', () => {
+  const valid = validateProviderPluginConfig({
+    id: 'licensed_demo',
+    name: 'Licensed Demo Stream',
+    baseUrl: 'https://media.example.org',
+    playbackKind: 'hls',
+    formats: ['HLS', 'MP4'],
+    authorizationStatus: 'public_open',
+    authorizationNotes: 'Public domain licensed catalog API.',
+    identityScheme: 'imdb',
+  });
+  assert.equal(valid.ok, true);
+
+  const badSsrf = validateProviderPluginConfig({
+    id: 'bad_ssrf',
+    name: 'Bad SSRF',
+    baseUrl: 'http://127.0.0.1:8080',
+    playbackKind: 'hls',
+    formats: ['HLS'],
+    authorizationStatus: 'public_open',
+    authorizationNotes: 'Invalid internal test URL.',
+    identityScheme: 'slug',
+  });
+  assert.equal(badSsrf.ok, false);
+  assert.equal(badSsrf.checks.httpsOnly, false);
+  assert.equal(badSsrf.checks.ssrfSafe, false);
+
+  const dup = validateProviderPluginConfig({
+    id: 'hdplay4u',
+    name: 'Duplicate',
+    baseUrl: 'https://example.org',
+    playbackKind: 'hls',
+    formats: ['HLS'],
+    authorizationStatus: 'public_open',
+    authorizationNotes: 'Should fail duplicate id check.',
+    identityScheme: 'imdb',
+  });
+  assert.equal(dup.ok, false);
+  assert.equal(dup.checks.uniqueId, false);
 });

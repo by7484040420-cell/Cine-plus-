@@ -1,5 +1,6 @@
 import type { EmbedServer } from '../../types/video.ts';
 import { getBrowserCodecCapabilities } from '../codecCapabilities.ts';
+import { isIframeBlockedHost } from '../providerRegistry.ts';
 import { detectNetworkBucket, getEmpiricalProviderScore } from './learningEngine.ts';
 import type {
   DataBudgetPreset,
@@ -131,6 +132,10 @@ export function rankAuthorizedSources(
     } else if (/youtube\.com|youtu\.be/i.test(host)) {
       score += 18;
       reasons.push('Official YouTube embedded player.');
+    } else if (isIframeBlockedHost(host || server.embedUrl)) {
+      score -= 80;
+      blockedReason = blockedReason || 'Host blocks iframe embedding (X-Frame-Options/CSP).';
+      reasons.push('Demoted: confirmed X-Frame-Options/CSP iframe block.');
     } else {
       score += 8;
       reasons.push('Embedded web player.');

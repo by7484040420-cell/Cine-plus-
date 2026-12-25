@@ -1,6 +1,6 @@
 import { n as __exportAll } from "./rolldown-runtime-Cl9McFps.js";
 import { n as require_client, r as require_react, t as require_jsx_runtime } from "./vendor-react-CrEe3FCe.js";
-import { $ as Lock, A as RotateCcw, At as ChevronUp, B as PenLine, C as ShieldAlert, Ct as Crown, D as Send, Dt as Clapperboard, E as Server, Et as Clock, F as Play, Ft as Bookmark, G as Monitor, H as PanelRightOpen, I as PictureInPicture2, It as Bell, J as MicOff, K as Minimize2, L as Phone, Lt as ArrowRight, M as RefreshCw, Mt as ChevronLeft, N as Radio, Nt as ChevronDown, O as Search, Ot as CircleX, P as Plus, Pt as Check, Q as LogIn, R as PhoneOff, Rt as ArrowLeft, S as ShieldCheck, St as Database, T as Settings, Tt as CloudUpload, U as PanelRightClose, V as Pause, W as Music, X as Megaphone, Y as MessageCircle, Z as Maximize2, _ as Star, _t as Eye, a as VolumeX, at as Heart, b as Slash, bt as Expand, c as VideoOff, ct as GripHorizontal, d as Upload, dt as Gift, et as LoaderCircle, f as Tv, ft as Gauge, g as Sun, gt as FilePlay, h as Trash2, ht as FileText, i as WifiOff, it as House, j as Rocket, jt as ChevronRight, k as RotateCw, kt as CircleCheck, l as Users, lt as Globe, m as TriangleAlert, mt as Film, n as X, nt as LayoutGrid, o as Volume2, ot as HardDrive, p as Trophy, pt as Flag, q as Mic, r as Wifi, rt as Languages, s as Video, st as HardDriveDownload, t as Zap, tt as Link2, u as UserPlus, ut as GraduationCap, v as Sparkles, vt as EyeOff, w as Share2, wt as Copy, x as SkipForward, xt as Download, y as SlidersHorizontal, yt as ExternalLink, z as PhoneIncoming, zt as Activity } from "./vendor-ui-wxduODFP.js";
+import { $ as LogIn, A as RotateCw, At as CircleCheck, B as PhoneIncoming, Bt as Activity, C as ShieldCheck, Ct as Database, D as Server, Dt as Clock, E as Settings, Et as CloudUpload, F as Plus, Ft as Check, G as Music, H as Pause, I as Play, It as Bookmark, J as Mic, K as Monitor, L as PictureInPicture2, Lt as Bell, M as Rocket, Mt as ChevronRight, N as RefreshCw, Nt as ChevronLeft, O as Send, Ot as Clapperboard, P as Radio, Pt as ChevronDown, Q as Maximize2, R as Phone, Rt as ArrowRight, S as ShieldOff, St as Download, T as Share2, Tt as Copy, U as PanelRightOpen, V as PenLine, W as PanelRightClose, X as MessageCircle, Y as MicOff, Z as Megaphone, _ as Star, _t as FilePlay, a as VolumeX, at as House, b as Slash, bt as ExternalLink, c as VideoOff, ct as HardDriveDownload, d as Upload, dt as GraduationCap, et as Lock, f as Tv, ft as Gift, g as Sun, gt as FileText, h as Trash2, ht as Film, i as WifiOff, it as Languages, j as RotateCcw, jt as ChevronUp, k as Search, kt as CircleX, l as Users, lt as GripHorizontal, m as TriangleAlert, mt as Flag, n as X, nt as Link2, o as Volume2, ot as Heart, p as Trophy, pt as Gauge, q as Minimize2, r as Wifi, rt as LayoutGrid, s as Video, st as HardDrive, t as Zap, tt as LoaderCircle, u as UserPlus, ut as Globe, v as Sparkles, vt as Eye, w as ShieldAlert, wt as Crown, x as SkipForward, xt as Expand, y as SlidersHorizontal, yt as EyeOff, z as PhoneOff, zt as ArrowLeft } from "./vendor-ui-CSt3a7Rl.js";
 import { t as Hls } from "./hls-BlpZtCLe.js";
 import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-MfUI9bKp.js";
 // \0vite/modulepreload-polyfill.js
@@ -2752,6 +2752,355 @@ function AddVideoModal({ isOpen, onClose, onAddVideo }) {
 		})
 	});
 }
+// src/components/ProviderQcDashboard.tsx
+var SAMPLE_PLUGIN_JSON = JSON.stringify({
+	id: "open_example",
+	name: "Example Licensed Provider",
+	baseUrl: "https://example.org",
+	playbackKind: "hls",
+	formats: ["HLS", "MP4"],
+	authorizationStatus: "public_open",
+	authorizationNotes: "Licensed public domain catalog with explicit HTTPS playback rights.",
+	identityScheme: "imdb"
+}, null, 2);
+function authBadgeClass(status) {
+	if (status === "public_open") return "border-emerald-500/40 bg-emerald-950/50 text-emerald-300";
+	if (status === "platform_terms") return "border-sky-500/40 bg-sky-950/50 text-sky-300";
+	if (status === "iframe_blocked") return "border-rose-500/40 bg-rose-950/50 text-rose-300";
+	return "border-amber-500/40 bg-amber-950/50 text-amber-300";
+}
+function authLabel(status) {
+	if (status === "public_open") return "Public / Open";
+	if (status === "platform_terms") return "Platform Terms";
+	if (status === "iframe_blocked") return "Iframe Blocked";
+	return "Unverified External";
+}
+function healthBadge(status) {
+	if (status === "healthy") return /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+		className: "inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-950/50 px-2 py-0.5 text-[11px] font-medium text-emerald-300",
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "h-3 w-3" }), " Healthy"]
+	});
+	if (status === "degraded") return /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+		className: "inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-950/50 px-2 py-0.5 text-[11px] font-medium text-amber-300",
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, { className: "h-3 w-3" }), " Degraded"]
+	});
+	if (status === "blocked_iframe") return /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+		className: "inline-flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-950/50 px-2 py-0.5 text-[11px] font-medium text-rose-300",
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldOff, { className: "h-3 w-3" }), " Iframe Blocked"]
+	});
+	if (status === "unreachable") return /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+		className: "inline-flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-950/50 px-2 py-0.5 text-[11px] font-medium text-rose-300",
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleX, { className: "h-3 w-3" }), " Unreachable"]
+	});
+	return /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+		className: "inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px] font-medium text-zinc-400",
+		children: "Pending"
+	});
+}
+function ProviderQcDashboard() {
+	const [data, setData] = import_react.useState(null);
+	const [loading, setLoading] = import_react.useState(true);
+	const [running, setRunning] = import_react.useState(false);
+	const [filter, setFilter] = import_react.useState("all");
+	const [pluginText, setPluginText] = import_react.useState(SAMPLE_PLUGIN_JSON);
+	const [pluginResult, setPluginResult] = import_react.useState(null);
+	const [pluginError, setPluginError] = import_react.useState(null);
+	const loadQc = import_react.useCallback(async () => {
+		setLoading(true);
+		try {
+			const res = await fetch(apiUrl("/api/providers/qc"), { cache: "no-store" });
+			if (!res.ok) return;
+			const json = await res.json();
+			setData(json);
+		} catch {} finally {
+			setLoading(false);
+		}
+	}, []);
+	import_react.useEffect(() => {
+		loadQc();
+	}, [loadQc]);
+	const handleRunQc = async () => {
+		setRunning(true);
+		try {
+			const res = await fetch(apiUrl("/api/providers/qc/run"), { method: "POST" });
+			if (res.ok) {
+				const json = await res.json();
+				setData((prev) => ({
+					ok: true,
+					lastRunAt: json.lastRunAt,
+					catalogRevision: prev?.catalogRevision,
+					buildNumber: prev?.buildNumber,
+					version: prev?.version,
+					dynamicPluginsCount: prev?.dynamicPluginsCount,
+					records: json.records
+				}));
+			}
+		} finally {
+			setRunning(false);
+		}
+	};
+	const handleValidatePlugin = async () => {
+		setPluginError(null);
+		setPluginResult(null);
+		let parsed;
+		try {
+			parsed = JSON.parse(pluginText);
+		} catch {
+			setPluginError("Invalid JSON syntax.");
+			return;
+		}
+		try {
+			const json = await (await fetch(apiUrl("/api/providers/plugins/validate"), {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(parsed)
+			})).json();
+			setPluginResult(json);
+		} catch {
+			setPluginError("Unable to reach validation endpoint.");
+		}
+	};
+	const records = data?.records ?? [];
+	const filtered = import_react.useMemo(() => {
+		if (filter === "official") return records.filter((r) => r.authorizationStatus === "public_open" || r.authorizationStatus === "platform_terms");
+		if (filter === "external") return records.filter((r) => r.authorizationStatus === "unverified_external");
+		if (filter === "blocked") return records.filter((r) => r.authorizationStatus === "iframe_blocked" || r.healthStatus === "blocked_iframe" || r.healthStatus === "degraded" || r.healthStatus === "unreachable");
+		return records;
+	}, [records, filter]);
+	const summary = import_react.useMemo(() => {
+		const healthy = records.filter((r) => r.healthStatus === "healthy").length;
+		const blocked = records.filter((r) => r.healthStatus === "blocked_iframe" || r.authorizationStatus === "iframe_blocked").length;
+		const external = records.filter((r) => r.authorizationStatus === "unverified_external").length;
+		return {
+			total: records.length,
+			healthy,
+			blocked,
+			external
+		};
+	}, [records]);
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+		className: "space-y-4",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/90 p-4",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h3", {
+					className: "flex items-center gap-2 text-sm font-semibold text-white",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, { className: "h-4 w-4 text-rose-400" }), "Provider Quality Control (Developer Diagnostics)"]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+					className: "mt-0.5 text-xs text-zinc-400",
+					children: [
+						"Rev ",
+						data?.catalogRevision ?? "—",
+						" · Build #",
+						data?.buildNumber ?? "—",
+						" · Last QC:",
+						" ",
+						data?.lastRunAt ? new Date(data.lastRunAt).toLocaleTimeString() : "Pending"
+					]
+				})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					onClick: handleRunQc,
+					disabled: running,
+					className: "cp-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-60",
+					children: [running ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin" }) : /* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, { className: "h-3.5 w-3.5" }), running ? "Checking Providers..." : "Run QC Check"]
+				})]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "grid grid-cols-2 gap-2.5 sm:grid-cols-4",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "rounded-xl border border-zinc-800 bg-zinc-900/70 p-3",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[11px] text-zinc-400",
+							children: "Registered"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "font-mono-tabular mt-0.5 text-lg font-bold text-white",
+							children: summary.total
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-3",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[11px] text-emerald-300/80",
+							children: "Healthy"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "font-mono-tabular mt-0.5 text-lg font-bold text-emerald-300",
+							children: summary.healthy
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "rounded-xl border border-amber-900/50 bg-amber-950/20 p-3",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[11px] text-amber-300/80",
+							children: "Unverified Ext."
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "font-mono-tabular mt-0.5 text-lg font-bold text-amber-300",
+							children: summary.external
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "rounded-xl border border-rose-900/50 bg-rose-950/20 p-3",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[11px] text-rose-300/80",
+							children: "Iframe Blocked"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "font-mono-tabular mt-0.5 text-lg font-bold text-rose-300",
+							children: summary.blocked
+						})]
+					})
+				]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "flex flex-wrap gap-1.5",
+				children: [
+					["all", "All Providers"],
+					["official", "Public & Official"],
+					["external", "Unverified External"],
+					["blocked", "Blocked / Degraded"]
+				].map(([key, label]) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: () => setFilter(key),
+					className: `rounded-lg px-2.5 py-1 text-xs font-medium ${filter === key ? "cp-chip-active" : "cp-chip"}`,
+					children: label
+				}, key))
+			}),
+			loading && records.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950/60 py-10 text-xs text-zinc-400",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "mr-2 h-4 w-4 animate-spin" }), " Loading provider quality matrix..."]
+			}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "space-y-2",
+				children: filtered.map((rec) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "rounded-xl border border-zinc-800/90 bg-zinc-950/80 p-3 text-xs",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex flex-wrap items-start justify-between gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex flex-wrap items-center gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "font-semibold text-zinc-100",
+										children: rec.name
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "font-mono-tabular text-[10px] text-zinc-500",
+										children: rec.providerId
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "mt-0.5 text-[11px] text-zinc-400",
+									children: rec.authorizationRequirements
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex flex-wrap items-center gap-1.5",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: `rounded-md border px-2 py-0.5 text-[11px] font-medium ${authBadgeClass(rec.authorizationStatus)}`,
+									children: authLabel(rec.authorizationStatus)
+								}), healthBadge(rec.healthStatus)]
+							})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "mt-2 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-zinc-800/70 pt-2 text-[11px] text-zinc-400 sm:grid-cols-4",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: ["Web: ", /* @__PURE__ */ import_jsx_runtime.jsx("strong", {
+									className: "text-zinc-200",
+									children: rec.webCompatibility
+								})] }),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: ["Android: ", /* @__PURE__ */ import_jsx_runtime.jsx("strong", {
+									className: "text-zinc-200",
+									children: rec.androidCompatibility
+								})] }),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+									className: "font-mono-tabular",
+									children: ["Latency: ", /* @__PURE__ */ import_jsx_runtime.jsx("strong", {
+										className: "text-zinc-200",
+										children: rec.startupLatencyMs != null ? `${rec.startupLatencyMs}ms` : "—"
+									})]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+									className: "font-mono-tabular",
+									children: ["Success: ", /* @__PURE__ */ import_jsx_runtime.jsx("strong", {
+										className: "text-zinc-200",
+										children: rec.successRatePct != null ? `${rec.successRatePct}% (${rec.totalSamples})` : "—"
+									})]
+								})
+							]
+						}),
+						rec.failureReason && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+							className: "mt-1.5 flex items-center gap-1.5 text-[11px] text-amber-300",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx(ShieldAlert, { className: "h-3.5 w-3.5 shrink-0" }),
+								" ",
+								rec.failureReason
+							]
+						}),
+						rec.probes.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "mt-2 flex flex-wrap gap-1.5",
+							children: rec.probes.map((p) => /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+								className: `font-mono-tabular rounded border px-1.5 py-0.5 text-[10px] ${p.reachable && !p.iframeBlocked ? "border-emerald-900/60 bg-emerald-950/30 text-emerald-300" : "border-rose-900/60 bg-rose-950/30 text-rose-300"}`,
+								children: [
+									p.host,
+									": ",
+									p.httpStatus || "ERR",
+									" · ",
+									p.latencyMs,
+									"ms",
+									p.iframeBlocked ? " · XFO/CSP" : ""
+								]
+							}, p.host))
+						})
+					]
+				}, rec.providerId))
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "rounded-xl border border-zinc-800 bg-zinc-950/90 p-4 space-y-2.5",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex flex-wrap items-center justify-between gap-2",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h4", {
+							className: "text-xs font-semibold text-zinc-100",
+							children: "Future Provider Plug-in Validator"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[11px] text-zinc-400",
+							children: "Validates HTTPS, SSRF safety, authorization declaration, formats, and unique provider ID before registration."
+						})] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: handleValidatePlugin,
+							className: "cp-btn-glass rounded-lg px-3 py-1.5 text-xs font-semibold",
+							children: "Validate Plug-in"
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
+						value: pluginText,
+						onChange: (e) => setPluginText(e.target.value),
+						rows: 9,
+						spellCheck: false,
+						className: "font-mono-tabular w-full rounded-lg border border-zinc-800 bg-zinc-900 p-2.5 text-[11px] text-zinc-200 focus:border-rose-500/60 focus:outline-none"
+					}),
+					pluginError && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "text-xs text-rose-300",
+						children: pluginError
+					}),
+					pluginResult && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: `rounded-lg border p-3 text-xs ${pluginResult.ok ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-200" : "border-rose-500/40 bg-rose-950/30 text-rose-200"}`,
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "font-semibold",
+								children: pluginResult.ok ? "Plug-in passed all security & contract checks." : "Plug-in rejected:"
+							}),
+							pluginResult.errors.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("ul", {
+								className: "mt-1 list-disc list-inside space-y-0.5 text-[11px]",
+								children: pluginResult.errors.map((e, i) => /* @__PURE__ */ import_jsx_runtime.jsx("li", { children: e }, i))
+							}),
+							pluginResult.warnings.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("ul", {
+								className: "mt-1 list-disc list-inside space-y-0.5 text-[11px] text-amber-200",
+								children: pluginResult.warnings.map((w, i) => /* @__PURE__ */ import_jsx_runtime.jsx("li", { children: w }, i))
+							})
+						]
+					})
+				]
+			})
+		]
+	});
+}
 // src/utils/vastParser.ts
 var DEFAULT_INMOBI_APP_KEY = "10000272245";
 var DEFAULT_INMOBI_PLACEMENT_ID = "10000936904";
@@ -3830,9 +4179,21 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 							className: "h-3.5 w-3.5",
 							"aria-hidden": "true"
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "6. Custom Domain" })]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						role: "tab",
+						"aria-selected": section === "providers",
+						onClick: () => setSection("providers"),
+						className: `inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${section === "providers" ? "bg-rose-600 text-white" : "text-zinc-400 hover:text-zinc-200"}`,
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Server, {
+							className: "h-3.5 w-3.5",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "7. Provider QC" })]
 					})
 				]
 			}),
+			section === "providers" && /* @__PURE__ */ import_jsx_runtime.jsx(ProviderQcDashboard, {}),
 			section === "importer" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "space-y-6",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
@@ -14976,6 +15337,529 @@ function recordPlaybackOutcome(event, options) {
 	}
 	return existing;
 }
+// src/utils/providerRegistry.ts
+/**
+* Single centralized registry of ALL existing CinePulse providers + audited services.
+* No invented providers, no fabricated stream URLs, honest authorization classification.
+*/
+var CINEPULSE_PROVIDER_INVENTORY = [
+	{
+		id: "hdplay4u",
+		name: "HDPlay4u",
+		category: "catalog",
+		endpoints: [
+			"/api/hdplay/catalog",
+			"/api/stream/hdplay/:key",
+			"/hdplay-api (APK loopback)"
+		],
+		searchMechanism: "GET /api/hdplay/catalog?q=&cat=&year=&page= (A-Z master index + live /api/search.php)",
+		movieIdentityMechanism: "IMDb ID (tt...) + normalized title/year slug",
+		playbackUrlMechanism: "Direct HLS manifest proxy (/api/stream/hdplay/:imdb.m3u8) with iframe fallback",
+		playbackKind: "mixed",
+		formats: [
+			"HLS",
+			"MP4",
+			"Iframe"
+		],
+		webCompatibility: "supported",
+		androidCompatibility: "native_supported",
+		authorizationStatus: "unverified_external",
+		authorizationRequirements: "Third-party aggregator; verify content rights & terms before production distribution",
+		errorHandling: "Domain rotation + local 127.0.0.1 loopback proxy in APK + backup IMDb mirror switch",
+		healthHosts: [
+			"hdplay4u.net",
+			"hdplay4u.cc",
+			"hdplay4u.org"
+		],
+		probeUrls: ["https://hdplay4u.net/"]
+	},
+	{
+		id: "vegamovies",
+		name: "VegaMovies",
+		category: "catalog",
+		endpoints: [
+			"/api/vegamovies/catalog",
+			"/api/vegamovies/resolve",
+			"/api/vegamovies/stream",
+			"/api/vega/poster"
+		],
+		searchMechanism: "Master index + paginated catalog scraper with fuzzy title matching",
+		movieIdentityMechanism: "Post slug + normalized title + release year",
+		playbackUrlMechanism: "Proxied HTTP Range stream (/api/vegamovies/stream) with /api/stream/remux MP4 fallback",
+		playbackKind: "direct_video",
+		formats: [
+			"MP4",
+			"MKV",
+			"WebM"
+		],
+		webCompatibility: "remux_fallback",
+		androidCompatibility: "remux_fallback",
+		authorizationStatus: "unverified_external",
+		authorizationRequirements: "Third-party catalog scraper; requires rights verification before public commercial use",
+		errorHandling: "EBML/MKV MIME normalization + live ffmpeg fragmented-MP4 remux + Range 206 support",
+		healthHosts: ["vegamovies29.co.in"],
+		probeUrls: ["https://vegamovies29.co.in/"]
+	},
+	{
+		id: "filmyfly",
+		name: "FilmyFly",
+		category: "catalog",
+		endpoints: [
+			"/api/filmyfly/catalog",
+			"/api/filmyfly/resolve",
+			"/api/filmyfly/stream"
+		],
+		searchMechanism: "Redirector API domain discovery + A-Z catalog index & search",
+		movieIdentityMechanism: "Post path/slug + title + year",
+		playbackUrlMechanism: "Proxied HTTP Range stream (/api/filmyfly/stream) with /api/stream/remux MP4 fallback",
+		playbackKind: "direct_video",
+		formats: [
+			"MP4",
+			"MKV",
+			"WebM"
+		],
+		webCompatibility: "remux_fallback",
+		androidCompatibility: "remux_fallback",
+		authorizationStatus: "unverified_external",
+		authorizationRequirements: "Third-party catalog scraper; requires rights verification before public commercial use",
+		errorHandling: "Proper Matroska MIME header + X-CinePulse-Container header + ffmpeg remux fallback",
+		healthHosts: ["www.filmyfly.gifts"],
+		probeUrls: ["https://www.filmyfly.gifts/"]
+	},
+	{
+		id: "hdhub4u",
+		name: "HDHub4u",
+		category: "catalog",
+		endpoints: [
+			"/api/hdhub4u/catalog",
+			"/api/hdhub4u/resolve",
+			"/api/hdhub4u/stream"
+		],
+		searchMechanism: "Live-beacon rotating domain index + paginated movie/series search",
+		movieIdentityMechanism: "Post slug + normalized title + year",
+		playbackUrlMechanism: "Proxied HTTP Range stream (/api/hdhub4u/stream) with /api/stream/remux MP4 fallback",
+		playbackKind: "direct_video",
+		formats: [
+			"MP4",
+			"MKV",
+			"WebM"
+		],
+		webCompatibility: "remux_fallback",
+		androidCompatibility: "remux_fallback",
+		authorizationStatus: "unverified_external",
+		authorizationRequirements: "Third-party catalog scraper; requires rights verification before public commercial use",
+		errorHandling: "Accept-Ranges/206 pass-through + remux fallback + alternate mirror advance",
+		healthHosts: ["hdhub4u.tv", "hdhub4u.cl"],
+		probeUrls: ["https://hdhub4u.tv/"]
+	},
+	{
+		id: "redflix",
+		name: "RedFlix",
+		category: "catalog",
+		endpoints: ["/api/redflix/catalog"],
+		searchMechanism: "Catalog endpoint with title lookup and IMDb ID resolution",
+		movieIdentityMechanism: "IMDb ID resolved by URL or title lookup",
+		playbackUrlMechanism: "Maps resolved IMDb ID to embed mirrors",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		webCompatibility: "provider_dependent",
+		androidCompatibility: "provider_dependent",
+		authorizationStatus: "unverified_external",
+		authorizationRequirements: "External catalog source; third-party terms apply",
+		errorHandling: "Skips dead/sandbox-blocking hosts and rotates across IMDb mirrors",
+		healthHosts: ["redflix"]
+	},
+	{
+		id: "net27",
+		name: "Net27",
+		category: "catalog",
+		endpoints: ["/api/net27/catalog"],
+		searchMechanism: "Catalog endpoint with TMDB ID resolution by title",
+		movieIdentityMechanism: "TMDB ID + movie/series flag",
+		playbackUrlMechanism: "Maps resolved TMDB/IMDb ID to compatible embed mirrors",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		webCompatibility: "provider_dependent",
+		androidCompatibility: "provider_dependent",
+		authorizationStatus: "unverified_external",
+		authorizationRequirements: "TMDB_API_KEY improves metadata resolution when configured on server",
+		errorHandling: "Graceful fallback when metadata key or upstream page is unavailable",
+		healthHosts: ["net27"]
+	},
+	{
+		id: "multimovies",
+		name: "MultiMovies",
+		category: "catalog",
+		endpoints: ["/api/multimovies/catalog", "/api/multimovies/resolve"],
+		searchMechanism: "Title/category catalog search + resolve endpoint",
+		movieIdentityMechanism: "Post URL + normalized title + year",
+		playbackUrlMechanism: "Resolved iframe embed URLs",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		webCompatibility: "provider_dependent",
+		androidCompatibility: "provider_dependent",
+		authorizationStatus: "unverified_external",
+		authorizationRequirements: "External provider uptime & embedding policy apply",
+		errorHandling: "Multi-mirror fallback and SmartBrain failure classification",
+		healthHosts: ["multimovies"]
+	},
+	{
+		id: "cinemeta",
+		name: "Cinemeta / IMDb Catalog",
+		category: "catalog",
+		endpoints: [
+			"/api/cinemeta/catalog",
+			"/api/movie/details",
+			"/api/poster/resolve"
+		],
+		searchMechanism: "Genre/year/type catalog query & IMDb metadata enrichment",
+		movieIdentityMechanism: "Canonical IMDb ID (tt...)",
+		playbackUrlMechanism: "Metadata provider only; links playback to configured movie mirrors",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		webCompatibility: "supported",
+		androidCompatibility: "webview_supported",
+		authorizationStatus: "public_open",
+		authorizationRequirements: "Public metadata catalog; optional OMDB_API_KEY / TMDB_API_KEY enrichment",
+		errorHandling: "Cached metadata with fallback poster resolution",
+		healthHosts: ["image.tmdb.org", "www.omdbapi.com"],
+		probeUrls: ["https://www.omdbapi.com/"]
+	},
+	{
+		id: "framextv_arrowtv",
+		name: "FrameXTV & ArrowTV",
+		category: "embed",
+		endpoints: ["/api/movies/framex-arrow"],
+		searchMechanism: "Rotating domain catalog sync & IMDb embed construction",
+		movieIdentityMechanism: "IMDb ID (tt...) + movie/tv season/episode",
+		playbackUrlMechanism: "https://framextv.app/embed/... and https://arrowtv.net/embed/...",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		webCompatibility: "provider_dependent",
+		androidCompatibility: "provider_dependent",
+		authorizationStatus: "unverified_external",
+		authorizationRequirements: "External embed provider; verify embedding permissions & terms",
+		errorHandling: "Domain auto-rotation + SmartBrain host health ranking",
+		healthHosts: ["framextv.app", "arrowtv.net"],
+		probeUrls: ["https://framextv.app/", "https://arrowtv.net/"]
+	},
+	{
+		id: "cinelite",
+		name: "CineLite (cinelite.st / embed.cinelite.st / embed.cinelite.wtf)",
+		category: "embed",
+		endpoints: ["/api/stream/probe-mirror"],
+		searchMechanism: "IMDb/TMDB ID parameterized embed mapping",
+		movieIdentityMechanism: "Canonical IMDb ID (tt...) or TMDB ID + season/episode",
+		playbackUrlMechanism: "https://embed.cinelite.st/{movie|tv}/{id} and https://embed.cinelite.wtf/...",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		webCompatibility: "provider_dependent",
+		androidCompatibility: "provider_dependent",
+		authorizationStatus: "unverified_external",
+		authorizationRequirements: "embed.cinelite.st sends CSP frame-ancestors *; third-party content rights not verified",
+		errorHandling: "Automatic mirror switch via SmartBrain if embed fails or stalls",
+		healthHosts: [
+			"cinelite.st",
+			"embed.cinelite.st",
+			"embed.cinelite.wtf"
+		],
+		probeUrls: [
+			"https://embed.cinelite.st/",
+			"https://embed.cinelite.wtf/",
+			"https://cinelite.st/"
+		]
+	},
+	{
+		id: "embed_mirrors",
+		name: "IMDb Embed Mirrors (VidPrime, VidSrc, AutoEmbed, 2Embed, VidLink, VidCore, VAPlayer, 1Tube, HNEmbed, VidRift, VidFast)",
+		category: "embed",
+		endpoints: [
+			"/api/stream/resolve",
+			"/api/stream/probe-mirror",
+			"/api/stream/vidaraa/:id"
+		],
+		searchMechanism: "Direct IMDb/TMDB ID mapping",
+		movieIdentityMechanism: "Canonical IMDb ID (tt...) or TMDB ID + season/episode",
+		playbackUrlMechanism: "Parameterized iframe embed URLs + Vidaraa HLS proxy",
+		playbackKind: "mixed",
+		formats: ["HLS", "Iframe"],
+		webCompatibility: "provider_dependent",
+		androidCompatibility: "provider_dependent",
+		authorizationStatus: "unverified_external",
+		authorizationRequirements: "Audit note: vidfast.vc returns X-Frame-Options: DENY; vidcore.io & autoembed.me root return SAMEORIGIN; verify rights before use",
+		errorHandling: "Header-aware blocklist + SmartBrain host latency/success ranking + automatic mirror switch",
+		healthHosts: [
+			"vidprime.top",
+			"vidsrc.to",
+			"vidsrc.sh",
+			"hnembed.cc",
+			"autoembed.me",
+			"www.2embed.cc",
+			"vidlink.pro",
+			"vidfast.vc",
+			"vidcore.io",
+			"vaplayer.ru",
+			"vidrift.net",
+			"www.1tube.org"
+		],
+		probeUrls: [
+			"https://vidprime.top/",
+			"https://vidsrc.to/",
+			"https://vidsrc.sh/",
+			"https://hnembed.cc/",
+			"https://autoembed.me/",
+			"https://www.2embed.cc/",
+			"https://vidlink.pro/",
+			"https://vidfast.vc/",
+			"https://vidcore.io/",
+			"https://vaplayer.ru/",
+			"https://vidrift.net/",
+			"https://www.1tube.org/"
+		]
+	},
+	{
+		id: "netplayz_dir",
+		name: "NetPlayz (netplayz.top)",
+		category: "directory_only",
+		endpoints: ["/api/tbcpl/directory"],
+		searchMechanism: "Directory listing only (not integrated as direct stream scraper)",
+		movieIdentityMechanism: "External link reference only",
+		playbackUrlMechanism: "Not embedded — returns HTTP 403 and X-Frame-Options: SAMEORIGIN",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		webCompatibility: "blocked_iframe",
+		androidCompatibility: "blocked_iframe",
+		authorizationStatus: "iframe_blocked",
+		authorizationRequirements: "Blocks iframe embedding (SAMEORIGIN / 403); not an approved playback API",
+		errorHandling: "Excluded from automatic iframe player selection",
+		healthHosts: ["netplayz.top"],
+		probeUrls: ["https://netplayz.top/"]
+	},
+	{
+		id: "rivestream_dir",
+		name: "RiveStream (rivestream.app)",
+		category: "directory_only",
+		endpoints: ["/api/stream/probe-mirror"],
+		searchMechanism: "Blocklisted in DEAD_MIRROR_HOST_RE",
+		movieIdentityMechanism: "External reference only",
+		playbackUrlMechanism: "Not embedded — returns HTTP 403 and X-Frame-Options: SAMEORIGIN",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		webCompatibility: "blocked_iframe",
+		androidCompatibility: "blocked_iframe",
+		authorizationStatus: "iframe_blocked",
+		authorizationRequirements: "Blocks iframe embedding (SAMEORIGIN / 403); already excluded from active mirrors",
+		errorHandling: "Filtered out automatically by sanitizeEmbedServers()",
+		healthHosts: ["www.rivestream.app", "rivestream.app"],
+		probeUrls: ["https://www.rivestream.app/"]
+	},
+	{
+		id: "rivo_dir",
+		name: "Rivo (rivo.st)",
+		category: "directory_only",
+		endpoints: ["/api/tbcpl/directory"],
+		searchMechanism: "Directory listing only (tb-rivo)",
+		movieIdentityMechanism: "External link reference only",
+		playbackUrlMechanism: "Not embedded — root sends X-Frame-Options: SAMEORIGIN",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		webCompatibility: "blocked_iframe",
+		androidCompatibility: "blocked_iframe",
+		authorizationStatus: "iframe_blocked",
+		authorizationRequirements: "Blocks iframe embedding (SAMEORIGIN); verify API/terms before integrating",
+		errorHandling: "Excluded from automatic iframe player selection",
+		healthHosts: ["rivo.st"],
+		probeUrls: ["https://rivo.st/"]
+	},
+	{
+		id: "archive_org",
+		name: "Internet Archive",
+		category: "public_media",
+		endpoints: ["/api/archive/movies", "/api/dub/archive-srt"],
+		searchMechanism: "Public Archive.org JSON search API",
+		movieIdentityMechanism: "Archive.org item identifier",
+		playbackUrlMechanism: "Direct MP4/WebM HTTPS streams + SRT subtitles",
+		playbackKind: "direct_video",
+		formats: ["MP4", "WebM"],
+		webCompatibility: "supported",
+		androidCompatibility: "native_supported",
+		authorizationStatus: "public_open",
+		authorizationRequirements: "Public domain / Creative Commons open media",
+		errorHandling: "Direct proxy fallback if CORS blocks browser playback",
+		healthHosts: ["archive.org"],
+		probeUrls: ["https://archive.org/"]
+	},
+	{
+		id: "dailymotion",
+		name: "Dailymotion",
+		category: "public_media",
+		endpoints: ["/api/free-movies", "/api/stream/dm-hls/:id"],
+		searchMechanism: "Dailymotion API query + server/APK HLS manifest resolver",
+		movieIdentityMechanism: "Dailymotion video ID",
+		playbackUrlMechanism: "Direct adaptive HLS (.m3u8) via /api/stream/dm-hls/:id or iframe fallback",
+		playbackKind: "hls",
+		formats: ["HLS", "Iframe"],
+		webCompatibility: "supported",
+		androidCompatibility: "native_supported",
+		authorizationStatus: "platform_terms",
+		authorizationRequirements: "Public Dailymotion videos; respects geo/auth restrictions & platform terms",
+		errorHandling: "Local 127.0.0.1 APK HLS proxy + cloud proxy fallback + Data Saver cap",
+		healthHosts: ["api.dailymotion.com", "www.dailymotion.com"],
+		probeUrls: ["https://www.dailymotion.com/"]
+	},
+	{
+		id: "peertube",
+		name: "PeerTube",
+		category: "public_media",
+		endpoints: ["/api/peertube/videos"],
+		searchMechanism: "Federated PeerTube REST API search",
+		movieIdentityMechanism: "Instance host + video UUID",
+		playbackUrlMechanism: "Direct HLS/MP4 stream URLs from PeerTube metadata",
+		playbackKind: "mixed",
+		formats: [
+			"HLS",
+			"MP4",
+			"WebM"
+		],
+		webCompatibility: "supported",
+		androidCompatibility: "native_supported",
+		authorizationStatus: "public_open",
+		authorizationRequirements: "Open federated video instances (availability varies by instance)",
+		errorHandling: "Client fallback query + direct proxy retry",
+		healthHosts: ["peertube"]
+	},
+	{
+		id: "youtube",
+		name: "YouTube (No-Cookie / Native WebView)",
+		category: "public_media",
+		endpoints: [
+			"/api/movies/catalog",
+			"/api/tv-shows",
+			"/api/study",
+			"/api/music/songs"
+		],
+		searchMechanism: "YouTube discovery via server endpoints",
+		movieIdentityMechanism: "11-character YouTube video ID",
+		playbackUrlMechanism: "youtube-nocookie.com embed on web; docked native WebView engine in APK",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		webCompatibility: "supported",
+		androidCompatibility: "webview_supported",
+		authorizationStatus: "platform_terms",
+		authorizationRequirements: "Respects YouTube embeddable flag & terms of service",
+		errorHandling: "Native WebView theater fallback on Android APK",
+		healthHosts: ["www.youtube.com", "www.youtube-nocookie.com"],
+		probeUrls: ["https://www.youtube.com/"]
+	}
+];
+var REMUX_SUPPORTED_PATH_RE = /\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i;
+function extractApiStreamPath(rawUrl) {
+	if (!rawUrl) return null;
+	const trimmed = rawUrl.trim();
+	if (trimmed.startsWith("/api/")) return trimmed;
+	try {
+		const parsed = new URL(trimmed);
+		if (parsed.pathname.startsWith("/api/")) return `${parsed.pathname}${parsed.search}`;
+	} catch {
+		return null;
+	}
+	return null;
+}
+function isRemuxEligibleStreamUrl(rawUrl) {
+	const apiPath = extractApiStreamPath(rawUrl);
+	if (!apiPath) return false;
+	return REMUX_SUPPORTED_PATH_RE.test(apiPath);
+}
+function identifyProviderId(server) {
+	const url = (server.embedUrl || "").toLowerCase();
+	const combined = `${(server.sourceHost || "").toLowerCase()} ${url}`;
+	if (/\/api\/stream\/hdplay\/|hdplay4u\./.test(combined)) return "hdplay4u";
+	if (/\/api\/vegamovies\/|vegamovies/.test(combined)) return "vegamovies";
+	if (/\/api\/filmyfly\/|filmyfly/.test(combined)) return "filmyfly";
+	if (/\/api\/hdhub4u\/|hdhub4u/.test(combined)) return "hdhub4u";
+	if (/redflix/.test(combined)) return "redflix";
+	if (/net27/.test(combined)) return "net27";
+	if (/multimovies/.test(combined)) return "multimovies";
+	if (/framextv\.|arrowtv\./.test(combined)) return "framextv_arrowtv";
+	if (/cinelite\./.test(combined)) return "cinelite";
+	if (/netplayz\./.test(combined)) return "netplayz_dir";
+	if (/rivestream\./.test(combined)) return "rivestream_dir";
+	if (/\brivo\.st\b/.test(combined)) return "rivo_dir";
+	if (/archive\.org/.test(combined)) return "archive_org";
+	if (/\/api\/stream\/dm-hls\/|dailymotion/.test(combined)) return "dailymotion";
+	if (/peertube/.test(combined)) return "peertube";
+	if (/youtube\.|youtube-nocookie\.|youtu\.be/.test(combined)) return "youtube";
+	if (/vidprime|vidsrc|autoembed|2embed|vidlink|vidcore|vaplayer|1tube|hnembed|vidaraa|vidrift|vidfast/.test(combined)) return "embed_mirrors";
+	return "unknown";
+}
+function getCanonicalMovieKey(item) {
+	const imdb = item.imdbId?.trim().toLowerCase();
+	if (imdb && /^tt\d{6,10}$/.test(imdb)) return `imdb:${imdb}`;
+	const cleanTitle = (item.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+	const yr = (item.year || "").match(/\b(19\d{2}|20\d{2})\b/)?.[1] ?? "";
+	return cleanTitle ? `title:${cleanTitle}:${yr}` : `id:${item.id}`;
+}
+function buildAdapter(entry) {
+	const formatLabel = (server) => {
+		if (server.kind === "iframe") return "Embedded Player";
+		if (/\.mpd(\?|$)/i.test(server.embedUrl)) return "DASH Adaptive";
+		if (/\.m3u8(\?|$)|\/api\/stream\/(hdplay|dm-hls|vidaraa)\//i.test(server.embedUrl)) return "HLS Adaptive";
+		if (/\.webm(\?|$)/i.test(server.embedUrl)) return "WebM Direct";
+		if (/\.mkv(\?|$)/i.test(server.embedUrl)) return "MKV (Remux Capable)";
+		return "MP4 Direct";
+	};
+	const detectFormats = (server) => {
+		if (server.kind === "iframe") return ["Iframe"];
+		const u = server.embedUrl.toLowerCase();
+		const out = [];
+		if (/\.m3u8|\/api\/stream\/(hdplay|dm-hls|vidaraa)\//.test(u)) out.push("HLS");
+		if (/\.mpd/.test(u)) out.push("DASH");
+		if (/\.webm/.test(u)) out.push("WebM");
+		if (/\.mkv/.test(u)) out.push("MKV");
+		if (out.length === 0) out.push("MP4");
+		return out;
+	};
+	return {
+		providerId: entry.id,
+		entry,
+		matchesServer: (server) => identifyProviderId(server) === entry.id,
+		resolveExactIdentity: (item) => getCanonicalMovieKey(item),
+		normalizePlaybackUrl: (server, resolveUrl) => resolveUrl(server.embedUrl),
+		supportsDirectSeek: (server) => server.kind === "video",
+		supportsRemuxFallback: (server) => server.kind === "video" && isRemuxEligibleStreamUrl(server.embedUrl),
+		formatLabel,
+		detectFormats,
+		detectLanguage: (item, server) => {
+			const text = `${item.title || ""} ${item.category || ""} ${server.label || ""}`.toLowerCase();
+			if (/\bhindi\b|\bhin\b|dual\s*audio/.test(text)) return "hi";
+			if (/\btamil\b/.test(text)) return "ta";
+			if (/\btelugu\b/.test(text)) return "te";
+			if (/\bbhojpuri\b/.test(text)) return "bho";
+			if (/\bpunjabi\b/.test(text)) return "pa";
+			return "auto";
+		},
+		detectQuality: (server) => server.quality || "Auto",
+		getCompatibility: () => ({
+			web: entry.webCompatibility,
+			android: entry.androidCompatibility
+		}),
+		getPlaybackMetadata: (item, server, resolveUrl) => ({
+			providerId: entry.id,
+			movieKey: getCanonicalMovieKey(item),
+			playbackUrl: resolveUrl(server.embedUrl),
+			kind: server.kind,
+			formatLabel: formatLabel(server),
+			language: /hindi|dual\s*audio/i.test(`${item.title} ${server.label}`) ? "hi" : "auto",
+			quality: server.quality || "Auto",
+			supportsDirectSeek: server.kind === "video",
+			supportsRemuxFallback: server.kind === "video" && isRemuxEligibleStreamUrl(server.embedUrl),
+			authorizationStatus: entry.authorizationStatus,
+			webCompatibility: entry.webCompatibility,
+			androidCompatibility: entry.androidCompatibility
+		})
+	};
+}
+CINEPULSE_PROVIDER_INVENTORY.map(buildAdapter);
 // src/utils/smartBrain/sourceIntelligenceEngine.ts
 var BUDGET_STORAGE_KEY = "cp_data_budget_mb";
 var DATA_BUDGET_PRESETS = [
@@ -15895,327 +16779,6 @@ function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1, onCom
 		]
 	});
 }
-// src/utils/providerRegistry.ts
-/**
-* Single centralized registry of ALL existing CinePulse movie & video providers
-* extracted directly from server.ts and src/utils/embedParser.ts.
-* No invented providers, no fabricated URLs.
-*/
-var CINEPULSE_PROVIDER_INVENTORY = [
-	{
-		id: "hdplay4u",
-		name: "HDPlay4u",
-		endpoints: [
-			"/api/hdplay/catalog",
-			"/api/stream/hdplay/:key",
-			"/hdplay-api (APK loopback)"
-		],
-		searchMechanism: "GET /api/hdplay/catalog?q=&cat=&year=&page= (A-Z master index + live /api/search.php)",
-		movieIdentityMechanism: "IMDb ID (tt...) + normalized title/year slug",
-		playbackUrlMechanism: "Direct HLS manifest proxy (/api/stream/hdplay/:imdb.m3u8) with iframe fallback",
-		playbackKind: "mixed",
-		formats: [
-			"HLS",
-			"MP4",
-			"Iframe"
-		],
-		androidCompatibility: "native_supported",
-		authorizationRequirements: "None for public catalog; rotating domain discovery via server.ts",
-		errorHandling: "Domain rotation + local 127.0.0.1 loopback proxy in APK + backup IMDb mirror switch",
-		healthHosts: [
-			"hdplay4u.net",
-			"hdplay4u.cc",
-			"hdplay4u.org"
-		]
-	},
-	{
-		id: "vegamovies",
-		name: "VegaMovies",
-		endpoints: [
-			"/api/vegamovies/catalog",
-			"/api/vegamovies/resolve",
-			"/api/vegamovies/stream",
-			"/api/vega/poster"
-		],
-		searchMechanism: "Master index + paginated catalog scraper with fuzzy title matching",
-		movieIdentityMechanism: "Post slug + normalized title + release year",
-		playbackUrlMechanism: "Proxied HTTP Range stream (/api/vegamovies/stream) with /api/stream/remux MP4 fallback",
-		playbackKind: "direct_video",
-		formats: [
-			"MP4",
-			"MKV",
-			"WebM"
-		],
-		androidCompatibility: "remux_fallback",
-		authorizationRequirements: "Rotating domain auto-discovery; third-party links subject to provider uptime",
-		errorHandling: "EBML/MKV MIME normalization + live ffmpeg fragmented-MP4 remux + Range 206 support",
-		healthHosts: ["vegamovies29.co.in"]
-	},
-	{
-		id: "filmyfly",
-		name: "FilmyFly",
-		endpoints: [
-			"/api/filmyfly/catalog",
-			"/api/filmyfly/resolve",
-			"/api/filmyfly/stream"
-		],
-		searchMechanism: "Redirector API domain discovery + A-Z catalog index & search",
-		movieIdentityMechanism: "Post path/slug + title + year",
-		playbackUrlMechanism: "Proxied HTTP Range stream (/api/filmyfly/stream) with /api/stream/remux MP4 fallback",
-		playbackKind: "direct_video",
-		formats: [
-			"MP4",
-			"MKV",
-			"WebM"
-		],
-		androidCompatibility: "remux_fallback",
-		authorizationRequirements: "Redirector API domain lookup; no user login required",
-		errorHandling: "Proper Matroska MIME header + X-CinePulse-Container header + ffmpeg remux fallback",
-		healthHosts: ["www.filmyfly.gifts"]
-	},
-	{
-		id: "hdhub4u",
-		name: "HDHub4u",
-		endpoints: [
-			"/api/hdhub4u/catalog",
-			"/api/hdhub4u/resolve",
-			"/api/hdhub4u/stream"
-		],
-		searchMechanism: "Live-beacon rotating domain index + paginated movie/series search",
-		movieIdentityMechanism: "Post slug + normalized title + year",
-		playbackUrlMechanism: "Proxied HTTP Range stream (/api/hdhub4u/stream) with /api/stream/remux MP4 fallback",
-		playbackKind: "direct_video",
-		formats: [
-			"MP4",
-			"MKV",
-			"WebM"
-		],
-		androidCompatibility: "remux_fallback",
-		authorizationRequirements: "Rotating domain beacon discovery; external CDN availability varies",
-		errorHandling: "Accept-Ranges/206 pass-through + remux fallback + alternate mirror advance",
-		healthHosts: ["hdhub4u.tv", "hdhub4u.cl"]
-	},
-	{
-		id: "redflix",
-		name: "RedFlix",
-		endpoints: ["/api/redflix/catalog"],
-		searchMechanism: "Catalog endpoint with title lookup and IMDb ID resolution",
-		movieIdentityMechanism: "IMDb ID resolved by URL or title lookup",
-		playbackUrlMechanism: "Maps resolved IMDb ID to authorized embed mirrors",
-		playbackKind: "iframe",
-		formats: ["Iframe"],
-		androidCompatibility: "provider_dependent",
-		authorizationRequirements: "External embed provider terms apply",
-		errorHandling: "Skips dead/sandbox-blocking hosts and rotates across IMDb mirrors",
-		healthHosts: ["redflix"]
-	},
-	{
-		id: "net27",
-		name: "Net27",
-		endpoints: ["/api/net27/catalog"],
-		searchMechanism: "Catalog endpoint with TMDB ID resolution by title",
-		movieIdentityMechanism: "TMDB ID + movie/series flag",
-		playbackUrlMechanism: "Maps resolved TMDB/IMDb ID to compatible embed mirrors",
-		playbackKind: "iframe",
-		formats: ["Iframe"],
-		androidCompatibility: "provider_dependent",
-		authorizationRequirements: "TMDB_API_KEY improves metadata resolution when configured on server",
-		errorHandling: "Graceful fallback when metadata key or upstream page is unavailable",
-		healthHosts: ["net27"]
-	},
-	{
-		id: "multimovies",
-		name: "MultiMovies",
-		endpoints: ["/api/multimovies/catalog", "/api/multimovies/resolve"],
-		searchMechanism: "Title/category catalog search + resolve endpoint",
-		movieIdentityMechanism: "Post URL + normalized title + year",
-		playbackUrlMechanism: "Resolved iframe embed URLs",
-		playbackKind: "iframe",
-		formats: ["Iframe"],
-		androidCompatibility: "provider_dependent",
-		authorizationRequirements: "External provider uptime & embedding policy",
-		errorHandling: "Multi-mirror fallback and SmartBrain failure classification",
-		healthHosts: ["multimovies"]
-	},
-	{
-		id: "cinemeta",
-		name: "Cinemeta / IMDb Catalog",
-		endpoints: [
-			"/api/cinemeta/catalog",
-			"/api/movie/details",
-			"/api/poster/resolve"
-		],
-		searchMechanism: "Genre/year/type catalog query & IMDb metadata enrichment",
-		movieIdentityMechanism: "Canonical IMDb ID (tt...)",
-		playbackUrlMechanism: "Metadata provider only; links playback to verified movie mirrors",
-		playbackKind: "iframe",
-		formats: ["Iframe"],
-		androidCompatibility: "webview_supported",
-		authorizationRequirements: "Public metadata catalog; optional OMDB_API_KEY / TMDB_API_KEY enrichment",
-		errorHandling: "Cached metadata with fallback poster resolution",
-		healthHosts: ["image.tmdb.org", "www.omdbapi.com"]
-	},
-	{
-		id: "framextv_arrowtv",
-		name: "FrameXTV & ArrowTV",
-		endpoints: ["/api/movies/framex-arrow"],
-		searchMechanism: "Rotating domain catalog sync & IMDb embed construction",
-		movieIdentityMechanism: "IMDb ID (tt...) + movie/tv season/episode",
-		playbackUrlMechanism: "https://framextv.app/embed/... and https://arrowtv.net/embed/...",
-		playbackKind: "iframe",
-		formats: ["Iframe"],
-		androidCompatibility: "provider_dependent",
-		authorizationRequirements: "External embed provider uptime & WebView policy",
-		errorHandling: "Domain auto-rotation + SmartBrain host health ranking",
-		healthHosts: ["framextv.app", "arrowtv.net"]
-	},
-	{
-		id: "embed_mirrors",
-		name: "IMDb Embed Mirrors (CineLite, VidPrime, VidSrc, AutoEmbed, 2Embed, VidLink, VidCore, VAPlayer, 1Tube, HNEmbed, Vidaraa)",
-		endpoints: [
-			"/api/stream/resolve",
-			"/api/stream/probe-mirror",
-			"/api/stream/vidaraa/:id"
-		],
-		searchMechanism: "Direct IMDb/TMDb ID mapping (no free-text scrape required)",
-		movieIdentityMechanism: "Canonical IMDb ID (tt...) or TMDB ID + season/episode",
-		playbackUrlMechanism: "Parameterized iframe embed URLs + Vidaraa HLS proxy",
-		playbackKind: "mixed",
-		formats: ["HLS", "Iframe"],
-		androidCompatibility: "provider_dependent",
-		authorizationRequirements: "Third-party embedding policies apply; never bypasses DRM/auth",
-		errorHandling: "Dead-host blocklist + SmartBrain host latency/success ranking + automatic mirror switch",
-		healthHosts: [
-			"embed.cinelite.st",
-			"embed.cinelite.wtf",
-			"vidprime.top",
-			"vidsrc.to",
-			"vidsrc.sh",
-			"autoembed.me",
-			"www.2embed.cc",
-			"vidlink.pro",
-			"vidcore.io",
-			"vaplayer.ru",
-			"www.1tube.org",
-			"hnembed.cc"
-		]
-	},
-	{
-		id: "archive_org",
-		name: "Internet Archive",
-		endpoints: ["/api/archive/movies", "/api/dub/archive-srt"],
-		searchMechanism: "Public Archive.org JSON search API",
-		movieIdentityMechanism: "Archive.org item identifier",
-		playbackUrlMechanism: "Direct MP4/WebM HTTPS streams + SRT subtitles",
-		playbackKind: "direct_video",
-		formats: ["MP4", "WebM"],
-		androidCompatibility: "native_supported",
-		authorizationRequirements: "Public domain / Creative Commons open media",
-		errorHandling: "Direct proxy fallback if CORS blocks browser playback",
-		healthHosts: ["archive.org"]
-	},
-	{
-		id: "dailymotion",
-		name: "Dailymotion",
-		endpoints: ["/api/free-movies", "/api/stream/dm-hls/:id"],
-		searchMechanism: "Dailymotion API query + server/APK HLS manifest resolver",
-		movieIdentityMechanism: "Dailymotion video ID",
-		playbackUrlMechanism: "Direct adaptive HLS (.m3u8) via /api/stream/dm-hls/:id or iframe fallback",
-		playbackKind: "hls",
-		formats: ["HLS", "Iframe"],
-		androidCompatibility: "native_supported",
-		authorizationRequirements: "Public Dailymotion videos; respects geo/auth restrictions",
-		errorHandling: "Local 127.0.0.1 APK HLS proxy + cloud proxy fallback + Data Saver cap",
-		healthHosts: ["api.dailymotion.com", "www.dailymotion.com"]
-	},
-	{
-		id: "peertube",
-		name: "PeerTube",
-		endpoints: ["/api/peertube/videos"],
-		searchMechanism: "Federated PeerTube REST API search",
-		movieIdentityMechanism: "Instance host + video UUID",
-		playbackUrlMechanism: "Direct HLS/MP4 stream URLs from PeerTube metadata",
-		playbackKind: "mixed",
-		formats: [
-			"HLS",
-			"MP4",
-			"WebM"
-		],
-		androidCompatibility: "native_supported",
-		authorizationRequirements: "Open federated video instances",
-		errorHandling: "Client fallback query + direct proxy retry",
-		healthHosts: ["peertube"]
-	},
-	{
-		id: "youtube",
-		name: "YouTube (No-Cookie / Native WebView)",
-		endpoints: [
-			"/api/movies/catalog",
-			"/api/tv-shows",
-			"/api/study",
-			"/api/music/songs"
-		],
-		searchMechanism: "YouTube discovery via server endpoints",
-		movieIdentityMechanism: "11-character YouTube video ID",
-		playbackUrlMechanism: "youtube-nocookie.com embed on web; docked native WebView engine in APK",
-		playbackKind: "iframe",
-		formats: ["Iframe"],
-		androidCompatibility: "webview_supported",
-		authorizationRequirements: "Respects YouTube embeddable flag & terms of service",
-		errorHandling: "Native WebView theater fallback on Android APK",
-		healthHosts: ["www.youtube.com", "www.youtube-nocookie.com"]
-	}
-];
-var REMUX_SUPPORTED_PATH_RE = /\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i;
-function extractApiStreamPath(rawUrl) {
-	if (!rawUrl) return null;
-	const trimmed = rawUrl.trim();
-	if (trimmed.startsWith("/api/")) return trimmed;
-	try {
-		const parsed = new URL(trimmed);
-		if (parsed.pathname.startsWith("/api/")) return `${parsed.pathname}${parsed.search}`;
-	} catch {
-		return null;
-	}
-	return null;
-}
-function isRemuxEligibleStreamUrl(rawUrl) {
-	const apiPath = extractApiStreamPath(rawUrl);
-	if (!apiPath) return false;
-	return REMUX_SUPPORTED_PATH_RE.test(apiPath);
-}
-function identifyProviderId(server) {
-	const url = (server.embedUrl || "").toLowerCase();
-	const combined = `${(server.sourceHost || "").toLowerCase()} ${url}`;
-	if (/\/api\/stream\/hdplay\/|hdplay4u\./.test(combined)) return "hdplay4u";
-	if (/\/api\/vegamovies\/|vegamovies/.test(combined)) return "vegamovies";
-	if (/\/api\/filmyfly\/|filmyfly/.test(combined)) return "filmyfly";
-	if (/\/api\/hdhub4u\/|hdhub4u/.test(combined)) return "hdhub4u";
-	if (/redflix/.test(combined)) return "redflix";
-	if (/net27/.test(combined)) return "net27";
-	if (/multimovies/.test(combined)) return "multimovies";
-	if (/framextv\.|arrowtv\./.test(combined)) return "framextv_arrowtv";
-	if (/archive\.org/.test(combined)) return "archive_org";
-	if (/\/api\/stream\/dm-hls\/|dailymotion/.test(combined)) return "dailymotion";
-	if (/peertube/.test(combined)) return "peertube";
-	if (/youtube\.|youtube-nocookie\.|youtu\.be/.test(combined)) return "youtube";
-	if (/cinelite|vidprime|vidsrc|autoembed|2embed|vidlink|vidcore|vaplayer|1tube|hnembed|vidaraa/.test(combined)) return "embed_mirrors";
-	return "unknown";
-}
-CINEPULSE_PROVIDER_INVENTORY.map((entry) => ({
-	providerId: entry.id,
-	matchesServer: (server) => identifyProviderId(server) === entry.id,
-	normalizePlaybackUrl: (server, resolveUrl) => resolveUrl(server.embedUrl),
-	supportsDirectSeek: (server) => server.kind === "video",
-	supportsRemuxFallback: (server) => server.kind === "video" && isRemuxEligibleStreamUrl(server.embedUrl),
-	formatLabel: (server) => {
-		if (server.kind === "iframe") return "Embedded Player";
-		if (/\.m3u8(\?|$)|\/api\/stream\/(hdplay|dm-hls|vidaraa)\//i.test(server.embedUrl)) return "HLS Adaptive";
-		if (/\.webm(\?|$)/i.test(server.embedUrl)) return "WebM Direct";
-		if (/\.mkv(\?|$)/i.test(server.embedUrl)) return "MKV (Remux Capable)";
-		return "MP4 Direct";
-	}
-}));
 // src/utils/watchHistory.ts
 var WATCH_HISTORY_STORAGE_KEY = "openframe_history_v1";
 var MAX_HISTORY_ENTRIES = 16;

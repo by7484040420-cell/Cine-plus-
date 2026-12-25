@@ -31,6 +31,7 @@ import type {
   VideoItem,
 } from '../types/video.ts';
 import { isValidHttpsUrl, parseEmbedInput } from '../utils/embedParser.ts';
+import { ProviderQcDashboard } from './ProviderQcDashboard.tsx';
 import {
   DEFAULT_ADMOB_APP_ID,
   DEFAULT_ADMOB_INTERSTITIAL_ID,
@@ -55,7 +56,7 @@ import {
   setSharedCustomDomain,
 } from '../utils/appRuntime.ts';
 
-export type AdminSection = 'editor' | 'importer' | 'catalog' | 'ads' | 'updates' | 'domain';
+export type AdminSection = 'editor' | 'importer' | 'catalog' | 'ads' | 'updates' | 'domain' | 'providers';
 
 interface AdminPanelProps {
   videos: VideoItem[];
@@ -1222,7 +1223,22 @@ export function AdminPanel({
           <Globe className="h-3.5 w-3.5" aria-hidden="true" />
           <span>6. Custom Domain</span>
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'providers'}
+          onClick={() => setSection('providers')}
+          className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+            section === 'providers' ? 'bg-rose-600 text-white' : 'text-zinc-400 hover:text-zinc-200'
+          }`}
+        >
+          <Server className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>7. Provider QC</span>
+        </button>
       </div>
+
+      {/* TAB 7: Developer Provider Quality Control & Plug-in Validator */}
+      {section === 'providers' && <ProviderQcDashboard />}
 
       {/* TAB 2: IMDb / Public API Importer & Zero-Touch Auto-Uploader */}
       {section === 'importer' && (

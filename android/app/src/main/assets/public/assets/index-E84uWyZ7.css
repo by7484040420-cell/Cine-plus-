@@ -1131,6 +1131,10 @@
     margin-right: calc(var(--spacing) * 1.5);
   }
 
+  .mr-2 {
+    margin-right: calc(var(--spacing) * 2);
+  }
+
   .mb-0\.5 {
     margin-bottom: calc(var(--spacing) * .5);
   }
@@ -1878,6 +1882,10 @@
     list-style-type: decimal;
   }
 
+  .list-disc {
+    list-style-type: disc;
+  }
+
   .grid-cols-1 {
     grid-template-columns: repeat(1, minmax(0, 1fr));
   }
@@ -2300,6 +2308,16 @@
     }
   }
 
+  .border-amber-900\/50 {
+    border-color: #7b330680;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-amber-900\/50 {
+      border-color: color-mix(in oklab, var(--color-amber-900) 50%, transparent);
+    }
+  }
+
   .border-emerald-400 {
     border-color: var(--color-emerald-400);
   }
@@ -2405,6 +2423,26 @@
   @supports (color: color-mix(in lab, red, red)) {
     .border-emerald-600\/40 {
       border-color: color-mix(in oklab, var(--color-emerald-600) 40%, transparent);
+    }
+  }
+
+  .border-emerald-900\/50 {
+    border-color: #004e3b80;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-emerald-900\/50 {
+      border-color: color-mix(in oklab, var(--color-emerald-900) 50%, transparent);
+    }
+  }
+
+  .border-emerald-900\/60 {
+    border-color: #004e3b99;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-emerald-900\/60 {
+      border-color: color-mix(in oklab, var(--color-emerald-900) 60%, transparent);
     }
   }
 
@@ -2519,6 +2557,26 @@
   @supports (color: color-mix(in lab, red, red)) {
     .border-rose-500\/60 {
       border-color: color-mix(in oklab, var(--color-rose-500) 60%, transparent);
+    }
+  }
+
+  .border-rose-900\/50 {
+    border-color: #8b083680;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-rose-900\/50 {
+      border-color: color-mix(in oklab, var(--color-rose-900) 50%, transparent);
+    }
+  }
+
+  .border-rose-900\/60 {
+    border-color: #8b083699;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-rose-900\/60 {
+      border-color: color-mix(in oklab, var(--color-rose-900) 60%, transparent);
     }
   }
 
@@ -2740,6 +2798,16 @@
 
   .border-zinc-800 {
     border-color: var(--color-zinc-800);
+  }
+
+  .border-zinc-800\/70 {
+    border-color: #27272ab3;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-zinc-800\/70 {
+      border-color: color-mix(in oklab, var(--color-zinc-800) 70%, transparent);
+    }
   }
 
   .border-zinc-800\/80 {
@@ -3082,6 +3150,16 @@
     }
   }
 
+  .bg-emerald-950\/20 {
+    background-color: #002c2233;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-emerald-950\/20 {
+      background-color: color-mix(in oklab, var(--color-emerald-950) 20%, transparent);
+    }
+  }
+
   .bg-emerald-950\/25 {
     background-color: #002c2240;
   }
@@ -3301,6 +3379,16 @@
   @supports (color: color-mix(in lab, red, red)) {
     .bg-rose-950\/25 {
       background-color: color-mix(in oklab, var(--color-rose-950) 25%, transparent);
+    }
+  }
+
+  .bg-rose-950\/30 {
+    background-color: #4d02184d;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-rose-950\/30 {
+      background-color: color-mix(in oklab, var(--color-rose-950) 30%, transparent);
     }
   }
 
@@ -5375,6 +5463,16 @@
     color: var(--color-amber-300);
   }
 
+  .text-amber-300\/80 {
+    color: #ffd236cc;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .text-amber-300\/80 {
+      color: color-mix(in oklab, var(--color-amber-300) 80%, transparent);
+    }
+  }
+
   .text-amber-400 {
     color: var(--color-amber-400);
   }
@@ -5433,6 +5531,16 @@
 
   .text-rose-300 {
     color: var(--color-rose-300);
+  }
+
+  .text-rose-300\/80 {
+    color: #ffa2aecc;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .text-rose-300\/80 {
+      color: color-mix(in oklab, var(--color-rose-300) 80%, transparent);
+    }
   }
 
   .text-rose-300\/90 {
@@ -6402,6 +6510,16 @@
 
   .focus\:border-rose-500:focus {
     border-color: var(--color-rose-500);
+  }
+
+  .focus\:border-rose-500\/60:focus {
+    border-color: #ff235799;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .focus\:border-rose-500\/60:focus {
+      border-color: color-mix(in oklab, var(--color-rose-500) 60%, transparent);
+    }
   }
 
   .focus\:outline-none:focus {
