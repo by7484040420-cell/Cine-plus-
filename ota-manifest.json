@@ -1,13 +1,13 @@
 {
-  "version": "3.3.351",
-  "buildNumber": 351,
-  "commitSha": "1bfa28a",
-  "distHash": "1bfa28a",
+  "version": "3.3.352",
+  "buildNumber": 352,
+  "commitSha": "0eefd37",
+  "distHash": "0eefd37",
   "apiOrigin": "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app",
   "fallbackApiOrigins": [
     "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app"
   ],
-  "generatedAt": 1798166999447,
+  "generatedAt": 1798167834806,
   "files": [
     {
       "path": "apple-touch-icon.png",
@@ -15,9 +15,9 @@
       "size": 34916
     },
     {
-      "path": "assets/catalog-data-DmvogdZ6.js",
-      "url": "assets/catalog-data-DmvogdZ6.js",
-      "size": 3525686
+      "path": "assets/catalog-data-Bluz5b8F.js",
+      "url": "assets/catalog-data-Bluz5b8F.js",
+      "size": 3526568
     },
     {
       "path": "assets/cricket_stadium_hero_1796662536401-Kz0WI8d1.jpg",
@@ -35,9 +35,9 @@
       "size": 146508
     },
     {
-      "path": "assets/index-Bmkp9QaH.js",
-      "url": "assets/index-Bmkp9QaH.js",
-      "size": 2483156
+      "path": "assets/index-D7Icu2FI.js",
+      "url": "assets/index-D7Icu2FI.js",
+      "size": 2485109
     },
     {
       "path": "assets/live_news_desk_1796662538667-zdM8GpeQ.jpg",
