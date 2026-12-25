@@ -157,10 +157,14 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
     /^https:\/\//i.test(vastUrl) &&
     (isGoogleAdManagerVastUrl(vastUrl) || adEnvironment === 'test');
   const fallbackDirectMedia = (adConfig.preRollMediaUrl ?? '').trim();
+  const hasOwnerCustomFallback = Boolean(
+    fallbackDirectMedia ||
+      (adConfig.preRollLinkUrl && /^https?:\/\//i.test(adConfig.preRollLinkUrl.trim()))
+  );
   const useVast = Boolean(vastUrl && (/^https:\/\//i.test(vastUrl) || vastUrl.startsWith('/api/ads/')));
 
   const [status, setStatus] = useState<'loading' | 'ima' | 'playing' | 'fallback'>(() =>
-    useVast ? 'loading' : 'fallback'
+    useVast ? 'loading' : hasOwnerCustomFallback ? 'fallback' : 'loading'
   );
   const [vastAd, setVastAd] = useState<ParsedVastAd | null>(null);
   const [muted, setMuted] = useState(false);
@@ -200,7 +204,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
     setFallbackSkipLeft(Math.max(2, adConfig.preRollSkipSec ?? 5));
 
     if (!useVast) {
-      if (!adConfig.enabled || !adConfig.preRollEnabled) {
+      if (!adConfig.enabled || !adConfig.preRollEnabled || !hasOwnerCustomFallback) {
         finishAd(false);
         return;
       }
@@ -236,7 +240,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
           setVastAd(parsed);
           setDuration(parsed.durationSec || 0);
           setStatus('playing');
-        } else if (adConfig.enabled && adConfig.preRollEnabled) {
+        } else if (adConfig.enabled && adConfig.preRollEnabled && hasOwnerCustomFallback) {
           window.clearTimeout(safetyTimer);
           setStatus('fallback');
         } else {
@@ -248,7 +252,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
 
     const safetyTimer = window.setTimeout(() => {
       if (!cancelled && !startedRef.current && !completedRef.current) {
-        if (adConfig.enabled && adConfig.preRollEnabled) {
+        if (adConfig.enabled && adConfig.preRollEnabled && hasOwnerCustomFallback) {
           setStatus('fallback');
         } else {
           finishAd(false);

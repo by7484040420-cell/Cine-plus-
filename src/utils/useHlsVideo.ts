@@ -46,12 +46,12 @@ export function isSlowNetworkConnection(dataSaver = false): boolean {
 }
 
 export function getInitialAbrEstimateBps(dataSaver = false): number {
-  if (typeof navigator === 'undefined') return 60_000;
+  if (typeof navigator === 'undefined') return 42_000;
   const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
-  if (dataSaver || conn?.saveData) return 45_000;
-  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 45_000;
-  if (conn?.effectiveType === '3g') return 60_000;
-  return 75_000;
+  if (dataSaver || conn?.saveData) return 42_000;
+  if (conn?.effectiveType && /^(slow-2g|2g)$/i.test(conn.effectiveType)) return 42_000;
+  if (conn?.effectiveType === '3g') return 55_000;
+  return 65_000;
 }
 
 function formatHlsLevelLabel(
@@ -83,6 +83,8 @@ function scoreCodecForSaver(codecText: string | undefined, caps: BrowserCodecCap
   return 0;
 }
 
+const MAX_SAVER_BITRATE_BPS = 550_000; // ~495 MB max for a full 2-hour (7,200s) movie
+
 function pickDataSaverCapLevel(
   levels: Array<{ height?: number; bitrate?: number; videoCodec?: string; codecs?: string }>,
   caps: BrowserCodecCapabilities
@@ -97,15 +99,17 @@ function pickDataSaverCapLevel(
     const br = Number(lvl.bitrate) || 0;
     const codecText = lvl.videoCodec || lvl.codecs || '';
     const codecBonus = scoreCodecForSaver(codecText, caps);
-    const score = h > 0 ? h * 10_000 + br : br || idx + 1;
+    const score = br > 0 ? br : h > 0 ? h * 10_000 : idx + 1;
     if (score < lowestScore) {
       lowestScore = score;
       lowestIdx = idx;
     }
-    const fitsSaverHeight = h > 0 ? h <= 480 : br > 0 && br <= 850_000;
-    if (fitsSaverHeight) {
-      const targetHeightScore = h >= 360 ? 500 : h > 0 ? 350 : 300;
-      const saverRank = codecBonus * 100 + targetHeightScore - Math.round(br / 50_000);
+    // Strictly target <= 550 kbps (~495 MB per 2-hour movie) or <= 360p when bitrate metadata is missing
+    const fits500MbBudget =
+      br > 0 ? br <= MAX_SAVER_BITRATE_BPS : h > 0 && h <= 360;
+    if (fits500MbBudget) {
+      const targetHeightScore = h >= 360 ? 500 : h >= 240 ? 380 : 250;
+      const saverRank = codecBonus * 100 + targetHeightScore - Math.round(br / 40_000);
       if (saverRank > bestSaverScore) {
         bestSaverScore = saverRank;
         bestSaverIdx = idx;
@@ -457,13 +461,14 @@ export function useHlsVideo(
           hls.currentLevel = -1;
           hls.nextLevel = -1;
         } else {
-          // Default (-1): Start smoothly at <=360p on slow/mobile/unknown networks (like Reels) so weak net plays fast; user can raise anytime
-          const shouldStartLow =
+          // Default (-1): Strictly lock to ~500MB movie budget (<=550 kbps / 360p) when Data Saver is ON.
+          // Users can manually raise quality to 480p / 720p / 1080p anytime from the quality picker.
+          const shouldCap500Mb =
             dataSaverRef.current ||
             isSlowNetworkConnection(false) ||
             isNativeCapacitorApp();
-          const startCap = shouldStartLow
-            ? findPreferredCappedLevel(rawLevels, 360)
+          const startCap = shouldCap500Mb
+            ? pickDataSaverCapLevel(rawLevels, caps)
             : cap480Idx;
           hls.autoLevelCapping = startCap;
           hls.currentLevel = startCap;

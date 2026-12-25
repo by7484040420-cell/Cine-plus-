@@ -87,6 +87,13 @@ export function DownloadQualityModal({
     return options;
   }, [options, tierFilter]);
 
+  const directQuickOption = useMemo(() => {
+    const directOnly = options.filter((o) => !o.isExternalMirror);
+    if (directOnly.length === 0) return null;
+    // Prefer 720p HD for reliable mobile speed, otherwise highest available direct file
+    return directOnly.find((o) => o.resolutionRank === 720) || directOnly[0];
+  }, [options]);
+
   if (!video) return null;
 
   const displayTitle = sanitizeDisplayTitle(video.title);
@@ -205,6 +212,24 @@ export function DownloadQualityModal({
             </div>
           ) : options.length > 0 ? (
             <>
+              {directQuickOption && (
+                <button
+                  type="button"
+                  disabled={Boolean(activeOptionId)}
+                  onClick={() => void handleDownloadChoice(directQuickOption, 'phone')}
+                  className="w-full min-h-[46px] rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+                >
+                  {activeOptionId === directQuickOption.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span>
+                    1-Tap Save to Phone / Gallery ({directQuickOption.quality} {directQuickOption.format})
+                  </span>
+                </button>
+              )}
+
               {/* Tier filter chips */}
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
@@ -345,8 +370,15 @@ export function DownloadQualityModal({
               )}
             </>
           ) : (
-            <div className="rounded-2xl border border-amber-700/40 bg-amber-950/20 p-4 text-xs text-amber-200 leading-relaxed">
-              {reason}
+            <div className="rounded-2xl border border-amber-700/40 bg-amber-950/25 p-4 text-xs text-amber-100 leading-relaxed space-y-2">
+              <p className="font-semibold text-amber-300">Direct download unavailable for this title</p>
+              <p className="text-amber-200/90">
+                {reason ||
+                  'This movie only plays inside a third-party streaming player that does not provide a direct MP4 download file.'}
+              </p>
+              <p className="text-[11px] text-zinc-300">
+                Tip: Turn on the <strong className="text-sky-300">Downloadable</strong> filter on Home or look for cards with the green <strong className="text-emerald-300">DL</strong> badge to save MP4 files directly to your phone&apos;s Downloads / Gallery.
+              </p>
             </div>
           )}
 

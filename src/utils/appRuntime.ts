@@ -100,7 +100,7 @@ export function sanitizeAppReleaseInfo<T extends { otaManifestUrl?: string; gith
 const BACKEND_ORIGIN_STORAGE_KEY = 'openframe_backend_url_v1';
 const SHARED_DOMAIN_STORAGE_KEY = 'openframe_shared_domain_v1';
 const CLOUDINARY_CFG_STORAGE_KEY = 'openframe_cloudinary_v1';
-const DATA_SAVER_STORAGE_KEY = 'openframe_data_saver_v1';
+const DATA_SAVER_STORAGE_KEY = 'openframe_data_saver_v2';
 const API_CACHE_PREFIX = 'openframe_api_cache_v1:';
 const APPLIED_DIST_HASH_KEY = 'openframe_applied_dist_hash_v1';
 
@@ -1359,7 +1359,7 @@ export function getSavedDataSaverMode(): DataSaverMode {
   } catch {
     // Ignore storage failure
   }
-  return 'auto';
+  return 'on';
 }
 
 export function setSavedDataSaverMode(mode: DataSaverMode): void {

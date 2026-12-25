@@ -5383,10 +5383,10 @@ export default function App() {
               <span>
                 {dataSaverMode === 'auto'
                   ? effectiveDataSaver
-                    ? 'Kam MB · AV1'
+                    ? '500MB Saver'
                     : 'Auto Net'
                   : dataSaverMode === 'on'
-                  ? 'AV1 Saver ON'
+                  ? '500MB ON'
                   : 'HD Mode'}
               </span>
             </button>
@@ -5958,10 +5958,10 @@ export default function App() {
                           <span>
                             {dataSaverMode === 'auto'
                               ? effectiveDataSaver
-                                ? 'Kam Net (Auto)'
+                                ? '500MB Saver (Auto)'
                                 : 'Auto Net'
                               : dataSaverMode === 'on'
-                              ? 'Kam Net ON'
+                              ? '500MB Saver ON'
                               : 'HD Mode'}
                           </span>
                         </button>

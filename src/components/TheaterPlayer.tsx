@@ -716,7 +716,7 @@ export function TheaterPlayer({
     const isHindiLockedHls = (srv: EmbedServer): boolean =>
       /\/api\/stream\/hdplay\//i.test(srv.embedUrl || '');
     const isHindiPreferredServer = (srv: EmbedServer): boolean =>
-      /\b(hindi|hin|hinglish|hdhub|vega|hdplay4u|archive)\b/i.test(
+      /\b(hindi|hin|hinglish|dual\s*audio|multi\s*audio|hdhub|vega|filmyfly|hdplay4u|archive)\b/i.test(
         `${srv.label || ''} ${srv.sourceHost || ''} ${srv.embedUrl || ''}`
       );
     const isPrimaryStableIframe = (srv: EmbedServer): boolean =>
@@ -727,20 +727,21 @@ export function TheaterPlayer({
     const scoreServer = (srv: EmbedServer): number => {
       const host = (srv.sourceHost || extractHost(srv.embedUrl) || '').toLowerCase();
       const emp = host ? getEmpiricalProviderScore(host, netBucket) : null;
-      // Base tier (lower = better)
+      const isHindiSrv = isHindiLockedHls(srv) || isHindiPreferredServer(srv);
+      // Base tier (lower = better): Hindi-tagged servers ALWAYS rank ahead of untagged English iframes
       let base = 800;
       if (isHindiLockedHls(srv)) base = 0;
-      else if (srv.kind === 'video' && isHindiPreferredServer(srv)) base = isHlsStreamUrl(srv.embedUrl) ? 100 : 200;
-      else if (srv.kind === 'video') base = isHlsStreamUrl(srv.embedUrl) ? 300 : 400;
-      else if (isHindiPreferredServer(srv)) base = 500;
-      else if (isPrimaryStableIframe(srv)) base = 600;
-      else if (isCineLiteIframe(srv)) base = 700;
-      // Clean OTT / WEB-DL / BluRay ALWAYS beats CAM / HDCam / HDTC / Projector Dub!
+      else if (srv.kind === 'video' && isHindiSrv) base = isHlsStreamUrl(srv.embedUrl) ? 100 : 180;
+      else if (isHindiSrv) base = 260;
+      else if (srv.kind === 'video') base = isHlsStreamUrl(srv.embedUrl) ? 450 : 520;
+      else if (isPrimaryStableIframe(srv)) base = 650;
+      else if (isCineLiteIframe(srv)) base = 740;
+      // Clean OTT / WEB-DL / BluRay beats CAM/HDTC within the SAME audio tier — never let Hindi HDTC lose to English iframe!
       const printText = `${srv.label || ''} ${srv.quality || ''} ${srv.embedUrl || ''}`;
       if (/\b(?:web-?dl|webrip|bluray|blu-ray|bdrip|hdrip|clean(?:\s*audio)?|ott)\b/i.test(printText)) {
-        base -= 90;
+        base -= 60;
       } else if (/\b(?:hdcam|camrip|cam|hdtc|tsrip|predvd|hall\s*print|projector)\b/i.test(printText)) {
-        base += 300;
+        base += isHindiSrv ? 70 : 250;
       }
       // Real telemetry adjustment (only when genuine samples exist!)
       if (emp && emp.samples >= 1) {
