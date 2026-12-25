@@ -2,7 +2,7 @@ import { n as __exportAll } from "./rolldown-runtime-Cl9McFps.js";
 import { n as require_client, r as require_react, t as require_jsx_runtime } from "./vendor-react-CrEe3FCe.js";
 import { $ as LogIn, A as RotateCw, At as CircleCheck, B as PhoneIncoming, Bt as Activity, C as ShieldCheck, Ct as Database, D as Server, Dt as Clock, E as Settings, Et as CloudUpload, F as Plus, Ft as Check, G as Music, H as Pause, I as Play, It as Bookmark, J as Mic, K as Monitor, L as PictureInPicture2, Lt as Bell, M as Rocket, Mt as ChevronRight, N as RefreshCw, Nt as ChevronLeft, O as Send, Ot as Clapperboard, P as Radio, Pt as ChevronDown, Q as Maximize2, R as Phone, Rt as ArrowRight, S as ShieldOff, St as Download, T as Share2, Tt as Copy, U as PanelRightOpen, V as PenLine, W as PanelRightClose, X as MessageCircle, Y as MicOff, Z as Megaphone, _ as Star, _t as FilePlay, a as VolumeX, at as House, b as Slash, bt as ExternalLink, c as VideoOff, ct as HardDriveDownload, d as Upload, dt as GraduationCap, et as Lock, f as Tv, ft as Gift, g as Sun, gt as FileText, h as Trash2, ht as Film, i as WifiOff, it as Languages, j as RotateCcw, jt as ChevronUp, k as Search, kt as CircleX, l as Users, lt as GripHorizontal, m as TriangleAlert, mt as Flag, n as X, nt as Link2, o as Volume2, ot as Heart, p as Trophy, pt as Gauge, q as Minimize2, r as Wifi, rt as LayoutGrid, s as Video, st as HardDrive, t as Zap, tt as LoaderCircle, u as UserPlus, ut as Globe, v as Sparkles, vt as Eye, w as ShieldAlert, wt as Crown, x as SkipForward, xt as Expand, y as SlidersHorizontal, yt as EyeOff, z as PhoneOff, zt as ArrowLeft } from "./vendor-ui-CSt3a7Rl.js";
 import { t as Hls } from "./hls-BlpZtCLe.js";
-import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-DKVHEnAo.js";
+import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-06T708bj.js";
 // \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
@@ -203,16 +203,19 @@ function isNonMovieTrailerOrNewsTitle(text) {
 	if (!text) return false;
 	return NON_MOVIE_CLIP_RE.test(text) || GAMING_VIDEO_RE.test(text) || NON_HINDI_JUNK_TITLE_RE.test(text);
 }
-var HINDI_INDICATOR_RE = /\b(hindi|hind[iy]|hin-?eng|hi-?en|hinglish|dubbed|hindi\s*(?:audio|line|clean|dub|dubbed|voice)|dual\s*audio\s*hindi|bollywood|hindustani|bhojpuri|indian\s*(?:film|cinema|movie)|south\s*hindi|salman\s*khan|shah\s*rukh|shahrukh|akshay\s*kumar|ajay\s*devgn|amitabh|hrithik|ranbir|allu\s*arjun|prabhas|rajinikanth|govinda|mithun|sunny\s*deol|sanjay\s*dutt|khesari|pawan\s*singh|nirahua|sholay|lagaan|hera\s*pheri|singham|baahubali|pushpa|kgf|rrr|jawan|pathaan|animal|kapil\s*sharma|bigg?\s*boss|cid|taarak|tarak)\b|हिन्दी|हिंदी/i;
-var HARD_NON_HINDI_ONLY_RE = /\b(english\s*only|only\s*english|raw\s*english|no\s*hindi|without\s*hindi|not\s*in\s*hindi|chinese\s*only|only\s*chinese|mandarin\s*only|cantonese\s*only|korean\s*only|only\s*korean|japanese\s*only|only\s*japanese|spanish\s*only|french\s*only|russian\s*only|thai\s*only|tamil\s*only|only\s*tamil|telugu\s*only|only\s*telugu|malayalam\s*only|kannada\s*only|bengali\s*only|marathi\s*only|punjabi\s*only|undubbed|un-?dubbed|eng\s*sub\s*only|subbed\s*only)\b/i;
-var NON_HINDI_LANGUAGE_RE = /\b(chinese|mandarin|cantonese|hong\s*kong\s*dub|korean|japanese|thai\s*(?:audio|dub|movie)|vietnamese|russian|french\s*(?:audio|dub)|spanish\s*(?:audio|dub)|portuguese|german\s*(?:audio|dub)|italian\s*(?:audio|dub)|turkish|arabic\s*(?:audio|dub)|persian|indonesian|filipino|tagalog|english\s*audio|eng\s*audio|eng\s*sub|eng-?dub|raw\s*cam|chi\s*audio|jpn\s*audio|kor\s*audio|original\s*audio|sub\s*eng)\b/i;
+var EXPLICIT_HINDI_AUDIO_RE = /\b(hindi|hind[iy]|hin-?eng|hi-?en|hinglish|hindi\s*(?:audio|line|clean|dub|dubbed|voice)|dual\s*audio\s*hindi|bollywood|hindustani|bhojpuri|south\s*hindi|hin\s*\+|hin\s*[-–/&])\b|हिन्दी|हिंदी/i;
+var HINDI_INDICATOR_RE = /\b(hindi|hind[iy]|hin-?eng|hi-?en|hinglish|hindi\s*(?:audio|line|clean|dub|dubbed|voice)|dual\s*audio\s*hindi|bollywood|hindustani|bhojpuri|south\s*hindi|salman\s*khan|shah\s*rukh|shahrukh|akshay\s*kumar|ajay\s*devgn|amitabh|hrithik|ranbir|govinda|mithun|sunny\s*deol|sanjay\s*dutt|khesari|pawan\s*singh|nirahua|sholay|lagaan|hera\s*pheri|singham|jawan|pathaan|animal|kapil\s*sharma|bigg?\s*boss|cid|taarak|tarak)\b|हिन्दी|हिंदी/i;
+var HARD_NON_HINDI_ONLY_RE = /\b(english\s*only|only\s*english|raw\s*english|no\s*hindi|without\s*hindi|not\s*in\s*hindi|chinese\s*only|only\s*chinese|mandarin\s*only|cantonese\s*only|korean\s*only|only\s*korean|japanese\s*only|only\s*japanese|spanish\s*only|french\s*only|russian\s*only|thai\s*only|tamil\s*only|only\s*tamil|telugu\s*only|only\s*telugu|malayalam\s*only|kannada\s*only|bengali\s*only|marathi\s*only|punjabi\s*only|undubbed|un-?dubbed|eng\s*sub\s*only|subbed\s*only|english\s*audio|eng\s*audio|telugu\s*audio|tamil\s*audio|malayalam\s*audio|kannada\s*audio|original\s*english)\b/i;
+var NON_HINDI_LANGUAGE_RE = /\b(chinese|mandarin|cantonese|hong\s*kong\s*dub|korean|japanese|thai\s*(?:audio|dub|movie)|vietnamese|russian|french\s*(?:audio|dub)|spanish\s*(?:audio|dub)|portuguese|german\s*(?:audio|dub)|italian\s*(?:audio|dub)|turkish|arabic\s*(?:audio|dub)|persian|indonesian|filipino|tagalog|english\s*audio|eng\s*audio|eng\s*sub|eng-?dub|raw\s*cam|chi\s*audio|jpn\s*audio|kor\s*audio|original\s*audio|sub\s*eng|telugu|tamil|malayalam|kannada|tollywood|kollywood|sandalwood|mollywood)\b/i;
+var NON_HINDI_TITLE_WORD_RE = /\b(english|telugu|tamil|malayalam|kannada|tollywood|kollywood|sandalwood|mollywood|korean|japanese|chinese|mandarin|cantonese|spanish|french|german|italian|russian|turkish|arabic|thai|vietnamese|indonesian|filipino|tagalog)\b/i;
 var CJK_SCRIPT_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
 var NON_MOVIE_SERIES_OR_SHOW_RE = /\b(season\s*\d+|s\d{1,2}\s*e\d{1,2}|s\d{1,2}e\d{1,2}|full\s*series|all\s*episodes?|episode\s*\d+|ep\s*[-–]?\s*\d+|web\s*series|bigg?\s*boss|kapil\s*sharma|koffee\s*with|panchayat|reality\s*show|tv\s*show|serial|jukebox|music\s*video|lyrical|full\s*album|highlights|sex\s+and\s+games)\b/i;
 function isHindiSafeServer(srv) {
 	const hay = `${srv.label ?? ""} ${srv.embedUrl ?? ""} ${srv.sourceUrl ?? ""}`;
-	if (HARD_NON_HINDI_ONLY_RE.test(hay)) return false;
-	if (CJK_SCRIPT_RE.test(hay) && !HINDI_INDICATOR_RE.test(hay)) return false;
-	if (NON_HINDI_LANGUAGE_RE.test(hay) && !HINDI_INDICATOR_RE.test(hay)) return false;
+	const hasExplicitHi = EXPLICIT_HINDI_AUDIO_RE.test(hay);
+	if (HARD_NON_HINDI_ONLY_RE.test(hay) && !hasExplicitHi) return false;
+	if (CJK_SCRIPT_RE.test(hay) && !hasExplicitHi) return false;
+	if (NON_HINDI_LANGUAGE_RE.test(hay) && !hasExplicitHi) return false;
 	return true;
 }
 function isHindiCinemaVideo(item) {
@@ -223,21 +226,20 @@ function isHindiCinemaVideo(item) {
 	if (NON_HINDI_JUNK_TITLE_RE.test(title) || NON_MOVIE_CLIP_RE.test(title)) return false;
 	if (item.isCustom || item.id.startsWith("custom-")) return true;
 	const serverLabels = Array.isArray(item.servers) ? item.servers.map((s) => s?.label || "").join(" ") : "";
+	const hasHdPlayDirectServer = Array.isArray(item.servers) && item.servers.some((s) => typeof s?.embedUrl === "string" && /\/api\/stream\/hdplay\//i.test(s.embedUrl));
 	const hay = `${title} ${item.description ?? ""} ${item.channel ?? ""}`;
-	const hasHindi = HINDI_INDICATOR_RE.test(hay) || /\b(?:HI|HIN)\b/.test(serverLabels);
-	if (HARD_NON_HINDI_ONLY_RE.test(hay)) return false;
-	if (CJK_SCRIPT_RE.test(title) && !hasHindi) return false;
-	if (NON_HINDI_LANGUAGE_RE.test(hay) && !hasHindi) return false;
-	if (item.id.startsWith("hp4u-") || item.id.startsWith("vega-") || item.id.startsWith("ff-") || item.id.startsWith("hdhub-") || item.id.startsWith("tp-") || item.id.startsWith("auto-")) {
-		if (/\b(hindi|hin|hinglish|bollywood|bhojpuri|hindi\s*(?:dub|dubbed|audio|clean|line)|dual\s*audio\s*hindi|hindi\s*[-–/&,]\s*(?:tamil|telugu|malayalam|kannada|english|eng|kor|korean|chi|chinese|jap|japanese|spa|spanish))\b|हिन्दी|हिंदी/i.test(hay) || hasHindi) return true;
-		return false;
-	}
-	if (item.id.startsWith("ia-") || item.id.startsWith("pt-") || item.id.startsWith("dm-")) return hasHindi;
-	if (cat === "Hindi Dub") {
-		if (/\b(?:english|eng|tamil|telugu|malayalam|kannada|korean|japanese|chinese|spanish|french)\b/i.test(title) && !hasHindi) return false;
-		return hasHindi || /\b(bollywood|bhojpuri|india|indian|south\s*dub)\b/i.test(hay);
-	}
-	return hasHindi;
+	const hasExplicitHindi = EXPLICIT_HINDI_AUDIO_RE.test(hay) || /\b(?:HI|HIN)\b/.test(serverLabels);
+	const hasHindi = hasExplicitHindi || HINDI_INDICATOR_RE.test(hay);
+	if (/\b(?:english\s*only|only\s*english|no\s*hindi|without\s*hindi|not\s*in\s*hindi|telugu\s*only|tamil\s*only|malayalam\s*only|kannada\s*only|undubbed|un-?dubbed|eng\s*sub\s*only|subbed\s*only)\b/i.test(hay)) return false;
+	if (HARD_NON_HINDI_ONLY_RE.test(title) && !hasExplicitHindi) return false;
+	if (NON_HINDI_TITLE_WORD_RE.test(title) && !hasExplicitHindi) return false;
+	if (CJK_SCRIPT_RE.test(title) && !hasExplicitHindi) return false;
+	if (NON_HINDI_LANGUAGE_RE.test(hay) && !hasExplicitHindi) return false;
+	if (item.id.startsWith("hp4u-") && (hasHindi || hasHdPlayDirectServer || !NON_HINDI_TITLE_WORD_RE.test(title))) return true;
+	if (item.id.startsWith("vega-") || item.id.startsWith("ff-") || item.id.startsWith("hdhub-") || item.id.startsWith("tp-") || item.id.startsWith("auto-")) return hasExplicitHindi || hasHindi;
+	if (item.id.startsWith("ia-") || item.id.startsWith("pt-") || item.id.startsWith("dm-") || item.id.startsWith("rf-") || item.id.startsWith("n27-")) return hasExplicitHindi || hasHindi;
+	if (cat === "Hindi Dub") return hasExplicitHindi || hasHindi;
+	return hasExplicitHindi || hasHindi;
 }
 function isStrictNewTrendingMovie(item) {
 	if (!item || !item.id || !item.title) return false;
@@ -17193,16 +17195,16 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			const hindiSafe = unique.filter((s) => isHindiSafeServer(s));
 			return hindiSafe.length > 0 ? hindiSafe : unique;
 		})();
-		const isHindiPreferredServer = (srv) => /\b(hindi|hin|hinglish|filmyfly|hdhub|vega|archive)\b/i.test(`${srv.label || ""} ${srv.sourceHost || ""} ${srv.embedUrl || ""}`);
-		return safeUnique.sort((a, b) => {
-			const aDirect = a.kind === "video" ? 0 : 1;
-			const bDirect = b.kind === "video" ? 0 : 1;
-			if (aDirect !== bDirect) return aDirect - bDirect;
-			const aHls = isHlsStreamUrl(a.embedUrl) ? 0 : 1;
-			const bHls = isHlsStreamUrl(b.embedUrl) ? 0 : 1;
-			if (aHls !== bHls) return aHls - bHls;
-			return (isHindiPreferredServer(a) ? 0 : 1) - (isHindiPreferredServer(b) ? 0 : 1);
-		});
+		const isHindiLockedHls = (srv) => /\/api\/stream\/hdplay\//i.test(srv.embedUrl || "");
+		const isHindiPreferredServer = (srv) => /\b(hindi|hin|hinglish|filmyfly|hdhub|vega|hdplay4u|archive)\b/i.test(`${srv.label || ""} ${srv.sourceHost || ""} ${srv.embedUrl || ""}`);
+		const rankHindiFirst = (srv) => {
+			if (isHindiLockedHls(srv)) return 0;
+			if (srv.kind === "video" && isHindiPreferredServer(srv)) return isHlsStreamUrl(srv.embedUrl) ? 1 : 2;
+			if (srv.kind === "video") return isHlsStreamUrl(srv.embedUrl) ? 3 : 4;
+			if (isHindiPreferredServer(srv)) return 5;
+			return 6;
+		};
+		return safeUnique.sort((a, b) => rankHindiFirst(a) - rankHindiFirst(b));
 	}, [
 		video.servers,
 		video.imdbId,
@@ -81625,7 +81627,7 @@ function App() {
 			const res = await fetch(apiUrl(`/api/movies/catalog?${params.toString()}`), { signal: AbortSignal.timeout(6500) });
 			if (res.ok) {
 				const data = await res.json();
-				fetched = Array.isArray(data.items) ? data.items.filter((v) => !isYoutubeLegacyItem(v) && (source === "archive" || isHindiCinemaVideo(v))) : [];
+				fetched = Array.isArray(data.items) ? data.items.filter((v) => !isYoutubeLegacyItem(v) && isHindiCinemaVideo(v)) : [];
 				if (typeof data.hasMore === "boolean") hasMore = data.hasMore;
 				if (typeof data.totalAvailable === "number" && data.totalAvailable > 0) totalAvailable = data.totalAvailable;
 			}
@@ -81641,7 +81643,7 @@ function App() {
 				fetch(apiUrl(`/api/filmyfly/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/redflix/catalog?page=${page}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(6500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/net27/catalog?lang=hi&page=${page}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(6500) }).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/archive/movies?collection=${source === "archive" ? "all" : "hindi"}&cat=${encodeURIComponent(cat)}&letter=${encodeURIComponent(cleanLetter)}&page=${page}&rows=36${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] })
+				fetch(apiUrl(`/api/archive/movies?collection=hindi&cat=${encodeURIComponent(cat)}&letter=${encodeURIComponent(cleanLetter)}&page=${page}&rows=36${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] })
 			]);
 			const hpItems = hpRes.status === "fulfilled" && Array.isArray(hpRes.value.items) ? hpRes.value.items : [];
 			const hubItems = hubRes.status === "fulfilled" && Array.isArray(hubRes.value.items) ? hubRes.value.items : [];
@@ -81666,7 +81668,7 @@ function App() {
 				...rfItems,
 				...n27Items,
 				...iaItems
-			]).filter((v) => source === "archive" || source === "filmyfly" || source === "redflix" || source === "net27" || isHindiCinemaVideo(v));
+			]).filter((v) => isHindiCinemaVideo(v));
 			hasMore = fetched.length > 0 && page < 2500;
 		} catch {}
 		let usedDirectFallback = false;
@@ -81678,9 +81680,10 @@ function App() {
 				year: cleanYear,
 				page
 			});
-			if (directHp.items.length > 0) {
+			const hindiDirectItems = directHp.items.filter((v) => isHindiCinemaVideo(v));
+			if (hindiDirectItems.length > 0) {
 				usedDirectFallback = true;
-				fetched = directHp.items;
+				fetched = hindiDirectItems;
 				hasMore = directHp.hasMore;
 			}
 		}

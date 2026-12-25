@@ -674,22 +674,26 @@ export function TheaterPlayer({
           const hindiSafe = unique.filter((s) => isHindiSafeServer(s));
           return hindiSafe.length > 0 ? hindiSafe : unique;
         })();
-    // Prioritize direct HLS/MP4 servers first, then explicitly Hindi-tagged/Indian cinema sources above generic mirrors
+    // STRICT HINDI-AUDIO-FIRST ORDER:
+    // 0) Direct Hindi-locked HLS (/api/stream/hdplay/ — server strips non-Hindi audio tracks!)
+    // 1) Direct Hindi video (filmyfly, hdhub4u, vegamovies, Hindi archive.org — remux selects Hindi track!)
+    // 2) Other direct HLS/MP4 video
+    // 3) Explicitly Hindi-tagged iframe (e.g. hdplay4u.net / Hindi label)
+    // 4) Generic multi-language backup iframes (autoembed, cinelite, vidprime, framextv, vidsrc) LAST
+    const isHindiLockedHls = (srv: EmbedServer): boolean =>
+      /\/api\/stream\/hdplay\//i.test(srv.embedUrl || '');
     const isHindiPreferredServer = (srv: EmbedServer): boolean =>
-      /\b(hindi|hin|hinglish|filmyfly|hdhub|vega|archive)\b/i.test(
+      /\b(hindi|hin|hinglish|filmyfly|hdhub|vega|hdplay4u|archive)\b/i.test(
         `${srv.label || ''} ${srv.sourceHost || ''} ${srv.embedUrl || ''}`
       );
-    return safeUnique.sort((a, b) => {
-      const aDirect = a.kind === 'video' ? 0 : 1;
-      const bDirect = b.kind === 'video' ? 0 : 1;
-      if (aDirect !== bDirect) return aDirect - bDirect;
-      const aHls = isHlsStreamUrl(a.embedUrl) ? 0 : 1;
-      const bHls = isHlsStreamUrl(b.embedUrl) ? 0 : 1;
-      if (aHls !== bHls) return aHls - bHls;
-      const aHi = isHindiPreferredServer(a) ? 0 : 1;
-      const bHi = isHindiPreferredServer(b) ? 0 : 1;
-      return aHi - bHi;
-    });
+    const rankHindiFirst = (srv: EmbedServer): number => {
+      if (isHindiLockedHls(srv)) return 0;
+      if (srv.kind === 'video' && isHindiPreferredServer(srv)) return isHlsStreamUrl(srv.embedUrl) ? 1 : 2;
+      if (srv.kind === 'video') return isHlsStreamUrl(srv.embedUrl) ? 3 : 4;
+      if (isHindiPreferredServer(srv)) return 5;
+      return 6;
+    };
+    return safeUnique.sort((a, b) => rankHindiFirst(a) - rankHindiFirst(b));
   }, [video.servers, video.imdbId, video.tmdbId, video.category, video.id, video.description, movieDetails, resolvedServers, isLiveSportsMatch, isFallbackTvServer]);
 
   const activeVideoIdRef = useRef(video.id);

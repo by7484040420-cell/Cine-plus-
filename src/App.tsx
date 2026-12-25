@@ -2499,7 +2499,7 @@ export default function App() {
           totalAvailable?: number;
         };
         fetched = Array.isArray(data.items)
-          ? data.items.filter((v) => !isYoutubeLegacyItem(v) && (source === 'archive' || isHindiCinemaVideo(v)))
+          ? data.items.filter((v) => !isYoutubeLegacyItem(v) && isHindiCinemaVideo(v))
           : [];
         if (typeof data.hasMore === 'boolean') hasMore = data.hasMore;
         if (typeof data.totalAvailable === 'number' && data.totalAvailable > 0) {
@@ -2543,7 +2543,7 @@ export default function App() {
           ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
           fetch(
             apiUrl(
-              `/api/archive/movies?collection=${source === 'archive' ? 'all' : 'hindi'}&cat=${encodeURIComponent(cat)}&letter=${encodeURIComponent(cleanLetter)}&page=${page}&rows=36${
+              `/api/archive/movies?collection=hindi&cat=${encodeURIComponent(cat)}&letter=${encodeURIComponent(cleanLetter)}&page=${page}&rows=36${
                 encoded ? `&q=${encoded}` : ''
               }`
             ),
@@ -2580,9 +2580,7 @@ export default function App() {
             : source === 'archive'
             ? iaItems
             : [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...rfItems, ...n27Items, ...iaItems];
-        fetched = deduplicateCinemaItems(pool).filter(
-          (v) => source === 'archive' || source === 'filmyfly' || source === 'redflix' || source === 'net27' || isHindiCinemaVideo(v)
-        );
+        fetched = deduplicateCinemaItems(pool).filter((v) => isHindiCinemaVideo(v));
         hasMore = fetched.length > 0 && page < 2500;
       } catch {
         // Proceed to bundled + starter cinema fallback
@@ -2598,9 +2596,10 @@ export default function App() {
         year: cleanYear,
         page,
       });
-      if (directHp.items.length > 0) {
+      const hindiDirectItems = directHp.items.filter((v) => isHindiCinemaVideo(v));
+      if (hindiDirectItems.length > 0) {
         usedDirectFallback = true;
-        fetched = directHp.items;
+        fetched = hindiDirectItems;
         hasMore = directHp.hasMore;
       }
     }

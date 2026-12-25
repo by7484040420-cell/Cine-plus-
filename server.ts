@@ -308,16 +308,14 @@ function rewriteM3u8Manifest(
       }
       return updated;
     });
-    // Place Hindi audio track lines before non-Hindi tracks so native players pick Hindi first
+    // STRICT HINDI-ONLY: When Hindi audio track(s) exist, drop all English/Telugu/Tamil/Kannada/Malayalam/other audio tracks
+    // so Android WebView, ExoPlayer, Safari, Chrome, and hls.js can ONLY play Hindi audio.
     const hindiAudioLines = processedHeaderLines.filter((l) => isHindiAudioLine(l));
-    const nonHindiAudioLines = processedHeaderLines.filter(
-      (l) => /^#EXT-X-MEDIA:.*TYPE=AUDIO/i.test(l.trim()) && !isHindiAudioLine(l)
-    );
     const otherHeaderLines = processedHeaderLines.filter(
       (l) => !/^#EXT-X-MEDIA:.*TYPE=AUDIO/i.test(l.trim())
     );
     const finalHeaderLines = hasHindiAudioTrack
-      ? [...otherHeaderLines, ...hindiAudioLines, ...nonHindiAudioLines]
+      ? [...otherHeaderLines, ...hindiAudioLines]
       : processedHeaderLines;
 
     if (variants.length > 0) {
@@ -4246,18 +4244,15 @@ async function startServer() {
         totalPages = Math.max(hiRes.pages, hiSeriesRes.pages);
         totalCount = Math.max(hdPlayMasterCache?.entries.length ?? 0, totalPages * 24);
       } else if (cat === 'netflix') {
-        const [netHiRes, netAllRes] = await Promise.all([
-          queryHdPlay4uSearchApi({ tag: 'netflix', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
-          queryHdPlay4uSearchApi({ tag: 'netflix', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
-        ]);
+        const netHiRes = await queryHdPlay4uSearchApi({ tag: 'netflix', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 }));
         const seen = new Set<string>();
-        for (const it of [...netHiRes.items, ...netAllRes.items]) {
+        for (const it of netHiRes.items) {
           if (!seen.has(it.id)) {
             seen.add(it.id);
             merged.push(it);
           }
         }
-        totalPages = Math.max(netHiRes.pages, netAllRes.pages);
+        totalPages = netHiRes.pages;
         totalCount = totalPages * 24;
       } else if (cat === 'south') {
         const [tagRes, tollyRes, kollyRes] = await Promise.all([
@@ -4274,19 +4269,18 @@ async function startServer() {
         }
         totalPages = Math.max(tagRes.pages, tollyRes.pages, kollyRes.pages);
       } else if (cat === 'hotstar' || cat === 'jiohotstar') {
-        const [jioHiRes, jioAllRes, hotTagRes] = await Promise.all([
+        const [jioHiRes, hotTagRes] = await Promise.all([
           queryHdPlay4uSearchApi({ tag: 'jiohotstar', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
-          queryHdPlay4uSearchApi({ tag: 'jiohotstar', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
           queryHdPlay4uSearchApi({ tag: 'hotstar', lang: 'hi', page: String(page) }, opts.forcedCategory).catch(() => ({ items: [], pages: 1 })),
         ]);
         const seen = new Set<string>();
-        for (const it of [...jioHiRes.items, ...jioAllRes.items, ...hotTagRes.items]) {
+        for (const it of [...jioHiRes.items, ...hotTagRes.items]) {
           if (!seen.has(it.id)) {
             seen.add(it.id);
             merged.push(it);
           }
         }
-        totalPages = Math.max(jioHiRes.pages, jioAllRes.pages, hotTagRes.pages);
+        totalPages = Math.max(jioHiRes.pages, hotTagRes.pages);
         totalCount = totalPages * 24;
       } else if (cat === 'ott_hits') {
         const [jioRes, netRes, primeRes] = await Promise.all([
@@ -7676,7 +7670,54 @@ async function startServer() {
   // Strictly restricted to internal loopback /api/(vegamovies|filmyfly|hdhub4u)/stream paths (SSRF-safe, no shell)
   let activeRemuxCount = 0;
   const MAX_CONCURRENT_REMUX = 4;
-  app.get('/api/stream/remux', (req: Request, res: Response) => {
+  const detectHindiAudioMapSpec = (inputUrl: string): Promise<string> =>
+    new Promise((resolve) => {
+      let settled = false;
+      const done = (spec: string) => {
+        if (!settled) {
+          settled = true;
+          resolve(spec);
+        }
+      };
+      const timer = setTimeout(() => {
+        try { fp.kill('SIGKILL'); } catch {}
+        done('0:a:0?');
+      }, 4500);
+      const fp = spawn(
+        'ffprobe',
+        ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index:stream_tags=language,title', '-of', 'json', '-i', inputUrl],
+        { stdio: ['ignore', 'pipe', 'ignore'] }
+      );
+      let out = '';
+      fp.stdout.on('data', (c: Buffer) => {
+        if (out.length < 65536) out += c.toString('utf8');
+      });
+      fp.on('error', () => {
+        clearTimeout(timer);
+        done('0:a:0?');
+      });
+      fp.on('close', () => {
+        clearTimeout(timer);
+        try {
+          const parsed = JSON.parse(out) as { streams?: Array<{ index?: number; tags?: { language?: string; title?: string } }> };
+          const streams = Array.isArray(parsed.streams) ? parsed.streams : [];
+          const hindiStream = streams.find((st) => {
+            const lang = String(st.tags?.language || '').trim().toLowerCase();
+            const title = String(st.tags?.title || '').trim();
+            return /^(?:hi|hin|hindi|hi-in|hi_in)$/.test(lang) || /\b(?:hindi|hin|hinglish)\b|हिन्दी|हिंदी/i.test(title);
+          });
+          if (hindiStream && typeof hindiStream.index === 'number') {
+            done(`0:${hindiStream.index}`);
+            return;
+          }
+        } catch {
+          // Fall back cleanly
+        }
+        done('0:a:0?');
+      });
+    });
+
+  app.get('/api/stream/remux', async (req: Request, res: Response) => {
     const rawSrc = typeof req.query.src === 'string' ? req.query.src.trim() : '';
     const isAllowedLocal = /^\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i.test(rawSrc) && !rawSrc.includes('..');
     if (!isAllowedLocal || rawSrc.length > 1000) {
@@ -7691,6 +7732,8 @@ async function startServer() {
     const startSec = Number.isFinite(rawStart) && rawStart > 0 && rawStart <= 18000 ? rawStart : 0;
     const localPort = Number(process.env.PORT) || 3000;
     const inputUrl = `http://127.0.0.1:${localPort}${rawSrc}`;
+    const audioMapSpec = await detectHindiAudioMapSpec(inputUrl);
+    if (res.writableEnded || req.destroyed) return;
 
     const args: string[] = [
       '-hide_banner',
@@ -7701,7 +7744,7 @@ async function startServer() {
       ...(startSec > 0 ? ['-ss', startSec.toFixed(2)] : []),
       '-i', inputUrl,
       '-map', '0:v:0',
-      '-map', '0:a:0?',
+      '-map', audioMapSpec,
       '-c:v', 'copy',
       '-c:a', 'aac',
       '-ac', '2',
@@ -15005,6 +15048,22 @@ async function startServer() {
         return;
       }
 
+      const audioMediaLines = resolvedManifest.text
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => /^#EXT-X-MEDIA:.*TYPE=AUDIO/i.test(l));
+      if (audioMediaLines.length > 0) {
+        const hasHi = audioMediaLines.some((line) => {
+          const lang = (line.match(/LANGUAGE="([^"]+)"/i)?.[1] || '').trim().toLowerCase();
+          const name = (line.match(/NAME="([^"]+)"/i)?.[1] || '').trim();
+          return /^(?:hi|hin|hindi|hi-in|hi_in)$/.test(lang) || lang.startsWith('hi-') || /\b(?:hindi|hin|hinglish|ind)\b|हिन्दी|हिंदी/i.test(name);
+        });
+        if (!hasHi) {
+          res.setHeader('X-CinePulse-Audio-Lang', 'non-hindi');
+          res.status(404).json({ error: 'Hindi audio track not available for this stream.' });
+          return;
+        }
+      }
       const rewritten = rewriteM3u8Manifest(resolvedManifest.text, resolvedManifest.finalUrl, {
         saver: isSaver,
         maxBandwidthBps: 980_000,
