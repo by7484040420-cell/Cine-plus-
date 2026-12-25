@@ -267,15 +267,26 @@ export function buildVerifiedMovieMirrors(
   const srcUrl = `https://www.imdb.com/title/${cleanImdb}/`;
   const list: import('../types/video.ts').EmbedServer[] = [];
   if (includeHdPlay) {
-    list.push({
-      id: `srv-hp4u-hi-${cleanImdb}`,
-      label: 'HDPlay4u · Hindi Dub HD',
-      embedUrl: `https://hdplay4u.net/${cleanImdb}`,
-      sourceUrl: `https://hdplay4u.net/${cleanImdb}`,
-      sourceHost: 'hdplay4u.net',
-      kind: 'iframe',
-      quality: '1080p',
-    });
+    list.push(
+      {
+        id: `srv-hdplay-hls-${cleanImdb}`,
+        label: 'HDPlay4u · Hindi Only HLS (360p Saver)',
+        embedUrl: `/api/stream/hdplay/${cleanImdb}.m3u8${isSeries ? `?s=${season}&ep=${episode}` : ''}`,
+        sourceUrl: `https://hdplay4u.net/${cleanImdb}`,
+        sourceHost: 'hdplay4u.net',
+        kind: 'video',
+        quality: 'Auto',
+      },
+      {
+        id: `srv-hp4u-hi-${cleanImdb}`,
+        label: 'HDPlay4u · Hindi Dub Backup',
+        embedUrl: `https://hdplay4u.net/${cleanImdb}`,
+        sourceUrl: `https://hdplay4u.net/${cleanImdb}`,
+        sourceHost: 'hdplay4u.net',
+        kind: 'iframe',
+        quality: 'HD',
+      }
+    );
   }
   list.push(
     {

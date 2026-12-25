@@ -16,129 +16,129 @@
       "host": "framextv.app",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 125,
-      "okCount": 2,
+      "avgLatencyMs": 310,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208356635
+      "lastCheckedAt": 1798216343736
     },
     "vidfast.vc": {
       "host": "vidfast.vc",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 135,
-      "okCount": 2,
+      "avgLatencyMs": 418,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208356646
+      "lastCheckedAt": 1798216343991
     },
     "arrowtv.net": {
       "host": "arrowtv.net",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 167,
-      "okCount": 2,
+      "avgLatencyMs": 442,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208356665
+      "lastCheckedAt": 1798216344002
     },
     "embed.cinelite.wtf": {
       "host": "embed.cinelite.wtf",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 162,
-      "okCount": 2,
+      "avgLatencyMs": 341,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208356648
+      "lastCheckedAt": 1798216343757
     },
     "hdplay4u.net": {
       "host": "hdplay4u.net",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 331,
-      "okCount": 2,
+      "avgLatencyMs": 527,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208356804
+      "lastCheckedAt": 1798216343969
     },
     "vidcore.to": {
       "host": "vidcore.to",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 418,
-      "okCount": 2,
+      "avgLatencyMs": 614,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208356915
+      "lastCheckedAt": 1798216344058
     },
     "vaplayer.ru": {
       "host": "vaplayer.ru",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 599,
-      "okCount": 2,
+      "avgLatencyMs": 794,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208357116
+      "lastCheckedAt": 1798216344235
     },
     "autoembed.me": {
       "host": "autoembed.me",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 585,
-      "okCount": 2,
+      "avgLatencyMs": 773,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208357077
+      "lastCheckedAt": 1798216344202
     },
     "vidsrc.sh": {
       "host": "vidsrc.sh",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 596,
-      "okCount": 2,
+      "avgLatencyMs": 880,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208357090
+      "lastCheckedAt": 1798216344453
     },
     "vidlink.pro": {
       "host": "vidlink.pro",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 638,
-      "okCount": 2,
+      "avgLatencyMs": 935,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208357153
+      "lastCheckedAt": 1798216344529
     },
     "hnembed.cc": {
       "host": "hnembed.cc",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 642,
-      "okCount": 2,
+      "avgLatencyMs": 922,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208357145
+      "lastCheckedAt": 1798216344489
     },
     "vidprime.top": {
       "host": "vidprime.top",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 660,
-      "okCount": 2,
+      "avgLatencyMs": 837,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208357155
+      "lastCheckedAt": 1798216344250
     },
     "vidsrc.to": {
       "host": "vidsrc.to",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 781,
-      "okCount": 2,
+      "avgLatencyMs": 988,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208357263
+      "lastCheckedAt": 1798216344446
     },
     "embed.cinelite.st": {
       "host": "embed.cinelite.st",
       "status": "healthy",
       "httpCode": 200,
-      "avgLatencyMs": 791,
-      "okCount": 2,
+      "avgLatencyMs": 1127,
+      "okCount": 3,
       "failCount": 0,
-      "lastCheckedAt": 1798208357274
+      "lastCheckedAt": 1798216344779
     }
   },
-  "updatedAt": 1798208357274,
-  "lastProbeAt": 1798208357274
+  "updatedAt": 1798216344779,
+  "lastProbeAt": 1798216344779
 }

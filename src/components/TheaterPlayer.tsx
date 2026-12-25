@@ -246,6 +246,7 @@ export function TheaterPlayer({
   const [embedBlocked, setEmbedBlocked] = useState(false);
   const [resolvingMirror, setResolvingMirror] = useState(false);
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
+  const [allowEnglishFallback, setAllowEnglishFallback] = useState(false);
   const [proxyFallbackUrl, setProxyFallbackUrl] = useState<string | null>(null);
   const [showAllServers, setShowAllServers] = useState(false);
   const [showServerDrawer, setShowServerDrawer] = useState(false);
@@ -628,40 +629,81 @@ export function TheaterPlayer({
     );
   }, []);
 
-  const allServers = useMemo(() => {
+  const isHindiLockedHlsUrl = (url?: string): boolean => /\/api\/stream\/hdplay\//i.test(url || '');
+  const isHindiGuaranteedServer = (srv: EmbedServer): boolean => {
+    const hay = `${srv.label || ''} ${srv.sourceHost || ''} ${srv.embedUrl || ''}`;
+    return (
+      isHindiLockedHlsUrl(srv.embedUrl) ||
+      /hdplay4u\.(?:net|tv)/i.test(hay) ||
+      /\b(hindi|hin|hinglish|dual\s*audio|multi\s*audio|hdhub4u|hdhub|vegamovies|vega|filmyfly)\b/i.test(hay)
+    );
+  };
+  const isGlobalEnglishIframe = (srv: EmbedServer): boolean =>
+    srv.kind === 'iframe' &&
+    /(?:vidprime\.top|framextv\.app|autoembed\.me|vidsrc\.(?:to|sh|pm|me)|embed\.cinelite\.|hnembed\.cc|vaplayer\.ru|vidcore\.|vidfast\.|vidlink\.pro)/i.test(
+      srv.embedUrl || ''
+    );
+
+  const serverBuildResult = useMemo(() => {
     const baseList = sanitizeEmbedServers([...video.servers, ...resolvedServers], video.imdbId);
-    // Always synthesize full backup mirrors whenever fewer than 6 healthy mirrors remain after dead-host cleanup
-    if (!isLiveSportsMatch && baseList.length < 6) {
+    const isSeriesItem = (video.category || '').toLowerCase() === 'series';
+    if (!isLiveSportsMatch) {
       const imdbCandidate =
         (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) ? video.imdbId.trim().toLowerCase() : '') ||
         (movieDetails?.imdbId && /^tt\d{6,10}$/i.test(movieDetails.imdbId.trim()) ? movieDetails.imdbId.trim().toLowerCase() : '') ||
+        (video.id.match(/\b(tt\d{6,10})\b/i)?.[1]?.toLowerCase() || '') ||
         [...video.servers, ...resolvedServers]
           .map((s) => `${s.embedUrl || ''} ${s.sourceUrl || ''}`.match(/\b(tt\d{6,10})\b/i)?.[1])
           .find(Boolean)
           ?.toLowerCase() ||
         '';
-      const isSeriesItem = (video.category || '').toLowerCase() === 'series';
-      const hasDirectNonApi = baseList.some((s) => s.embedUrl && !/^\/api\//i.test(s.embedUrl));
-      const hasHdPlayAlready = baseList.some((s) => /hdplay4u\.(?:net|tv)/i.test(s.embedUrl || ''));
-      // Only auto-inject hdplay4u.net if it is already present OR the item had no pre-verified direct mirrors
-      // (so movies where hdplay4u returned 404, like Dune: Part Three, won't have it re-injected).
-      const includeHdPlay = hasHdPlayAlready || !hasDirectNonApi;
+      // Unconditionally prepend Hindi-locked adaptive HLS stream whenever an IMDb ID exists
+      // (even if baseList has 6+ English/broken mirrors like Avengers: Doomsday!)
       if (imdbCandidate) {
-        baseList.push(...buildVerifiedMovieMirrors(imdbCandidate, isSeriesItem, '1', '1', includeHdPlay));
+        const hasHdPlayHls = baseList.some((s) => /\/api\/stream\/hdplay\//i.test(s.embedUrl || ''));
+        if (!hasHdPlayHls) {
+          baseList.unshift({
+            id: `srv-hdplay-hls-${imdbCandidate}`,
+            label: 'HDPlay4u · Hindi Only HLS (360p Saver)',
+            embedUrl: `/api/stream/hdplay/${imdbCandidate}.m3u8${isSeriesItem ? '?s=1&ep=1' : ''}`,
+            sourceUrl: `https://hdplay4u.net/${imdbCandidate}`,
+            sourceHost: 'hdplay4u.net',
+            kind: 'video',
+            quality: 'Auto',
+          });
+        }
+        const hasHdPlayIframe = baseList.some((s) => /hdplay4u\.(?:net|tv)\//i.test(s.embedUrl || ''));
+        if (!hasHdPlayIframe) {
+          baseList.push({
+            id: `srv-hp4u-hi-${imdbCandidate}`,
+            label: 'HDPlay4u · Hindi Dub Backup',
+            embedUrl: `https://hdplay4u.net/${imdbCandidate}`,
+            sourceUrl: `https://hdplay4u.net/${imdbCandidate}`,
+            sourceHost: 'hdplay4u.net',
+            kind: 'iframe',
+            quality: 'HD',
+          });
+        }
       }
-      const tmdbId =
-        video.tmdbId ||
-        movieDetails?.tmdbId ||
-        video.id.match(/^n27-(\d{2,10})$/i)?.[1] ||
-        video.description?.match(/TMDB\s*#(\d{2,10})\b/i)?.[1] ||
-        baseList
-          .map((s) =>
-            s.embedUrl?.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1]
-          )
-          .find(Boolean) ||
-        '';
-      if (tmdbId) {
-        baseList.push(...buildVerifiedTmdbMirrors(tmdbId, isSeriesItem));
+      // Also synthesize additional backup mirrors when fewer than 6 healthy mirrors remain
+      if (baseList.length < 6) {
+        if (imdbCandidate) {
+          baseList.push(...buildVerifiedMovieMirrors(imdbCandidate, isSeriesItem, '1', '1', false));
+        }
+        const tmdbId =
+          video.tmdbId ||
+          movieDetails?.tmdbId ||
+          video.id.match(/^n27-(\d{2,10})$/i)?.[1] ||
+          video.description?.match(/TMDB\s*#(\d{2,10})\b/i)?.[1] ||
+          baseList
+            .map((s) =>
+              s.embedUrl?.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1]
+            )
+            .find(Boolean) ||
+          '';
+        if (tmdbId) {
+          baseList.push(...buildVerifiedTmdbMirrors(tmdbId, isSeriesItem));
+        }
       }
     }
     const cleaned = sanitizeEmbedServers(baseList, video.imdbId || movieDetails?.imdbId);
@@ -675,12 +717,6 @@ export function TheaterPlayer({
     }
     const unique = Array.from(byUrl.values());
     if (isLiveSportsMatch) {
-      // STRICT TRUTH ORDER for live sports matches:
-      // 1) Verified exact-match direct HLS (fastest latency first)
-      // 2) Exact-match AllrounderLive Mini-Browser (all Hotstar/FanCode/Tapmad/Willow feeds)
-      // 3) Unprobed exact-match direct HLS (may work directly on Indian mobile networks)
-      // 4) Other non-fallback servers
-      // 5) 24x7 TV fallback channels LAST (never auto-selected over the real match!)
       const rank = (s: EmbedServer) => {
         const fb = isFallbackTvServer(s);
         if (fb) return 4000;
@@ -690,35 +726,39 @@ export function TheaterPlayer({
         if (exact && s.kind === 'video') return 2000;
         return 3000;
       };
-      return unique.sort((a, b) => rank(a) - rank(b));
+      return {
+        servers: unique.sort((a, b) => rank(a) - rank(b)),
+        hiddenEnglishCount: 0,
+        hasHindiGuaranteed: false,
+      };
     }
-    const safeUnique = isLiveSportsMatch
-      ? unique
-      : (() => {
-          const cleanEmbedPool = unique.filter(
-            (s) =>
-              !/\/api\/filmyfly\/|filmyfly\.|arrowtv\.net\/(?:watch|embed)\/|1tube\.org\/watch\//i.test(
-                `${s.embedUrl || ''} ${s.sourceHost || ''}`
-              ) && !/\[SAMPLE\]/i.test(String(s.label || ''))
-          );
-          const pool = cleanEmbedPool.length > 0 ? cleanEmbedPool : unique;
-          const hindiSafe = pool.filter((s) => isHindiSafeServer(s));
-          return hindiSafe.length > 0 ? hindiSafe : pool;
-        })();
-    // STRICT HINDI-AUDIO-FIRST + FASTEST WORKING MIRROR ORDER:
-    // 0) Direct Hindi-locked HLS (/api/stream/hdplay/ — server strips non-Hindi audio tracks!)
-    // 1) Direct Hindi video (hdhub4u, vegamovies, Hindi archive.org — remux selects Hindi track!)
-    // 2) Other direct HLS/MP4 video
-    // 3) Explicitly Hindi-tagged iframe (hdplay4u.net / Hindi label)
-    // 4) VidPrime / FrameXTV / VidSrc.to (200 OK without CineLite "Connecting to Zephyr..." stall on Indian series)
-    // 5) CineLite (embed.cinelite.st / wtf — great backup, demoted below VidPrime/FrameXTV so series don't hang on Zephyr)
-    // 6) Other backup iframes (arrowtv.net, autoembed.me, vaplayer.ru)
-    const isHindiLockedHls = (srv: EmbedServer): boolean =>
-      /\/api\/stream\/hdplay\//i.test(srv.embedUrl || '');
-    const isHindiPreferredServer = (srv: EmbedServer): boolean =>
-      /\b(hindi|hin|hinglish|dual\s*audio|multi\s*audio|hdhub|vega|filmyfly|hdplay4u|archive)\b/i.test(
-        `${srv.label || ''} ${srv.sourceHost || ''} ${srv.embedUrl || ''}`
-      );
+    const cleanEmbedPool = unique.filter(
+      (s) =>
+        !/\/api\/filmyfly\/|filmyfly\.|arrowtv\.net\/(?:watch|embed)\/|1tube\.org\/watch\//i.test(
+          `${s.embedUrl || ''} ${s.sourceHost || ''}`
+        ) && !/\[SAMPLE\]/i.test(String(s.label || ''))
+    );
+    const pool = cleanEmbedPool.length > 0 ? cleanEmbedPool : unique;
+    const hindiSafe = pool.filter((s) => isHindiSafeServer(s));
+    const hindiPool = hindiSafe.length > 0 ? hindiSafe : pool;
+    const hindiGuaranteedOnly = hindiPool.filter((s) => isHindiGuaranteedServer(s));
+    const hasHindiGuaranteed = hindiGuaranteedOnly.length > 0;
+    const blockedEnglishCount = hindiPool.filter((s) => isGlobalEnglishIframe(s)).length;
+    const strictHindiList =
+      hasHindiGuaranteed && !allowEnglishFallback
+        ? hindiPool.filter((s) => !isGlobalEnglishIframe(s))
+        : hindiPool;
+    const safeUnique = strictHindiList.length > 0 ? strictHindiList : hindiPool;
+    const hiddenEnglishCount =
+      hasHindiGuaranteed && !allowEnglishFallback ? blockedEnglishCount : 0;
+
+    // STRICT HINDI-AUDIO-FIRST + 500 MB SAVER-COMPATIBLE ORDER:
+    // 0) Direct Hindi-locked HLS (/api/stream/hdplay/ — strips non-Hindi tracks + adaptive 360p!)
+    // 1) HDPlay4u Hindi Dub Backup iframe (hdplay4u.net)
+    // 2) Other Hindi-tagged direct video (hdhub4u, vegamovies, Hindi archive.org)
+    //    NOTE: placed after hdplay HLS because raw hdhub4u MKVs are 1+ GB & can default to English Track 1
+    // 3) Other Hindi-tagged iframes
+    // 4) Global English/untagged iframes (excluded when Hindi servers exist unless user opts in)
     const isPrimaryStableIframe = (srv: EmbedServer): boolean =>
       /(?:vidprime\.top|framextv\.app|vidsrc\.to)/i.test(srv.embedUrl || '');
     const isCineLiteIframe = (srv: EmbedServer): boolean =>
@@ -727,43 +767,48 @@ export function TheaterPlayer({
     const scoreServer = (srv: EmbedServer): number => {
       const host = (srv.sourceHost || extractHost(srv.embedUrl) || '').toLowerCase();
       const emp = host ? getEmpiricalProviderScore(host, netBucket) : null;
-      const isHindiSrv = isHindiLockedHls(srv) || isHindiPreferredServer(srv);
-      // Base tier (lower = better): Hindi-tagged servers ALWAYS rank ahead of untagged English iframes
+      const isHdPlayLocked = isHindiLockedHlsUrl(srv.embedUrl);
+      const isHdPlayNet = /hdplay4u\.(?:net|tv)/i.test(srv.embedUrl || '');
+      const isHindiSrv = isHindiGuaranteedServer(srv) || /\barchive\b/i.test(`${srv.sourceHost || ''} ${srv.embedUrl || ''}`);
       let base = 800;
-      if (isHindiLockedHls(srv)) base = 0;
-      else if (srv.kind === 'video' && isHindiSrv) base = isHlsStreamUrl(srv.embedUrl) ? 100 : 180;
-      else if (isHindiSrv) base = 260;
-      else if (srv.kind === 'video') base = isHlsStreamUrl(srv.embedUrl) ? 450 : 520;
-      else if (isPrimaryStableIframe(srv)) base = 650;
-      else if (isCineLiteIframe(srv)) base = 740;
-      // Clean OTT / WEB-DL / BluRay beats CAM/HDTC within the SAME audio tier — never let Hindi HDTC lose to English iframe!
+      if (isHdPlayLocked) base = 0;
+      else if (isHdPlayNet && srv.kind === 'iframe') base = 60;
+      else if (srv.kind === 'video' && isHindiSrv) base = isHlsStreamUrl(srv.embedUrl) ? 140 : 200;
+      else if (isHindiSrv) base = 280;
+      else if (srv.kind === 'video') base = isHlsStreamUrl(srv.embedUrl) ? 480 : 540;
+      else if (isPrimaryStableIframe(srv)) base = 680;
+      else if (isCineLiteIframe(srv)) base = 750;
+
       const printText = `${srv.label || ''} ${srv.quality || ''} ${srv.embedUrl || ''}`;
       if (/\b(?:web-?dl|webrip|bluray|blu-ray|bdrip|hdrip|clean(?:\s*audio)?|ott)\b/i.test(printText)) {
-        base -= 60;
+        base -= 40;
       } else if (/\b(?:hdcam|camrip|cam|hdtc|tsrip|predvd|hall\s*print|projector)\b/i.test(printText)) {
-        base += isHindiSrv ? 70 : 250;
+        base += isHindiSrv ? 50 : 250;
       }
-      // Real telemetry adjustment (only when genuine samples exist!)
       if (emp && emp.samples >= 1) {
         if (emp.samples >= 2 && emp.successRate < 0.25) {
-          // Demote hosts that repeatedly failed on this device/network
-          base += 450;
+          base += isHdPlayLocked ? 120 : 450;
         } else {
-          // Reward high real success rate and fast startup time
           base -= Math.round(emp.successRate * 40);
           if (emp.avgStartupMs !== null) {
             base += Math.min(35, Math.round(emp.avgStartupMs / 300));
           }
         }
       }
-      // Adjust score using live dynamic domain health so fast/healthy hosts always come first
       const hScore = getHostHealthScore(srv.embedUrl || '');
-      if (hScore <= 25) base += 65;
+      if (hScore <= 25) base += isHdPlayLocked ? 20 : 65;
       else if (hScore >= 85) base -= 8;
       return base;
     };
-    return safeUnique.sort((a, b) => scoreServer(a) - scoreServer(b));
-  }, [video.servers, video.imdbId, video.tmdbId, video.category, video.id, video.description, movieDetails, resolvedServers, isLiveSportsMatch, isFallbackTvServer, dataSaver]);
+    return {
+      servers: safeUnique.sort((a, b) => scoreServer(a) - scoreServer(b)),
+      hiddenEnglishCount,
+      hasHindiGuaranteed,
+    };
+  }, [video.servers, video.imdbId, video.tmdbId, video.category, video.id, video.description, movieDetails, resolvedServers, isLiveSportsMatch, isFallbackTvServer, dataSaver, allowEnglishFallback]);
+
+  const allServers = serverBuildResult.servers;
+  const hiddenEnglishCount = serverBuildResult.hiddenEnglishCount;
 
   const activeVideoIdRef = useRef(video.id);
   const videoServersRef = useRef(video.servers);
@@ -852,7 +897,7 @@ export function TheaterPlayer({
     const requestedServer = initialServerId
       ? initialServers.find((s) => s.id === initialServerId)
       : undefined;
-    let initialPick = requestedServer ?? initialServers[0];
+    let initialPick: EmbedServer | undefined = requestedServer ?? initialServers[0];
     if (!requestedServer && initIsLiveSportsRef.current) {
       const exactPick =
         initialServers.find(
@@ -875,90 +920,15 @@ export function TheaterPlayer({
       const hdPlayDirect = backendReady
         ? usableDirect.filter((s) => /^\/api\/stream\/hdplay\//i.test(s.embedUrl))
         : [];
-      const reliableDirect = usableDirect.filter(
-        (s) => !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)
-      );
-      const isDeadHost = (u: string) =>
-        /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidsrc\.me|vidjoy\.pro|rozgarlelo\.modiplay\.xyz|streams\.theneozen\.com|embed\.vidrift\.net|2embed\.cc|hdplay4u\.net\/(?:movie|embed)\/|arrowtv\.net\/embed\/|autoembed\.me\/embed\/|vidcore\.(?:io|net)\/embed\/)/i.test(u || '');
-      const hdPlayNetPick = initialServers.find((s) => s.kind === 'iframe' && /hdplay4u\.(?:net|tv)/i.test(s.embedUrl));
-      const cineLitePick = initialServers.find((s) => /embed\.cinelite\.st/i.test(s.embedUrl));
-      const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
-      const frameXPick = initialServers.find((s) => /framextv\.app/i.test(s.embedUrl));
-      const cineLiteWtfPick = initialServers.find((s) => /embed\.cinelite\.wtf/i.test(s.embedUrl));
-      const arrowTvPick = initialServers.find((s) => /arrowtv\.net/i.test(s.embedUrl));
-      const oneTubePick = initialServers.find((s) => /1tube\.org/i.test(s.embedUrl));
-      const vidSrcToPick = initialServers.find((s) => /vidsrc\.to/i.test(s.embedUrl));
-      const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl) && !isDeadHost(s.embedUrl));
-      const vaPlayerPick = initialServers.find((s) => /vaplayer\.ru/i.test(s.embedUrl));
-      const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
-      const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
-      const twoEmbedPick = initialServers.find((s) => /2embed\.cc/i.test(s.embedUrl));
-      const vidCorePick = initialServers.find((s) => /vidcore\.(?:to|io|net)/i.test(s.embedUrl) && !isDeadHost(s.embedUrl));
-      const hnEmbedPick = initialServers.find((s) => /hnembed\.cc/i.test(s.embedUrl));
-      const vidFastPick = initialServers.find((s) => /vidfast\.(?:vc|pro)/i.test(s.embedUrl));
-      const vidLinkPick = initialServers.find((s) => /vidlink\.pro/i.test(s.embedUrl));
-      const vidSrcShPick = initialServers.find((s) => /vidsrc\.sh/i.test(s.embedUrl));
-      const safeCleanIframePick = initialServers.find(
-        (s) =>
-          s.kind === 'iframe' &&
-          !isDeadHost(s.embedUrl) &&
-          (backendReady || !isBackendOnlyStream(s.embedUrl)) &&
-          (!inSandbox || !isKnownSandboxBlockingEmbed(s.embedUrl))
-      );
-      const isValidHdPlayNet = hdPlayNetPick && !isDeadHost(hdPlayNetPick.embedUrl) ? hdPlayNetPick : undefined;
-      const isValidArrowTv = arrowTvPick && !isDeadHost(arrowTvPick.embedUrl) ? arrowTvPick : undefined;
       if (hdPlayDirect.length > 0) {
         initialPick = hdPlayDirect[0];
-      } else if (reliableDirect.length > 0) {
-        initialPick =
-          [...reliableDirect].sort(
-            (a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet)
-          )[0] ?? reliableDirect[0];
-      } else if (frameXPick && (!inSandbox || !isKnownSandboxBlockingEmbed(frameXPick.embedUrl))) {
-        initialPick = frameXPick;
-      } else if (isValidArrowTv) {
-        initialPick = isValidArrowTv;
-      } else if (cineLiteWtfPick) {
-        initialPick = cineLiteWtfPick;
-      } else if (vidCorePick) {
-        initialPick = vidCorePick;
-      } else if (isValidHdPlayNet) {
-        initialPick = isValidHdPlayNet;
-      } else if (vidPrimePick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidPrimePick.embedUrl))) {
-        initialPick = vidPrimePick;
-      } else if (vidSrcShPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcShPick.embedUrl))) {
-        initialPick = vidSrcShPick;
-      } else if (autoEmbedPick) {
-        initialPick = autoEmbedPick;
-      } else if (hnEmbedPick && (!inSandbox || !isKnownSandboxBlockingEmbed(hnEmbedPick.embedUrl))) {
-        initialPick = hnEmbedPick;
-      } else if (vaPlayerPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vaPlayerPick.embedUrl))) {
-        initialPick = vaPlayerPick;
-      } else if (vidFastPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidFastPick.embedUrl))) {
-        initialPick = vidFastPick;
-      } else if (vidLinkPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidLinkPick.embedUrl))) {
-        initialPick = vidLinkPick;
-      } else if (vidSrcToPick && (!inSandbox || !isKnownSandboxBlockingEmbed(vidSrcToPick.embedUrl))) {
-        initialPick = vidSrcToPick;
-      } else if (cineLitePick) {
-        initialPick = cineLitePick;
-      } else if (oneTubePick) {
-        initialPick = oneTubePick;
-      } else if (safeCleanIframePick) {
-        initialPick = safeCleanIframePick;
-      } else if (usableDirect.length > 0) {
-        initialPick =
-          [...usableDirect].sort(
-            (a, b) => initScoreDirectRef.current(a, slowNet) - initScoreDirectRef.current(b, slowNet)
-          )[0] ?? usableDirect[0];
-      } else if (inSandbox && initialPick && isKnownSandboxBlockingEmbed(initialPick.embedUrl)) {
-        const nonSandboxPick = initialServers.find(
-          (s) => s.kind === 'video' || (!isDeadHost(s.embedUrl) && !isKnownSandboxBlockingEmbed(s.embedUrl))
-        );
-        if (nonSandboxPick) initialPick = nonSandboxPick;
+      } else {
+        // Defer to allServers[0] so unconditionally injected Hindi-locked HDPlay HLS plays first!
+        initialPick = undefined;
       }
     }
 
+    setAllowEnglishFallback(false);
     setSelectedServerId(initialPick?.id ?? '');
     setResolvedServers([]);
     setEmbedBlocked(false);
@@ -1763,24 +1733,22 @@ export function TheaterPlayer({
           const isBackupAlive = (u: string) =>
             !/(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|vidjoy\.pro|vidsrc\.pm|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|streams\.theneozen\.com|embed\.vidrift\.net|2embed\.cc|hdplay4u\.net\/(?:movie|embed)\/|arrowtv\.net\/embed\/)/i.test(u);
           const aliveBackups = nonSandboxBackups.filter((b) => isBackupAlive(b.embedUrl));
+          const hasHindiInAlive = aliveBackups.some((b) => isHindiGuaranteedServer(b));
+          const hindiFirstBackups =
+            hasHindiInAlive && !allowEnglishFallback
+              ? aliveBackups.filter((b) => !isGlobalEnglishIframe(b))
+              : aliveBackups;
           const bestNonYtBackup =
-            aliveBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /arrowtv\.net/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /embed\.cinelite\.wtf/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /vidcore\.(?:io|net)/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /hdplay4u\.(?:net|tv)/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /vidsrc\.sh/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /hnembed\.cc/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /vaplayer\.ru/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /vidfast\.(?:vc|pro)/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /vidlink\.pro/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /vidsrc\.to/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /embed\.cinelite\.st/i.test(b.embedUrl)) ??
-            aliveBackups.find((b) => /1tube\.org/i.test(b.embedUrl)) ??
-            aliveBackups[0] ??
-            nonSandboxBackups[0];
+            hindiFirstBackups.find((b) => /hdplay4u\.(?:net|tv)/i.test(b.embedUrl)) ??
+            hindiFirstBackups.find((b) => isHindiGuaranteedServer(b)) ??
+            (allowEnglishFallback || !hasHindiInAlive
+              ? (hindiFirstBackups.find((b) => /framextv\.app/i.test(b.embedUrl)) ??
+                 hindiFirstBackups.find((b) => /vidprime\.top/i.test(b.embedUrl)) ??
+                 hindiFirstBackups.find((b) => /embed\.cinelite\.(?:wtf|st)/i.test(b.embedUrl)) ??
+                 hindiFirstBackups.find((b) => /autoembed\.me/i.test(b.embedUrl)) ??
+                 hindiFirstBackups.find((b) => /vidsrc\.(?:sh|to)/i.test(b.embedUrl)) ??
+                 hindiFirstBackups[0])
+              : hindiFirstBackups[0]);
           const bestBackup =
             bestNonYtBackup ??
             (inSandbox
@@ -2357,45 +2325,42 @@ export function TheaterPlayer({
                 (s) => isPlayableCandidate(s) && /^\/api\/stream\/hdplay\//i.test(s.embedUrl)
               )
             : undefined) ??
-          allServers.find(
-            (s) =>
-              isPlayableCandidate(s) &&
-              s.kind === 'video' &&
-              (backendReady || !/^\/api\//i.test(s.embedUrl)) &&
-              !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)
-          ) ??
-          allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /arrowtv\.net\/(?:watch\/|movie\/)/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /embed\.cinelite\.wtf/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /vidcore\.(?:io|net)/i.test(s.embedUrl)) ??
           allServers.find((s) => isPlayableCandidate(s) && /hdplay4u\.(?:net|tv)\/(?:watch\/)?tt/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.sh/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /hnembed\.cc/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /vaplayer\.ru/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /vidfast\.(?:vc|pro)/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /vidlink\.pro/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.to/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /embed\.cinelite\.st/i.test(s.embedUrl)) ??
-          allServers.find((s) => isPlayableCandidate(s) && /1tube\.org/i.test(s.embedUrl)) ??
+          allServers.find(
+            (s) =>
+              isPlayableCandidate(s) &&
+              s.kind === 'video' &&
+              isHindiGuaranteedServer(s) &&
+              (backendReady || !/^\/api\//i.test(s.embedUrl))
+          ) ??
+          allServers.find(
+            (s) =>
+              isPlayableCandidate(s) &&
+              isHindiGuaranteedServer(s) &&
+              (backendReady || !/^\/api\//i.test(s.embedUrl))
+          ) ??
           allServers.find(
             (s) =>
               isPlayableCandidate(s) &&
               s.kind === 'video' &&
               (backendReady || !/^\/api\//i.test(s.embedUrl))
           ) ??
-          allServers.find(
-            (s) =>
-              isPlayableCandidate(s) &&
-              s.kind === 'iframe' &&
-              (backendReady || !/^\/api\//i.test(s.embedUrl))
-          ) ??
-          allServers.find(
-            (s) => isPlayableCandidate(s) && (backendReady || !/^\/api\//i.test(s.embedUrl))
-          );
+          (allowEnglishFallback
+            ? (allServers.find((s) => isPlayableCandidate(s) && /framextv\.app/i.test(s.embedUrl)) ??
+               allServers.find((s) => isPlayableCandidate(s) && /vidprime\.top/i.test(s.embedUrl)) ??
+               allServers.find((s) => isPlayableCandidate(s) && /embed\.cinelite\.(?:wtf|st)/i.test(s.embedUrl)) ??
+               allServers.find((s) => isPlayableCandidate(s) && /autoembed\.me/i.test(s.embedUrl)) ??
+               allServers.find((s) => isPlayableCandidate(s) && /vidsrc\.(?:sh|to)/i.test(s.embedUrl)) ??
+               allServers.find(
+                 (s) =>
+                   isPlayableCandidate(s) &&
+                   s.kind === 'iframe' &&
+                   (backendReady || !/^\/api\//i.test(s.embedUrl))
+               ))
+            : undefined);
 
       if (nextServer) {
+        const isGlobalBackup = !isLiveSportsMatch && isGlobalEnglishIframe(nextServer);
         setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
         setProxyFallbackUrl(null);
         setEmbedBlocked(false);
@@ -2403,9 +2368,11 @@ export function TheaterPlayer({
         setFallbackNotice(
           isLiveSportsMatch
             ? 'Switched to exact match feed.'
-            : reason
-              ? `Skipped unavailable source (${reason}) — trying backup feed (${nextServer.quality || 'HD'})...`
-              : `Trying backup Hindi feed (${nextServer.quality || 'HD'})...`
+            : isGlobalBackup
+              ? 'Hindi dubbed server unavailable — playing English backup stream.'
+              : reason
+                ? `Skipped unavailable source (${reason}) — trying backup Hindi feed (${nextServer.quality || 'HD'})...`
+                : `Trying backup Hindi feed (${nextServer.quality || 'HD'})...`
         );
         window.setTimeout(() => setPlaybackPhase('LOADING'), 0);
         return;
@@ -2421,38 +2388,9 @@ export function TheaterPlayer({
       if (!autoResolveAttemptedRef.current.has(video.id)) {
         setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
         autoResolveAttemptedRef.current.add(video.id);
-        setFallbackNotice('Searching verified mirrors for this title...');
+        setFallbackNotice('Searching verified Hindi mirrors for this title...');
         void runStreamResolver(failedServer, true);
         return;
-      }
-
-      const quickTmdb = video.id.match(/^n27-(\d{2,10})$/i)?.[1];
-      if (quickTmdb) {
-        const isSeriesItem = video.category.toLowerCase() === 'series';
-        const emergencyCineLite: EmbedServer = {
-          id: `srv-emergency-cl-${quickTmdb}`,
-          label: 'Mirror · CineLite HD',
-          embedUrl: isSeriesItem
-            ? `https://embed.cinelite.st/tv/${quickTmdb}/1/1`
-            : `https://embed.cinelite.st/movie/${quickTmdb}`,
-          sourceUrl: `https://embed.cinelite.st/${isSeriesItem ? 'tv' : 'movie'}/${quickTmdb}`,
-          sourceHost: 'embed.cinelite.st',
-          kind: 'iframe',
-          quality: 'Auto',
-        };
-        if (
-          !autoBlockedIdsRef.current.has(emergencyCineLite.id) &&
-          !autoBlockedIdsRef.current.has(emergencyCineLite.embedUrl)
-        ) {
-          setPlaybackPhase('NEXT_AUTHORIZED_SOURCE');
-          setResolvedServers((prev) =>
-            prev.some((s) => s.embedUrl === emergencyCineLite.embedUrl) ? prev : [...prev, emergencyCineLite]
-          );
-          setSelectedServerId(emergencyCineLite.id);
-          setEmbedBlocked(false);
-          setFallbackNotice('Switched to backup CineLite HD player.');
-          return;
-        }
       }
 
       setPlaybackPhase('ERROR');
@@ -2462,11 +2400,15 @@ export function TheaterPlayer({
         sourceName: failedServer.label || failedServer.sourceHost || 'Player Source',
         status: 'unavailable',
         format: failedServer.kind === 'iframe' ? 'Embedded Player' : 'Direct Video',
-        lastError: reason || 'No verified playable stream responded for this title.',
+        lastError: reason || 'No verified Hindi dubbed stream responded for this title.',
       });
-      setFallbackNotice('Slow connection or stream busy. Tap Retry or switch to Lite quality.');
+      setFallbackNotice(
+        hiddenEnglishCount > 0
+          ? 'Is title ka Hindi dub server abhi offline hai. English backup chalane ke liye neeche button dabayein.'
+          : 'Hindi dub server available nahi hai ya connection slow hai. Retry karein.'
+      );
     },
-    [allServers, runStreamResolver, isLiveSportsMatch, isFallbackTvServer, video.id, video.category, recordDiagnostic]
+    [allServers, runStreamResolver, isLiveSportsMatch, isFallbackTvServer, video.id, recordDiagnostic, allowEnglishFallback, hiddenEnglishCount]
   );
 
   const handleVideoElementError = useCallback(
@@ -3486,7 +3428,7 @@ export function TheaterPlayer({
                       type="button"
                       onClick={() => {
                         const alt =
-                          allServers.find((s) => s.id !== activeServer.id && /(?:vidprime\.top|framextv\.app|vidsrc\.to)/i.test(s.embedUrl) && !autoBlockedIdsRef.current.has(s.embedUrl)) ??
+                          allServers.find((s) => s.id !== activeServer.id && isHindiGuaranteedServer(s) && !autoBlockedIdsRef.current.has(s.embedUrl)) ??
                           allServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl));
                         if (alt) {
                           setEmbedBlocked(false);
@@ -3496,7 +3438,20 @@ export function TheaterPlayer({
                       }}
                       className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/20 bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 transition-colors"
                     >
-                      <span>Try Next Mirror</span>
+                      <span>Try Next Hindi Mirror</span>
+                    </button>
+                  )}
+                  {!isLiveSportsMatch && hiddenEnglishCount > 0 && !allowEnglishFallback && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAllowEnglishFallback(true);
+                        setEmbedBlocked(false);
+                        setFallbackNotice('English backup servers unlocked — Hindi dub unavailable for this mirror.');
+                      }}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-950/40 px-3.5 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-900/50 transition-colors"
+                    >
+                      <span>Try English Backup ({hiddenEnglishCount})</span>
                     </button>
                   )}
                 </div>
