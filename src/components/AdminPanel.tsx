@@ -117,7 +117,7 @@ function createEmptyDraft(): VideoItem {
 
 const DEFAULT_AD_CONFIG: AdConfig = {
   enabled: true,
-  bannerEnabled: false,
+  bannerEnabled: true,
   bannerTitle: 'CinePulse House · Free 4K Cinema & All-Country Cricket',
   bannerText: 'Stream 2025–2027 new movie launches, JioHotstar & Netflix hubs, and live cricket free.',
   bannerCtaText: 'Explore Trending',
@@ -131,7 +131,7 @@ const DEFAULT_AD_CONFIG: AdConfig = {
   admobAppId: DEFAULT_ADMOB_APP_ID,
   admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
   admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
-  footerAdEnabled: false,
+  footerAdEnabled: true,
   footerAdText: 'CinePulse Official · Own Ads Active (Edit in Admin Panel)',
   footerAdLinkUrl: '#admin-ads',
   updatedAt: 0,

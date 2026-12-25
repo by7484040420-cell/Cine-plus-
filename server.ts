@@ -5990,6 +5990,9 @@ async function startServer() {
   }
 
   async function getFilmyFlyMasterIndex(): Promise<{ entries: FilmyFlyIndexedEntry[]; domain: string }> {
+    // FilmyFly is permanently retired; prevent auto-ingest/backfill callers from re-adding ff-* items.
+    const filmyFlyRetired = true;
+    if (filmyFlyRetired) return { entries: [], domain: '' };
     if (filmyFlyMasterCache && filmyFlyMasterCache.expiresAt > Date.now()) {
       return { entries: filmyFlyMasterCache.entries, domain: filmyFlyMasterCache.domain };
     }
@@ -8173,8 +8176,17 @@ async function startServer() {
     const list: ResolvedStreamServer[] = isSeries
       ? [
           {
+            id: `srv-tp-vidprime-${cleanId}`,
+            label: 'VidPrime · Fast Series HD',
+            embedUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
+            sourceUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
+            sourceHost: 'vidprime.top',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
             id: `srv-tp-cinelite-${cleanId}`,
-            label: 'CineLite · Verified Series HD',
+            label: 'CineLite · Backup Series HD',
             embedUrl: `https://embed.cinelite.st/tv/${cleanId}/1/1`,
             sourceUrl: `https://embed.cinelite.st/tv/${cleanId}/1/1`,
             sourceHost: 'embed.cinelite.st',
@@ -8208,15 +8220,7 @@ async function startServer() {
             kind: 'iframe',
             quality: '1080p',
           },
-          {
-            id: `srv-tp-vidprime-${cleanId}`,
-            label: 'VidPrime · Direct Series HD',
-            embedUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
-            sourceUrl: `https://vidprime.top/embed/tv/${cleanId}/1/1`,
-            sourceHost: 'vidprime.top',
-            kind: 'iframe',
-            quality: '1080p',
-          },
+
           {
             id: `srv-tp-framextv-${cleanId}`,
             label: 'FrameXTV · Backup Series HD',
@@ -18433,7 +18437,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
   const DEFAULT_AD_CONFIG: SharedAdConfig = {
     enabled: true,
-    bannerEnabled: false,
+    bannerEnabled: true,
     bannerTitle: 'CinePulse House Sponsor · 5,000+ Movies & All-Country Cricket',
     bannerText: 'Official CinePulse Home Ad — edit title, image, CTA link, pre-roll & footer links anytime in Admin Panel → Ads Manager.',
     bannerCtaText: 'Manage Home Ad',
@@ -18446,7 +18450,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     admobAppId: DEFAULT_ADMOB_APP_ID,
     admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
     admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
-    footerAdEnabled: false,
+    footerAdEnabled: true,
     footerAdText: 'CinePulse Official Network · 5,000+ Movies, JioHotstar, Netflix & Free Global Cricket',
     updatedAt: Date.now(),
   };
@@ -18592,9 +18596,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
             ? { ...DEFAULT_AD_CONFIG }
             : {
                 ...sanitizedAd,
-                bannerEnabled: false,
-                footerAdEnabled: false,
-                admobAppOpenId: undefined,
+                bannerEnabled: sanitizedAd.bannerEnabled !== false,
+                footerAdEnabled: sanitizedAd.footerAdEnabled !== false,
               };
         return {
           catalogRevision: Number.isFinite(raw.catalogRevision) ? Number(raw.catalogRevision) : 1,
@@ -20215,9 +20218,6 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     res.json({
       adConfig: {
         ...sharedState.adConfig,
-        bannerEnabled: false,
-        footerAdEnabled: false,
-        admobAppOpenId: undefined,
       },
     });
   });

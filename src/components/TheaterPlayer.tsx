@@ -681,25 +681,27 @@ export function TheaterPlayer({
     // 1) Direct Hindi video (hdhub4u, vegamovies, Hindi archive.org — remux selects Hindi track!)
     // 2) Other direct HLS/MP4 video
     // 3) Explicitly Hindi-tagged iframe (hdplay4u.net / Hindi label)
-    // 4) Verified 200 XFO-open mirrors (embed.cinelite.st, embed.cinelite.wtf, vidprime.top, framextv.app, arrowtv.net, vidsrc.to)
-    // 5) Other backup iframes (autoembed.me, vaplayer.ru, etc.)
+    // 4) VidPrime / FrameXTV / VidSrc.to (200 OK without CineLite "Connecting to Zephyr..." stall on Indian series)
+    // 5) CineLite (embed.cinelite.st / wtf — great backup, demoted below VidPrime/FrameXTV so series don't hang on Zephyr)
+    // 6) Other backup iframes (arrowtv.net, autoembed.me, vaplayer.ru)
     const isHindiLockedHls = (srv: EmbedServer): boolean =>
       /\/api\/stream\/hdplay\//i.test(srv.embedUrl || '');
     const isHindiPreferredServer = (srv: EmbedServer): boolean =>
       /\b(hindi|hin|hinglish|hdhub|vega|hdplay4u|archive)\b/i.test(
         `${srv.label || ''} ${srv.sourceHost || ''} ${srv.embedUrl || ''}`
       );
-    const isTopVerifiedIframe = (srv: EmbedServer): boolean =>
-      /(?:embed\.cinelite\.(?:st|wtf)|vidprime\.top|framextv\.app|arrowtv\.net|vidsrc\.to)/i.test(
-        srv.embedUrl || ''
-      );
+    const isPrimaryStableIframe = (srv: EmbedServer): boolean =>
+      /(?:vidprime\.top|framextv\.app|vidsrc\.to)/i.test(srv.embedUrl || '');
+    const isCineLiteIframe = (srv: EmbedServer): boolean =>
+      /embed\.cinelite\.(?:st|wtf)/i.test(srv.embedUrl || '');
     const rankHindiFirst = (srv: EmbedServer): number => {
       if (isHindiLockedHls(srv)) return 0;
       if (srv.kind === 'video' && isHindiPreferredServer(srv)) return isHlsStreamUrl(srv.embedUrl) ? 1 : 2;
       if (srv.kind === 'video') return isHlsStreamUrl(srv.embedUrl) ? 3 : 4;
       if (isHindiPreferredServer(srv)) return 5;
-      if (isTopVerifiedIframe(srv)) return 6;
-      return 7;
+      if (isPrimaryStableIframe(srv)) return 6;
+      if (isCineLiteIframe(srv)) return 7;
+      return 8;
     };
     return safeUnique.sort((a, b) => rankHindiFirst(a) - rankHindiFirst(b));
   }, [video.servers, video.imdbId, video.tmdbId, video.category, video.id, video.description, movieDetails, resolvedServers, isLiveSportsMatch, isFallbackTvServer]);
@@ -3323,7 +3325,7 @@ export function TheaterPlayer({
                       type="button"
                       onClick={() => {
                         const alt =
-                          allServers.find((s) => s.id !== activeServer.id && /(?:embed\.cinelite\.(?:st|wtf)|vidprime\.top|framextv\.app|arrowtv\.net)/i.test(s.embedUrl)) ??
+                          allServers.find((s) => s.id !== activeServer.id && /(?:vidprime\.top|framextv\.app|vidsrc\.to)/i.test(s.embedUrl) && !autoBlockedIdsRef.current.has(s.embedUrl)) ??
                           allServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl));
                         if (alt) {
                           setEmbedBlocked(false);

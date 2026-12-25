@@ -2,7 +2,7 @@ import { n as __exportAll } from "./rolldown-runtime-Cl9McFps.js";
 import { n as require_client, r as require_react, t as require_jsx_runtime } from "./vendor-react-CrEe3FCe.js";
 import { $ as LogIn, A as RotateCw, At as CircleCheck, B as PhoneIncoming, Bt as Activity, C as ShieldCheck, Ct as Database, D as Server, Dt as Clock, E as Settings, Et as CloudUpload, F as Plus, Ft as Check, G as Music, H as Pause, I as Play, It as Bookmark, J as Mic, K as Monitor, L as PictureInPicture2, Lt as Bell, M as Rocket, Mt as ChevronRight, N as RefreshCw, Nt as ChevronLeft, O as Send, Ot as Clapperboard, P as Radio, Pt as ChevronDown, Q as Maximize2, R as Phone, Rt as ArrowRight, S as ShieldOff, St as Download, T as Share2, Tt as Copy, U as PanelRightOpen, V as PenLine, W as PanelRightClose, X as MessageCircle, Y as MicOff, Z as Megaphone, _ as Star, _t as FilePlay, a as VolumeX, at as House, b as Slash, bt as ExternalLink, c as VideoOff, ct as HardDriveDownload, d as Upload, dt as GraduationCap, et as Lock, f as Tv, ft as Gift, g as Sun, gt as FileText, h as Trash2, ht as Film, i as WifiOff, it as Languages, j as RotateCcw, jt as ChevronUp, k as Search, kt as CircleX, l as Users, lt as GripHorizontal, m as TriangleAlert, mt as Flag, n as X, nt as Link2, o as Volume2, ot as Heart, p as Trophy, pt as Gauge, q as Minimize2, r as Wifi, rt as LayoutGrid, s as Video, st as HardDrive, t as Zap, tt as LoaderCircle, u as UserPlus, ut as Globe, v as Sparkles, vt as Eye, w as ShieldAlert, wt as Crown, x as SkipForward, xt as Expand, y as SlidersHorizontal, yt as EyeOff, z as PhoneOff, zt as ArrowLeft } from "./vendor-ui-CSt3a7Rl.js";
 import { t as Hls } from "./hls-BlpZtCLe.js";
-import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-Dn6zHsOG.js";
+import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-CzuVk50F.js";
 // \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
@@ -3400,7 +3400,7 @@ function createEmptyDraft() {
 }
 var DEFAULT_AD_CONFIG = {
 	enabled: true,
-	bannerEnabled: false,
+	bannerEnabled: true,
 	bannerTitle: "CinePulse House · Free 4K Cinema & All-Country Cricket",
 	bannerText: "Stream 2025–2027 new movie launches, JioHotstar & Netflix hubs, and live cricket free.",
 	bannerCtaText: "Explore Trending",
@@ -3414,7 +3414,7 @@ var DEFAULT_AD_CONFIG = {
 	admobAppId: DEFAULT_ADMOB_APP_ID,
 	admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
 	admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
-	footerAdEnabled: false,
+	footerAdEnabled: true,
 	footerAdText: "CinePulse Official · Own Ads Active (Edit in Admin Panel)",
 	footerAdLinkUrl: "#admin-ads",
 	updatedAt: 0
@@ -17205,14 +17205,16 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		})();
 		const isHindiLockedHls = (srv) => /\/api\/stream\/hdplay\//i.test(srv.embedUrl || "");
 		const isHindiPreferredServer = (srv) => /\b(hindi|hin|hinglish|hdhub|vega|hdplay4u|archive)\b/i.test(`${srv.label || ""} ${srv.sourceHost || ""} ${srv.embedUrl || ""}`);
-		const isTopVerifiedIframe = (srv) => /(?:embed\.cinelite\.(?:st|wtf)|vidprime\.top|framextv\.app|arrowtv\.net|vidsrc\.to)/i.test(srv.embedUrl || "");
+		const isPrimaryStableIframe = (srv) => /(?:vidprime\.top|framextv\.app|vidsrc\.to)/i.test(srv.embedUrl || "");
+		const isCineLiteIframe = (srv) => /embed\.cinelite\.(?:st|wtf)/i.test(srv.embedUrl || "");
 		const rankHindiFirst = (srv) => {
 			if (isHindiLockedHls(srv)) return 0;
 			if (srv.kind === "video" && isHindiPreferredServer(srv)) return isHlsStreamUrl(srv.embedUrl) ? 1 : 2;
 			if (srv.kind === "video") return isHlsStreamUrl(srv.embedUrl) ? 3 : 4;
 			if (isHindiPreferredServer(srv)) return 5;
-			if (isTopVerifiedIframe(srv)) return 6;
-			return 7;
+			if (isPrimaryStableIframe(srv)) return 6;
+			if (isCineLiteIframe(srv)) return 7;
+			return 8;
 		};
 		return safeUnique.sort((a, b) => rankHindiFirst(a) - rankHindiFirst(b));
 	}, [
@@ -19114,7 +19116,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 									allServers.some((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl)) && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => {
-											const alt = allServers.find((s) => s.id !== activeServer.id && /(?:embed\.cinelite\.(?:st|wtf)|vidprime\.top|framextv\.app|arrowtv\.net)/i.test(s.embedUrl)) ?? allServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl));
+											const alt = allServers.find((s) => s.id !== activeServer.id && /(?:vidprime\.top|framextv\.app|vidsrc\.to)/i.test(s.embedUrl) && !autoBlockedIdsRef.current.has(s.embedUrl)) ?? allServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl));
 											if (alt) {
 												setEmbedBlocked(false);
 												setSelectedServerId(alt.id);
@@ -75782,7 +75784,7 @@ function App() {
 	}, []);
 	const [adConfig, setAdConfig] = import_react.useState(() => ({
 		enabled: true,
-		bannerEnabled: false,
+		bannerEnabled: true,
 		bannerTitle: "CinePulse House · Free 4K Cinema & All-Country Cricket",
 		bannerText: "Stream 2025–2027 new movie launches, JioHotstar & Netflix hubs, and live cricket free.",
 		bannerCtaText: "Explore Trending",
@@ -75796,7 +75798,7 @@ function App() {
 		admobAppId: DEFAULT_ADMOB_APP_ID,
 		admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
 		admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
-		footerAdEnabled: false,
+		footerAdEnabled: true,
 		footerAdText: "CinePulse Official · Own Ads Active (Edit in Admin Panel)",
 		footerAdLinkUrl: "#admin-ads",
 		updatedAt: 0
@@ -81682,23 +81684,102 @@ function App() {
 					] })
 				]
 			}),
+			!systemPipActive && activeTab !== "reels" && !activeVideoId && adConfig?.enabled && adConfig.bannerEnabled && (adConfig.bannerTitle || adConfig.bannerText || adConfig.bannerImageUrl) && /* @__PURE__ */ import_jsx_runtime.jsx("section", {
+				"aria-label": "Sponsored Banner",
+				className: "mx-auto mt-8 w-full max-w-[1440px] px-2.5 sm:px-4",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex flex-col gap-3 rounded-2xl border border-amber-500/25 bg-gradient-to-r from-zinc-900/95 via-zinc-900/80 to-rose-950/40 p-4 sm:flex-row sm:items-center sm:justify-between",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex min-w-0 items-center gap-3.5",
+						children: [adConfig.bannerImageUrl && /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+							src: adConfig.bannerImageUrl,
+							alt: adConfig.bannerTitle || "Sponsored",
+							className: "h-14 w-24 shrink-0 rounded-lg object-cover border border-white/10",
+							loading: "lazy"
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "min-w-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center gap-2",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 border border-amber-500/30",
+									children: "Ad"
+								}), adConfig.bannerTitle && /* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+									className: "truncate text-sm font-semibold text-white",
+									children: adConfig.bannerTitle
+								})]
+							}), adConfig.bannerText && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "mt-1 line-clamp-2 text-xs text-zinc-300/90",
+								children: adConfig.bannerText
+							})]
+						})]
+					}), adConfig.bannerCtaText && /* @__PURE__ */ import_jsx_runtime.jsx("a", {
+						href: adConfig.bannerLinkUrl || "#trending",
+						onClick: (e) => {
+							const url = (adConfig.bannerLinkUrl || "").trim();
+							if (url === "#admin-ads") {
+								e.preventDefault();
+								openAdminPanel("ads");
+							} else if (!url || url === "#trending") {
+								e.preventDefault();
+								setActiveTab("browse");
+								window.scrollTo({
+									top: 0,
+									behavior: "smooth"
+								});
+							}
+						},
+						target: adConfig.bannerLinkUrl && /^https?:\/\//i.test(adConfig.bannerLinkUrl) ? "_blank" : void 0,
+						rel: adConfig.bannerLinkUrl && /^https?:\/\//i.test(adConfig.bannerLinkUrl) ? "noopener noreferrer" : void 0,
+						className: "shrink-0 rounded-full bg-rose-600 px-4 py-2 text-center text-xs font-semibold text-white transition hover:bg-rose-500",
+						children: adConfig.bannerCtaText
+					})]
+				})
+			}),
 			!systemPipActive && activeTab !== "reels" && /* @__PURE__ */ import_jsx_runtime.jsxs("footer", {
-				className: "mt-10 w-full border-t border-zinc-900 px-2.5 sm:px-4 py-6 text-xs text-zinc-500 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "flex flex-wrap items-center gap-3",
-					children: /* @__PURE__ */ import_jsx_runtime.jsx("p", { children: "CinePulse — Live Cricket, 24x7 News, Cinema, Songs & Group Watch Party." })
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex flex-wrap items-center gap-4",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => openAdminPanel("editor"),
-						className: "text-left text-zinc-400 hover:text-white underline underline-offset-4 whitespace-nowrap shrink-0",
-						children: "Admin Panel & Ads"
+				className: "mt-6 w-full border-t border-zinc-900 px-2.5 sm:px-4 py-6 text-xs text-zinc-500 flex flex-col gap-3",
+				children: [adConfig?.enabled && adConfig.footerAdEnabled && adConfig.footerAdText && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/60 px-3.5 py-2.5",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-2 min-w-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 border border-amber-500/30",
+							children: "Sponsored"
+						}), adConfig.footerAdLinkUrl && /^https?:\/\//i.test(adConfig.footerAdLinkUrl) ? /* @__PURE__ */ import_jsx_runtime.jsx("a", {
+							href: adConfig.footerAdLinkUrl,
+							target: "_blank",
+							rel: "noopener noreferrer",
+							className: "truncate text-zinc-200 hover:text-white underline underline-offset-2",
+							children: adConfig.footerAdText
+						}) : /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: () => openAdminPanel("ads"),
+							className: "truncate text-left text-zinc-200 hover:text-white",
+							children: adConfig.footerAdText
+						})]
 					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
-						onClick: () => setFeedModalOpen(true),
-						className: "text-left text-zinc-400 hover:text-zinc-200 underline underline-offset-4 whitespace-nowrap shrink-0",
-						children: "Manage Portable JSON Feed"
+						onClick: () => openAdminPanel("ads"),
+						className: "shrink-0 text-[11px] text-amber-300 hover:text-amber-200 underline underline-offset-2",
+						children: "Manage Ads"
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "flex flex-wrap items-center gap-3",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("p", { children: "CinePulse — Live Cricket, 24x7 News, Cinema, Songs & Group Watch Party." })
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex flex-wrap items-center gap-4",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: () => openAdminPanel("editor"),
+							className: "text-left text-zinc-400 hover:text-white underline underline-offset-4 whitespace-nowrap shrink-0",
+							children: "Admin Panel & Ads"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: () => setFeedModalOpen(true),
+							className: "text-left text-zinc-400 hover:text-zinc-200 underline underline-offset-4 whitespace-nowrap shrink-0",
+							children: "Manage Portable JSON Feed"
+						})]
 					})]
 				})]
 			}),

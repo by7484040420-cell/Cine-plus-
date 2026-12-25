@@ -758,7 +758,7 @@ export default function App() {
 
   const [adConfig, setAdConfig] = useState<AdConfig | null>(() => ({
     enabled: true,
-    bannerEnabled: false,
+    bannerEnabled: true,
     bannerTitle: 'CinePulse House · Free 4K Cinema & All-Country Cricket',
     bannerText: 'Stream 2025–2027 new movie launches, JioHotstar & Netflix hubs, and live cricket free.',
     bannerCtaText: 'Explore Trending',
@@ -772,7 +772,7 @@ export default function App() {
     admobAppId: DEFAULT_ADMOB_APP_ID,
     admobInterstitialId: DEFAULT_ADMOB_INTERSTITIAL_ID,
     admobRewardedId: DEFAULT_ADMOB_REWARDED_ID,
-    footerAdEnabled: false,
+    footerAdEnabled: true,
     footerAdText: 'CinePulse Official · Own Ads Active (Edit in Admin Panel)',
     footerAdLinkUrl: '#admin-ads',
     updatedAt: 0,
@@ -8416,27 +8416,135 @@ export default function App() {
         )}
       </main>
 
-      {/* Quiet Footer */}
+      {/* Home Sponsor Banner Ad (controlled by Admin Panel → Ads Manager) */}
+      {!systemPipActive &&
+        activeTab !== 'reels' &&
+        !activeVideoId &&
+        adConfig?.enabled &&
+        adConfig.bannerEnabled &&
+        (adConfig.bannerTitle || adConfig.bannerText || adConfig.bannerImageUrl) && (
+          <section
+            aria-label="Sponsored Banner"
+            className="mx-auto mt-8 w-full max-w-[1440px] px-2.5 sm:px-4"
+          >
+            <div className="flex flex-col gap-3 rounded-2xl border border-amber-500/25 bg-gradient-to-r from-zinc-900/95 via-zinc-900/80 to-rose-950/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3.5">
+                {adConfig.bannerImageUrl && (
+                  <img
+                    src={adConfig.bannerImageUrl}
+                    alt={adConfig.bannerTitle || 'Sponsored'}
+                    className="h-14 w-24 shrink-0 rounded-lg object-cover border border-white/10"
+                    loading="lazy"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 border border-amber-500/30">
+                      Ad
+                    </span>
+                    {adConfig.bannerTitle && (
+                      <h3 className="truncate text-sm font-semibold text-white">
+                        {adConfig.bannerTitle}
+                      </h3>
+                    )}
+                  </div>
+                  {adConfig.bannerText && (
+                    <p className="mt-1 line-clamp-2 text-xs text-zinc-300/90">
+                      {adConfig.bannerText}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {adConfig.bannerCtaText && (
+                <a
+                  href={adConfig.bannerLinkUrl || '#trending'}
+                  onClick={(e) => {
+                    const url = (adConfig.bannerLinkUrl || '').trim();
+                    if (url === '#admin-ads') {
+                      e.preventDefault();
+                      openAdminPanel('ads');
+                    } else if (!url || url === '#trending') {
+                      e.preventDefault();
+                      setActiveTab('browse');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  }}
+                  target={
+                    adConfig.bannerLinkUrl && /^https?:\/\//i.test(adConfig.bannerLinkUrl)
+                      ? '_blank'
+                      : undefined
+                  }
+                  rel={
+                    adConfig.bannerLinkUrl && /^https?:\/\//i.test(adConfig.bannerLinkUrl)
+                      ? 'noopener noreferrer'
+                      : undefined
+                  }
+                  className="shrink-0 rounded-full bg-rose-600 px-4 py-2 text-center text-xs font-semibold text-white transition hover:bg-rose-500"
+                >
+                  {adConfig.bannerCtaText}
+                </a>
+              )}
+            </div>
+          </section>
+        )}
+
+      {/* Quiet Footer + Footer Ad Bar */}
       {!systemPipActive && activeTab !== 'reels' && (
-        <footer className="mt-10 w-full border-t border-zinc-900 px-2.5 sm:px-4 py-6 text-xs text-zinc-500 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
-            <p>CinePulse — Live Cricket, 24x7 News, Cinema, Songs &amp; Group Watch Party.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => openAdminPanel('editor')}
-              className="text-left text-zinc-400 hover:text-white underline underline-offset-4 whitespace-nowrap shrink-0"
-            >
-              Admin Panel &amp; Ads
-            </button>
-            <button
-              type="button"
-              onClick={() => setFeedModalOpen(true)}
-              className="text-left text-zinc-400 hover:text-zinc-200 underline underline-offset-4 whitespace-nowrap shrink-0"
-            >
-              Manage Portable JSON Feed
-            </button>
+        <footer className="mt-6 w-full border-t border-zinc-900 px-2.5 sm:px-4 py-6 text-xs text-zinc-500 flex flex-col gap-3">
+          {adConfig?.enabled && adConfig.footerAdEnabled && adConfig.footerAdText && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/60 px-3.5 py-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 border border-amber-500/30">
+                  Sponsored
+                </span>
+                {adConfig.footerAdLinkUrl && /^https?:\/\//i.test(adConfig.footerAdLinkUrl) ? (
+                  <a
+                    href={adConfig.footerAdLinkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="truncate text-zinc-200 hover:text-white underline underline-offset-2"
+                  >
+                    {adConfig.footerAdText}
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openAdminPanel('ads')}
+                    className="truncate text-left text-zinc-200 hover:text-white"
+                  >
+                    {adConfig.footerAdText}
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => openAdminPanel('ads')}
+                className="shrink-0 text-[11px] text-amber-300 hover:text-amber-200 underline underline-offset-2"
+              >
+                Manage Ads
+              </button>
+            </div>
+          )}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-3">
+              <p>CinePulse — Live Cricket, 24x7 News, Cinema, Songs &amp; Group Watch Party.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => openAdminPanel('editor')}
+                className="text-left text-zinc-400 hover:text-white underline underline-offset-4 whitespace-nowrap shrink-0"
+              >
+                Admin Panel &amp; Ads
+              </button>
+              <button
+                type="button"
+                onClick={() => setFeedModalOpen(true)}
+                className="text-left text-zinc-400 hover:text-zinc-200 underline underline-offset-4 whitespace-nowrap shrink-0"
+              >
+                Manage Portable JSON Feed
+              </button>
+            </div>
           </div>
         </footer>
       )}

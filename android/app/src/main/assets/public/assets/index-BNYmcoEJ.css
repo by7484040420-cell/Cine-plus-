@@ -1119,8 +1119,12 @@
     margin-top: calc(var(--spacing) * 5);
   }
 
-  .mt-10 {
-    margin-top: calc(var(--spacing) * 10);
+  .mt-6 {
+    margin-top: calc(var(--spacing) * 6);
+  }
+
+  .mt-8 {
+    margin-top: calc(var(--spacing) * 8);
   }
 
   .mr-1 {
@@ -1664,6 +1668,10 @@
     max-width: 440px;
   }
 
+  .max-w-\[1440px\] {
+    max-width: 1440px;
+  }
+
   .max-w-full {
     max-width: 100%;
   }
@@ -1974,6 +1982,10 @@
     gap: calc(var(--spacing) * 3);
   }
 
+  .gap-3\.5 {
+    gap: calc(var(--spacing) * 3.5);
+  }
+
   .gap-4 {
     gap: calc(var(--spacing) * 4);
   }
@@ -2255,6 +2267,16 @@
   @supports (color: color-mix(in lab, red, red)) {
     .border-amber-500\/25 {
       border-color: color-mix(in oklab, var(--color-amber-500) 25%, transparent);
+    }
+  }
+
+  .border-amber-500\/30 {
+    border-color: #f99c004d;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-amber-500\/30 {
+      border-color: color-mix(in oklab, var(--color-amber-500) 30%, transparent);
     }
   }
 
@@ -4473,6 +4495,20 @@
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
 
+  .from-zinc-900\/95 {
+    --tw-gradient-from: #18181bf2;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .from-zinc-900\/95 {
+      --tw-gradient-from: color-mix(in oklab, var(--color-zinc-900) 95%, transparent);
+    }
+  }
+
+  .from-zinc-900\/95 {
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+
   .from-zinc-950 {
     --tw-gradient-from: var(--color-zinc-950);
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
@@ -4769,6 +4805,21 @@
     --tw-gradient-stops: var(--tw-gradient-via-stops);
   }
 
+  .via-zinc-900\/80 {
+    --tw-gradient-via: #18181bcc;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .via-zinc-900\/80 {
+      --tw-gradient-via: color-mix(in oklab, var(--color-zinc-900) 80%, transparent);
+    }
+  }
+
+  .via-zinc-900\/80 {
+    --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-via-stops);
+  }
+
   .via-zinc-950 {
     --tw-gradient-via: var(--color-zinc-950);
     --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
@@ -4912,6 +4963,20 @@
 
   .to-rose-950 {
     --tw-gradient-to: var(--color-rose-950);
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+
+  .to-rose-950\/40 {
+    --tw-gradient-to: #4d021866;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .to-rose-950\/40 {
+      --tw-gradient-to: color-mix(in oklab, var(--color-rose-950) 40%, transparent);
+    }
+  }
+
+  .to-rose-950\/40 {
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
 
@@ -5648,6 +5713,10 @@
 
   .underline {
     text-decoration-line: underline;
+  }
+
+  .underline-offset-2 {
+    text-underline-offset: 2px;
   }
 
   .underline-offset-4 {
@@ -6459,6 +6528,10 @@
       .hover\:bg-zinc-950\/40:hover {
         background-color: color-mix(in oklab, var(--color-zinc-950) 40%, transparent);
       }
+    }
+
+    .hover\:text-amber-200:hover {
+      color: var(--color-amber-200);
     }
 
     .hover\:text-rose-300:hover {

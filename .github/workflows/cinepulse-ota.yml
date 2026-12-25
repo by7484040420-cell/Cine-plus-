@@ -91,6 +91,7 @@ jobs:
                   items: Array.isArray(rawShared.sharedCatalog) ? rawShared.sharedCatalog : [],
                   deletedIds: Array.isArray(rawShared.deletedSharedIds) ? rawShared.deletedSharedIds : [],
                   appRelease: rawShared.appRelease || undefined,
+                  adConfig: rawShared.adConfig || undefined,
                   updatedAt: Date.now(),
                 };
                 fs.writeFileSync(path.join(distDir, "live-catalog.json"), JSON.stringify(liveCatalog));
