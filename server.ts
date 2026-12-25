@@ -6726,24 +6726,56 @@ async function startServer() {
         res.status(upstream.status || 502).end();
         return;
       }
+      const reader = upstream.body.getReader();
+      const firstRead = await reader.read();
+      const firstChunk = firstRead.value ? Buffer.from(firstRead.value) : null;
+      const isEbmlMkv =
+        firstChunk !== null &&
+        firstChunk.length >= 4 &&
+        firstChunk[0] === 0x1a &&
+        firstChunk[1] === 0x45 &&
+        firstChunk[2] === 0xdf &&
+        firstChunk[3] === 0xa3;
       res.status(upstream.status);
-      const ct = upstream.headers.get('content-type');
+      const ct = (upstream.headers.get('content-type') || '').toLowerCase();
       const cl = upstream.headers.get('content-length');
       const cr = upstream.headers.get('content-range');
-      const isMkvCt = Boolean(ct && /mkv|matroska/i.test(ct));
-      if (ct) res.setHeader('Content-Type', isMkvCt ? 'video/webm' : ct);
+      const isMkvCt = isEbmlMkv || /mkv|matroska/i.test(ct);
+      const normalizedCt = isMkvCt ? 'video/webm' : !ct || ct.includes('octet-stream') ? 'video/mp4' : ct;
+      res.setHeader('Content-Type', normalizedCt);
       if (isMkvCt) res.setHeader('X-CinePulse-Container', 'mkv');
       if (cl) res.setHeader('Content-Length', cl);
       if (cr) res.setHeader('Content-Range', cr);
       res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, X-CinePulse-Container');
-      const { Readable } = await import('node:stream');
-      const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
-      nodeStream.on('error', () => {
-        if (!res.headersSent) res.status(502).end();
-        else res.end();
-      });
-      nodeStream.pipe(res);
+      res.setHeader('Cache-Control', 'no-store');
+      if (firstChunk && firstChunk.length > 0) {
+        res.write(firstChunk);
+      }
+      if (!firstRead.done) {
+        const pump = async () => {
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done || res.writableEnded || req.destroyed) break;
+              if (value && value.length > 0) {
+                const ok = res.write(Buffer.from(value));
+                if (!ok) await new Promise<void>((r) => res.once('drain', () => r()));
+              }
+            }
+          } catch {
+            // Stream closed early
+          } finally {
+            if (!res.writableEnded) res.end();
+          }
+        };
+        req.on('close', () => {
+          try { void reader.cancel(); } catch {}
+        });
+        await pump();
+      } else {
+        res.end();
+      }
     } catch (err) {
       if (!res.headersSent) res.status(502).json({ error: getErrorMessage(err) });
     }
@@ -7625,8 +7657,20 @@ async function startServer() {
       const upstream = opened.resp;
 
       const rawCtype = (upstream.headers.get('content-type') ?? '').toLowerCase();
+      const firstBytes = opened.firstChunk;
+      const isEbmlMkv =
+        firstBytes !== null &&
+        firstBytes.length >= 4 &&
+        firstBytes[0] === 0x1a &&
+        firstBytes[1] === 0x45 &&
+        firstBytes[2] === 0xdf &&
+        firstBytes[3] === 0xa3;
       const normalizedCtype =
-        rawCtype.includes('mkv') || rawCtype.includes('matroska') ? 'video/webm' : rawCtype || 'video/mp4';
+        rawCtype.includes('mkv') || rawCtype.includes('matroska') || isEbmlMkv
+          ? 'video/webm'
+          : !rawCtype || rawCtype.includes('octet-stream')
+          ? 'video/mp4'
+          : rawCtype;
 
       res.status(upstream.status);
       res.setHeader('Content-Type', normalizedCtype);
@@ -7640,7 +7684,7 @@ async function startServer() {
         res.setHeader('Content-Disposition', `attachment; filename="${slug}.mp4"`);
         res.setHeader('X-Content-Type-Options', 'nosniff');
       }
-      if (rawCtype.includes('mkv') || rawCtype.includes('matroska')) {
+      if (rawCtype.includes('mkv') || rawCtype.includes('matroska') || isEbmlMkv) {
         res.setHeader('X-CinePulse-Container', 'mkv');
       }
       const acceptRanges = upstream.headers.get('accept-ranges');
@@ -19295,14 +19339,169 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     });
   });
 
+  // Automatic exact-match IMDb ID resolver (strict title + ±1 year match) for existing & newly added movies
+  const autoImdbAttemptedAt = new Map<string, number>();
+  async function resolveExactImdbViaCinemeta(
+    rawTitle: string,
+    expectedYear?: string,
+    isSeriesHint = false
+  ): Promise<{ imdbId: string; isSeries: boolean } | null> {
+    const cleanTitle = (rawTitle || '')
+      .replace(/\b(?:s\d{1,2}(?:e\d{1,2})?|season\s*\d+|completed?|web\s*series|bollywood|hollywood|south|movie|film|hindi|dubbed?|hqcam|hdcam|camrip|hdts|hdtc|hqhdtc|hevc|esub|msub|clean|full\s*movie|full\s*series|4k|2160p|1080p|720p|480p|dual\s*audio|multi\s*audio|audio|hq|org|v\d+|ep\s*[-–]?\s*\d+|added|jiohotstar|netflix|prime\s*video|imax)\b/gi, ' ')
+      .replace(/\(\s*\d{4}\s*\)|\b(?:19\d{2}|20\d{2})\b/g, ' ')
+      .replace(/[\[\]{}()]+/g, ' ')
+      .replace(/[^a-zA-Z0-9\s:.-]+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    if (cleanTitle.length < 2) return null;
+    const wantYear = (expectedYear || rawTitle || '').match(/\b(19\d{2}|20\d{2})\b/)?.[1] ?? '';
+    const order: Array<'series' | 'movie'> = isSeriesHint ? ['series', 'movie'] : ['movie', 'series'];
+    for (const kind of order) {
+      try {
+        const res = await fetch(
+          `https://v3-cinemeta.strem.io/catalog/${kind}/top/search=${encodeURIComponent(cleanTitle)}.json`,
+          { signal: AbortSignal.timeout(6000) }
+        );
+        if (!res.ok) continue;
+        const data = (await res.json()) as {
+          metas?: Array<{ id?: string; imdb_id?: string; name?: string; releaseInfo?: string; type?: string }>;
+        };
+        const metas = Array.isArray(data.metas) ? data.metas : [];
+        const norm = (t: string) =>
+          t
+            .toLowerCase()
+            .replace(/aa/g, 'a')
+            .replace(/oo/g, 'u')
+            .replace(/ee/g, 'i')
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim();
+        const wantNorm = norm(cleanTitle);
+        const exact = metas.find((m) => {
+          const imdb = String(m.imdb_id || m.id || '').trim().toLowerCase();
+          if (!/^tt\d{6,10}$/.test(imdb)) return false;
+          const mName = String(m.name || '').trim();
+          const mNorm = norm(mName);
+          const mBase = norm(mName.split(':')[0] || mName);
+          const matchesTitle =
+            isStrictTitleMatch(cleanTitle, mName) ||
+            (wantNorm.length >= 4 && (mNorm === wantNorm || mBase === wantNorm));
+          if (!matchesTitle) return false;
+          if (wantYear && m.releaseInfo) {
+            const mYear = String(m.releaseInfo).match(/\b(19\d{2}|20\d{2})\b/)?.[1];
+            if (mYear && Math.abs(Number(mYear) - Number(wantYear)) > 1) return false;
+          }
+          return true;
+        });
+        if (exact) {
+          const imdbId = String(exact.imdb_id || exact.id).trim().toLowerCase();
+          return { imdbId, isSeries: kind === 'series' || exact.type === 'series' };
+        }
+      } catch {
+        // Try next media type cleanly
+      }
+    }
+    return null;
+  }
+
+  async function enrichVideoWithAutoImdb(item: SharedVideoRecord): Promise<{ item: SharedVideoRecord; changed: boolean }> {
+    const cat = (item.category || '').trim();
+    if (/^(?:lives*cricket|lives*news|crickets*news|tvs*shows|hindis*songs|bhojpuris*songs|study|worlds*live)/i.test(cat)) {
+      return { item, changed: false };
+    }
+    if (item.imdbId && /^tt\d{6,10}$/i.test(item.imdbId.trim())) {
+      return { item, changed: false };
+    }
+    const isSeries = cat.toLowerCase() === 'series' || /\b(?:s\d{1,2}|season\s*\d+|web\s*series|episode)\b/i.test(item.title || '');
+    const hit = await resolveExactImdbViaCinemeta(item.title, item.year, isSeries);
+    if (!hit) return { item, changed: false };
+    const mirrors = buildThirdPartyStreamingMirrors(hit.imdbId, hit.isSeries)
+      .filter((m) => !/(?:vidfast\.vc|vidcore\.io|netplayz\.top|rivestream\.app|rivo\.st)/i.test(m.embedUrl))
+      .slice(0, 6)
+      .map((m) => ({
+        id: m.id,
+        label: m.label,
+        embedUrl: m.embedUrl,
+        sourceUrl: m.sourceUrl,
+        sourceHost: m.sourceHost,
+        kind: m.kind,
+        quality: m.quality || '1080p',
+      }));
+    const existingUrls = new Set((item.servers || []).map((x) => x.embedUrl));
+    const mergedServers = [
+      ...(item.servers || []),
+      ...mirrors.filter((m) => !existingUrls.has(m.embedUrl)),
+    ].slice(0, 12);
+    return {
+      item: {
+        ...item,
+        imdbId: hit.imdbId,
+        servers: mergedServers,
+      },
+      changed: true,
+    };
+  }
+
+  let autoImdbSweepRunning = false;
+  async function runAutoImdbBackfillBatch(maxItems = 8): Promise<number> {
+    if (autoImdbSweepRunning) return 0;
+    autoImdbSweepRunning = true;
+    let updated = 0;
+    try {
+      const now = Date.now();
+      const candidates = sharedState.sharedCatalog.filter((v) => {
+        if (v.imdbId && /^tt\d{6,10}$/i.test(v.imdbId.trim())) return false;
+        const cat = (v.category || '').trim();
+        if (/^(?:lives*cricket|lives*news|crickets*news|tvs*shows|hindis*songs|bhojpuris*songs|study|worlds*live)/i.test(cat)) return false;
+        const lastTry = autoImdbAttemptedAt.get(v.id) ?? 0;
+        return now - lastTry > 6 * 60 * 60 * 1000;
+      });
+      const batch = candidates.slice(0, maxItems);
+      for (const candidate of batch) {
+        autoImdbAttemptedAt.set(candidate.id, now);
+        const { item: enriched, changed } = await enrichVideoWithAutoImdb(candidate);
+        if (changed) {
+          const idx = sharedState.sharedCatalog.findIndex((x) => x.id === candidate.id);
+          if (idx >= 0) {
+            sharedState.sharedCatalog[idx] = enriched;
+            updated += 1;
+            broadcastSocial({
+              type: 'catalog:upsert',
+              item: enriched,
+              catalogRevision: sharedState.catalogRevision + 1,
+            });
+          }
+        }
+      }
+      if (updated > 0) {
+        sharedState.catalogRevision += 1;
+        saveSharedState();
+        console.log(`[CinePulse Auto-IMDb] Enriched ${updated} movies with exact IMDb IDs & verified mirrors (rev ${sharedState.catalogRevision})`);
+      }
+    } catch {
+      // Non-fatal background enrichment
+    } finally {
+      autoImdbSweepRunning = false;
+    }
+    return updated;
+  }
+
+  // Gentle automatic background IMDb enrichment sweep for existing & newly added movies
+  setTimeout(() => {
+    void runAutoImdbBackfillBatch(12);
+  }, 15_000);
+  setInterval(() => {
+    void runAutoImdbBackfillBatch(8);
+  }, 4 * 60 * 1000);
+
   // Publish or update a Movie / TV Show / Live Stream to ALL connected users in real time
   app.post('/api/catalog/publish', async (req: Request, res: Response) => {
     try {
-      const clean = await sanitizeSharedVideoItem(req.body?.item ?? req.body);
-      if (!clean) {
+      const sanitized = await sanitizeSharedVideoItem(req.body?.item ?? req.body);
+      if (!sanitized) {
         res.status(400).json({ error: 'Invalid movie/show payload or blocked unsafe URL.' });
         return;
       }
+      const { item: clean } = await enrichVideoWithAutoImdb(sanitized);
 
       if (clean.featured) {
         sharedState.sharedCatalog = sharedState.sharedCatalog.map((v) => ({
@@ -19351,7 +19550,10 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     const sanitizedList: SharedVideoRecord[] = [];
     for (const raw of rawItems) {
       const clean = await sanitizeSharedVideoItem(raw);
-      if (clean) sanitizedList.push(clean);
+      if (clean) {
+        const { item: enriched } = await enrichVideoWithAutoImdb(clean);
+        sanitizedList.push(enriched);
+      }
     }
 
     if (sanitizedList.length === 0) {

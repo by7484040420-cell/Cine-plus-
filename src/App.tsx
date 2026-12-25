@@ -98,6 +98,7 @@ import {
   getSavedDesktopMode,
   getSeenAppBuild,
   GITHUB_OTA_FALLBACK_MANIFEST,
+  GITHUB_LIVE_CATALOG_URL,
   hasNativeOtaEngine,
   isEffectiveDataSaver,
   optimizePosterUrl,
@@ -873,16 +874,7 @@ export default function App() {
       if (sharedCatalogEtagRef.current) {
         headers['If-None-Match'] = sharedCatalogEtagRef.current;
       }
-      const res = await fetch(apiUrl('/api/catalog/shared'), {
-        cache: 'no-cache',
-        headers,
-        signal: AbortSignal.timeout(12000),
-      });
-      if (res.status === 304) return;
-      if (!res.ok) return;
-      const nextEtag = res.headers.get('etag');
-      if (nextEtag) sharedCatalogEtagRef.current = nextEtag;
-      const data = (await res.json()) as {
+      type SharedCatalogPayload = {
         items?: VideoItem[];
         deletedIds?: string[];
         catalogRevision?: number;
@@ -890,6 +882,32 @@ export default function App() {
         adConfig?: AdConfig;
         domainConfig?: DomainConfig;
       };
+      let data: SharedCatalogPayload | null = null;
+      try {
+        const res = await fetch(apiUrl('/api/catalog/shared'), {
+          cache: 'no-cache',
+          headers,
+          signal: AbortSignal.timeout(12000),
+        });
+        if (res.status === 304) return;
+        if (res.ok) {
+          const nextEtag = res.headers.get('etag');
+          if (nextEtag) sharedCatalogEtagRef.current = nextEtag;
+          data = (await res.json()) as SharedCatalogPayload;
+        }
+      } catch {
+        data = null;
+      }
+      // Zero-update APK fallback: if cloud backend is unreachable/404, pull live catalog snapshot from ota-dist
+      if (data === null) {
+        const ghRes = await fetch(`${GITHUB_LIVE_CATALOG_URL}?_t=${Date.now()}`, {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!ghRes.ok) return;
+        data = (await ghRes.json()) as SharedCatalogPayload;
+      }
+      if (!data) return;
       if (Array.isArray(data.items) || Array.isArray(data.deletedIds)) {
         mergeSharedCatalogItems(data.items ?? [], data.deletedIds);
       }

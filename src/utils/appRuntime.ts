@@ -33,6 +33,8 @@ export const GITHUB_OTA_FALLBACK_MANIFEST =
   'https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json';
 export const GITHUB_RUNTIME_CONFIG_URL =
   'https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/runtime-config.json';
+export const GITHUB_LIVE_CATALOG_URL =
+  'https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/live-catalog.json';
 
 export function sanitizeOtaManifestUrl(rawUrl?: string): string | undefined {
   if (!rawUrl || typeof rawUrl !== 'string') return undefined;
@@ -730,8 +732,8 @@ export async function searchCinemetaExactImdbFallback(
   isSeriesHint = false
 ): Promise<{ imdbId: string; isSeries: boolean; title: string; servers: import('../types/video.ts').EmbedServer[] } | null> {
   const cleanTitle = (rawTitle || '')
-    .replace(/\b(?:s\d{1,2}(?:e\d{1,2})?|season\s*\d+|completed?|web\s*series|hindi|dubbed?|bollywood|hdcam|hqcam|hevc|esub|clean|hdtc|full\s*movie|full\s*series|4k|1080p|720p|480p|dual\s*audio|multi\s*audio)\b/gi, ' ')
-    .replace(/\(\s*\d{4}\s*\)/g, ' ')
+    .replace(/\b(?:s\d{1,2}(?:e\d{1,2})?|season\s*\d+|completed?|web\s*series|hindi|dubbed?|bollywood|hollywood|south|movie|film|audio|hq|hqcam|hdcam|camrip|hdts|hevc|esub|msub|clean|hdtc|hqhdtc|full\s*movie|full\s*series|4k|2160p|1080p|720p|480p|dual\s*audio|multi\s*audio|jiohotstar|netflix|prime\s*video|imax|v\d+)\b/gi, ' ')
+    .replace(/\(\s*\d{4}\s*\)|\b(?:19\d{2}|20\d{2})\b/g, ' ')
     .replace(/[^a-zA-Z0-9\s:.-]+/g, ' ')
     .replace(/\s{2,}/g, ' ')
     .trim();
@@ -746,11 +748,25 @@ export async function searchCinemetaExactImdbFallback(
       if (!res.ok) continue;
       const data = (await res.json()) as { metas?: Array<{ id?: string; imdb_id?: string; name?: string; releaseInfo?: string; type?: string }> };
       const metas = Array.isArray(data.metas) ? data.metas : [];
+      const normPhonetic = (t: string) =>
+        t
+          .toLowerCase()
+          .replace(/aa/g, 'a')
+          .replace(/oo/g, 'u')
+          .replace(/ee/g, 'i')
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim();
+      const wantNorm = normPhonetic(cleanTitle);
       const exact = metas.find((m) => {
         const imdb = String(m.imdb_id || m.id || '').trim().toLowerCase();
         if (!/^tt\d{6,10}$/.test(imdb)) return false;
         const mName = String(m.name || '').trim();
-        if (!isStrictTitleMatch(cleanTitle, mName)) return false;
+        const mNorm = normPhonetic(mName);
+        const mBase = normPhonetic(mName.split(':')[0] || mName);
+        const matchesTitle =
+          isStrictTitleMatch(cleanTitle, mName) ||
+          (wantNorm.length >= 4 && (mNorm === wantNorm || mBase === wantNorm));
+        if (!matchesTitle) return false;
         if (wantYear && m.releaseInfo) {
           const mYear = String(m.releaseInfo).match(/\b(19\d{2}|20\d{2})\b/)?.[1];
           if (mYear && Math.abs(Number(mYear) - Number(wantYear)) > 1) return false;

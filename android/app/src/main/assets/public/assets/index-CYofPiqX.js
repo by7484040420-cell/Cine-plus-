@@ -2,7 +2,7 @@ import { n as __exportAll } from "./rolldown-runtime-Cl9McFps.js";
 import { n as require_client, r as require_react, t as require_jsx_runtime } from "./vendor-react-CrEe3FCe.js";
 import { $ as LogIn, A as RotateCw, At as CircleCheck, B as PhoneIncoming, Bt as Activity, C as ShieldCheck, Ct as Database, D as Server, Dt as Clock, E as Settings, Et as CloudUpload, F as Plus, Ft as Check, G as Music, H as Pause, I as Play, It as Bookmark, J as Mic, K as Monitor, L as PictureInPicture2, Lt as Bell, M as Rocket, Mt as ChevronRight, N as RefreshCw, Nt as ChevronLeft, O as Send, Ot as Clapperboard, P as Radio, Pt as ChevronDown, Q as Maximize2, R as Phone, Rt as ArrowRight, S as ShieldOff, St as Download, T as Share2, Tt as Copy, U as PanelRightOpen, V as PenLine, W as PanelRightClose, X as MessageCircle, Y as MicOff, Z as Megaphone, _ as Star, _t as FilePlay, a as VolumeX, at as House, b as Slash, bt as ExternalLink, c as VideoOff, ct as HardDriveDownload, d as Upload, dt as GraduationCap, et as Lock, f as Tv, ft as Gift, g as Sun, gt as FileText, h as Trash2, ht as Film, i as WifiOff, it as Languages, j as RotateCcw, jt as ChevronUp, k as Search, kt as CircleX, l as Users, lt as GripHorizontal, m as TriangleAlert, mt as Flag, n as X, nt as Link2, o as Volume2, ot as Heart, p as Trophy, pt as Gauge, q as Minimize2, r as Wifi, rt as LayoutGrid, s as Video, st as HardDrive, t as Zap, tt as LoaderCircle, u as UserPlus, ut as Globe, v as Sparkles, vt as Eye, w as ShieldAlert, wt as Crown, x as SkipForward, xt as Expand, y as SlidersHorizontal, yt as EyeOff, z as PhoneOff, zt as ArrowLeft } from "./vendor-ui-CSt3a7Rl.js";
 import { t as Hls } from "./hls-BlpZtCLe.js";
-import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-06T708bj.js";
+import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-DlGp-vHh.js";
 // \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
@@ -501,6 +501,7 @@ var LEGACY_CLOUD_API_ORIGINS = /* @__PURE__ */ new Set([
 ]);
 var GITHUB_OTA_FALLBACK_MANIFEST = "https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json";
 var GITHUB_RUNTIME_CONFIG_URL = "https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/runtime-config.json";
+var GITHUB_LIVE_CATALOG_URL = "https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/live-catalog.json";
 function sanitizeOtaManifestUrl(rawUrl) {
 	if (!rawUrl || typeof rawUrl !== "string") return void 0;
 	const trimmed = rawUrl.trim();
@@ -1086,7 +1087,7 @@ function resolveMediaUrl(url) {
 	return url;
 }
 async function searchCinemetaExactImdbFallback(rawTitle, expectedYear, isSeriesHint = false) {
-	const cleanTitle = (rawTitle || "").replace(/\b(?:s\d{1,2}(?:e\d{1,2})?|season\s*\d+|completed?|web\s*series|hindi|dubbed?|bollywood|hdcam|hqcam|hevc|esub|clean|hdtc|full\s*movie|full\s*series|4k|1080p|720p|480p|dual\s*audio|multi\s*audio)\b/gi, " ").replace(/\(\s*\d{4}\s*\)/g, " ").replace(/[^a-zA-Z0-9\s:.-]+/g, " ").replace(/\s{2,}/g, " ").trim();
+	const cleanTitle = (rawTitle || "").replace(/\b(?:s\d{1,2}(?:e\d{1,2})?|season\s*\d+|completed?|web\s*series|hindi|dubbed?|bollywood|hollywood|south|movie|film|audio|hq|hqcam|hdcam|camrip|hdts|hevc|esub|msub|clean|hdtc|hqhdtc|full\s*movie|full\s*series|4k|2160p|1080p|720p|480p|dual\s*audio|multi\s*audio|jiohotstar|netflix|prime\s*video|imax|v\d+)\b/gi, " ").replace(/\(\s*\d{4}\s*\)|\b(?:19\d{2}|20\d{2})\b/g, " ").replace(/[^a-zA-Z0-9\s:.-]+/g, " ").replace(/\s{2,}/g, " ").trim();
 	if (cleanTitle.length < 2) return null;
 	const order = isSeriesHint ? ["series", "movie"] : ["movie", "series"];
 	const wantYear = (expectedYear || "").match(/\b(19\d{2}|20\d{2})\b/)?.[1] ?? "";
@@ -1095,11 +1096,16 @@ async function searchCinemetaExactImdbFallback(rawTitle, expectedYear, isSeriesH
 		const res = await fetch(url, { signal: AbortSignal.timeout(5500) });
 		if (!res.ok) continue;
 		const data = await res.json();
-		const exact = (Array.isArray(data.metas) ? data.metas : []).find((m) => {
+		const metas = Array.isArray(data.metas) ? data.metas : [];
+		const normPhonetic = (t) => t.toLowerCase().replace(/aa/g, "a").replace(/oo/g, "u").replace(/ee/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
+		const wantNorm = normPhonetic(cleanTitle);
+		const exact = metas.find((m) => {
 			const imdb = String(m.imdb_id || m.id || "").trim().toLowerCase();
 			if (!/^tt\d{6,10}$/.test(imdb)) return false;
 			const mName = String(m.name || "").trim();
-			if (!isStrictTitleMatch(cleanTitle, mName)) return false;
+			const mNorm = normPhonetic(mName);
+			const mBase = normPhonetic(mName.split(":")[0] || mName);
+			if (!(isStrictTitleMatch(cleanTitle, mName) || wantNorm.length >= 4 && (mNorm === wantNorm || mBase === wantNorm))) return false;
 			if (wantYear && m.releaseInfo) {
 				const mYear = String(m.releaseInfo).match(/\b(19\d{2}|20\d{2})\b/)?.[1];
 				if (mYear && Math.abs(Number(mYear) - Number(wantYear)) > 1) return false;
@@ -17990,6 +17996,42 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		runStreamResolver,
 		video.id,
 		video.title,
+		isLiveSportsMatch
+	]);
+	import_react.useEffect(() => {
+		if (isLiveSportsMatch) return;
+		const cat = (video.category || "").toLowerCase();
+		if (/live\s*cricket|live\s*news|songs?|study|world\s*live/.test(cat)) return;
+		if (Boolean(video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) || video.servers.some((s) => /\btt\d{6,10}\b/i.test(`${s.embedUrl || ""} ${s.sourceUrl || ""}`)))) return;
+		const targetVideoId = video.id;
+		const cleanTitle = normalizeMovieSearchTitle(sanitizeDisplayTitle(video.title));
+		if (cleanTitle.length < 2) return;
+		const isSeriesGuess = /\b(?:series|season|s\d{1,2}|ep(?:isode)?)\b/i.test(`${video.category || ""} ${video.title}`);
+		let cancelled = false;
+		Promise.all([searchCinemetaExactImdbFallback(video.title, video.year, isSeriesGuess), searchArchiveHindiDirectFallback(cleanTitle, 2)]).then(([cmHit, iaMirrors]) => {
+			if (cancelled || activeVideoIdRef.current !== targetVideoId) return;
+			const discovered = [...(cmHit?.servers ?? []).map((srv) => ({
+				...srv,
+				id: `srv-cm-auto-${srv.id}`
+			})), ...iaMirrors].filter((srv) => isHindiSafeServer(srv));
+			if (discovered.length === 0) return;
+			setResolvedServers((prev) => {
+				const map = /* @__PURE__ */ new Map();
+				for (const s of prev) map.set(s.embedUrl, s);
+				for (const s of discovered) if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+				return Array.from(map.values());
+			});
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		video.id,
+		video.title,
+		video.year,
+		video.category,
+		video.imdbId,
+		video.servers,
 		isLiveSportsMatch
 	]);
 	import_react.useEffect(() => {
@@ -80506,16 +80548,31 @@ function App() {
 		try {
 			const headers = {};
 			if (sharedCatalogEtagRef.current) headers["If-None-Match"] = sharedCatalogEtagRef.current;
-			const res = await fetch(apiUrl("/api/catalog/shared"), {
-				cache: "no-cache",
-				headers,
-				signal: AbortSignal.timeout(12e3)
-			});
-			if (res.status === 304) return;
-			if (!res.ok) return;
-			const nextEtag = res.headers.get("etag");
-			if (nextEtag) sharedCatalogEtagRef.current = nextEtag;
-			const data = await res.json();
+			let data = null;
+			try {
+				const res = await fetch(apiUrl("/api/catalog/shared"), {
+					cache: "no-cache",
+					headers,
+					signal: AbortSignal.timeout(12e3)
+				});
+				if (res.status === 304) return;
+				if (res.ok) {
+					const nextEtag = res.headers.get("etag");
+					if (nextEtag) sharedCatalogEtagRef.current = nextEtag;
+					data = await res.json();
+				}
+			} catch {
+				data = null;
+			}
+			if (data === null) {
+				const ghRes = await fetch(`${GITHUB_LIVE_CATALOG_URL}?_t=${Date.now()}`, {
+					cache: "no-store",
+					signal: AbortSignal.timeout(1e4)
+				});
+				if (!ghRes.ok) return;
+				data = await ghRes.json();
+			}
+			if (!data) return;
 			if (Array.isArray(data.items) || Array.isArray(data.deletedIds)) mergeSharedCatalogItems(data.items ?? [], data.deletedIds);
 			if (typeof data.catalogRevision === "number" && data.catalogRevision > 0) {
 				const revisionBumped = syncCatalogRevisionCache(data.catalogRevision);

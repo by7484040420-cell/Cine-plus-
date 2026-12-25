@@ -1810,6 +1810,45 @@ export function TheaterPlayer({
     }
   }, [activeServer, runStreamResolver, video.id, video.title, isLiveSportsMatch]);
 
+  // Automatic client-side exact-IMDb & no-IMDb title fallback on mount for any movie missing an imdbId
+  useEffect(() => {
+    if (isLiveSportsMatch) return;
+    const cat = (video.category || '').toLowerCase();
+    if (/live\s*cricket|live\s*news|songs?|study|world\s*live/.test(cat)) return;
+    const hasValidImdb = Boolean(
+      (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim())) ||
+        video.servers.some((s) => /\btt\d{6,10}\b/i.test(`${s.embedUrl || ''} ${s.sourceUrl || ''}`))
+    );
+    if (hasValidImdb) return;
+    const targetVideoId = video.id;
+    const cleanTitle = normalizeMovieSearchTitle(sanitizeDisplayTitle(video.title));
+    if (cleanTitle.length < 2) return;
+    const isSeriesGuess = /\b(?:series|season|s\d{1,2}|ep(?:isode)?)\b/i.test(`${video.category || ''} ${video.title}`);
+    let cancelled = false;
+    void Promise.all([
+      searchCinemetaExactImdbFallback(video.title, video.year, isSeriesGuess),
+      searchArchiveHindiDirectFallback(cleanTitle, 2),
+    ]).then(([cmHit, iaMirrors]) => {
+      if (cancelled || activeVideoIdRef.current !== targetVideoId) return;
+      const discovered: EmbedServer[] = [
+        ...(cmHit?.servers ?? []).map((srv) => ({ ...srv, id: `srv-cm-auto-${srv.id}` })),
+        ...iaMirrors,
+      ].filter((srv) => isHindiSafeServer(srv));
+      if (discovered.length === 0) return;
+      setResolvedServers((prev) => {
+        const map = new Map<string, EmbedServer>();
+        for (const s of prev) map.set(s.embedUrl, s);
+        for (const s of discovered) {
+          if (!map.has(s.embedUrl)) map.set(s.embedUrl, s);
+        }
+        return Array.from(map.values());
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [video.id, video.title, video.year, video.category, video.imdbId, video.servers, isLiveSportsMatch]);
+
   // Resolve managed proxy streams quietly in background without resetting the active player
   useEffect(() => {
     if (!activeServer) return;

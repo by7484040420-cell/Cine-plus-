@@ -25492,21 +25492,60 @@ var bundledCinemaSnapshot_default = {
 			"category": "Series",
 			"duration": "Full Series",
 			"channel": "FilmyFly · 4K",
-			"servers": [{
-				"id": "srv-ff-ff-6382954379568511033",
-				"label": "Server 1 · FilmyFly Direct (4K)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-6382954379568511033&title=O%20Saathi%20Re%20S01%20(2026)%20Hindi",
-				"sourceUrl": "https://www.filmyfly.gifts/2026/12/o-saathi-re-s01-2026-hindi-web-series-download.html",
-				"sourceHost": "filmyfly",
-				"kind": "video",
-				"quality": "4K"
-			}],
+			"servers": [
+				{
+					"id": "srv-ff-ff-6382954379568511033",
+					"label": "Server 1 · FilmyFly Direct (4K)",
+					"embedUrl": "/api/filmyfly/stream?id=ff-6382954379568511033&title=O%20Saathi%20Re%20S01%20(2026)%20Hindi",
+					"sourceUrl": "https://www.filmyfly.gifts/2026/12/o-saathi-re-s01-2026-hindi-web-series-download.html",
+					"sourceHost": "filmyfly",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-cl-tt35933285",
+					"label": "Mirror · CineLite HD",
+					"embedUrl": "https://embed.cinelite.st/tv/tt35933285/1/1",
+					"sourceUrl": "https://embed.cinelite.st/",
+					"sourceHost": "embed.cinelite.st",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vpr-tt35933285",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/tt35933285/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt35933285/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt35933285",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/tv/tt35933285/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt35933285/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-clw-tt35933285",
+					"label": "Mirror · CineLite Backup",
+					"embedUrl": "https://embed.cinelite.wtf/tv/tt35933285/1/1",
+					"sourceUrl": "https://embed.cinelite.wtf/",
+					"sourceHost": "embed.cinelite.wtf",
+					"kind": "iframe",
+					"quality": "1080p"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://i.ibb.co/hrNw1Gw/image.png",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "O Saathi Re S01 (2026) Hindi Completed Web Series HEVC ESub Download — Watch & download 4K fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-09",
-			"published": true
+			"published": true,
+			"imdbId": "tt35933285"
 		},
 		{
 			"id": "ff-1008770172483308635",
@@ -25655,21 +25694,60 @@ var bundledCinemaSnapshot_default = {
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · 4K",
-			"servers": [{
-				"id": "srv-ff-ff-7116524191226387623",
-				"label": "Server 1 · FilmyFly Direct (4K)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-7116524191226387623&title=Eetha%20(2026)",
-				"sourceUrl": "https://www.filmyfly.gifts/2026/12/eetha-2026-bollywood-hindi-movie-download.html",
-				"sourceHost": "filmyfly",
-				"kind": "video",
-				"quality": "4K"
-			}],
+			"servers": [
+				{
+					"id": "srv-ff-ff-7116524191226387623",
+					"label": "Server 1 · FilmyFly Direct (4K)",
+					"embedUrl": "/api/filmyfly/stream?id=ff-7116524191226387623&title=Eetha%20(2026)",
+					"sourceUrl": "https://www.filmyfly.gifts/2026/12/eetha-2026-bollywood-hindi-movie-download.html",
+					"sourceHost": "filmyfly",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-cl-tt38840418",
+					"label": "Mirror · CineLite HD",
+					"embedUrl": "https://embed.cinelite.st/movie/tt38840418",
+					"sourceUrl": "https://embed.cinelite.st/",
+					"sourceHost": "embed.cinelite.st",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vpr-tt38840418",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt38840418",
+					"sourceUrl": "https://www.imdb.com/title/tt38840418/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt38840418",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt38840418",
+					"sourceUrl": "https://www.imdb.com/title/tt38840418/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-clw-tt38840418",
+					"label": "Mirror · CineLite Backup",
+					"embedUrl": "https://embed.cinelite.wtf/movie/tt38840418",
+					"sourceUrl": "https://embed.cinelite.wtf/",
+					"sourceHost": "embed.cinelite.wtf",
+					"kind": "iframe",
+					"quality": "1080p"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://i.ibb.co/3YsHWgYm/image.png",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Eetha (2026) Bollywood Hindi Movie PreDvD Download — Watch & download 4K fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-09",
-			"published": true
+			"published": true,
+			"imdbId": "tt38840418"
 		},
 		{
 			"id": "ff-4644241662711444161",
@@ -26098,21 +26176,60 @@ var bundledCinemaSnapshot_default = {
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · 4K",
-			"servers": [{
-				"id": "srv-ff-ff-2112689593359402503",
-				"label": "Server 1 · FilmyFly Direct (4K)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-2112689593359402503&title=Maatrubhumi%20(2026)%20HQCam",
-				"sourceUrl": "https://www.filmyfly.gifts/2026/12/maatrubhumi-2026-bollywood-hindi-movie-download_01620714791.html",
-				"sourceHost": "filmyfly",
-				"kind": "video",
-				"quality": "4K"
-			}],
+			"servers": [
+				{
+					"id": "srv-ff-ff-2112689593359402503",
+					"label": "Server 1 · FilmyFly Direct (4K)",
+					"embedUrl": "/api/filmyfly/stream?id=ff-2112689593359402503&title=Maatrubhumi%20(2026)%20HQCam",
+					"sourceUrl": "https://www.filmyfly.gifts/2026/12/maatrubhumi-2026-bollywood-hindi-movie-download_01620714791.html",
+					"sourceHost": "filmyfly",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-cl-tt27610832",
+					"label": "Mirror · CineLite HD",
+					"embedUrl": "https://embed.cinelite.st/movie/tt27610832",
+					"sourceUrl": "https://embed.cinelite.st/",
+					"sourceHost": "embed.cinelite.st",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vpr-tt27610832",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt27610832",
+					"sourceUrl": "https://www.imdb.com/title/tt27610832/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt27610832",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt27610832",
+					"sourceUrl": "https://www.imdb.com/title/tt27610832/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-clw-tt27610832",
+					"label": "Mirror · CineLite Backup",
+					"embedUrl": "https://embed.cinelite.wtf/movie/tt27610832",
+					"sourceUrl": "https://embed.cinelite.wtf/",
+					"sourceHost": "embed.cinelite.wtf",
+					"kind": "iframe",
+					"quality": "1080p"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://i.ibb.co/9kRmy1Gh/image.png",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Maatrubhumi (2026) Bollywood Hindi Movie HQCam — Watch & download 4K fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-06",
-			"published": true
+			"published": true,
+			"imdbId": "tt27610832"
 		},
 		{
 			"id": "ff-4837096131859430876",
@@ -39589,21 +39706,60 @@ var bundledCinemaSnapshot_default = {
 			"category": "Series",
 			"duration": "Full Series",
 			"channel": "FilmyFly · 4K",
-			"servers": [{
-				"id": "srv-ff-ff-4660181086589671724",
-				"label": "Server 1 · FilmyFly Direct (4K)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-4660181086589671724&title=Adarsh%20Baal%20Vidyalaya%20S01%20(2026)%20Hindi",
-				"sourceUrl": "https://www.filmyfly.gifts/2026/07/adarsh-baal-vidyalaya-s01-2026-hindi-web-series-download.html",
-				"sourceHost": "filmyfly",
-				"kind": "video",
-				"quality": "4K"
-			}],
+			"servers": [
+				{
+					"id": "srv-ff-ff-4660181086589671724",
+					"label": "Server 1 · FilmyFly Direct (4K)",
+					"embedUrl": "/api/filmyfly/stream?id=ff-4660181086589671724&title=Adarsh%20Baal%20Vidyalaya%20S01%20(2026)%20Hindi",
+					"sourceUrl": "https://www.filmyfly.gifts/2026/07/adarsh-baal-vidyalaya-s01-2026-hindi-web-series-download.html",
+					"sourceHost": "filmyfly",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-cl-tt40856520",
+					"label": "Mirror · CineLite HD",
+					"embedUrl": "https://embed.cinelite.st/tv/tt40856520/1/1",
+					"sourceUrl": "https://embed.cinelite.st/",
+					"sourceHost": "embed.cinelite.st",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vpr-tt40856520",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/tt40856520/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt40856520/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt40856520",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/tv/tt40856520/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt40856520/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-clw-tt40856520",
+					"label": "Mirror · CineLite Backup",
+					"embedUrl": "https://embed.cinelite.wtf/tv/tt40856520/1/1",
+					"sourceUrl": "https://embed.cinelite.wtf/",
+					"sourceHost": "embed.cinelite.wtf",
+					"kind": "iframe",
+					"quality": "1080p"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5465.png",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Adarsh Baal Vidyalaya S01 (2026) Hindi Completed Web Series HEVC ESub Download — Watch & download 4K fast direct stream inside CinePulse.",
 			"addedAt": "2026-07-25",
-			"published": true
+			"published": true,
+			"imdbId": "tt40856520"
 		},
 		{
 			"id": "ff-1880388519394440256",
@@ -39704,21 +39860,60 @@ var bundledCinemaSnapshot_default = {
 			"category": "Series",
 			"duration": "Full Series",
 			"channel": "FilmyFly · 4K",
-			"servers": [{
-				"id": "srv-ff-ff-6574992282828152636",
-				"label": "Server 1 · FilmyFly Direct (4K)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-6574992282828152636&title=Gram%20Chikitsalay%20S02%20(2026)%20Hindi",
-				"sourceUrl": "https://www.filmyfly.gifts/2026/07/gram-chikitsalay-s02-2026-hindi-completed-web-series-download.html",
-				"sourceHost": "filmyfly",
-				"kind": "video",
-				"quality": "4K"
-			}],
+			"servers": [
+				{
+					"id": "srv-ff-ff-6574992282828152636",
+					"label": "Server 1 · FilmyFly Direct (4K)",
+					"embedUrl": "/api/filmyfly/stream?id=ff-6574992282828152636&title=Gram%20Chikitsalay%20S02%20(2026)%20Hindi",
+					"sourceUrl": "https://www.filmyfly.gifts/2026/07/gram-chikitsalay-s02-2026-hindi-completed-web-series-download.html",
+					"sourceHost": "filmyfly",
+					"kind": "video",
+					"quality": "4K"
+				},
+				{
+					"id": "srv-cl-tt34773311",
+					"label": "Mirror · CineLite HD",
+					"embedUrl": "https://embed.cinelite.st/tv/tt34773311/1/1",
+					"sourceUrl": "https://embed.cinelite.st/",
+					"sourceHost": "embed.cinelite.st",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vpr-tt34773311",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/tv/tt34773311/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt34773311/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt34773311",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/tv/tt34773311/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt34773311/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-clw-tt34773311",
+					"label": "Mirror · CineLite Backup",
+					"embedUrl": "https://embed.cinelite.wtf/tv/tt34773311/1/1",
+					"sourceUrl": "https://embed.cinelite.wtf/",
+					"sourceHost": "embed.cinelite.wtf",
+					"kind": "iframe",
+					"quality": "1080p"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5244.png",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Gram Chikitsalay S02 (2026) Hindi Completed Web Series HEVC ESub — Watch & download 4K fast direct stream inside CinePulse.",
 			"addedAt": "2026-07-03",
-			"published": true
+			"published": true,
+			"imdbId": "tt34773311"
 		},
 		{
 			"id": "ff-8921016750577434540",
@@ -42811,21 +43006,60 @@ var bundledCinemaSnapshot_default = {
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "Cinema HD · HDTC",
-			"servers": [{
-				"id": "srv-vega-vega-20594",
-				"label": "Server 1 · Direct HD (HDTC)",
-				"embedUrl": "/api/vegamovies/stream?path=%2F61782-maatrubhumi-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=MaatruBhumi%202026%20Hindi%20Audio%20HQ",
-				"sourceUrl": "https://vegamovies29.co.in/61782-maatrubhumi-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html",
-				"sourceHost": "vegamovies",
-				"kind": "video",
-				"quality": "HDTC"
-			}],
+			"servers": [
+				{
+					"id": "srv-vega-vega-20594",
+					"label": "Server 1 · Direct HD (HDTC)",
+					"embedUrl": "/api/vegamovies/stream?path=%2F61782-maatrubhumi-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=MaatruBhumi%202026%20Hindi%20Audio%20HQ",
+					"sourceUrl": "https://vegamovies29.co.in/61782-maatrubhumi-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html",
+					"sourceHost": "vegamovies",
+					"kind": "video",
+					"quality": "HDTC"
+				},
+				{
+					"id": "srv-cl-tt27610832",
+					"label": "Mirror · CineLite HD",
+					"embedUrl": "https://embed.cinelite.st/movie/tt27610832",
+					"sourceUrl": "https://embed.cinelite.st/",
+					"sourceHost": "embed.cinelite.st",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vpr-tt27610832",
+					"label": "Mirror · VidPrime HD",
+					"embedUrl": "https://vidprime.top/embed/movie/tt27610832",
+					"sourceUrl": "https://www.imdb.com/title/tt27610832/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt27610832",
+					"label": "Mirror · FrameXTV HD",
+					"embedUrl": "https://framextv.app/embed/movie/tt27610832",
+					"sourceUrl": "https://www.imdb.com/title/tt27610832/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-clw-tt27610832",
+					"label": "Mirror · CineLite Backup",
+					"embedUrl": "https://embed.cinelite.wtf/movie/tt27610832",
+					"sourceUrl": "https://embed.cinelite.wtf/",
+					"sourceHost": "embed.cinelite.wtf",
+					"kind": "iframe",
+					"quality": "1080p"
+				}
+			],
 			"downloads": [],
 			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fmaatrubhumi-2026-hindi-audio-hq-hdtc-720p--480p--1080p.webp",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "MaatruBhumi 2026 Hindi Audio HQ HDTC 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-15",
-			"published": true
+			"published": true,
+			"imdbId": "tt27610832"
 		},
 		{
 			"id": "vega-20593",

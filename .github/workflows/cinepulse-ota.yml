@@ -52,7 +52,7 @@ jobs:
                 if (entry.isDirectory()) {
                   if (r === "assets/aistudio" || r === "src/assets") continue;
                   walk(full, r);
-                } else if (!entry.name.endsWith(".map") && entry.name !== "ota-manifest.json" && entry.name !== "runtime-config.json") {
+                } else if (!entry.name.endsWith(".map") && entry.name !== "ota-manifest.json" && entry.name !== "runtime-config.json" && entry.name !== "live-catalog.json") {
                   files.push({ path: r, url: r, size: fs.statSync(full).size });
                 }
               }
@@ -82,6 +82,23 @@ jobs:
               updatedAt: Date.now(),
             };
             fs.writeFileSync(path.join(distDir, "runtime-config.json"), JSON.stringify(runtimeConfig, null, 2));
+            try {
+              const sharedPath = path.resolve(".data/openframe-shared-state.json");
+              if (fs.existsSync(sharedPath)) {
+                const rawShared = JSON.parse(fs.readFileSync(sharedPath, "utf8"));
+                const liveCatalog = {
+                  catalogRevision: Number(rawShared.catalogRevision) || 1,
+                  items: Array.isArray(rawShared.sharedCatalog) ? rawShared.sharedCatalog : [],
+                  deletedIds: Array.isArray(rawShared.deletedSharedIds) ? rawShared.deletedSharedIds : [],
+                  appRelease: rawShared.appRelease || undefined,
+                  updatedAt: Date.now(),
+                };
+                fs.writeFileSync(path.join(distDir, "live-catalog.json"), JSON.stringify(liveCatalog));
+                console.log("Generated live-catalog.json (" + liveCatalog.items.length + " items, rev " + liveCatalog.catalogRevision + ")");
+              }
+            } catch (e) {
+              console.warn("Skipped live-catalog.json:", e && e.message);
+            }
             console.log("Generated ota-manifest.json + runtime-config.json for build #" + runNum + " (" + files.length + " files)");
           '
 
