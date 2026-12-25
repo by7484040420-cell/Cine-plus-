@@ -2547,10 +2547,7 @@ export default function App() {
             apiUrl(`/api/vegamovies/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
             { signal: AbortSignal.timeout(5500) }
           ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
-          fetch(
-            apiUrl(`/api/filmyfly/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
-            { signal: AbortSignal.timeout(5500) }
-          ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
+          Promise.resolve({ items: [] as VideoItem[] }),
           fetch(
             apiUrl(`/api/redflix/catalog?page=${page}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
             { signal: AbortSignal.timeout(6500) }
@@ -2588,7 +2585,7 @@ export default function App() {
             : source === 'vegamovies'
             ? vgItems
             : source === 'filmyfly'
-            ? ffItems
+            ? []
             : source === 'redflix'
             ? rfItems
             : source === 'net27'
@@ -3273,9 +3270,7 @@ export default function App() {
         fetch(apiUrl(`/api/vegamovies/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
           r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
         ),
-        fetch(apiUrl(`/api/filmyfly/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
-          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
-        ),
+        Promise.resolve({ items: [] as VideoItem[] }),
         fetch(apiUrl(`/api/redflix/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
           r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
         ),

@@ -671,27 +671,35 @@ export function TheaterPlayer({
     const safeUnique = isLiveSportsMatch
       ? unique
       : (() => {
-          const hindiSafe = unique.filter((s) => isHindiSafeServer(s));
-          return hindiSafe.length > 0 ? hindiSafe : unique;
+          const noFilmyFly = unique.filter((s) => !/\/api\/filmyfly\/|filmyfly\./i.test(`${s.embedUrl || ''} ${s.sourceHost || ''}`));
+          const pool = noFilmyFly.length > 0 ? noFilmyFly : unique;
+          const hindiSafe = pool.filter((s) => isHindiSafeServer(s));
+          return hindiSafe.length > 0 ? hindiSafe : pool;
         })();
-    // STRICT HINDI-AUDIO-FIRST ORDER:
+    // STRICT HINDI-AUDIO-FIRST + FASTEST WORKING MIRROR ORDER:
     // 0) Direct Hindi-locked HLS (/api/stream/hdplay/ — server strips non-Hindi audio tracks!)
-    // 1) Direct Hindi video (filmyfly, hdhub4u, vegamovies, Hindi archive.org — remux selects Hindi track!)
+    // 1) Direct Hindi video (hdhub4u, vegamovies, Hindi archive.org — remux selects Hindi track!)
     // 2) Other direct HLS/MP4 video
-    // 3) Explicitly Hindi-tagged iframe (e.g. hdplay4u.net / Hindi label)
-    // 4) Generic multi-language backup iframes (autoembed, cinelite, vidprime, framextv, vidsrc) LAST
+    // 3) Explicitly Hindi-tagged iframe (hdplay4u.net / Hindi label)
+    // 4) Verified 200 XFO-open mirrors (embed.cinelite.st, embed.cinelite.wtf, vidprime.top, framextv.app, arrowtv.net, vidsrc.to)
+    // 5) Other backup iframes (autoembed.me, vaplayer.ru, etc.)
     const isHindiLockedHls = (srv: EmbedServer): boolean =>
       /\/api\/stream\/hdplay\//i.test(srv.embedUrl || '');
     const isHindiPreferredServer = (srv: EmbedServer): boolean =>
-      /\b(hindi|hin|hinglish|filmyfly|hdhub|vega|hdplay4u|archive)\b/i.test(
+      /\b(hindi|hin|hinglish|hdhub|vega|hdplay4u|archive)\b/i.test(
         `${srv.label || ''} ${srv.sourceHost || ''} ${srv.embedUrl || ''}`
+      );
+    const isTopVerifiedIframe = (srv: EmbedServer): boolean =>
+      /(?:embed\.cinelite\.(?:st|wtf)|vidprime\.top|framextv\.app|arrowtv\.net|vidsrc\.to)/i.test(
+        srv.embedUrl || ''
       );
     const rankHindiFirst = (srv: EmbedServer): number => {
       if (isHindiLockedHls(srv)) return 0;
       if (srv.kind === 'video' && isHindiPreferredServer(srv)) return isHlsStreamUrl(srv.embedUrl) ? 1 : 2;
       if (srv.kind === 'video') return isHlsStreamUrl(srv.embedUrl) ? 3 : 4;
       if (isHindiPreferredServer(srv)) return 5;
-      return 6;
+      if (isTopVerifiedIframe(srv)) return 6;
+      return 7;
     };
     return safeUnique.sort((a, b) => rankHindiFirst(a) - rankHindiFirst(b));
   }, [video.servers, video.imdbId, video.tmdbId, video.category, video.id, video.description, movieDetails, resolvedServers, isLiveSportsMatch, isFallbackTvServer]);
@@ -2861,8 +2869,8 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    // Allow realistic buffering time (8.5s–14s) so working 4G/proxy streams are NOT killed prematurely; HTTP errors still fail fast!
-    const watchdogMs = slow ? 16000 : isManagedDirect ? 12000 : 10000;
+    // Fast Smart Brain failover: switch dead/unresponsive streams quickly while never killing actively buffering streams
+    const watchdogMs = slow ? 7500 : isManagedDirect ? 4500 : 3500;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (!el || isAnyAdVisible || el.seeking || lastKnownPlaybackSecRef.current > 1) {
@@ -3315,7 +3323,7 @@ export function TheaterPlayer({
                       type="button"
                       onClick={() => {
                         const alt =
-                          allServers.find((s) => s.id !== activeServer.id && /autoembed\.me|embed\.vidrift\.net/i.test(s.embedUrl)) ??
+                          allServers.find((s) => s.id !== activeServer.id && /(?:embed\.cinelite\.(?:st|wtf)|vidprime\.top|framextv\.app|arrowtv\.net)/i.test(s.embedUrl)) ??
                           allServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl));
                         if (alt) {
                           setEmbedBlocked(false);
@@ -3329,6 +3337,27 @@ export function TheaterPlayer({
                     </button>
                   )}
                 </div>
+                {!isLiveSportsMatch && (
+                  <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+                    <span className="text-zinc-400">More sites (external):</span>
+                    {[
+                      { label: 'CineLite', url: 'https://cinelite.st/' },
+                      { label: 'NetPlayz', url: 'https://netplayz.top/' },
+                      { label: 'RiveStream', url: 'https://www.rivestream.app/' },
+                      { label: 'Rivo', url: 'https://rivo.st/' },
+                    ].map((ext) => (
+                      <a
+                        key={ext.label}
+                        href={ext.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-lg border border-white/15 bg-zinc-900/90 px-2.5 py-1 font-medium text-zinc-200 hover:border-rose-500/60 hover:text-white transition-colors"
+                      >
+                        {ext.label} ↗
+                      </a>
+                    ))}
+                  </div>
+                )}
                 {relatedItems.length > 0 && onPlayVideo && (
                   <div className="mt-1 grid w-full max-w-xl grid-cols-2 sm:grid-cols-4 gap-2 text-left">
                     {relatedItems.slice(0, 4).map((alt) => (

@@ -6594,6 +6594,8 @@ async function startServer() {
     page?: number;
     forcedCategory?: string;
   }): Promise<{ items: SharedVideoRecord[]; hasMore: boolean; domain: string; totalCount: number }> {
+    // FilmyFly retired per user request: rely on HDPlay4u, HDHub4u, VegaMovies, CineLite, VidPrime, FrameXTV, ArrowTV & VidSrc.to
+    return { items: [], hasMore: false, domain: '', totalCount: 0 };
     const q = (opts.q || '').trim().toLowerCase();
     const cat = (opts.cat || 'all').trim().toLowerCase();
     const letter = (opts.letter || 'ALL').trim().toUpperCase();
@@ -8171,20 +8173,20 @@ async function startServer() {
     const list: ResolvedStreamServer[] = isSeries
       ? [
           {
-            id: `srv-tp-autoembed-${cleanId}`,
-            label: 'AutoEmbed · Verified Series HD',
-            embedUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
-            sourceUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
-            sourceHost: 'autoembed.me',
-            kind: 'iframe',
-            quality: '1080p',
-          },
-          {
             id: `srv-tp-cinelite-${cleanId}`,
             label: 'CineLite · Verified Series HD',
             embedUrl: `https://embed.cinelite.st/tv/${cleanId}/1/1`,
             sourceUrl: `https://embed.cinelite.st/tv/${cleanId}/1/1`,
             sourceHost: 'embed.cinelite.st',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-autoembed-${cleanId}`,
+            label: 'AutoEmbed · Backup Series HD',
+            embedUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
+            sourceUrl: `https://autoembed.me/tv/imdb/${cleanId}-1-1`,
+            sourceHost: 'autoembed.me',
             kind: 'iframe',
             quality: '1080p',
           },
@@ -8254,20 +8256,20 @@ async function startServer() {
         ]
       : [
           {
-            id: `srv-tp-autoembed-${cleanId}`,
-            label: 'AutoEmbed · Verified HD',
-            embedUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
-            sourceUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
-            sourceHost: 'autoembed.me',
-            kind: 'iframe',
-            quality: '1080p',
-          },
-          {
             id: `srv-tp-cinelite-${cleanId}`,
             label: 'CineLite · Verified HD',
             embedUrl: `https://embed.cinelite.st/movie/${cleanId}`,
             sourceUrl: `https://embed.cinelite.st/movie/${cleanId}`,
             sourceHost: 'embed.cinelite.st',
+            kind: 'iframe',
+            quality: '1080p',
+          },
+          {
+            id: `srv-tp-autoembed-${cleanId}`,
+            label: 'AutoEmbed · Backup HD',
+            embedUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
+            sourceUrl: `https://autoembed.me/movie/imdb/${cleanId}`,
+            sourceHost: 'autoembed.me',
             kind: 'iframe',
             quality: '1080p',
           },

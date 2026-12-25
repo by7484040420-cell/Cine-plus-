@@ -2,7 +2,7 @@ import { n as __exportAll } from "./rolldown-runtime-Cl9McFps.js";
 import { n as require_client, r as require_react, t as require_jsx_runtime } from "./vendor-react-CrEe3FCe.js";
 import { $ as LogIn, A as RotateCw, At as CircleCheck, B as PhoneIncoming, Bt as Activity, C as ShieldCheck, Ct as Database, D as Server, Dt as Clock, E as Settings, Et as CloudUpload, F as Plus, Ft as Check, G as Music, H as Pause, I as Play, It as Bookmark, J as Mic, K as Monitor, L as PictureInPicture2, Lt as Bell, M as Rocket, Mt as ChevronRight, N as RefreshCw, Nt as ChevronLeft, O as Send, Ot as Clapperboard, P as Radio, Pt as ChevronDown, Q as Maximize2, R as Phone, Rt as ArrowRight, S as ShieldOff, St as Download, T as Share2, Tt as Copy, U as PanelRightOpen, V as PenLine, W as PanelRightClose, X as MessageCircle, Y as MicOff, Z as Megaphone, _ as Star, _t as FilePlay, a as VolumeX, at as House, b as Slash, bt as ExternalLink, c as VideoOff, ct as HardDriveDownload, d as Upload, dt as GraduationCap, et as Lock, f as Tv, ft as Gift, g as Sun, gt as FileText, h as Trash2, ht as Film, i as WifiOff, it as Languages, j as RotateCcw, jt as ChevronUp, k as Search, kt as CircleX, l as Users, lt as GripHorizontal, m as TriangleAlert, mt as Flag, n as X, nt as Link2, o as Volume2, ot as Heart, p as Trophy, pt as Gauge, q as Minimize2, r as Wifi, rt as LayoutGrid, s as Video, st as HardDrive, t as Zap, tt as LoaderCircle, u as UserPlus, ut as Globe, v as Sparkles, vt as Eye, w as ShieldAlert, wt as Crown, x as SkipForward, xt as Expand, y as SlidersHorizontal, yt as EyeOff, z as PhoneOff, zt as ArrowLeft } from "./vendor-ui-CSt3a7Rl.js";
 import { t as Hls } from "./hls-BlpZtCLe.js";
-import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-DlGp-vHh.js";
+import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-Dn6zHsOG.js";
 // \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
@@ -15445,27 +15445,27 @@ var CINEPULSE_PROVIDER_INVENTORY = [
 	},
 	{
 		id: "filmyfly",
-		name: "FilmyFly",
+		name: "FilmyFly (Retired)",
 		category: "catalog",
 		endpoints: [
 			"/api/filmyfly/catalog",
 			"/api/filmyfly/resolve",
 			"/api/filmyfly/stream"
 		],
-		searchMechanism: "Redirector API domain discovery + A-Z catalog index & search",
+		searchMechanism: "Disabled — removed from active catalog & playback per reliability audit",
 		movieIdentityMechanism: "Post path/slug + title + year",
-		playbackUrlMechanism: "Proxied HTTP Range stream (/api/filmyfly/stream) with /api/stream/remux MP4 fallback",
+		playbackUrlMechanism: "Retired; titles migrated to HDPlay4u / HDHub4u / VegaMovies / CineLite / VidPrime / FrameXTV",
 		playbackKind: "direct_video",
 		formats: [
 			"MP4",
 			"MKV",
 			"WebM"
 		],
-		webCompatibility: "remux_fallback",
-		androidCompatibility: "remux_fallback",
-		authorizationStatus: "unverified_external",
-		authorizationRequirements: "Third-party catalog scraper; requires rights verification before public commercial use",
-		errorHandling: "Proper Matroska MIME header + X-CinePulse-Container header + ffmpeg remux fallback",
+		webCompatibility: "blocked_iframe",
+		androidCompatibility: "blocked_iframe",
+		authorizationStatus: "iframe_blocked",
+		authorizationRequirements: "Retired from active playback due to unreliable streams",
+		errorHandling: "Auto-migrated to exact-IMDb verified mirrors",
 		healthHosts: ["www.filmyfly.gifts"],
 		probeUrls: ["https://www.filmyfly.gifts/"]
 	},
@@ -17198,17 +17198,21 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			return unique.sort((a, b) => rank(a) - rank(b));
 		}
 		const safeUnique = isLiveSportsMatch ? unique : (() => {
-			const hindiSafe = unique.filter((s) => isHindiSafeServer(s));
-			return hindiSafe.length > 0 ? hindiSafe : unique;
+			const noFilmyFly = unique.filter((s) => !/\/api\/filmyfly\/|filmyfly\./i.test(`${s.embedUrl || ""} ${s.sourceHost || ""}`));
+			const pool = noFilmyFly.length > 0 ? noFilmyFly : unique;
+			const hindiSafe = pool.filter((s) => isHindiSafeServer(s));
+			return hindiSafe.length > 0 ? hindiSafe : pool;
 		})();
 		const isHindiLockedHls = (srv) => /\/api\/stream\/hdplay\//i.test(srv.embedUrl || "");
-		const isHindiPreferredServer = (srv) => /\b(hindi|hin|hinglish|filmyfly|hdhub|vega|hdplay4u|archive)\b/i.test(`${srv.label || ""} ${srv.sourceHost || ""} ${srv.embedUrl || ""}`);
+		const isHindiPreferredServer = (srv) => /\b(hindi|hin|hinglish|hdhub|vega|hdplay4u|archive)\b/i.test(`${srv.label || ""} ${srv.sourceHost || ""} ${srv.embedUrl || ""}`);
+		const isTopVerifiedIframe = (srv) => /(?:embed\.cinelite\.(?:st|wtf)|vidprime\.top|framextv\.app|arrowtv\.net|vidsrc\.to)/i.test(srv.embedUrl || "");
 		const rankHindiFirst = (srv) => {
 			if (isHindiLockedHls(srv)) return 0;
 			if (srv.kind === "video" && isHindiPreferredServer(srv)) return isHlsStreamUrl(srv.embedUrl) ? 1 : 2;
 			if (srv.kind === "video") return isHlsStreamUrl(srv.embedUrl) ? 3 : 4;
 			if (isHindiPreferredServer(srv)) return 5;
-			return 6;
+			if (isTopVerifiedIframe(srv)) return 6;
+			return 7;
 		};
 		return safeUnique.sort((a, b) => rankHindiFirst(a) - rankHindiFirst(b));
 	}, [
@@ -18717,7 +18721,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		}
 		if (!activeServer || activeServer.kind !== "video" || isAnyAdVisible) return;
 		const isManagedDirect = activeServer.embedUrl.startsWith("/api/stream/hdplay/") || activeServer.embedUrl.startsWith("/api/stream/vidaraa/") || activeServer.embedUrl.startsWith("/api/stream/dm-hls/") || activeServer.embedUrl.startsWith("/api/vegamovies/stream") || activeServer.embedUrl.startsWith("/api/filmyfly/stream") || activeServer.embedUrl.startsWith("/api/hdhub4u/stream");
-		const watchdogMs = isSlowNetworkConnection(dataSaver) ? 16e3 : isManagedDirect ? 12e3 : 1e4;
+		const watchdogMs = isSlowNetworkConnection(dataSaver) ? 7500 : isManagedDirect ? 4500 : 3500;
 		loadWatchdogRef.current = window.setTimeout(() => {
 			const el = videoElRef.current;
 			if (!el || isAnyAdVisible || el.seeking || lastKnownPlaybackSecRef.current > 1) return;
@@ -19110,7 +19114,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 									allServers.some((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl)) && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => {
-											const alt = allServers.find((s) => s.id !== activeServer.id && /autoembed\.me|embed\.vidrift\.net/i.test(s.embedUrl)) ?? allServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl));
+											const alt = allServers.find((s) => s.id !== activeServer.id && /(?:embed\.cinelite\.(?:st|wtf)|vidprime\.top|framextv\.app|arrowtv\.net)/i.test(s.embedUrl)) ?? allServers.find((s) => s.id !== activeServer.id && !autoBlockedIdsRef.current.has(s.embedUrl));
 											if (alt) {
 												setEmbedBlocked(false);
 												setSelectedServerId(alt.id);
@@ -19121,6 +19125,36 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 										children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Try Next Mirror" })
 									})
 								]
+							}),
+							!isLiveSportsMatch && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[11px]",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-zinc-400",
+									children: "More sites (external):"
+								}), [
+									{
+										label: "CineLite",
+										url: "https://cinelite.st/"
+									},
+									{
+										label: "NetPlayz",
+										url: "https://netplayz.top/"
+									},
+									{
+										label: "RiveStream",
+										url: "https://www.rivestream.app/"
+									},
+									{
+										label: "Rivo",
+										url: "https://rivo.st/"
+									}
+								].map((ext) => /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+									href: ext.url,
+									target: "_blank",
+									rel: "noopener noreferrer",
+									className: "rounded-lg border border-white/15 bg-zinc-900/90 px-2.5 py-1 font-medium text-zinc-200 hover:border-rose-500/60 hover:text-white transition-colors",
+									children: [ext.label, " ↗"]
+								}, ext.label))]
 							}),
 							relatedItems.length > 0 && onPlayVideo && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "mt-1 grid w-full max-w-xl grid-cols-2 sm:grid-cols-4 gap-2 text-left",
@@ -23940,6 +23974,68 @@ var bundledFreshSnapshot_default = {
 	frameXArrow: [],
 	hindiDub: [
 		{
+			"id": "cm-tt0401916",
+			"title": "C.I.D. (Hindi Crime Series)",
+			"year": "2025",
+			"imdbId": "tt0401916",
+			"category": "Series",
+			"duration": "Full Series",
+			"channel": "Hindi Crime Series · HD",
+			"posterUrl": "https://images.metahub.space/poster/small/tt0401916/img",
+			"fallbackGradient": "from-rose-950 via-zinc-900 to-zinc-950",
+			"description": "A group of officers who work for the Crime Investigation Department (CID) solve thrilling criminal cases across Mumbai. Hindi crime drama series (750+ episodes).",
+			"addedAt": "2026-12-24",
+			"published": true,
+			"servers": [
+				{
+					"id": "srv-cl-tt0401916",
+					"label": "CineLite · Verified HD",
+					"embedUrl": "https://embed.cinelite.st/tv/tt0401916/1/1",
+					"sourceUrl": "https://embed.cinelite.st/",
+					"sourceHost": "embed.cinelite.st",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-clw-tt0401916",
+					"label": "CineLite Backup · HD",
+					"embedUrl": "https://embed.cinelite.wtf/tv/tt0401916/1/1",
+					"sourceUrl": "https://embed.cinelite.wtf/",
+					"sourceHost": "embed.cinelite.wtf",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vpr-tt0401916",
+					"label": "VidPrime · Fast HD",
+					"embedUrl": "https://vidprime.top/embed/tv/tt0401916/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt0401916/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt0401916",
+					"label": "FrameXTV · Backup HD",
+					"embedUrl": "https://framextv.app/embed/tv/tt0401916/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt0401916/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vs-tt0401916",
+					"label": "VidSrc.to · Backup HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt0401916/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt0401916/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				}
+			],
+			"downloads": []
+		},
+		{
 			"id": "vega-20901",
 			"title": "Nakhrewaalii 2026 Hindi Dual Audio",
 			"year": "2026",
@@ -24044,81 +24140,6 @@ var bundledFreshSnapshot_default = {
 			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FNakhrewaalii.1.2026.3.webp",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Nakhrewaalii 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7756",
-			"title": "Adhure Hum Adhure Tum (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7756",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7756&title=Adhure+Hum+Adhure+Tum+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7756/Adhure-Hum-Adhure-Tum-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6227.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Adhure Hum Adhure Tum (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7752",
-			"title": "Pehla Pyaar Doosri Baar (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7752",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7752&title=Pehla+Pyaar+Doosri+Baar+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7752/Pehla-Pyaar-Doosri-Baar-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6223.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Pehla Pyaar Doosri Baar (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7753",
-			"title": "Doosra (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7753",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&title=Doosra+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6224.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Doosra (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
 			"published": true,
 			"featured": false,
@@ -24447,432 +24468,7 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-ml-7762",
-			"title": "Nakhrewaalii (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7762",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7762&title=Nakhrewaalii+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7762/Nakhrewaalii-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6234.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Nakhrewaalii (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7747",
-			"title": "Tu Hai Meri Kiran (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7747",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7747&title=Tu+Hai+Meri+Kiran+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7747/Tu-Hai-Meri-Kiran-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6218.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Tu Hai Meri Kiran (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7740",
-			"title": "Love Lottery (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7740",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7740&title=Love+Lottery+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7740/Love-Lottery-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6210.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Love Lottery (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7727",
-			"title": "Udta Teer (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7727",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7727&title=Udta+Teer+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7727/Udta-Teer-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6198.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Udta Teer (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7726",
-			"title": "Chor Nikal Ke Bhaga 2 (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7726",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7726&title=Chor+Nikal+Ke+Bhaga+2+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7726/Chor-Nikal-Ke-Bhaga-2-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6197.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Chor Nikal Ke Bhaga 2 (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7722",
-			"title": "Ramayana - Rise of a Legend (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7722",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7722&title=Ramayana+-+Rise+of+a+Legend+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7722/Ramayana---Rise-of-a-Legend-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6193.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Ramayana - Rise of a Legend (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7718",
-			"title": "Bandaa Singh Chaudhary (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7718",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7718&title=Bandaa+Singh+Chaudhary+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7718/Bandaa-Singh-Chaudhary-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6189.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Bandaa Singh Chaudhary (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7697",
-			"title": "Prahaar - The Untold Story of Ujjwal Nikam (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7697",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7697&title=Prahaar+-+The+Untold+Story+of+Ujjwal+Nikam+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7697/Prahaar---The-Untold-Story-of-Ujjwal-Nikam-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6162.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Prahaar - The Untold Story of Ujjwal Nikam (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7698",
-			"title": "Nayyi Navelli (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7698",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7698&title=Nayyi+Navelli+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7698/Nayyi-Navelli-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6161.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Nayyi Navelli (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7692",
-			"title": "Sahan (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7692",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7692&title=Sahan+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7692/Sahan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6158.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Sahan (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7679",
-			"title": "Eetha (2026) Bollywood Hindi Movie",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7679",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7679&title=Eetha+%282026%29+Bollywood+Hindi+Movie",
-				"sourceUrl": "https://filmyfly.ml/movie/7679/Eetha-2026-Bollywood-Hindi-Movie-PreDvD.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6144.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Eetha (2026) Bollywood Hindi Movie — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7673",
-			"title": "Dalimb (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7673",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7673&title=Dalimb+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7673/Dalimb-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6140.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Dalimb (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7642",
-			"title": "Hanuman Ansh (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7642",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7642&title=Hanuman+Ansh+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7642/Hanuman-Ansh-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6108.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Hanuman Ansh (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7578",
-			"title": "The Vvaan (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7578",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7578&title=The+Vvaan+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7578/The-Vvaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6041.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "The Vvaan (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7572",
-			"title": "Dilwali Diwali (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7572",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7572&title=Dilwali+Diwali+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7572/Dilwali-Diwali-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6033.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Dilwali Diwali (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7546",
-			"title": "Mirzapur - The Movie (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7546",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7546&title=Mirzapur+-+The+Movie+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7546/Mirzapur---The-Movie-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6010.png?dl1",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Mirzapur - The Movie (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7447",
-			"title": "Main Ladega (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7447",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7447&title=Main+Ladega+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7447/Main-Ladega-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_5913.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Main Ladega (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-8678440747213584163",
+			"id": "cm-tt4154796",
 			"title": "Avengers Endgame - Encore (2026) (Hindi + English)",
 			"year": "2026",
 			"imdbId": "tt4154796",
@@ -24889,15 +24485,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ff-8678440747213584163",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8678440747213584163&title=Avengers+Endgame+-+Encore+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/avengers-endgame-encore-2026-hindi-english-mcu-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt4154796",
@@ -24976,31 +24563,6 @@ var bundledFreshSnapshot_default = {
 			"posterUrl": "https://i.ibb.co/1G1NTgZy/image.png",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Avengers Endgame - Encore (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-8996343249699582501",
-			"title": "Street Fighter (2026) Hindi Dubbed Hollywood Movie",
-			"year": "2026",
-			"category": "Sci-Fi",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ff-8996343249699582501",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-8996343249699582501&title=Street+Fighter+%282026%29+Hindi+Dubbed+Hollywood+Movie",
-				"sourceUrl": "https://filmyfly.ml/2026/10/street-fighter-2026-hindi-dubbed-hollywood-movie-download.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://i.ibb.co/F4wKwfSM/image.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Street Fighter (2026) Hindi Dubbed Hollywood Movie — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
 			"published": true,
 			"featured": false,
@@ -25324,22 +24886,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt43723233"
 		},
 		{
-			"id": "ff-ml-7757",
+			"id": "cm-tt32378175",
 			"title": "Haiwaan",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 44m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7757",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7757&title=Haiwaan+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7757/Haiwaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt32378175",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -25366,24 +24919,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ff-ml-7757-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7757&q=1&title=Haiwaan%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7757/Haiwaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7757-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7757&q=0&title=Haiwaan%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7757/Haiwaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-framextv-tt32378175",
@@ -25674,33 +25209,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HDTC"
-				},
-				{
-					"id": "srv-ff-ff-ml-7759-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7759&q=0&title=King%20(2026)%20Bollywood%20Hindi%20Movie%20HQCam",
-					"sourceUrl": "https://filmyfly.ml/movie/7759/King-2026-Bollywood-Hindi-Movie-HQCam.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7759-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7759&q=1&title=King%20(2026)%20Bollywood%20Hindi%20Movie%20HQCam",
-					"sourceUrl": "https://filmyfly.ml/movie/7759/King-2026-Bollywood-Hindi-Movie-HQCam.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ml-7759",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7759&title=King+%282026%29+Bollywood+Hindi+Movie+HQCam",
-					"sourceUrl": "https://filmyfly.ml/movie/7759/King-2026-Bollywood-Hindi-Movie-HQCam.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-hdhub-a2luZy0yMDI2LW",
@@ -26617,15 +26125,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ff-ml-7756",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7756&title=Adhure+Hum+Adhure+Tum+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7756/Adhure-Hum-Adhure-Tum-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-hdhub-YWRodXJlLWh1bS",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fadhure-hum-adhure-tum-2026-hindi-webrip-full-movie%2F&title=Adhure+Hum+Adhure+Tum+%282026%29+%5BHindi+%5D",
@@ -26852,15 +26351,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "480p"
 				},
 				{
-					"id": "srv-ff-ml-7752",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7752&title=Pehla+Pyaar+Doosri+Baar+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7752/Pehla-Pyaar-Doosri-Baar-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-hdhub-cGVobGEtcHlhYX",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fpehla-pyaar-doosri-baar-2026-hindi-webrip-full-movie%2F&title=Pehla+Pyaar+Doosri+Baar+%282026%29+%5BHindi+%5D",
@@ -27085,15 +26575,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-ff-ml-7758",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7758&title=Tony+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7758/Tony-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-hdhub-dG9ueS0yMDI2LW",
@@ -27329,33 +26810,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-ff-ml-7753",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&title=Doosra+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7753-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&q=1&title=Doosra%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7753-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&q=0&title=Doosra%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20883",
@@ -27720,24 +27174,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ff-ff-ml-7750-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7750&q=0&title=The%20Further%20Mis-Adventures%20of%20Cliff%20Booth%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7750/The-Further-Mis-Adventures-of-Cliff-Booth-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ml-7750",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7750&title=The+Further+Mis-Adventures+of+Cliff+Booth+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7750/The-Further-Mis-Adventures-of-Cliff-Booth-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20873",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62619-the-further-misadventures-of-cliff-booth-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=THE+FURTHER+MIS-ADVENTURES+OF+CLIFF+BOOTH+2026+Hindi+-+English+Dual+Audio",
@@ -27991,24 +27427,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "480p"
 				},
 				{
-					"id": "srv-ff-ml-7747",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7747&title=Tu+Hai+Meri+Kiran+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7747/Tu-Hai-Meri-Kiran-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7747-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7747&q=0&title=Tu%20Hai%20Meri%20Kiran%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7747/Tu-Hai-Meri-Kiran-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-hdhub-dHUtaGFpLW1lcm",
 					"label": "Server 1 · HDHub4u Direct (1080p)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Ftu-hai-meri-kiran-2026-webrip-hindi-full-movie%2F&title=Tu+Hai+Meri+Kiran+%282026%29+%5BHindi+%5D",
@@ -28016,33 +27434,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-ff-ff-1224241341178972727-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-1224241341178972727&q=0&title=u%20Hai%20Meri%20Kiran%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/tu-hai-meri-kiran-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-1224241341178972727-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-1224241341178972727&q=1&title=u%20Hai%20Meri%20Kiran%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/tu-hai-meri-kiran-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-1224241341178972727",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-1224241341178972727&title=u+Hai+Meri+Kiran+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/tu-hai-meri-kiran-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20001",
@@ -28082,7 +27473,7 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-ml-7659",
+			"id": "cm-tt40628210",
 			"title": "The Narmada Story",
 			"year": "2026",
 			"category": "Hindi Dub",
@@ -28218,22 +27609,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt40628210"
 		},
 		{
-			"id": "ff-ml-7657",
+			"id": "cm-tt52595852",
 			"title": "Ishaara - A Campus Beats Movie 2026 Hindi Audio",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7657",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7657&title=Ishaara+-+A+Campus+Beats+Movie+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7657/Ishaara---A-Campus-Beats-Movie-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt52595852",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -28507,15 +27889,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "HDTC"
 				},
 				{
-					"id": "srv-ff-ml-7725",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7725&title=Avengers+-+Doomsday+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7725/Avengers---Doomsday-2026-Hindi-English-Dual-Audio-MCU-Hollywood-Movie-HQCam.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20799",
 					"label": "Server 1 · Direct HD (HDTC)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62397-avengers-doomsday-2026-hindi-clean-dual-audio-v2-hq-hdtc-720p-480p-1080p.html&title=Avengers%3A+Doomsday+2026+Hindi+Clean+Dual+Audio+V2+HQ",
@@ -28529,15 +27902,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Server 1 · Direct HD (HD)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62355-avengers-doomsday-2026-hindi-audio-tsrip-720p-480p-1080p.html&title=Avengers%3A+Doomsday+2026+Hindi+Audio+TSRip",
 					"sourceUrl": "https://vegamovies32.co.in/62355-avengers-doomsday-2026-hindi-audio-tsrip-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-8933914574121162758",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8933914574121162758&title=Avengers+-+Doomsday+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/avengers-doomsday-2026-hindi-english-mcu-movie-download.html",
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HD"
@@ -28607,22 +27971,13 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-ml-7648",
+			"id": "cm-tt37539573",
 			"title": "Gunmaaster G9 2026 Hindi Audio",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7648",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7648&title=Gunmaaster+G9+%282026%29+Bollywood+Hindi+Movie",
-					"sourceUrl": "https://filmyfly.ml/movie/7648/Gunmaaster-G9-2026-Bollywood-Hindi-Movie-PreDvD.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt37539573",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -28895,15 +28250,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "HD"
 				},
 				{
-					"id": "srv-ff-ml-7740",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7740&title=Love+Lottery+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7740/Love-Lottery-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20831",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62493-love-lottery-2026-hindi-audio-webdl-720p-480p-1080p.html&title=Love+Lottery+2026+Hindi+Audio+JioHotstar",
@@ -29022,15 +28368,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-ff-ml-7745",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7745&title=Citizen+Vigilante+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7745/Citizen-Vigilante-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdplay-hls-tt35309713",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
 					"embedUrl": "/api/stream/hdplay/tt35309713.m3u8",
@@ -29047,24 +28384,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-2198210140587207208",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2198210140587207208&title=Citizen+Vigilante+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/citizen-vigilante-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2198210140587207208-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2198210140587207208&q=0&title=Citizen%20Vigilante%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/citizen-vigilante-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-Y2l0aXplbi12aW-srv-hdhub-hdhub-Y2l0aXplbi12aW",
@@ -29472,15 +28791,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ml-7741",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7741&title=The+Chosen+-+The+Three+Kings+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7741/The-Chosen---The-Three-Kings-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdplay-hls-tt51000136",
@@ -29944,15 +29254,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7727",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7727&title=Udta+Teer+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7727/Udta-Teer-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-19990",
 					"label": "Server 1 · Direct HD (HDTC)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F59970-udta-teer-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=Udta+Teer+2026+Hindi+Audio+HQ",
@@ -29978,15 +29279,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-6725951364725362108",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6725951364725362108&title=Udta+Teer+%282026%29+Bollywood+Hindi+Movie+HQCam",
-					"sourceUrl": "https://filmyfly.ml/2026/10/udta-teer-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hp-hp4u-tt31806773-srv-tp-framextv-tt31806773",
@@ -30170,15 +29462,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7726",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7726&title=Chor+Nikal+Ke+Bhaga+2+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7726/Chor-Nikal-Ke-Bhaga-2-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20789",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62367-chor-nikal-ke-bhaga-2-2026-hindi-audio-web-dl-720p-480p-1080p.html&title=Chor+Nikal+Ke+Bhaga+2+2026+Hindi+Audio+-+540p",
@@ -30304,15 +29587,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7718",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7718&title=Bandaa+Singh+Chaudhary+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7718/Bandaa-Singh-Chaudhary-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-dl-0",
@@ -30496,15 +29770,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-ff-ml-7736",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7736&title=Mutiny+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7736/Mutiny-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdplay-hls-tt32338669",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
 					"embedUrl": "/api/stream/hdplay/tt32338669.m3u8",
@@ -30684,15 +29949,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ml-7734",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7734&title=Your+Mother+Your+Mother+Your+Mother+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7734/Your-Mother-Your-Mother-Your-Mother-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdplay-hls-tt35856037",
@@ -30913,22 +30169,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt35856037"
 		},
 		{
-			"id": "ff-ml-7743",
+			"id": "cm-tt39219651",
 			"title": "The 12 Dates of Christmas",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 36m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7743",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7743&title=The+12+Dates+Of+Christmas+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7743/The-12-Dates-Of-Christmas-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20808",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -31455,24 +30702,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ff-78140255521123114",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-78140255521123114&title=Bhogi+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/bhogi-2026-hindi-telugu-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-78140255521123114-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-78140255521123114&q=0&title=Bhogi%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/bhogi-2026-hindi-telugu-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-atomic-hub-hdhub-YmhvZ2ktMjAyNi-srv-hdhub-hdhub-YmhvZ2ktMjAyNi",
 					"label": "Feed · 4K Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fbhogi-2026-hindi-webrip-full-movie%2F&title=Bhogi%20(2026)%20%5BHindi%20%26%20Telugu%5D",
@@ -31836,22 +31065,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt39131708"
 		},
 		{
-			"id": "ff-ml-7714",
+			"id": "cm-tt14371256",
 			"title": "Klara and the Sun",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 56m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7714",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7714&title=Klara+and+the+Sun+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7714/Klara-and-the-Sun-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20723",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -31878,15 +31098,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-2271546154375263548",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2271546154375263548&title=Klara+and+the+Sun+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/klara-and-the-sun-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt14371256",
@@ -32088,15 +31299,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7698",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7698&title=Nayyi+Navelli+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7698/Nayyi-Navelli-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[490MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fnayyi-navelli-2026-hindi-webrip-full-movie%2F&q=0&title=Nayyi%20Navelli%20(2026)%20%5BHindi%20%5D",
@@ -32243,22 +31445,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt40855841"
 		},
 		{
-			"id": "ff-ml-7708",
+			"id": "cm-tt31192372",
 			"title": "Fall 2: Deadpoint",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 38m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7708",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7708&title=Fall+2+-+Deadpoint+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7708/Fall-2---Deadpoint-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20680",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -32294,15 +31487,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-6066354226523729060",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6066354226523729060&title=Fall+2+-+Deadpoint+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/fall-2-deadpoint-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-ZmFsbC0yLWRlYW-srv-hdhub-hdhub-ZmFsbC0yLWRlYW",
@@ -32451,22 +31635,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt31192372"
 		},
 		{
-			"id": "ff-ml-7706",
+			"id": "cm-tt37593192",
 			"title": "Bad Day",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 40m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7706",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7706&title=Bad+Day+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7706/Bad-Day-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt37593192",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -32484,15 +31659,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-6914244867242095035",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6914244867242095035&title=Bad+Day+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/bad-day-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20692",
@@ -32703,15 +31869,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ff-ml-7697",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7697&title=Prahaar+-+The+Untold+Story+of+Ujjwal+Nikam+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7697/Prahaar---The-Untold-Story-of-Ujjwal-Nikam-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20682",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62046-prahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-audio-web-dl-720p-480p-1080p-2160p.html&title=Prahaar%3A+The+Untold+Story+of+Ujjwal+Nikam+2026+Hindi+Audio",
@@ -32804,22 +31961,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt28773062"
 		},
 		{
-			"id": "ff-ml-7705",
+			"id": "cm-tt38973703",
 			"title": "Proxies",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7705",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7705&title=Proxies+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7705/Proxies-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20691",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -32846,15 +31994,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-2690776236752018410",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2690776236752018410&title=Proxies+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/proxies-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-cHJveGllcy0yMD-srv-hdhub-hdhub-cHJveGllcy0yMD",
@@ -33327,24 +32466,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7691",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7691&title=How+to+Rob+a+Bank+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7691/How-to-Rob-a-Bank-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-3987687792275929098",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3987687792275929098&title=How+to+Rob+a+Bank+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/how-to-rob-a-bank-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-atomic-hub-hdhub-aG93LXRvLXJvYi-srv-hdhub-hdhub-aG93LXRvLXJvYi",
 					"label": "Feed · 4K Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fhow-to-rob-a-bank-2026-webrip-hindi-full-movie%2F&title=How%20to%20Rob%20a%20Bank%20(2026)%20%5BHindi%20%26%20English%5D",
@@ -33526,42 +32647,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7679",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7679&title=Eetha+%282026%29+Bollywood+Hindi+Movie",
-					"sourceUrl": "https://filmyfly.ml/movie/7679/Eetha-2026-Bollywood-Hindi-Movie-PreDvD.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-7116524191226387623",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-7116524191226387623&title=Eetha+%282026%29+Bollywood+Hindi+Movie",
-					"sourceUrl": "https://filmyfly.ml/2026/12/eetha-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-7116524191226387623-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-7116524191226387623&q=0&title=Eetha%20(2026)%20Bollywood%20Hindi%20Movie",
-					"sourceUrl": "https://filmyfly.ml/2026/12/eetha-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-7116524191226387623-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-7116524191226387623&q=1&title=Eetha%20(2026)%20Bollywood%20Hindi%20Movie",
-					"sourceUrl": "https://filmyfly.ml/2026/12/eetha-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-tp-framextv-tt38840418",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/tt38840418",
@@ -33680,24 +32765,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7681",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7681&title=Clayface+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7681/Clayface-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-4837096131859430876",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4837096131859430876&title=Clayface+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/clayface-2026-hindi-english-dual-audio-hollywood-movie-download_01484989017.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-19995",
 					"label": "Server 1 · Direct HD (HDTC)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F59985-clayface-2026-hindi-line-english-audio-hq-hdtc-720p-480p-1080p.html&title=Clayface+2026+Hindi+%28LiNE%29+%26+English+Audio+HQ",
@@ -33705,15 +32772,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HDTC"
-				},
-				{
-					"id": "srv-ff-ff-4837096131859430876-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4837096131859430876&q=0&title=Clayface%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/clayface-2026-hindi-english-dual-audio-hollywood-movie-download_01484989017.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-Y2xheWZhY2UtMj-srv-hdhub-hdhub-Y2xheWZhY2UtMj",
@@ -33880,22 +32938,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt34890576"
 		},
 		{
-			"id": "ff-ml-7660",
+			"id": "cm-tt36893729",
 			"title": "Ice Cream Man",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 26m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7660",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7660&title=Ice+Cream+Man+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7660/Ice-Cream-Man-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt36893729",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -34052,22 +33101,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt36893729"
 		},
 		{
-			"id": "ff-ml-7656",
+			"id": "cm-tt13609648",
 			"title": "Sense and Sensibility",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "2h 12m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7656",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7656&title=Sense+and+Sensibility+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7656/Sense-and-Sensibility-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt13609648",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -34188,22 +33228,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt13609648"
 		},
 		{
-			"id": "ff-ml-7654",
+			"id": "cm-tt36823912",
 			"title": "The Child",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7654",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7654&title=The+Child+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7654/The-Child-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt36823912",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -34423,22 +33454,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt36823912"
 		},
 		{
-			"id": "ff-ml-7647",
+			"id": "cm-tt30850718",
 			"title": "April X",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 32m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7647",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7647&title=April+X+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7647/April-X-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt30850718",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -34568,22 +33590,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt30850718"
 		},
 		{
-			"id": "ff-ml-7645",
+			"id": "cm-tt37267166",
 			"title": "The Hunchback, Soul of Paris",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7645",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7645&title=The+Hunchback+-+Soul+of+Paris+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7645/The-Hunchback---Soul-of-Paris-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt37267166",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -34740,22 +33753,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt37267166"
 		},
 		{
-			"id": "ff-ml-7644",
+			"id": "cm-tt27419420",
 			"title": "Street Fighter",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "2h 00m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7644",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7644&title=Street+Fighter+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7644/Street-Fighter-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdhub-hdhub-c3RyZWV0LWZpZ2",
 					"label": "Server 1 · HDHub4u Direct (4K)",
@@ -34764,15 +33768,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-8996343249699582501",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8996343249699582501&title=Street+Fighter+%282026%29+Hindi+Dubbed+Hollywood+Movie",
-					"sourceUrl": "https://filmyfly.ml/2026/10/street-fighter-2026-hindi-dubbed-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdplay-hls-tt27419420",
@@ -35037,15 +34032,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-ff-ff-1008770172483308635",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-1008770172483308635&title=Dalimb+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/dalimb-2026-bollywood-hindi-movie-download_01178195733.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20566",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F61698-dalimb-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Dalimb+2026+Hindi+Dual+Audio",
@@ -35062,24 +34048,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7673",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7673&title=Dalimb+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7673/Dalimb-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-7943814952769239706",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-7943814952769239706&title=Dalimb+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/dalimb-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-dl-0",
@@ -35219,22 +34187,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt40415766"
 		},
 		{
-			"id": "ff-ml-7639",
+			"id": "cm-tt36413910",
 			"title": "The Mosquito Bowl",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "2h 08m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7639",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7639&title=The+Mosquito+Bowl+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7639/The-Mosquito-Bowl-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt36413910",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -35462,24 +34421,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7690",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7690&title=In+a+Holidaze+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7690/In-a-Holidaze-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-3347148120959264137",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3347148120959264137&title=In+a+Holidaze+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/in-a-holidaze-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-tp-cinelitewtf-tt34691287",
 					"label": "CineLite Backup · HD",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt34691287",
@@ -35635,22 +34576,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt34691287"
 		},
 		{
-			"id": "ff-ml-7634",
+			"id": "cm-tt37510326",
 			"title": "The Social Reckoning",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 53m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7634",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7634&title=The+Social+Reckoning+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7634/The-Social-Reckoning-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt37510326",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -35896,33 +34828,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7668",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7668&title=Hope+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7668/Hope-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2666812585633804342",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2666812585633804342&title=Hope+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/hope-2026-hindi-english-dual-audio-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2666812585633804342-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2666812585633804342&q=0&title=Hope%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/hope-2026-hindi-english-dual-audio-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-19992",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F59976-hope-2026-hindi-line-dual-audio-web-dl-720p-480p-1080p.html&title=Hope+2026+Hindi+Line+Dual+Audio",
@@ -36096,22 +35001,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt27369017"
 		},
 		{
-			"id": "ff-ml-7633",
+			"id": "cm-tt39316936",
 			"title": "Clashing Through the Snow",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 47m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7633",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7633&title=Clashing+Through+the+Snow+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7633/Clashing-Through-the-Snow-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt39316936",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -36304,22 +35200,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt39316936"
 		},
 		{
-			"id": "ff-ml-7626",
+			"id": "cm-tt39303509",
 			"title": "The Raid",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 14m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7626",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7626&title=The+Raid+%282026%29+%28Hindi+%2B+Chinese%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7626/The-Raid-2026-Hindi-Chinese-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt39303509",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -36449,22 +35336,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt39303509"
 		},
 		{
-			"id": "ff-ml-7623",
+			"id": "cm-tt34686688",
 			"title": "Marrow (2026) (Hindi + English)",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7623",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7623&title=Marrow+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7623/Marrow-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt34686688",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -37108,33 +35986,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ff-ml-7722-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7722&q=0&title=Ramayana%20-%20Rise%20of%20a%20Legend%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7722/Ramayana---Rise-of-a-Legend-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7722-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7722&q=1&title=Ramayana%20-%20Rise%20of%20a%20Legend%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7722/Ramayana---Rise-of-a-Legend-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ml-7722",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7722&title=Ramayana+-+Rise+of+a+Legend+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7722/Ramayana---Rise-of-a-Legend-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[710MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Framayana-2026-hindi-webrip-full-movie%2F&q=0&title=Ramayana%20(2026)%20%5BHindi%20%5D",
@@ -37178,15 +36029,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HDTC"
-				},
-				{
-					"id": "srv-ff-ff-9156497101242409142",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-9156497101242409142&title=Ramayana+-+Rise+of+a+Legend+V2+%282026%29+Bollywood+Hindi+Movie+HQCam",
-					"sourceUrl": "https://filmyfly.ml/2026/11/ramayana-rise-of-a-legend-v2-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hp-hp4u-tt27988879-srv-tp-framextv-tt27988879",
@@ -37534,22 +36376,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt37501891"
 		},
 		{
-			"id": "ff-ml-7638",
+			"id": "cm-tt7631058",
 			"title": "The Lord of the Rings - The Rings of Power S03 (2026) (Hindi + English)",
 			"year": "2026",
 			"category": "Series",
 			"duration": "Full Series",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7638",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7638&title=The+Lord+of+the+Rings+-+The+Rings+of+Power+S03+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7638/The-Lord-of-the-Rings---The-Rings-of-Power-S03-2026-Hindi-English-Dual-Audio-Completed-Web-Series-HEVC-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt7631058",
 					"label": "Feed 1 · HD Direct",
@@ -37688,22 +36521,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt7631058"
 		},
 		{
-			"id": "ff-8989844464247866053",
+			"id": "cm-tt4357198",
 			"title": "How to Make a Killing",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 45m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-8989844464247866053",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8989844464247866053&title=How+to+Make+a+Killing+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/how-to-make-a-killing-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20706",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -37721,15 +36545,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7703",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7703&title=How+to+Make+a+Killing+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7703/How-to-Make-a-Killing-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt4357198",
@@ -37914,22 +36729,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt4357198"
 		},
 		{
-			"id": "ff-536006756389869995",
+			"id": "cm-tt43986787",
 			"title": "Orijinal",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 12m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-536006756389869995",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-536006756389869995&title=Orijinal+%282026%29+%28Hindi+%2B+Malayalam%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/orijinal-2026-hindi-malayalam-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20561",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -37956,15 +36762,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-536006756389869995-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-536006756389869995&q=0&title=Orijinal%20(2026)%20(Hindi%20%2B%20Malayalam)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/orijinal-2026-hindi-malayalam-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt43986787",
@@ -38131,22 +36928,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt43986787"
 		},
 		{
-			"id": "ff-3207787660123670056",
+			"id": "cm-tt16995302",
 			"title": "The Man with the Bag",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 53m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-3207787660123670056",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3207787660123670056&title=The+Man+with+the+Bag+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/the-man-with-the-bag-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20635",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -38182,15 +36970,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "ufasofilmebi.net",
 					"kind": "video",
 					"quality": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7689",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7689&title=The+Man+with+the+Bag+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7689/The-Man-with-the-Bag-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt16995302",
@@ -38366,22 +37145,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt16995302"
 		},
 		{
-			"id": "ff-4917054605538631357",
+			"id": "cm-tt43089752",
 			"title": "Summer Holidays",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 24m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-4917054605538631357",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4917054605538631357&title=Summer+Holidays+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/summer-holidays-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20568",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -38408,15 +37178,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-4917054605538631357-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4917054605538631357&q=0&title=Summer%20Holidays%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/summer-holidays-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt43089752",
@@ -38565,22 +37326,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt43089752"
 		},
 		{
-			"id": "ff-3811629506554098543",
+			"id": "cm-tt38265603",
 			"title": "Pradhama Drishtiya Kuttakkar",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 41m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-3811629506554098543",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3811629506554098543&title=Pradhama+Drishtiya+Kuttakkar+%282026%29+%28Hindi+HQ+%2B+Malayalam%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/pradhama-drishtiya-kuttakkar-2026-hindi-hq-malayalam-dual-audio-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20569",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -38607,15 +37359,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-3811629506554098543-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3811629506554098543&q=0&title=Pradhama%20Drishtiya%20Kuttakkar%20(2026)%20(Hindi%20HQ%20%2B%20Malayalam)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/pradhama-drishtiya-kuttakkar-2026-hindi-hq-malayalam-dual-audio-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-dl-0",
@@ -38764,22 +37507,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt38265603"
 		},
 		{
-			"id": "ff-676564644039876049",
+			"id": "cm-tt38192494",
 			"title": "Scene",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 29m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-676564644039876049",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-676564644039876049&title=Scene+%282026%29+%28Hindi+%2B+Tamil%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/scene-2026-hindi-tamil-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20567",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -38806,15 +37540,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-676564644039876049-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-676564644039876049&q=0&title=Scene%20(2026)%20(Hindi%20%2B%20Tamil)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/scene-2026-hindi-tamil-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-c2NlbmUtMjAyNi-srv-hdhub-hdhub-c2NlbmUtMjAyNi",
@@ -38990,22 +37715,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt38192494"
 		},
 		{
-			"id": "ff-9150400242816353359",
+			"id": "cm-tt30768979",
 			"title": "Aadarsha Kutumbam House No: 47 - AK47",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 29m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-9150400242816353359",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-9150400242816353359&title=Aadarsha+Kutumbam+House+No+47+-+AK47+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/ak47-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt30768979",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -39126,22 +37842,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt30768979"
 		},
 		{
-			"id": "ff-906307502885528724",
+			"id": "cm-tt39378361",
 			"title": "Mayookha",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 11m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-906307502885528724",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-906307502885528724&title=Mayookha+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/mayookha-2026-hindi-telugu-dual-audio-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt39378361",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -39159,15 +37866,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ff-906307502885528724-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-906307502885528724&q=0&title=Mayookha%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/11/mayookha-2026-hindi-telugu-dual-audio-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt39378361",
@@ -39271,22 +37969,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt39378361"
 		},
 		{
-			"id": "ff-6229745855411914080",
+			"id": "cm-tt35682855",
 			"title": "Anbil Avan",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 38m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-6229745855411914080",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6229745855411914080&title=Anbil+Avan+%282026%29+%28Hindi+%2B+Tamil%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/anbil-avan-2026-hindi-tamil-dual-audio-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt35682855",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -39304,15 +37993,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ff-6229745855411914080-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6229745855411914080&q=0&title=Anbil%20Avan%20(2026)%20(Hindi%20%2B%20Tamil)",
-					"sourceUrl": "https://filmyfly.ml/2026/11/anbil-avan-2026-hindi-tamil-dual-audio-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt35682855",
@@ -39470,22 +38150,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt35682855"
 		},
 		{
-			"id": "ff-8241709676209129411",
+			"id": "cm-tt39313274",
 			"title": "Son Of",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 00m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-8241709676209129411",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8241709676209129411&title=Son+Of+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/on-of-2026-hindi-telugu-dual-audio-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt39313274",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -39521,24 +38192,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ff-8241709676209129411-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8241709676209129411&q=0&title=Son%20Of%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/11/on-of-2026-hindi-telugu-dual-audio-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-8241709676209129411-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8241709676209129411&q=1&title=Son%20Of%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/11/on-of-2026-hindi-telugu-dual-audio-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt39313274",
@@ -40003,22 +38656,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt18270542"
 		},
 		{
-			"id": "ff-3203677292243392268",
+			"id": "cm-tt41740111",
 			"title": "Kiku Chiranjeevi",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "1h 57m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-3203677292243392268",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3203677292243392268&title=Kiku+Chiranjeevi+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/kiku-chiranjeevi-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt41740111",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -40027,15 +38671,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ff-5725613268823781849",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-5725613268823781849&title=Kiku+Chiranjeevi+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/kiku-chiranjeevi-2026-hindi-telugu-dual-audio-watch-online.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20362",
@@ -40139,22 +38774,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt41740111"
 		},
 		{
-			"id": "ff-3482335035043603980",
+			"id": "cm-tt34498564",
 			"title": "The Vvaan",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 16m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-3482335035043603980",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3482335035043603980&title=The+Vvaan+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/2026/11/the-vvaan-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt34498564",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -40163,15 +38789,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7578",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7578&title=The+Vvaan+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7578/The-Vvaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-hdhub-dGhlLXZ2YWFuLT",
@@ -40356,22 +38973,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt34498564"
 		},
 		{
-			"id": "ff-8715156419862820505",
+			"id": "cm-tt50107649",
 			"title": "Dilwali Diwali 2026 Hindi Audio",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-8715156419862820505",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8715156419862820505&title=Dilwali+Diwali+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/2026/11/dilwali-diwali-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt50107649",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -40387,15 +38995,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "/api/stream/dm-hls/xbuqjuy.m3u8",
 					"sourceUrl": "https://www.dailymotion.com/video/xbuqjuy",
 					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ml-7572",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7572&title=Dilwali+Diwali+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7572/Dilwali-Diwali-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HD"
 				},
@@ -40554,15 +39153,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7733",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7733&title=Infiltrate+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7733/Infiltrate-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-tp-cinelitewtf-tt29218808",
 					"label": "CineLite Backup · HD",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt29218808",
@@ -40669,14 +39259,6 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "local-stream",
 				"kind": "video",
 				"quality": "WEB-DL"
-			}, {
-				"id": "srv-ff-ml-7719",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7719&title=The+Night+Mother+Return+Home+%282026%29+%28Hindi+%2B+English%29",
-				"sourceUrl": "https://filmyfly.ml/movie/7719/The-Night-Mother-Return-Home-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
 			}],
 			"downloads": [],
 			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-the-night-mother-returns-home-2026.webp",
@@ -40688,22 +39270,13 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-868774967182214574",
+			"id": "cm-tt34339725",
 			"title": "Mirzapur: The Movie",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "3h 31m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-868774967182214574",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-868774967182214574&title=Mirzapur+-+The+Movie+%282026%29+Bollywood+Hindi+Movie",
-					"sourceUrl": "https://filmyfly.ml/2026/09/mirzapur-the-movie-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt34339725",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -40712,15 +39285,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7546",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7546&title=Mirzapur+-+The+Movie+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7546/Mirzapur---The-Movie-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20109",
@@ -40851,22 +39415,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt34339725"
 		},
 		{
-			"id": "ff-5907123318034817725",
+			"id": "cm-tt22084616",
 			"title": "Spider-Man: Brand New Day",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "2h 25m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-5907123318034817725",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-5907123318034817725&title=Spider-Man+-+Brand+New+Day+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/07/spider-man-brand-new-day-2026-hindi-english-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt22084616",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -40875,15 +39430,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ff-6925952060784402857",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6925952060784402857&title=Spider-Man+-+Brand+New+Day+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/10/spider-man-brand-new-day-2026-hindi-english-dual-audio-mcu-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt22084616",
@@ -40978,22 +39524,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt22084616"
 		},
 		{
-			"id": "ff-534863563039779194",
+			"id": "cm-tt23865918",
 			"title": "Peddi (2026) (Hindi + Telugu)",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-534863563039779194",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-534863563039779194&title=Peddi+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt23865918",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -41002,51 +39539,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ff-2699750695141835716",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2699750695141835716&title=Peddi+%282026%29+Hindi+%28Clear%29+%2B+Telugu",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2699750695141835716-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2699750695141835716&q=0&title=Peddi%20(2026)%20Hindi%20(Clear)%20%2B%20Telugu",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2699750695141835716-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2699750695141835716&q=1&title=Peddi%20(2026)%20Hindi%20(Clear)%20%2B%20Telugu",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-534863563039779194-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-534863563039779194&q=0&title=Peddi%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-534863563039779194-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-534863563039779194&q=1&title=Peddi%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tmdb-framextv-1057265",
@@ -43173,81 +41665,6 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-ml-7756",
-			"title": "Adhure Hum Adhure Tum (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7756",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7756&title=Adhure+Hum+Adhure+Tum+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7756/Adhure-Hum-Adhure-Tum-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6227.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Adhure Hum Adhure Tum (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7752",
-			"title": "Pehla Pyaar Doosri Baar (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7752",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7752&title=Pehla+Pyaar+Doosri+Baar+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7752/Pehla-Pyaar-Doosri-Baar-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6223.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Pehla Pyaar Doosri Baar (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7753",
-			"title": "Doosra (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7753",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&title=Doosra+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6224.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Doosra (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
 			"id": "n27-1003596",
 			"title": "Avengers: Doomsday",
 			"year": "2026",
@@ -43570,432 +41987,7 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-ml-7762",
-			"title": "Nakhrewaalii (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7762",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7762&title=Nakhrewaalii+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7762/Nakhrewaalii-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6234.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Nakhrewaalii (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7747",
-			"title": "Tu Hai Meri Kiran (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7747",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7747&title=Tu+Hai+Meri+Kiran+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7747/Tu-Hai-Meri-Kiran-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6218.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Tu Hai Meri Kiran (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7740",
-			"title": "Love Lottery (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7740",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7740&title=Love+Lottery+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7740/Love-Lottery-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6210.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Love Lottery (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7727",
-			"title": "Udta Teer (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7727",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7727&title=Udta+Teer+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7727/Udta-Teer-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6198.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Udta Teer (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7726",
-			"title": "Chor Nikal Ke Bhaga 2 (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7726",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7726&title=Chor+Nikal+Ke+Bhaga+2+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7726/Chor-Nikal-Ke-Bhaga-2-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6197.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Chor Nikal Ke Bhaga 2 (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7722",
-			"title": "Ramayana - Rise of a Legend (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7722",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7722&title=Ramayana+-+Rise+of+a+Legend+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7722/Ramayana---Rise-of-a-Legend-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6193.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Ramayana - Rise of a Legend (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7718",
-			"title": "Bandaa Singh Chaudhary (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7718",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7718&title=Bandaa+Singh+Chaudhary+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7718/Bandaa-Singh-Chaudhary-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6189.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Bandaa Singh Chaudhary (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7697",
-			"title": "Prahaar - The Untold Story of Ujjwal Nikam (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7697",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7697&title=Prahaar+-+The+Untold+Story+of+Ujjwal+Nikam+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7697/Prahaar---The-Untold-Story-of-Ujjwal-Nikam-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6162.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Prahaar - The Untold Story of Ujjwal Nikam (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7698",
-			"title": "Nayyi Navelli (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7698",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7698&title=Nayyi+Navelli+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7698/Nayyi-Navelli-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6161.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Nayyi Navelli (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7692",
-			"title": "Sahan (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7692",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7692&title=Sahan+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7692/Sahan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6158.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Sahan (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7679",
-			"title": "Eetha (2026) Bollywood Hindi Movie",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7679",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7679&title=Eetha+%282026%29+Bollywood+Hindi+Movie",
-				"sourceUrl": "https://filmyfly.ml/movie/7679/Eetha-2026-Bollywood-Hindi-Movie-PreDvD.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6144.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Eetha (2026) Bollywood Hindi Movie — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7673",
-			"title": "Dalimb (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7673",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7673&title=Dalimb+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7673/Dalimb-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6140.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Dalimb (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7642",
-			"title": "Hanuman Ansh (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7642",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7642&title=Hanuman+Ansh+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7642/Hanuman-Ansh-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6108.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Hanuman Ansh (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7578",
-			"title": "The Vvaan (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7578",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7578&title=The+Vvaan+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7578/The-Vvaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6041.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "The Vvaan (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7572",
-			"title": "Dilwali Diwali (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7572",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7572&title=Dilwali+Diwali+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7572/Dilwali-Diwali-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6033.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Dilwali Diwali (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7546",
-			"title": "Mirzapur - The Movie (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7546",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7546&title=Mirzapur+-+The+Movie+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7546/Mirzapur---The-Movie-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6010.png?dl1",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Mirzapur - The Movie (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7447",
-			"title": "Main Ladega (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7447",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7447&title=Main+Ladega+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7447/Main-Ladega-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_5913.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Main Ladega (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-8678440747213584163",
+			"id": "cm-tt4154796",
 			"title": "Avengers Endgame - Encore (2026) (Hindi + English)",
 			"year": "2026",
 			"imdbId": "tt4154796",
@@ -44012,15 +42004,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ff-8678440747213584163",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8678440747213584163&title=Avengers+Endgame+-+Encore+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/avengers-endgame-encore-2026-hindi-english-mcu-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt4154796",
@@ -44099,31 +42082,6 @@ var bundledFreshSnapshot_default = {
 			"posterUrl": "https://i.ibb.co/1G1NTgZy/image.png",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Avengers Endgame - Encore (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-8996343249699582501",
-			"title": "Street Fighter (2026) Hindi Dubbed Hollywood Movie",
-			"year": "2026",
-			"category": "Sci-Fi",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ff-8996343249699582501",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-8996343249699582501&title=Street+Fighter+%282026%29+Hindi+Dubbed+Hollywood+Movie",
-				"sourceUrl": "https://filmyfly.ml/2026/10/street-fighter-2026-hindi-dubbed-hollywood-movie-download.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://i.ibb.co/F4wKwfSM/image.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Street Fighter (2026) Hindi Dubbed Hollywood Movie — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
 			"published": true,
 			"featured": false,
@@ -44447,22 +42405,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt43723233"
 		},
 		{
-			"id": "ff-ml-7757",
+			"id": "cm-tt32378175",
 			"title": "Haiwaan",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 44m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7757",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7757&title=Haiwaan+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7757/Haiwaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt32378175",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -44489,24 +42438,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ff-ml-7757-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7757&q=1&title=Haiwaan%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7757/Haiwaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7757-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7757&q=0&title=Haiwaan%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7757/Haiwaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-framextv-tt32378175",
@@ -44797,33 +42728,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HDTC"
-				},
-				{
-					"id": "srv-ff-ff-ml-7759-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7759&q=0&title=King%20(2026)%20Bollywood%20Hindi%20Movie%20HQCam",
-					"sourceUrl": "https://filmyfly.ml/movie/7759/King-2026-Bollywood-Hindi-Movie-HQCam.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7759-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7759&q=1&title=King%20(2026)%20Bollywood%20Hindi%20Movie%20HQCam",
-					"sourceUrl": "https://filmyfly.ml/movie/7759/King-2026-Bollywood-Hindi-Movie-HQCam.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ml-7759",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7759&title=King+%282026%29+Bollywood+Hindi+Movie+HQCam",
-					"sourceUrl": "https://filmyfly.ml/movie/7759/King-2026-Bollywood-Hindi-Movie-HQCam.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-hdhub-a2luZy0yMDI2LW",
@@ -45740,15 +43644,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ff-ml-7756",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7756&title=Adhure+Hum+Adhure+Tum+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7756/Adhure-Hum-Adhure-Tum-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-hdhub-YWRodXJlLWh1bS",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fadhure-hum-adhure-tum-2026-hindi-webrip-full-movie%2F&title=Adhure+Hum+Adhure+Tum+%282026%29+%5BHindi+%5D",
@@ -45975,15 +43870,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "480p"
 				},
 				{
-					"id": "srv-ff-ml-7752",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7752&title=Pehla+Pyaar+Doosri+Baar+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7752/Pehla-Pyaar-Doosri-Baar-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-hdhub-cGVobGEtcHlhYX",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fpehla-pyaar-doosri-baar-2026-hindi-webrip-full-movie%2F&title=Pehla+Pyaar+Doosri+Baar+%282026%29+%5BHindi+%5D",
@@ -46208,15 +44094,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-ff-ml-7758",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7758&title=Tony+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7758/Tony-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-hdhub-dG9ueS0yMDI2LW",
@@ -46452,33 +44329,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-ff-ml-7753",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&title=Doosra+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7753-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&q=1&title=Doosra%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7753-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&q=0&title=Doosra%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20883",
@@ -46843,24 +44693,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ff-ff-ml-7750-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7750&q=0&title=The%20Further%20Mis-Adventures%20of%20Cliff%20Booth%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7750/The-Further-Mis-Adventures-of-Cliff-Booth-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ml-7750",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7750&title=The+Further+Mis-Adventures+of+Cliff+Booth+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7750/The-Further-Mis-Adventures-of-Cliff-Booth-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20873",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62619-the-further-misadventures-of-cliff-booth-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=THE+FURTHER+MIS-ADVENTURES+OF+CLIFF+BOOTH+2026+Hindi+-+English+Dual+Audio",
@@ -47114,24 +44946,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "480p"
 				},
 				{
-					"id": "srv-ff-ml-7747",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7747&title=Tu+Hai+Meri+Kiran+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7747/Tu-Hai-Meri-Kiran-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7747-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7747&q=0&title=Tu%20Hai%20Meri%20Kiran%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7747/Tu-Hai-Meri-Kiran-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-hdhub-dHUtaGFpLW1lcm",
 					"label": "Server 1 · HDHub4u Direct (1080p)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Ftu-hai-meri-kiran-2026-webrip-hindi-full-movie%2F&title=Tu+Hai+Meri+Kiran+%282026%29+%5BHindi+%5D",
@@ -47139,33 +44953,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-ff-ff-1224241341178972727-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-1224241341178972727&q=0&title=u%20Hai%20Meri%20Kiran%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/tu-hai-meri-kiran-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-1224241341178972727-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-1224241341178972727&q=1&title=u%20Hai%20Meri%20Kiran%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/tu-hai-meri-kiran-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-1224241341178972727",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-1224241341178972727&title=u+Hai+Meri+Kiran+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/tu-hai-meri-kiran-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20001",
@@ -47205,7 +44992,7 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-ml-7659",
+			"id": "cm-tt40628210",
 			"title": "The Narmada Story",
 			"year": "2026",
 			"category": "Hindi Dub",
@@ -47341,22 +45128,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt40628210"
 		},
 		{
-			"id": "ff-ml-7657",
+			"id": "cm-tt52595852",
 			"title": "Ishaara - A Campus Beats Movie 2026 Hindi Audio",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7657",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7657&title=Ishaara+-+A+Campus+Beats+Movie+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7657/Ishaara---A-Campus-Beats-Movie-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt52595852",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -47630,15 +45408,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "HDTC"
 				},
 				{
-					"id": "srv-ff-ml-7725",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7725&title=Avengers+-+Doomsday+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7725/Avengers---Doomsday-2026-Hindi-English-Dual-Audio-MCU-Hollywood-Movie-HQCam.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20799",
 					"label": "Server 1 · Direct HD (HDTC)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62397-avengers-doomsday-2026-hindi-clean-dual-audio-v2-hq-hdtc-720p-480p-1080p.html&title=Avengers%3A+Doomsday+2026+Hindi+Clean+Dual+Audio+V2+HQ",
@@ -47652,15 +45421,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Server 1 · Direct HD (HD)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62355-avengers-doomsday-2026-hindi-audio-tsrip-720p-480p-1080p.html&title=Avengers%3A+Doomsday+2026+Hindi+Audio+TSRip",
 					"sourceUrl": "https://vegamovies32.co.in/62355-avengers-doomsday-2026-hindi-audio-tsrip-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-8933914574121162758",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8933914574121162758&title=Avengers+-+Doomsday+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/avengers-doomsday-2026-hindi-english-mcu-movie-download.html",
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HD"
@@ -47730,22 +45490,13 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-ml-7648",
+			"id": "cm-tt37539573",
 			"title": "Gunmaaster G9 2026 Hindi Audio",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7648",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7648&title=Gunmaaster+G9+%282026%29+Bollywood+Hindi+Movie",
-					"sourceUrl": "https://filmyfly.ml/movie/7648/Gunmaaster-G9-2026-Bollywood-Hindi-Movie-PreDvD.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt37539573",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -48018,15 +45769,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "HD"
 				},
 				{
-					"id": "srv-ff-ml-7740",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7740&title=Love+Lottery+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7740/Love-Lottery-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20831",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62493-love-lottery-2026-hindi-audio-webdl-720p-480p-1080p.html&title=Love+Lottery+2026+Hindi+Audio+JioHotstar",
@@ -48145,15 +45887,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-ff-ml-7745",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7745&title=Citizen+Vigilante+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7745/Citizen-Vigilante-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdplay-hls-tt35309713",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
 					"embedUrl": "/api/stream/hdplay/tt35309713.m3u8",
@@ -48170,24 +45903,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-2198210140587207208",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2198210140587207208&title=Citizen+Vigilante+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/citizen-vigilante-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2198210140587207208-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2198210140587207208&q=0&title=Citizen%20Vigilante%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/citizen-vigilante-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-Y2l0aXplbi12aW-srv-hdhub-hdhub-Y2l0aXplbi12aW",
@@ -48595,15 +46310,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ml-7741",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7741&title=The+Chosen+-+The+Three+Kings+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7741/The-Chosen---The-Three-Kings-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdplay-hls-tt51000136",
@@ -49067,15 +46773,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7727",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7727&title=Udta+Teer+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7727/Udta-Teer-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-19990",
 					"label": "Server 1 · Direct HD (HDTC)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F59970-udta-teer-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=Udta+Teer+2026+Hindi+Audio+HQ",
@@ -49101,15 +46798,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-6725951364725362108",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6725951364725362108&title=Udta+Teer+%282026%29+Bollywood+Hindi+Movie+HQCam",
-					"sourceUrl": "https://filmyfly.ml/2026/10/udta-teer-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hp-hp4u-tt31806773-srv-tp-framextv-tt31806773",
@@ -49293,15 +46981,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7726",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7726&title=Chor+Nikal+Ke+Bhaga+2+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7726/Chor-Nikal-Ke-Bhaga-2-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20789",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62367-chor-nikal-ke-bhaga-2-2026-hindi-audio-web-dl-720p-480p-1080p.html&title=Chor+Nikal+Ke+Bhaga+2+2026+Hindi+Audio+-+540p",
@@ -49427,15 +47106,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7718",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7718&title=Bandaa+Singh+Chaudhary+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7718/Bandaa-Singh-Chaudhary-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-dl-0",
@@ -49619,15 +47289,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-ff-ml-7736",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7736&title=Mutiny+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7736/Mutiny-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdplay-hls-tt32338669",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
 					"embedUrl": "/api/stream/hdplay/tt32338669.m3u8",
@@ -49807,15 +47468,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ml-7734",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7734&title=Your+Mother+Your+Mother+Your+Mother+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7734/Your-Mother-Your-Mother-Your-Mother-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdplay-hls-tt35856037",
@@ -50036,22 +47688,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt35856037"
 		},
 		{
-			"id": "ff-ml-7743",
+			"id": "cm-tt39219651",
 			"title": "The 12 Dates of Christmas",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 36m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7743",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7743&title=The+12+Dates+Of+Christmas+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7743/The-12-Dates-Of-Christmas-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20808",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -50578,24 +48221,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ff-78140255521123114",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-78140255521123114&title=Bhogi+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/bhogi-2026-hindi-telugu-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-78140255521123114-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-78140255521123114&q=0&title=Bhogi%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/bhogi-2026-hindi-telugu-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-atomic-hub-hdhub-YmhvZ2ktMjAyNi-srv-hdhub-hdhub-YmhvZ2ktMjAyNi",
 					"label": "Feed · 4K Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fbhogi-2026-hindi-webrip-full-movie%2F&title=Bhogi%20(2026)%20%5BHindi%20%26%20Telugu%5D",
@@ -50959,22 +48584,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt39131708"
 		},
 		{
-			"id": "ff-ml-7714",
+			"id": "cm-tt14371256",
 			"title": "Klara and the Sun",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 56m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7714",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7714&title=Klara+and+the+Sun+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7714/Klara-and-the-Sun-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20723",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -51001,15 +48617,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-2271546154375263548",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2271546154375263548&title=Klara+and+the+Sun+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/klara-and-the-sun-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt14371256",
@@ -51211,15 +48818,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7698",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7698&title=Nayyi+Navelli+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7698/Nayyi-Navelli-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[490MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fnayyi-navelli-2026-hindi-webrip-full-movie%2F&q=0&title=Nayyi%20Navelli%20(2026)%20%5BHindi%20%5D",
@@ -51366,22 +48964,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt40855841"
 		},
 		{
-			"id": "ff-ml-7708",
+			"id": "cm-tt31192372",
 			"title": "Fall 2: Deadpoint",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 38m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7708",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7708&title=Fall+2+-+Deadpoint+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7708/Fall-2---Deadpoint-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20680",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -51417,15 +49006,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-6066354226523729060",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6066354226523729060&title=Fall+2+-+Deadpoint+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/fall-2-deadpoint-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-ZmFsbC0yLWRlYW-srv-hdhub-hdhub-ZmFsbC0yLWRlYW",
@@ -51574,22 +49154,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt31192372"
 		},
 		{
-			"id": "ff-ml-7706",
+			"id": "cm-tt37593192",
 			"title": "Bad Day",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 40m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7706",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7706&title=Bad+Day+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7706/Bad-Day-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt37593192",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -51607,15 +49178,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-6914244867242095035",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6914244867242095035&title=Bad+Day+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/bad-day-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20692",
@@ -51826,15 +49388,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ff-ml-7697",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7697&title=Prahaar+-+The+Untold+Story+of+Ujjwal+Nikam+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7697/Prahaar---The-Untold-Story-of-Ujjwal-Nikam-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20682",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62046-prahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-audio-web-dl-720p-480p-1080p-2160p.html&title=Prahaar%3A+The+Untold+Story+of+Ujjwal+Nikam+2026+Hindi+Audio",
@@ -51927,22 +49480,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt28773062"
 		},
 		{
-			"id": "ff-ml-7705",
+			"id": "cm-tt38973703",
 			"title": "Proxies",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7705",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7705&title=Proxies+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7705/Proxies-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20691",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -51969,15 +49513,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-2690776236752018410",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2690776236752018410&title=Proxies+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/proxies-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-cHJveGllcy0yMD-srv-hdhub-hdhub-cHJveGllcy0yMD",
@@ -52450,24 +49985,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7691",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7691&title=How+to+Rob+a+Bank+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7691/How-to-Rob-a-Bank-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-3987687792275929098",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3987687792275929098&title=How+to+Rob+a+Bank+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/how-to-rob-a-bank-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-atomic-hub-hdhub-aG93LXRvLXJvYi-srv-hdhub-hdhub-aG93LXRvLXJvYi",
 					"label": "Feed · 4K Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fhow-to-rob-a-bank-2026-webrip-hindi-full-movie%2F&title=How%20to%20Rob%20a%20Bank%20(2026)%20%5BHindi%20%26%20English%5D",
@@ -52649,42 +50166,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7679",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7679&title=Eetha+%282026%29+Bollywood+Hindi+Movie",
-					"sourceUrl": "https://filmyfly.ml/movie/7679/Eetha-2026-Bollywood-Hindi-Movie-PreDvD.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-7116524191226387623",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-7116524191226387623&title=Eetha+%282026%29+Bollywood+Hindi+Movie",
-					"sourceUrl": "https://filmyfly.ml/2026/12/eetha-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-7116524191226387623-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-7116524191226387623&q=0&title=Eetha%20(2026)%20Bollywood%20Hindi%20Movie",
-					"sourceUrl": "https://filmyfly.ml/2026/12/eetha-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-7116524191226387623-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-7116524191226387623&q=1&title=Eetha%20(2026)%20Bollywood%20Hindi%20Movie",
-					"sourceUrl": "https://filmyfly.ml/2026/12/eetha-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-tp-framextv-tt38840418",
 					"label": "FrameXTV · Backup HD Player",
 					"embedUrl": "https://framextv.app/embed/movie/tt38840418",
@@ -52803,24 +50284,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7681",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7681&title=Clayface+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7681/Clayface-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-4837096131859430876",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4837096131859430876&title=Clayface+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/clayface-2026-hindi-english-dual-audio-hollywood-movie-download_01484989017.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-19995",
 					"label": "Server 1 · Direct HD (HDTC)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F59985-clayface-2026-hindi-line-english-audio-hq-hdtc-720p-480p-1080p.html&title=Clayface+2026+Hindi+%28LiNE%29+%26+English+Audio+HQ",
@@ -52828,15 +50291,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HDTC"
-				},
-				{
-					"id": "srv-ff-ff-4837096131859430876-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4837096131859430876&q=0&title=Clayface%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/clayface-2026-hindi-english-dual-audio-hollywood-movie-download_01484989017.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-Y2xheWZhY2UtMj-srv-hdhub-hdhub-Y2xheWZhY2UtMj",
@@ -53003,22 +50457,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt34890576"
 		},
 		{
-			"id": "ff-ml-7660",
+			"id": "cm-tt36893729",
 			"title": "Ice Cream Man",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 26m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7660",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7660&title=Ice+Cream+Man+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7660/Ice-Cream-Man-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt36893729",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -53175,22 +50620,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt36893729"
 		},
 		{
-			"id": "ff-ml-7656",
+			"id": "cm-tt13609648",
 			"title": "Sense and Sensibility",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "2h 12m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7656",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7656&title=Sense+and+Sensibility+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7656/Sense-and-Sensibility-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt13609648",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -53311,22 +50747,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt13609648"
 		},
 		{
-			"id": "ff-ml-7654",
+			"id": "cm-tt36823912",
 			"title": "The Child",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7654",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7654&title=The+Child+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7654/The-Child-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt36823912",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -53546,22 +50973,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt36823912"
 		},
 		{
-			"id": "ff-ml-7647",
+			"id": "cm-tt30850718",
 			"title": "April X",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 32m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7647",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7647&title=April+X+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7647/April-X-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt30850718",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -53691,22 +51109,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt30850718"
 		},
 		{
-			"id": "ff-ml-7645",
+			"id": "cm-tt37267166",
 			"title": "The Hunchback, Soul of Paris",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7645",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7645&title=The+Hunchback+-+Soul+of+Paris+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7645/The-Hunchback---Soul-of-Paris-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt37267166",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -53863,22 +51272,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt37267166"
 		},
 		{
-			"id": "ff-ml-7644",
+			"id": "cm-tt27419420",
 			"title": "Street Fighter",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "2h 00m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7644",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7644&title=Street+Fighter+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7644/Street-Fighter-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdhub-hdhub-c3RyZWV0LWZpZ2",
 					"label": "Server 1 · HDHub4u Direct (4K)",
@@ -53887,15 +51287,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-8996343249699582501",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8996343249699582501&title=Street+Fighter+%282026%29+Hindi+Dubbed+Hollywood+Movie",
-					"sourceUrl": "https://filmyfly.ml/2026/10/street-fighter-2026-hindi-dubbed-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdplay-hls-tt27419420",
@@ -54160,15 +51551,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-ff-ff-1008770172483308635",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-1008770172483308635&title=Dalimb+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/dalimb-2026-bollywood-hindi-movie-download_01178195733.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20566",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F61698-dalimb-2026-hindi-dual-audio-webdl-720p-480p-1080p.html&title=Dalimb+2026+Hindi+Dual+Audio",
@@ -54185,24 +51567,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7673",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7673&title=Dalimb+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7673/Dalimb-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-7943814952769239706",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-7943814952769239706&title=Dalimb+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/dalimb-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-dl-0",
@@ -54342,22 +51706,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt40415766"
 		},
 		{
-			"id": "ff-ml-7639",
+			"id": "cm-tt36413910",
 			"title": "The Mosquito Bowl",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "2h 08m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7639",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7639&title=The+Mosquito+Bowl+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7639/The-Mosquito-Bowl-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt36413910",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -54585,24 +51940,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7690",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7690&title=In+a+Holidaze+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7690/In-a-Holidaze-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-3347148120959264137",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3347148120959264137&title=In+a+Holidaze+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/in-a-holidaze-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-tp-cinelitewtf-tt34691287",
 					"label": "CineLite Backup · HD",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt34691287",
@@ -54758,22 +52095,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt34691287"
 		},
 		{
-			"id": "ff-ml-7634",
+			"id": "cm-tt37510326",
 			"title": "The Social Reckoning",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 53m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7634",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7634&title=The+Social+Reckoning+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7634/The-Social-Reckoning-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt37510326",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -55019,33 +52347,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7668",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7668&title=Hope+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7668/Hope-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2666812585633804342",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2666812585633804342&title=Hope+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/hope-2026-hindi-english-dual-audio-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2666812585633804342-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2666812585633804342&q=0&title=Hope%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/hope-2026-hindi-english-dual-audio-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-19992",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F59976-hope-2026-hindi-line-dual-audio-web-dl-720p-480p-1080p.html&title=Hope+2026+Hindi+Line+Dual+Audio",
@@ -55219,22 +52520,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt27369017"
 		},
 		{
-			"id": "ff-ml-7633",
+			"id": "cm-tt39316936",
 			"title": "Clashing Through the Snow",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 47m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7633",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7633&title=Clashing+Through+the+Snow+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7633/Clashing-Through-the-Snow-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt39316936",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -55427,22 +52719,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt39316936"
 		},
 		{
-			"id": "ff-ml-7626",
+			"id": "cm-tt39303509",
 			"title": "The Raid",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 14m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7626",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7626&title=The+Raid+%282026%29+%28Hindi+%2B+Chinese%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7626/The-Raid-2026-Hindi-Chinese-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt39303509",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -55572,22 +52855,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt39303509"
 		},
 		{
-			"id": "ff-ml-7623",
+			"id": "cm-tt34686688",
 			"title": "Marrow (2026) (Hindi + English)",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7623",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7623&title=Marrow+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7623/Marrow-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt34686688",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -56231,33 +53505,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ff-ml-7722-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7722&q=0&title=Ramayana%20-%20Rise%20of%20a%20Legend%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7722/Ramayana---Rise-of-a-Legend-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7722-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7722&q=1&title=Ramayana%20-%20Rise%20of%20a%20Legend%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7722/Ramayana---Rise-of-a-Legend-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ml-7722",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7722&title=Ramayana+-+Rise+of+a+Legend+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7722/Ramayana---Rise-of-a-Legend-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[710MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Framayana-2026-hindi-webrip-full-movie%2F&q=0&title=Ramayana%20(2026)%20%5BHindi%20%5D",
@@ -56301,15 +53548,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HDTC"
-				},
-				{
-					"id": "srv-ff-ff-9156497101242409142",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-9156497101242409142&title=Ramayana+-+Rise+of+a+Legend+V2+%282026%29+Bollywood+Hindi+Movie+HQCam",
-					"sourceUrl": "https://filmyfly.ml/2026/11/ramayana-rise-of-a-legend-v2-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hp-hp4u-tt27988879-srv-tp-framextv-tt27988879",
@@ -56657,22 +53895,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt37501891"
 		},
 		{
-			"id": "ff-ml-7638",
+			"id": "cm-tt7631058",
 			"title": "The Lord of the Rings - The Rings of Power S03 (2026) (Hindi + English)",
 			"year": "2026",
 			"category": "Series",
 			"duration": "Full Series",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7638",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7638&title=The+Lord+of+the+Rings+-+The+Rings+of+Power+S03+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7638/The-Lord-of-the-Rings---The-Rings-of-Power-S03-2026-Hindi-English-Dual-Audio-Completed-Web-Series-HEVC-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt7631058",
 					"label": "Feed 1 · HD Direct",
@@ -56811,22 +54040,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt7631058"
 		},
 		{
-			"id": "ff-8989844464247866053",
+			"id": "cm-tt4357198",
 			"title": "How to Make a Killing",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 45m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-8989844464247866053",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8989844464247866053&title=How+to+Make+a+Killing+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/how-to-make-a-killing-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20706",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -56844,15 +54064,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7703",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7703&title=How+to+Make+a+Killing+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7703/How-to-Make-a-Killing-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt4357198",
@@ -57037,22 +54248,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt4357198"
 		},
 		{
-			"id": "ff-536006756389869995",
+			"id": "cm-tt43986787",
 			"title": "Orijinal",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 12m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-536006756389869995",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-536006756389869995&title=Orijinal+%282026%29+%28Hindi+%2B+Malayalam%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/orijinal-2026-hindi-malayalam-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20561",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -57079,15 +54281,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-536006756389869995-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-536006756389869995&q=0&title=Orijinal%20(2026)%20(Hindi%20%2B%20Malayalam)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/orijinal-2026-hindi-malayalam-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt43986787",
@@ -57254,22 +54447,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt43986787"
 		},
 		{
-			"id": "ff-3207787660123670056",
+			"id": "cm-tt16995302",
 			"title": "The Man with the Bag",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 53m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-3207787660123670056",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3207787660123670056&title=The+Man+with+the+Bag+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/the-man-with-the-bag-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20635",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -57305,15 +54489,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "ufasofilmebi.net",
 					"kind": "video",
 					"quality": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7689",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7689&title=The+Man+with+the+Bag+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7689/The-Man-with-the-Bag-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt16995302",
@@ -57489,22 +54664,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt16995302"
 		},
 		{
-			"id": "ff-4917054605538631357",
+			"id": "cm-tt43089752",
 			"title": "Summer Holidays",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 24m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-4917054605538631357",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4917054605538631357&title=Summer+Holidays+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/summer-holidays-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20568",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -57531,15 +54697,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-4917054605538631357-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4917054605538631357&q=0&title=Summer%20Holidays%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/summer-holidays-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt43089752",
@@ -57688,22 +54845,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt43089752"
 		},
 		{
-			"id": "ff-3811629506554098543",
+			"id": "cm-tt38265603",
 			"title": "Pradhama Drishtiya Kuttakkar",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 41m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-3811629506554098543",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3811629506554098543&title=Pradhama+Drishtiya+Kuttakkar+%282026%29+%28Hindi+HQ+%2B+Malayalam%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/pradhama-drishtiya-kuttakkar-2026-hindi-hq-malayalam-dual-audio-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20569",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -57730,15 +54878,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-3811629506554098543-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3811629506554098543&q=0&title=Pradhama%20Drishtiya%20Kuttakkar%20(2026)%20(Hindi%20HQ%20%2B%20Malayalam)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/pradhama-drishtiya-kuttakkar-2026-hindi-hq-malayalam-dual-audio-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-dl-0",
@@ -57887,22 +55026,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt38265603"
 		},
 		{
-			"id": "ff-676564644039876049",
+			"id": "cm-tt38192494",
 			"title": "Scene",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 29m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-676564644039876049",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-676564644039876049&title=Scene+%282026%29+%28Hindi+%2B+Tamil%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/scene-2026-hindi-tamil-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20567",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -57929,15 +55059,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-676564644039876049-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-676564644039876049&q=0&title=Scene%20(2026)%20(Hindi%20%2B%20Tamil)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/scene-2026-hindi-tamil-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-c2NlbmUtMjAyNi-srv-hdhub-hdhub-c2NlbmUtMjAyNi",
@@ -58113,22 +55234,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt38192494"
 		},
 		{
-			"id": "ff-9150400242816353359",
+			"id": "cm-tt30768979",
 			"title": "Aadarsha Kutumbam House No: 47 - AK47",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 29m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-9150400242816353359",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-9150400242816353359&title=Aadarsha+Kutumbam+House+No+47+-+AK47+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/ak47-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt30768979",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -58249,22 +55361,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt30768979"
 		},
 		{
-			"id": "ff-906307502885528724",
+			"id": "cm-tt39378361",
 			"title": "Mayookha",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 11m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-906307502885528724",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-906307502885528724&title=Mayookha+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/mayookha-2026-hindi-telugu-dual-audio-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt39378361",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -58282,15 +55385,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ff-906307502885528724-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-906307502885528724&q=0&title=Mayookha%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/11/mayookha-2026-hindi-telugu-dual-audio-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt39378361",
@@ -58394,22 +55488,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt39378361"
 		},
 		{
-			"id": "ff-6229745855411914080",
+			"id": "cm-tt35682855",
 			"title": "Anbil Avan",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 38m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-6229745855411914080",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6229745855411914080&title=Anbil+Avan+%282026%29+%28Hindi+%2B+Tamil%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/anbil-avan-2026-hindi-tamil-dual-audio-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt35682855",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -58427,15 +55512,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ff-6229745855411914080-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6229745855411914080&q=0&title=Anbil%20Avan%20(2026)%20(Hindi%20%2B%20Tamil)",
-					"sourceUrl": "https://filmyfly.ml/2026/11/anbil-avan-2026-hindi-tamil-dual-audio-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt35682855",
@@ -58593,22 +55669,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt35682855"
 		},
 		{
-			"id": "ff-8241709676209129411",
+			"id": "cm-tt39313274",
 			"title": "Son Of",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 00m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-8241709676209129411",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8241709676209129411&title=Son+Of+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/on-of-2026-hindi-telugu-dual-audio-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt39313274",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -58644,24 +55711,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ff-8241709676209129411-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8241709676209129411&q=0&title=Son%20Of%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/11/on-of-2026-hindi-telugu-dual-audio-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-8241709676209129411-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8241709676209129411&q=1&title=Son%20Of%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/11/on-of-2026-hindi-telugu-dual-audio-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt39313274",
@@ -59126,22 +56175,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt18270542"
 		},
 		{
-			"id": "ff-3203677292243392268",
+			"id": "cm-tt41740111",
 			"title": "Kiku Chiranjeevi",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "1h 57m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-3203677292243392268",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3203677292243392268&title=Kiku+Chiranjeevi+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/kiku-chiranjeevi-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt41740111",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -59150,15 +56190,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ff-5725613268823781849",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-5725613268823781849&title=Kiku+Chiranjeevi+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/11/kiku-chiranjeevi-2026-hindi-telugu-dual-audio-watch-online.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20362",
@@ -59262,22 +56293,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt41740111"
 		},
 		{
-			"id": "ff-3482335035043603980",
+			"id": "cm-tt34498564",
 			"title": "The Vvaan",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 16m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-3482335035043603980",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3482335035043603980&title=The+Vvaan+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/2026/11/the-vvaan-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt34498564",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -59286,15 +56308,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7578",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7578&title=The+Vvaan+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7578/The-Vvaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-hdhub-dGhlLXZ2YWFuLT",
@@ -59479,22 +56492,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt34498564"
 		},
 		{
-			"id": "ff-8715156419862820505",
+			"id": "cm-tt50107649",
 			"title": "Dilwali Diwali 2026 Hindi Audio",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-8715156419862820505",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8715156419862820505&title=Dilwali+Diwali+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/2026/11/dilwali-diwali-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt50107649",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -59510,15 +56514,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "/api/stream/dm-hls/xbuqjuy.m3u8",
 					"sourceUrl": "https://www.dailymotion.com/video/xbuqjuy",
 					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ml-7572",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7572&title=Dilwali+Diwali+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7572/Dilwali-Diwali-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HD"
 				},
@@ -59677,15 +56672,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7733",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7733&title=Infiltrate+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7733/Infiltrate-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-tp-cinelitewtf-tt29218808",
 					"label": "CineLite Backup · HD",
 					"embedUrl": "https://embed.cinelite.wtf/movie/tt29218808",
@@ -59792,14 +56778,6 @@ var bundledFreshSnapshot_default = {
 				"sourceHost": "local-stream",
 				"kind": "video",
 				"quality": "WEB-DL"
-			}, {
-				"id": "srv-ff-ml-7719",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7719&title=The+Night+Mother+Return+Home+%282026%29+%28Hindi+%2B+English%29",
-				"sourceUrl": "https://filmyfly.ml/movie/7719/The-Night-Mother-Return-Home-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
 			}],
 			"downloads": [],
 			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-the-night-mother-returns-home-2026.webp",
@@ -59811,22 +56789,13 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-868774967182214574",
+			"id": "cm-tt34339725",
 			"title": "Mirzapur: The Movie",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "3h 31m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-868774967182214574",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-868774967182214574&title=Mirzapur+-+The+Movie+%282026%29+Bollywood+Hindi+Movie",
-					"sourceUrl": "https://filmyfly.ml/2026/09/mirzapur-the-movie-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt34339725",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -59835,15 +56804,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7546",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7546&title=Mirzapur+-+The+Movie+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7546/Mirzapur---The-Movie-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20109",
@@ -59974,22 +56934,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt34339725"
 		},
 		{
-			"id": "ff-5907123318034817725",
+			"id": "cm-tt22084616",
 			"title": "Spider-Man: Brand New Day",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "2h 25m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-5907123318034817725",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-5907123318034817725&title=Spider-Man+-+Brand+New+Day+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/07/spider-man-brand-new-day-2026-hindi-english-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt22084616",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -59998,15 +56949,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ff-6925952060784402857",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6925952060784402857&title=Spider-Man+-+Brand+New+Day+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/10/spider-man-brand-new-day-2026-hindi-english-dual-audio-mcu-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt22084616",
@@ -60101,22 +57043,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt22084616"
 		},
 		{
-			"id": "ff-534863563039779194",
+			"id": "cm-tt23865918",
 			"title": "Peddi (2026) (Hindi + Telugu)",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ff-534863563039779194",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-534863563039779194&title=Peddi+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt23865918",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -60125,51 +57058,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ff-2699750695141835716",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2699750695141835716&title=Peddi+%282026%29+Hindi+%28Clear%29+%2B+Telugu",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2699750695141835716-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2699750695141835716&q=0&title=Peddi%20(2026)%20Hindi%20(Clear)%20%2B%20Telugu",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2699750695141835716-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2699750695141835716&q=1&title=Peddi%20(2026)%20Hindi%20(Clear)%20%2B%20Telugu",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-uncut-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-534863563039779194-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-534863563039779194&q=0&title=Peddi%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-534863563039779194-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-534863563039779194&q=1&title=Peddi%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/07/peddi-2026-hindi-telugu-dual-audio-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tmdb-framextv-1057265",
@@ -60282,22 +57170,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt23865918"
 		},
 		{
-			"id": "ff-ml-7758",
+			"id": "cm-tt33095251",
 			"title": "Tony",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 47m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7758",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7758&title=Tony%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7758/Tony-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt33095251",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -60388,15 +57267,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "vidsrc.to",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-ff-ml-7758-bkp-k",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7758&title=Tony+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7758/Tony-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20884",
@@ -60552,31 +57422,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt33095251"
 		},
 		{
-			"id": "ff-ml-7745",
+			"id": "cm-tt35309713",
 			"title": "Citizen Vigilante",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 30m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7745",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7745&title=Citizen%20Vigilante%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7745/Citizen-Vigilante-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2198210140587207208",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2198210140587207208&title=Citizen%20Vigilante%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/12/citizen-vigilante-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt35309713",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -60676,33 +57528,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ml-7745-bkp-e",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7745&title=Citizen+Vigilante+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7745/Citizen-Vigilante-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2198210140587207208-bkp-f",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2198210140587207208&title=Citizen+Vigilante+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/citizen-vigilante-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2198210140587207208-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2198210140587207208&q=0&title=Citizen%20Vigilante%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/citizen-vigilante-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-Y2l0aXplbi12aW-srv-hdhub-hdhub-Y2l0aXplbi12aW",
@@ -60849,22 +57674,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt35309713"
 		},
 		{
-			"id": "ff-ml-7741",
+			"id": "cm-tt51000136",
 			"title": "The Chosen: The Three Kings",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7741",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7741&title=The%20Chosen%20-%20The%20Three%20Kings%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7741/The-Chosen---The-Three-Kings-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt51000136",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -60964,15 +57780,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ml-7741-bkp-d",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7741&title=The+Chosen+-+The+Three+Kings+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7741/The-Chosen---The-Three-Kings-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-dl-0",
@@ -61092,22 +57899,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt51000136"
 		},
 		{
-			"id": "ff-ml-7736",
+			"id": "cm-tt32338669",
 			"title": "Mutiny",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 36m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7736",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7736&title=Mutiny%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7736/Mutiny-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt32338669",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -61209,15 +58007,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-ff-ml-7736-bkp-d",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7736&title=Mutiny+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7736/Mutiny-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-pt-hls-0-514b4506-dc0",
 					"label": "HLS Mirror · HLS",
 					"embedUrl": "https://ufasofilmebi.net/static/streaming-playlists/hls/514b4506-dc04-4efa-81f7-53a766427860/a1501a14-7711-4342-a55a-128e9a9855cc-master.m3u8",
@@ -61308,22 +58097,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt32338669"
 		},
 		{
-			"id": "ff-ml-7734",
+			"id": "cm-tt35856037",
 			"title": "Your Mother Your Mother Your Mother",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 52m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7734",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7734&title=Your%20Mother%20Your%20Mother%20Your%20Mother%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7734/Your-Mother-Your-Mother-Your-Mother-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt35856037",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -61423,15 +58203,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ml-7734-bkp-d",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7734&title=Your+Mother+Your+Mother+Your+Mother+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7734/Your-Mother-Your-Mother-Your-Mother-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-dl-0",
@@ -61569,22 +58340,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt35856037"
 		},
 		{
-			"id": "ff-ml-7733",
+			"id": "cm-tt29218808",
 			"title": "Infiltrate",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 33m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7733",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7733&title=Infiltrate%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7733/Infiltrate-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt29218808",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -61594,15 +58356,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7733-bkp-3",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7733&title=Infiltrate+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7733/Infiltrate-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt29218808",
@@ -61722,62 +58475,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt29218808"
 		},
 		{
-			"id": "ff-ml-7732",
-			"title": "Dune - Part Three (2026) Hindi Dubbed Hollywood Movie HQCam",
-			"year": "2026",
-			"category": "Sci-Fi",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7732",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7732&title=Dune%20-%20Part%20Three%20(2026)%20Hindi%20Dubbed%20Hollywood%20Movie%20HQCam",
-				"sourceUrl": "https://filmyfly.ml/movie/7732/Dune---Part-Three-2026-Hindi-Dubbed-Hollywood-Movie-HQCam.html",
-				"sourceHost": "filmyfly",
-				"kind": "video",
-				"quality": "HD"
-			}, {
-				"id": "srv-ff-ml-7732-bkp-2",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7732&title=Dune+-+Part+Three+%282026%29+Hindi+Dubbed+Hollywood+Movie+HQCam",
-				"sourceUrl": "https://filmyfly.ml/movie/7732/Dune---Part-Three-2026-Hindi-Dubbed-Hollywood-Movie-HQCam.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6203.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Dune - Part Three (2026) Hindi Dubbed Hollywood Movie HQCam — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true
-		},
-		{
-			"id": "ff-ml-7725",
+			"id": "cp-ml-7725",
 			"title": "Avengers: Doomsday",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7725",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7725&title=Avengers%20-%20Doomsday%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7725/Avengers---Doomsday-2026-Hindi-English-Dual-Audio-MCU-Hollywood-Movie-HQCam.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-8933914574121162758",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8933914574121162758&title=Avengers%20-%20Doomsday%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/12/avengers-doomsday-2026-hindi-english-mcu-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-tmdb-autoembed-1003596",
 					"label": "AutoEmbed · Verified HD",
@@ -61842,15 +58546,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "HDTC"
 				},
 				{
-					"id": "srv-ff-ml-7725-bkp-a",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7725&title=Avengers+-+Doomsday+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7725/Avengers---Doomsday-2026-Hindi-English-Dual-Audio-MCU-Hollywood-Movie-HQCam.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20799",
 					"label": "Server 1 · Direct HD (HDTC)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62397-avengers-doomsday-2026-hindi-clean-dual-audio-v2-hq-hdtc-720p-480p-1080p.html&title=Avengers%3A+Doomsday+2026+Hindi+Clean+Dual+Audio+V2+HQ",
@@ -61873,15 +58568,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Server 1 · Direct HD (HD)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62355-avengers-doomsday-2026-hindi-audio-tsrip-720p-480p-1080p.html&title=Avengers%3A+Doomsday+2026+Hindi+Audio+TSRip",
 					"sourceUrl": "https://vegamovies32.co.in/62355-avengers-doomsday-2026-hindi-audio-tsrip-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-8933914574121162758-bkp-e",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8933914574121162758&title=Avengers+-+Doomsday+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/avengers-doomsday-2026-hindi-english-mcu-movie-download.html",
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HD"
@@ -61931,81 +58617,29 @@ var bundledFreshSnapshot_default = {
 			"published": true
 		},
 		{
-			"id": "ff-ml-7721",
-			"title": "Give Me Some Sugah (2026) (Hindi + English)",
-			"year": "2026",
-			"category": "Sci-Fi",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7721",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7721&title=Give%20Me%20Some%20Sugah%20(2026)%20(Hindi%20%2B%20English)",
-				"sourceUrl": "https://filmyfly.ml/movie/7721/Give-Me-Some-Sugah-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-				"sourceHost": "filmyfly",
-				"kind": "video",
-				"quality": "HD"
-			}, {
-				"id": "srv-ff-ml-7721-bkp-2",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7721&title=Give+Me+Some+Sugah+%282026%29+%28Hindi+%2B+English%29",
-				"sourceUrl": "https://filmyfly.ml/movie/7721/Give-Me-Some-Sugah-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6192.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Give Me Some Sugah (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true
-		},
-		{
-			"id": "ff-ml-7719",
+			"id": "cp-ml-7719",
 			"title": "The Night Mother Return Home (2026) (Hindi + English)",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
-			"servers": [
-				{
-					"id": "srv-ff-ml-7719",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7719&title=The%20Night%20Mother%20Return%20Home%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7719/The-Night-Mother-Return-Home-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ml-7719-bkp-2",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7719&title=The+Night+Mother+Return+Home+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7719/The-Night-Mother-Return-Home-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-vega-vega-20775",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62325-the-night-mother-return-home-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=The+Night+Mother+Return+Home+2026+Hindi+Dual+Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62325-the-night-mother-return-home-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-vega-vega-20775-bkp-4",
-					"label": "Server 1 · Direct HD (WEB-DL)",
-					"embedUrl": "/api/vegamovies/stream?path=%2F62325-the-night-mother-return-home-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=The%20Night%20Mother%20Return%20Home%202026%20Hindi%20Dual%20Audio",
-					"sourceUrl": "https://vegamovies32.co.in/62325-the-night-mother-return-home-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
-					"sourceHost": "vegamovies",
-					"kind": "video",
-					"quality": "WEB-DL"
-				}
-			],
+			"servers": [{
+				"id": "srv-vega-vega-20775",
+				"label": "Server 1 · Direct HD (WEB-DL)",
+				"embedUrl": "/api/vegamovies/stream?path=%2F62325-the-night-mother-return-home-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=The+Night+Mother+Return+Home+2026+Hindi+Dual+Audio",
+				"sourceUrl": "https://vegamovies32.co.in/62325-the-night-mother-return-home-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+				"sourceHost": "local-stream",
+				"kind": "video",
+				"quality": "WEB-DL"
+			}, {
+				"id": "srv-vega-vega-20775-bkp-4",
+				"label": "Server 1 · Direct HD (WEB-DL)",
+				"embedUrl": "/api/vegamovies/stream?path=%2F62325-the-night-mother-return-home-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html&title=The%20Night%20Mother%20Return%20Home%202026%20Hindi%20Dual%20Audio",
+				"sourceUrl": "https://vegamovies32.co.in/62325-the-night-mother-return-home-2026-hindi-dual-audio-web-dl-720p-480p-1080p.html",
+				"sourceHost": "vegamovies",
+				"kind": "video",
+				"quality": "WEB-DL"
+			}],
 			"downloads": [],
 			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6191.png",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
@@ -62014,31 +58648,13 @@ var bundledFreshSnapshot_default = {
 			"published": true
 		},
 		{
-			"id": "ff-ml-7703",
+			"id": "cm-tt4357198",
 			"title": "How to Make a Killing",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 45m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7703",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7703&title=How%20to%20Make%20a%20Killing%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7703/How-to-Make-a-Killing-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-8989844464247866053",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8989844464247866053&title=How%20to%20Make%20a%20Killing%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/12/how-to-make-a-killing-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt4357198",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -62048,15 +58664,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7703-bkp-4",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7703&title=How+to+Make+a+Killing+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7703/How-to-Make-a-Killing-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt4357198",
@@ -62138,15 +58745,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ff-8989844464247866053-bkp-e",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8989844464247866053&title=How+to+Make+a+Killing+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/how-to-make-a-killing-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tmdb-framextv-467905",
@@ -62275,31 +58873,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt4357198"
 		},
 		{
-			"id": "ff-ml-7690",
+			"id": "cm-tt34691287",
 			"title": "In a Holidaze",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 47m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7690",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7690&title=In%20a%20Holidaze%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7690/In-a-Holidaze-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-3347148120959264137",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3347148120959264137&title=In%20a%20Holidaze%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/12/in-a-holidaze-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt34691287",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -62309,15 +58889,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7690-bkp-4",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7690&title=In+a+Holidaze+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7690/In-a-Holidaze-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt34691287",
@@ -62408,15 +58979,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-3347148120959264137-bkp-f",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3347148120959264137&title=In+a+Holidaze+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/in-a-holidaze-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tmdb-framextv-1588626",
@@ -62527,31 +59089,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt34691287"
 		},
 		{
-			"id": "ff-ml-7691",
+			"id": "cm-tt35866986",
 			"title": "How to Rob a Bank",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "2h 02m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7691",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7691&title=How%20to%20Rob%20a%20Bank%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7691/How-to-Rob-a-Bank-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-3987687792275929098",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3987687792275929098&title=How%20to%20Rob%20a%20Bank%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/12/how-to-rob-a-bank-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt35866986",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -62561,15 +59105,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7691-bkp-4",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7691&title=How+to+Rob+a+Bank+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7691/How-to-Rob-a-Bank-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt35866986",
@@ -62662,15 +59197,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-ff-ff-3987687792275929098-bkp-f",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3987687792275929098&title=How+to+Rob+a+Bank+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/how-to-rob-a-bank-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-atomic-hub-hdhub-aG93LXRvLXJvYi-srv-hdhub-hdhub-aG93LXRvLXJvYi",
 					"label": "Feed · 4K Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fhow-to-rob-a-bank-2026-webrip-hindi-full-movie%2F&title=How%20to%20Rob%20a%20Bank%20(2026)%20%5BHindi%20%26%20English%5D",
@@ -62761,31 +59287,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt35866986"
 		},
 		{
-			"id": "ff-ml-7689",
+			"id": "cm-tt16995302",
 			"title": "The Man with the Bag",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 53m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7689",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7689&title=The%20Man%20with%20the%20Bag%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7689/The-Man-with-the-Bag-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-3207787660123670056",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3207787660123670056&title=The%20Man%20with%20the%20Bag%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/12/the-man-with-the-bag-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt16995302",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -62795,15 +59303,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7689-bkp-4",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7689&title=The+Man+with+the+Bag+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7689/The-Man-with-the-Bag-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt16995302",
@@ -62894,15 +59393,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ff-3207787660123670056-bkp-f",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3207787660123670056&title=The+Man+with+the+Bag+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/the-man-with-the-bag-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-pt-hls-0-0f42104d-fd4",
@@ -63040,31 +59530,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt16995302"
 		},
 		{
-			"id": "ff-ml-7688",
+			"id": "cm-tt34382912",
 			"title": "The Gallerist (2026) (Hindi + English)",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7688",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7688&title=The%20Gallerist%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7688/The-Gallerist-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-4644241662711444161",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4644241662711444161&title=The%20Gallerist%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/12/the-gallerist-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt34382912",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -63074,15 +59546,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7688-bkp-4",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7688&title=The+Gallerist+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7688/The-Gallerist-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt34382912",
@@ -63180,15 +59643,6 @@ var bundledFreshSnapshot_default = {
 					"embedUrl": "/api/stream/dm-hls/xc7oncm.m3u8",
 					"sourceUrl": "https://www.dailymotion.com/video/xc7oncm",
 					"sourceHost": "openframe-direct",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-4644241662711444161-bkp-g",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4644241662711444161&title=The+Gallerist+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/the-gallerist-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HD"
 				},
@@ -63310,40 +59764,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt34382912"
 		},
 		{
-			"id": "ff-ml-7681",
+			"id": "cm-tt34890576",
 			"title": "Clayface",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 49m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7681",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7681&title=Clayface%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7681/Clayface-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-4837096131859430876",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4837096131859430876&title=Clayface%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/12/clayface-2026-hindi-english-dual-audio-hollywood-movie-download_01484989017.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-5458005814595391867",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-5458005814595391867&title=Clayface%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/10/clayface-2026-hindi-english-dual-audio-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt34890576",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -63353,15 +59780,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7681-bkp-5",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7681&title=Clayface+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7681/Clayface-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt34890576",
@@ -63454,15 +59872,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "4K"
 				},
 				{
-					"id": "srv-ff-ff-4837096131859430876-bkp-g",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4837096131859430876&title=Clayface+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/clayface-2026-hindi-english-dual-audio-hollywood-movie-download_01484989017.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-19995",
 					"label": "Server 1 · Direct HD (HDTC)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F59985-clayface-2026-hindi-line-english-audio-hq-hdtc-720p-480p-1080p.html&title=Clayface+2026+Hindi+%28LiNE%29+%26+English+Audio+HQ",
@@ -63470,15 +59879,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HDTC"
-				},
-				{
-					"id": "srv-ff-ff-4837096131859430876-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-4837096131859430876&q=0&title=Clayface%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/clayface-2026-hindi-english-dual-audio-hollywood-movie-download_01484989017.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-Y2xheWZhY2UtMj-srv-hdhub-hdhub-Y2xheWZhY2UtMj",
@@ -63589,31 +59989,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt34890576"
 		},
 		{
-			"id": "ff-ml-7678",
+			"id": "cm-tt35512499",
 			"title": "7 Dogs (2026) (Hindi (Clear) + Arabic)",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7678",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7678&title=7%20Dogs%20(2026)%20(Hindi%20(Clear)%20%2B%20Arabic)",
-					"sourceUrl": "https://filmyfly.ml/movie/7678/7-Dogs-2026-Hindi-Clear-Arabic-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-8932452940493006832",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8932452940493006832&title=7%20Dogs%20(2026)%20(Hindi%20(Clear)%20%2B%20Arabic)",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/12/7-dogs-2026-hindi-arabic-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt35512499",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -63623,15 +60005,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7678-bkp-4",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7678&title=7+Dogs+%282026%29+%28Hindi+%28Clear%29+%2B+Arabic%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7678/7-Dogs-2026-Hindi-Clear-Arabic-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt35512499",
@@ -63715,33 +60088,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-ff-ff-8932452940493006832-bkp-e",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8932452940493006832&title=7+Dogs+%282026%29+%28Hindi+%28Clear%29+%2B+Arabic%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/7-dogs-2026-hindi-arabic-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-8932452940493006832-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8932452940493006832&q=0&title=7%20Dogs%20(2026)%20(Hindi%20(Clear)%20%2B%20Arabic)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/7-dogs-2026-hindi-arabic-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-8932452940493006832-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8932452940493006832&q=1&title=7%20Dogs%20(2026)%20(Hindi%20(Clear)%20%2B%20Arabic)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/7-dogs-2026-hindi-arabic-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-tp-vidsrcsh-tt35512499",
 					"label": "VidSrcSH · Backup Mirror HD",
 					"embedUrl": "https://vidsrc.sh/embed/movie?imdb=tt35512499",
@@ -63778,22 +60124,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt35512499"
 		},
 		{
-			"id": "ff-ml-7671",
+			"id": "cm-tt39107065",
 			"title": "My Crazy Feminist Girlfriend 2026 Hindi Multi Audio",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7671",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7671&title=My%20Crazy%20Feminist%20Girlfriend%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7671/My-Crazy-Feminist-Girlfriend-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt39107065",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -63803,15 +60140,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7671-bkp-3",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7671&title=My+Crazy+Feminist+Girlfriend+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7671/My-Crazy-Feminist-Girlfriend-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt39107065",
@@ -63940,31 +60268,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt39107065"
 		},
 		{
-			"id": "ff-ml-7668",
+			"id": "cm-tt27369017",
 			"title": "Hope",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "2h 37m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7668",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7668&title=Hope%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7668/Hope-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2666812585633804342",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2666812585633804342&title=Hope%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/12/hope-2026-hindi-english-dual-audio-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hp4u-hls-tt27369017",
 					"label": "Server 1 · Direct HLS (Multi-Audio · No Block)",
@@ -63974,15 +60284,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ml-7668-bkp-4",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7668&title=Hope+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7668/Hope-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt27369017",
@@ -64073,24 +60374,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-2666812585633804342-bkp-f",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2666812585633804342&title=Hope+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/hope-2026-hindi-english-dual-audio-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2666812585633804342-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2666812585633804342&q=0&title=Hope%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/hope-2026-hindi-english-dual-audio-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-19992",
@@ -64219,22 +60502,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt27369017"
 		},
 		{
-			"id": "ff-ml-7658",
+			"id": "cm-tt34383465",
 			"title": "Nightborn",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 32m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7658",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7658&title=Nightborn%20(2026)%20(Hindi%20%2B%20Finnish)",
-					"sourceUrl": "https://filmyfly.ml/movie/7658/Nightborn-2026-Hindi-Finnish-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt34383465",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -64243,15 +60517,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7658-bkp-c",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7658&title=Nightborn+%282026%29+%28Hindi+%2B+Finnish%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7658/Nightborn-2026-Hindi-Finnish-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-hdhub-bmlnaHRib3JuLT",
@@ -64364,6 +60629,68 @@ var bundledFreshSnapshot_default = {
 	],
 	ottTrending: [
 		{
+			"id": "cm-tt0401916",
+			"title": "C.I.D. (Hindi Crime Series)",
+			"year": "2025",
+			"imdbId": "tt0401916",
+			"category": "Series",
+			"duration": "Full Series",
+			"channel": "Hindi Crime Series · HD",
+			"posterUrl": "https://images.metahub.space/poster/small/tt0401916/img",
+			"fallbackGradient": "from-rose-950 via-zinc-900 to-zinc-950",
+			"description": "A group of officers who work for the Crime Investigation Department (CID) solve thrilling criminal cases across Mumbai. Hindi crime drama series (750+ episodes).",
+			"addedAt": "2026-12-24",
+			"published": true,
+			"servers": [
+				{
+					"id": "srv-cl-tt0401916",
+					"label": "CineLite · Verified HD",
+					"embedUrl": "https://embed.cinelite.st/tv/tt0401916/1/1",
+					"sourceUrl": "https://embed.cinelite.st/",
+					"sourceHost": "embed.cinelite.st",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-clw-tt0401916",
+					"label": "CineLite Backup · HD",
+					"embedUrl": "https://embed.cinelite.wtf/tv/tt0401916/1/1",
+					"sourceUrl": "https://embed.cinelite.wtf/",
+					"sourceHost": "embed.cinelite.wtf",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vpr-tt0401916",
+					"label": "VidPrime · Fast HD",
+					"embedUrl": "https://vidprime.top/embed/tv/tt0401916/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt0401916/",
+					"sourceHost": "vidprime.top",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-ftv-tt0401916",
+					"label": "FrameXTV · Backup HD",
+					"embedUrl": "https://framextv.app/embed/tv/tt0401916/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt0401916/",
+					"sourceHost": "framextv.app",
+					"kind": "iframe",
+					"quality": "1080p"
+				},
+				{
+					"id": "srv-vs-tt0401916",
+					"label": "VidSrc.to · Backup HD",
+					"embedUrl": "https://vidsrc.to/embed/tv/tt0401916/1/1",
+					"sourceUrl": "https://www.imdb.com/title/tt0401916/",
+					"sourceHost": "vidsrc.to",
+					"kind": "iframe",
+					"quality": "1080p"
+				}
+			],
+			"downloads": []
+		},
+		{
 			"id": "vega-20901",
 			"title": "Nakhrewaalii 2026 Hindi Dual Audio",
 			"year": "2026",
@@ -64468,81 +60795,6 @@ var bundledFreshSnapshot_default = {
 			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FNakhrewaalii.1.2026.3.webp",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Nakhrewaalii 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7756",
-			"title": "Adhure Hum Adhure Tum (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7756",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7756&title=Adhure+Hum+Adhure+Tum+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7756/Adhure-Hum-Adhure-Tum-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6227.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Adhure Hum Adhure Tum (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7752",
-			"title": "Pehla Pyaar Doosri Baar (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7752",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7752&title=Pehla+Pyaar+Doosri+Baar+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7752/Pehla-Pyaar-Doosri-Baar-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6223.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Pehla Pyaar Doosri Baar (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7753",
-			"title": "Doosra (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7753",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&title=Doosra+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6224.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Doosra (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
 			"published": true,
 			"featured": false,
@@ -64871,432 +61123,7 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-ml-7762",
-			"title": "Nakhrewaalii (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7762",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7762&title=Nakhrewaalii+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7762/Nakhrewaalii-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6234.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Nakhrewaalii (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7747",
-			"title": "Tu Hai Meri Kiran (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7747",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7747&title=Tu+Hai+Meri+Kiran+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7747/Tu-Hai-Meri-Kiran-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6218.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Tu Hai Meri Kiran (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7740",
-			"title": "Love Lottery (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7740",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7740&title=Love+Lottery+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7740/Love-Lottery-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6210.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Love Lottery (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7727",
-			"title": "Udta Teer (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7727",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7727&title=Udta+Teer+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7727/Udta-Teer-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6198.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Udta Teer (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7726",
-			"title": "Chor Nikal Ke Bhaga 2 (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7726",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7726&title=Chor+Nikal+Ke+Bhaga+2+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7726/Chor-Nikal-Ke-Bhaga-2-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6197.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Chor Nikal Ke Bhaga 2 (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7722",
-			"title": "Ramayana - Rise of a Legend (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7722",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7722&title=Ramayana+-+Rise+of+a+Legend+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7722/Ramayana---Rise-of-a-Legend-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6193.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Ramayana - Rise of a Legend (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7718",
-			"title": "Bandaa Singh Chaudhary (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7718",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7718&title=Bandaa+Singh+Chaudhary+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7718/Bandaa-Singh-Chaudhary-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6189.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Bandaa Singh Chaudhary (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7697",
-			"title": "Prahaar - The Untold Story of Ujjwal Nikam (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7697",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7697&title=Prahaar+-+The+Untold+Story+of+Ujjwal+Nikam+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7697/Prahaar---The-Untold-Story-of-Ujjwal-Nikam-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6162.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Prahaar - The Untold Story of Ujjwal Nikam (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7698",
-			"title": "Nayyi Navelli (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7698",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7698&title=Nayyi+Navelli+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7698/Nayyi-Navelli-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6161.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Nayyi Navelli (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7692",
-			"title": "Sahan (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7692",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7692&title=Sahan+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7692/Sahan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6158.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Sahan (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7679",
-			"title": "Eetha (2026) Bollywood Hindi Movie",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7679",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7679&title=Eetha+%282026%29+Bollywood+Hindi+Movie",
-				"sourceUrl": "https://filmyfly.ml/movie/7679/Eetha-2026-Bollywood-Hindi-Movie-PreDvD.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6144.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Eetha (2026) Bollywood Hindi Movie — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7673",
-			"title": "Dalimb (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7673",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7673&title=Dalimb+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7673/Dalimb-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6140.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Dalimb (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7642",
-			"title": "Hanuman Ansh (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7642",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7642&title=Hanuman+Ansh+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7642/Hanuman-Ansh-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6108.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Hanuman Ansh (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7578",
-			"title": "The Vvaan (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7578",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7578&title=The+Vvaan+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7578/The-Vvaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6041.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "The Vvaan (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7572",
-			"title": "Dilwali Diwali (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7572",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7572&title=Dilwali+Diwali+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7572/Dilwali-Diwali-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6033.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Dilwali Diwali (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7546",
-			"title": "Mirzapur - The Movie (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7546",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7546&title=Mirzapur+-+The+Movie+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7546/Mirzapur---The-Movie-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6010.png?dl1",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Mirzapur - The Movie (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-ml-7447",
-			"title": "Main Ladega (2026) Bollywood Hindi Movie HD",
-			"year": "2026",
-			"category": "Hindi Dub",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ml-7447",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-ml-7447&title=Main+Ladega+%282026%29+Bollywood+Hindi+Movie+HD",
-				"sourceUrl": "https://filmyfly.ml/movie/7447/Main-Ladega-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_5913.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Main Ladega (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-8678440747213584163",
+			"id": "cm-tt4154796",
 			"title": "Avengers Endgame - Encore (2026) (Hindi + English)",
 			"year": "2026",
 			"imdbId": "tt4154796",
@@ -65313,15 +61140,6 @@ var bundledFreshSnapshot_default = {
 					"kind": "video",
 					"quality": "1080p",
 					"codec": "HLS"
-				},
-				{
-					"id": "srv-ff-ff-8678440747213584163",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8678440747213584163&title=Avengers+Endgame+-+Encore+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/avengers-endgame-encore-2026-hindi-english-mcu-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-vidprime-tt4154796",
@@ -65400,31 +61218,6 @@ var bundledFreshSnapshot_default = {
 			"posterUrl": "https://i.ibb.co/1G1NTgZy/image.png",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Avengers Endgame - Encore (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
-			"addedAt": "2026-12-25",
-			"published": true,
-			"featured": false,
-			"isCustom": true
-		},
-		{
-			"id": "ff-8996343249699582501",
-			"title": "Street Fighter (2026) Hindi Dubbed Hollywood Movie",
-			"year": "2026",
-			"category": "Sci-Fi",
-			"duration": "Full Movie",
-			"channel": "FilmyFly · HD",
-			"servers": [{
-				"id": "srv-ff-ff-8996343249699582501",
-				"label": "Server 1 · FilmyFly Direct (HD)",
-				"embedUrl": "/api/filmyfly/stream?id=ff-8996343249699582501&title=Street+Fighter+%282026%29+Hindi+Dubbed+Hollywood+Movie",
-				"sourceUrl": "https://filmyfly.ml/2026/10/street-fighter-2026-hindi-dubbed-hollywood-movie-download.html",
-				"sourceHost": "local-stream",
-				"kind": "video",
-				"quality": "HD"
-			}],
-			"downloads": [],
-			"posterUrl": "https://i.ibb.co/F4wKwfSM/image.png",
-			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
-			"description": "Street Fighter (2026) Hindi Dubbed Hollywood Movie — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
 			"published": true,
 			"featured": false,
@@ -65748,22 +61541,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt43723233"
 		},
 		{
-			"id": "ff-ml-7757",
+			"id": "cm-tt32378175",
 			"title": "Haiwaan",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "2h 44m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7757",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7757&title=Haiwaan+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7757/Haiwaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt32378175",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -65790,24 +61574,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ff-ml-7757-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7757&q=1&title=Haiwaan%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7757/Haiwaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7757-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7757&q=0&title=Haiwaan%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7757/Haiwaan-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-framextv-tt32378175",
@@ -66098,33 +61864,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HDTC"
-				},
-				{
-					"id": "srv-ff-ff-ml-7759-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7759&q=0&title=King%20(2026)%20Bollywood%20Hindi%20Movie%20HQCam",
-					"sourceUrl": "https://filmyfly.ml/movie/7759/King-2026-Bollywood-Hindi-Movie-HQCam.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7759-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7759&q=1&title=King%20(2026)%20Bollywood%20Hindi%20Movie%20HQCam",
-					"sourceUrl": "https://filmyfly.ml/movie/7759/King-2026-Bollywood-Hindi-Movie-HQCam.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ml-7759",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7759&title=King+%282026%29+Bollywood+Hindi+Movie+HQCam",
-					"sourceUrl": "https://filmyfly.ml/movie/7759/King-2026-Bollywood-Hindi-Movie-HQCam.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-hdhub-a2luZy0yMDI2LW",
@@ -67041,15 +62780,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ff-ml-7756",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7756&title=Adhure+Hum+Adhure+Tum+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7756/Adhure-Hum-Adhure-Tum-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-hdhub-YWRodXJlLWh1bS",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fadhure-hum-adhure-tum-2026-hindi-webrip-full-movie%2F&title=Adhure+Hum+Adhure+Tum+%282026%29+%5BHindi+%5D",
@@ -67276,15 +63006,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "480p"
 				},
 				{
-					"id": "srv-ff-ml-7752",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7752&title=Pehla+Pyaar+Doosri+Baar+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7752/Pehla-Pyaar-Doosri-Baar-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-hdhub-cGVobGEtcHlhYX",
 					"label": "Server 1 · HDHub4u Direct (4K)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fpehla-pyaar-doosri-baar-2026-hindi-webrip-full-movie%2F&title=Pehla+Pyaar+Doosri+Baar+%282026%29+%5BHindi+%5D",
@@ -67509,15 +63230,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-ff-ml-7758",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7758&title=Tony+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7758/Tony-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-hdhub-dG9ueS0yMDI2LW",
@@ -67753,33 +63465,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "1tube.org",
 					"kind": "iframe",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-ff-ml-7753",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&title=Doosra+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7753-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&q=1&title=Doosra%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7753-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7753&q=0&title=Doosra%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7753/Doosra-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20883",
@@ -68144,24 +63829,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ff-ff-ml-7750-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7750&q=0&title=The%20Further%20Mis-Adventures%20of%20Cliff%20Booth%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/movie/7750/The-Further-Mis-Adventures-of-Cliff-Booth-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ml-7750",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7750&title=The+Further+Mis-Adventures+of+Cliff+Booth+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7750/The-Further-Mis-Adventures-of-Cliff-Booth-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20873",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62619-the-further-misadventures-of-cliff-booth-2026-hindi-english-dual-audio-webdl-720p-480p-1080p.html&title=THE+FURTHER+MIS-ADVENTURES+OF+CLIFF+BOOTH+2026+Hindi+-+English+Dual+Audio",
@@ -68415,24 +64082,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "480p"
 				},
 				{
-					"id": "srv-ff-ml-7747",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7747&title=Tu+Hai+Meri+Kiran+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7747/Tu-Hai-Meri-Kiran-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-ml-7747-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7747&q=0&title=Tu%20Hai%20Meri%20Kiran%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7747/Tu-Hai-Meri-Kiran-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-hdhub-dHUtaGFpLW1lcm",
 					"label": "Server 1 · HDHub4u Direct (1080p)",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Ftu-hai-meri-kiran-2026-webrip-hindi-full-movie%2F&title=Tu+Hai+Meri+Kiran+%282026%29+%5BHindi+%5D",
@@ -68440,33 +64089,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "1080p"
-				},
-				{
-					"id": "srv-ff-ff-1224241341178972727-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-1224241341178972727&q=0&title=u%20Hai%20Meri%20Kiran%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/tu-hai-meri-kiran-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-1224241341178972727-1",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-1224241341178972727&q=1&title=u%20Hai%20Meri%20Kiran%20(2026)%20Bollywood%20Hindi%20Movie%20HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/tu-hai-meri-kiran-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-1224241341178972727",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-1224241341178972727&title=u+Hai+Meri+Kiran+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/2026/12/tu-hai-meri-kiran-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20001",
@@ -68506,7 +64128,7 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-ml-7659",
+			"id": "cm-tt40628210",
 			"title": "The Narmada Story",
 			"year": "2026",
 			"category": "Hindi Dub",
@@ -68642,22 +64264,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt40628210"
 		},
 		{
-			"id": "ff-ml-7657",
+			"id": "cm-tt52595852",
 			"title": "Ishaara - A Campus Beats Movie 2026 Hindi Audio",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7657",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7657&title=Ishaara+-+A+Campus+Beats+Movie+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7657/Ishaara---A-Campus-Beats-Movie-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt52595852",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -68931,15 +64544,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "HDTC"
 				},
 				{
-					"id": "srv-ff-ml-7725",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7725&title=Avengers+-+Doomsday+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7725/Avengers---Doomsday-2026-Hindi-English-Dual-Audio-MCU-Hollywood-Movie-HQCam.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20799",
 					"label": "Server 1 · Direct HD (HDTC)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62397-avengers-doomsday-2026-hindi-clean-dual-audio-v2-hq-hdtc-720p-480p-1080p.html&title=Avengers%3A+Doomsday+2026+Hindi+Clean+Dual+Audio+V2+HQ",
@@ -68953,15 +64557,6 @@ var bundledFreshSnapshot_default = {
 					"label": "Server 1 · Direct HD (HD)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62355-avengers-doomsday-2026-hindi-audio-tsrip-720p-480p-1080p.html&title=Avengers%3A+Doomsday+2026+Hindi+Audio+TSRip",
 					"sourceUrl": "https://vegamovies32.co.in/62355-avengers-doomsday-2026-hindi-audio-tsrip-720p-480p-1080p.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-8933914574121162758",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-8933914574121162758&title=Avengers+-+Doomsday+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/avengers-doomsday-2026-hindi-english-mcu-movie-download.html",
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "HD"
@@ -69031,22 +64626,13 @@ var bundledFreshSnapshot_default = {
 			"isCustom": true
 		},
 		{
-			"id": "ff-ml-7648",
+			"id": "cm-tt37539573",
 			"title": "Gunmaaster G9 2026 Hindi Audio",
 			"year": "2026",
 			"category": "Hindi Dub",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7648",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7648&title=Gunmaaster+G9+%282026%29+Bollywood+Hindi+Movie",
-					"sourceUrl": "https://filmyfly.ml/movie/7648/Gunmaaster-G9-2026-Bollywood-Hindi-Movie-PreDvD.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt37539573",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -69319,15 +64905,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "HD"
 				},
 				{
-					"id": "srv-ff-ml-7740",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7740&title=Love+Lottery+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7740/Love-Lottery-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20831",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62493-love-lottery-2026-hindi-audio-webdl-720p-480p-1080p.html&title=Love+Lottery+2026+Hindi+Audio+JioHotstar",
@@ -69446,15 +65023,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-ff-ml-7745",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7745&title=Citizen+Vigilante+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7745/Citizen-Vigilante-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdplay-hls-tt35309713",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
 					"embedUrl": "/api/stream/hdplay/tt35309713.m3u8",
@@ -69471,24 +65039,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-2198210140587207208",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2198210140587207208&title=Citizen+Vigilante+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/citizen-vigilante-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-2198210140587207208-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2198210140587207208&q=0&title=Citizen%20Vigilante%20(2026)%20(Hindi%20%2B%20English)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/citizen-vigilante-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-Y2l0aXplbi12aW-srv-hdhub-hdhub-Y2l0aXplbi12aW",
@@ -69896,15 +65446,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ml-7741",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7741&title=The+Chosen+-+The+Three+Kings+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7741/The-Chosen---The-Three-Kings-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdplay-hls-tt51000136",
@@ -70368,15 +65909,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7727",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7727&title=Udta+Teer+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7727/Udta-Teer-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-19990",
 					"label": "Server 1 · Direct HD (HDTC)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F59970-udta-teer-2026-hindi-audio-hq-hdtc-720p-480p-1080p.html&title=Udta+Teer+2026+Hindi+Audio+HQ",
@@ -70402,15 +65934,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "openframe-direct",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-6725951364725362108",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6725951364725362108&title=Udta+Teer+%282026%29+Bollywood+Hindi+Movie+HQCam",
-					"sourceUrl": "https://filmyfly.ml/2026/10/udta-teer-2026-bollywood-hindi-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hp-hp4u-tt31806773-srv-tp-framextv-tt31806773",
@@ -70594,15 +66117,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7726",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7726&title=Chor+Nikal+Ke+Bhaga+2+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7726/Chor-Nikal-Ke-Bhaga-2-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20789",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62367-chor-nikal-ke-bhaga-2-2026-hindi-audio-web-dl-720p-480p-1080p.html&title=Chor+Nikal+Ke+Bhaga+2+2026+Hindi+Audio+-+540p",
@@ -70728,15 +66242,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7718",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7718&title=Bandaa+Singh+Chaudhary+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7718/Bandaa-Singh-Chaudhary-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdhub-dl-0",
@@ -70920,15 +66425,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "WEB-DL"
 				},
 				{
-					"id": "srv-ff-ml-7736",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7736&title=Mutiny+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7736/Mutiny-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdplay-hls-tt32338669",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
 					"embedUrl": "/api/stream/hdplay/tt32338669.m3u8",
@@ -71108,15 +66604,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "WEB-DL"
-				},
-				{
-					"id": "srv-ff-ml-7734",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7734&title=Your+Mother+Your+Mother+Your+Mother+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7734/Your-Mother-Your-Mother-Your-Mother-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hdplay-hls-tt35856037",
@@ -71337,22 +66824,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt35856037"
 		},
 		{
-			"id": "ff-ml-7743",
+			"id": "cm-tt39219651",
 			"title": "The 12 Dates of Christmas",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 36m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7743",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7743&title=The+12+Dates+Of+Christmas+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7743/The-12-Dates-Of-Christmas-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20808",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -71879,24 +67357,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ff-78140255521123114",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-78140255521123114&title=Bhogi+%282026%29+%28Hindi+%2B+Telugu%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/bhogi-2026-hindi-telugu-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-78140255521123114-0",
-					"label": "FilmyFly HD · Direct",
-					"embedUrl": "/api/filmyfly/stream?id=ff-78140255521123114&q=0&title=Bhogi%20(2026)%20(Hindi%20%2B%20Telugu)",
-					"sourceUrl": "https://filmyfly.ml/2026/12/bhogi-2026-hindi-telugu-south-movie-download.html",
-					"sourceHost": "filmyfly",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-atomic-hub-hdhub-YmhvZ2ktMjAyNi-srv-hdhub-hdhub-YmhvZ2ktMjAyNi",
 					"label": "Feed · 4K Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fbhogi-2026-hindi-webrip-full-movie%2F&title=Bhogi%20(2026)%20%5BHindi%20%26%20Telugu%5D",
@@ -72260,22 +67720,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt39131708"
 		},
 		{
-			"id": "ff-ml-7714",
+			"id": "cm-tt14371256",
 			"title": "Klara and the Sun",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 56m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7714",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7714&title=Klara+and+the+Sun+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7714/Klara-and-the-Sun-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20723",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -72302,15 +67753,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-2271546154375263548",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2271546154375263548&title=Klara+and+the+Sun+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/klara-and-the-sun-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-tp-cinelitewtf-tt14371256",
@@ -72512,15 +67954,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "Auto HLS"
 				},
 				{
-					"id": "srv-ff-ml-7698",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7698&title=Nayyi+Navelli+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7698/Nayyi-Navelli-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-hdhub-dl-0",
 					"label": "480p⚡[490MB] · Direct",
 					"embedUrl": "/api/hdhub4u/stream?path=%2Fnayyi-navelli-2026-hindi-webrip-full-movie%2F&q=0&title=Nayyi%20Navelli%20(2026)%20%5BHindi%20%5D",
@@ -72667,22 +68100,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt40855841"
 		},
 		{
-			"id": "ff-ml-7708",
+			"id": "cm-tt31192372",
 			"title": "Fall 2: Deadpoint",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 38m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7708",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7708&title=Fall+2+-+Deadpoint+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7708/Fall-2---Deadpoint-2026-Hindi-English-Dual-Audio-Hollywood-Movie-BluRay-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20680",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -72718,15 +68142,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-6066354226523729060",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6066354226523729060&title=Fall+2+-+Deadpoint+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/fall-2-deadpoint-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-ZmFsbC0yLWRlYW-srv-hdhub-hdhub-ZmFsbC0yLWRlYW",
@@ -72875,22 +68290,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt31192372"
 		},
 		{
-			"id": "ff-ml-7706",
+			"id": "cm-tt37593192",
 			"title": "Bad Day",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "1h 40m",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7706",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7706&title=Bad+Day+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7706/Bad-Day-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-hdplay-hls-tt37593192",
 					"label": "Server 1 · Adaptive HLS (Low-MB / Hindi)",
@@ -72908,15 +68314,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-6914244867242095035",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-6914244867242095035&title=Bad+Day+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/bad-day-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-vega-vega-20692",
@@ -73127,15 +68524,6 @@ var bundledFreshSnapshot_default = {
 					"quality": "1080p"
 				},
 				{
-					"id": "srv-ff-ml-7697",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7697&title=Prahaar+-+The+Untold+Story+of+Ujjwal+Nikam+%282026%29+Bollywood+Hindi+Movie+HD",
-					"sourceUrl": "https://filmyfly.ml/movie/7697/Prahaar---The-Untold-Story-of-Ujjwal-Nikam-2026-Bollywood-Hindi-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
 					"id": "srv-vega-vega-20682",
 					"label": "Server 1 · Direct HD (WEB-DL)",
 					"embedUrl": "/api/vegamovies/stream?path=%2F62046-prahaar-the-untold-story-of-ujjwal-nikam-2026-hindi-audio-web-dl-720p-480p-1080p-2160p.html&title=Prahaar%3A+The+Untold+Story+of+Ujjwal+Nikam+2026+Hindi+Audio",
@@ -73228,22 +68616,13 @@ var bundledFreshSnapshot_default = {
 			"imdbId": "tt28773062"
 		},
 		{
-			"id": "ff-ml-7705",
+			"id": "cm-tt38973703",
 			"title": "Proxies",
 			"year": "2026",
 			"category": "Sci-Fi",
 			"duration": "Full Movie",
 			"channel": "FilmyFly · HD",
 			"servers": [
-				{
-					"id": "srv-ff-ml-7705",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7705&title=Proxies+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7705/Proxies-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
 				{
 					"id": "srv-vega-vega-20691",
 					"label": "Server 1 · Direct HD (WEB-DL)",
@@ -73270,15 +68649,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "local-stream",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-2690776236752018410",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-2690776236752018410&title=Proxies+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/proxies-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-cHJveGllcy0yMD-srv-hdhub-hdhub-cHJveGllcy0yMD",
@@ -73749,24 +69119,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "cinepulse-hls",
 					"kind": "video",
 					"quality": "Auto HLS"
-				},
-				{
-					"id": "srv-ff-ml-7691",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-ml-7691&title=How+to+Rob+a+Bank+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/movie/7691/How-to-Rob-a-Bank-2026-Hindi-English-Dual-Audio-Hollywood-Movie-HD-ESub.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
-				},
-				{
-					"id": "srv-ff-ff-3987687792275929098",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3987687792275929098&title=How+to+Rob+a+Bank+%282026%29+%28Hindi+%2B+English%29",
-					"sourceUrl": "https://filmyfly.ml/2026/12/how-to-rob-a-bank-2026-hindi-english-hollywood-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-atomic-hub-hdhub-aG93LXRvLXJvYi-srv-hdhub-hdhub-aG93LXRvLXJvYi",
@@ -76298,15 +71650,6 @@ var bundledFreshSnapshot_default = {
 					"sourceHost": "hdhub4u",
 					"kind": "video",
 					"quality": "4K"
-				},
-				{
-					"id": "srv-ff-ff-3811629506554098543",
-					"label": "Server 1 · FilmyFly Direct (HD)",
-					"embedUrl": "/api/filmyfly/stream?id=ff-3811629506554098543&title=Pradhama+Drishtiya+Kuttakkar+%282026%29+%28Hindi+HQ+%2B+Malayalam%29",
-					"sourceUrl": "https://www.filmyfly.gifts/2026/12/pradhama-drishtiya-kuttakkar-2026-hindi-hq-malayalam-dual-audio-south-movie-download.html",
-					"sourceHost": "local-stream",
-					"kind": "video",
-					"quality": "HD"
 				},
 				{
 					"id": "srv-hp4u-hi-tt38265603",
@@ -81697,7 +77040,7 @@ function App() {
 				fetch(apiUrl(`/api/hdplay/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/hdhub4u/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/vegamovies/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/filmyfly/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				Promise.resolve({ items: [] }),
 				fetch(apiUrl(`/api/redflix/catalog?page=${page}${yearQs}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(6500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/net27/catalog?lang=hi&page=${page}${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(6500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/archive/movies?collection=hindi&cat=${encodeURIComponent(cat)}&letter=${encodeURIComponent(cleanLetter)}&page=${page}&rows=36${encoded ? `&q=${encoded}` : ""}`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] })
@@ -81710,7 +77053,7 @@ function App() {
 			const n27Items = n27Res.status === "fulfilled" && Array.isArray(n27Res.value.items) ? n27Res.value.items : [];
 			const iaItems = iaRes.status === "fulfilled" && Array.isArray(iaRes.value.items) ? iaRes.value.items : [];
 			if (iaRes.status === "fulfilled" && typeof iaRes.value.numFound === "number") totalAvailable = iaRes.value.numFound;
-			fetched = deduplicateCinemaItems(source === "hdplay" ? hpItems : source === "hdhub4u" ? hubItems : source === "vegamovies" ? vgItems : source === "filmyfly" ? ffItems : source === "redflix" ? rfItems : source === "net27" ? n27Items : source === "cinema" ? [
+			fetched = deduplicateCinemaItems(source === "hdplay" ? hpItems : source === "hdhub4u" ? hubItems : source === "vegamovies" ? vgItems : source === "filmyfly" ? [] : source === "redflix" ? rfItems : source === "net27" ? n27Items : source === "cinema" ? [
 				...hpItems,
 				...hubItems,
 				...vgItems,
@@ -82171,7 +77514,7 @@ function App() {
 				fetch(apiUrl(`/api/hdplay/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/hdhub4u/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/vegamovies/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/filmyfly/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				Promise.resolve({ items: [] }),
 				fetch(apiUrl(`/api/redflix/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/net27/catalog?lang=hi&q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
 				fetch(apiUrl(`/api/multimovies/catalog?q=${encoded}&page=1&limit=20`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
