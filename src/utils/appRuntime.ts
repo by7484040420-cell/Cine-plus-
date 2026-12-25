@@ -4,13 +4,15 @@ import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-vbnmjak2ccbjdzsayddxcu-110169053172.asia-east1.run.app';
+  'https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app';
 export const PUBLISHED_CLOUD_API_ORIGIN =
-  'https://ais-pre-vbnmjak2ccbjdzsayddxcu-110169053172.asia-east1.run.app';
+  'https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app';
 let resolvedHealthyCloudOrigin = '';
 let cloudBackendHealthy: boolean | null = null;
 let resolveCloudOriginPromise: Promise<string> | null = null;
 const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-vbnmjak2ccbjdzsayddxcu-110169053172.asia-east1.run.app',
+  'https://ais-dev-vbnmjak2ccbjdzsayddxcu-110169053172.asia-east1.run.app',
   'https://ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app',
   'https://ais-dev-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app',
   'https://ais-pre-bkjehg2axax74gf2r2tjcr-110169053172.asia-east1.run.app',
@@ -1369,8 +1371,12 @@ export function readApiCache<T>(key: string): T | null {
   try {
     const raw = localStorage.getItem(`${API_CACHE_PREFIX}${key}`);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { savedAt?: number; data?: T };
+    const parsed = JSON.parse(raw) as { savedAt?: number; schema?: string; origin?: string; data?: T };
     if (!parsed || typeof parsed.savedAt !== 'number' || !parsed.data) return null;
+    // Auto-reject caches from older schema versions or different backend origins
+    if (parsed.schema && parsed.schema !== CACHE_SCHEMA_VERSION) return null;
+    const activeOrigin = getBackendOrigin();
+    if (parsed.origin && activeOrigin && parsed.origin !== activeOrigin) return null;
     // Retain up to 48 hours for offline / slow-net instant startup
     if (Date.now() - parsed.savedAt > 48 * 60 * 60 * 1000) return null;
     return parsed.data;
@@ -1383,11 +1389,29 @@ export function writeApiCache<T>(key: string, data: T): void {
   try {
     localStorage.setItem(
       `${API_CACHE_PREFIX}${key}`,
-      JSON.stringify({ savedAt: Date.now(), data })
+      JSON.stringify({ savedAt: Date.now(), schema: CACHE_SCHEMA_VERSION, origin: getBackendOrigin(), data })
     );
   } catch {
     // Ignore quota limits
   }
+}
+
+export function syncCatalogRevisionCache(serverRevision: number): boolean {
+  try {
+    if (!Number.isFinite(serverRevision) || serverRevision <= 0) return false;
+    const prev = Number(localStorage.getItem(LAST_CATALOG_REV_STORAGE_KEY) || '0');
+    if (prev > 0 && serverRevision > prev) {
+      clearCatalogApiCaches();
+      localStorage.setItem(LAST_CATALOG_REV_STORAGE_KEY, String(serverRevision));
+      return true;
+    }
+    if (serverRevision > prev) {
+      localStorage.setItem(LAST_CATALOG_REV_STORAGE_KEY, String(serverRevision));
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return false;
 }
 
 const DESKTOP_MODE_STORAGE_KEY = 'openframe_desktop_mode_v3';
@@ -1831,8 +1855,12 @@ export function applyViewportMode(_options: { desktopMode: boolean; isFullDispla
   }
 }
 
-export const OPENFRAME_APP_VERSION = '3.3.339';
-export const OPENFRAME_BUILD_NUMBER = 339;
+export const OPENFRAME_APP_VERSION = '3.3.346';
+export const OPENFRAME_BUILD_NUMBER = 346;
+export const CACHE_SCHEMA_VERSION = 'v4-sync-1';
+const CACHE_SCHEMA_STORAGE_KEY = 'openframe_cache_schema_v1';
+const LAST_CATALOG_REV_STORAGE_KEY = 'openframe_catalog_rev_v1';
+const LAST_API_ORIGIN_STORAGE_KEY = 'openframe_last_api_origin_v1';
 const SEEN_BUILD_STORAGE_KEY = 'openframe_seen_build_v1';
 const BOOT_BUILD_STORAGE_KEY = 'openframe_boot_build_v1';
 
@@ -1847,11 +1875,16 @@ export function ensureBootCacheCoherence(): void {
       localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
     }
     const prev = localStorage.getItem(BOOT_BUILD_STORAGE_KEY);
-    if (prev !== String(OPENFRAME_BUILD_NUMBER)) {
+    const prevSchema = localStorage.getItem(CACHE_SCHEMA_STORAGE_KEY);
+    const prevOrigin = localStorage.getItem(LAST_API_ORIGIN_STORAGE_KEY);
+    const curOrigin = getBackendOrigin();
+    if (prev !== String(OPENFRAME_BUILD_NUMBER) || prevSchema !== CACHE_SCHEMA_VERSION || (prevOrigin && curOrigin && prevOrigin !== curOrigin)) {
       clearCatalogApiCaches();
       localStorage.removeItem(APPLIED_DIST_HASH_KEY);
       localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(OPENFRAME_BUILD_NUMBER));
       localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(OPENFRAME_BUILD_NUMBER));
+      localStorage.setItem(CACHE_SCHEMA_STORAGE_KEY, CACHE_SCHEMA_VERSION);
+      if (curOrigin) localStorage.setItem(LAST_API_ORIGIN_STORAGE_KEY, curOrigin);
       if (typeof window !== 'undefined' && 'caches' in window) {
         void caches
           .keys()

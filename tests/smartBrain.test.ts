@@ -2,9 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { EmbedServer } from '../src/types/video.ts';
 import {
+  DEFAULT_CLOUD_API_ORIGIN,
+  OPENFRAME_BUILD_NUMBER,
+  PUBLISHED_CLOUD_API_ORIGIN,
   isWatchPartySyncSupported,
   parseAppInviteLink,
 } from '../src/utils/appRuntime.ts';
+import {
+  CINEPULSE_PROVIDER_INVENTORY,
+  extractApiStreamPath,
+  getCanonicalMovieKey,
+  getProviderAdapterForServer,
+  isRemuxEligibleStreamUrl,
+} from '../src/utils/providerRegistry.ts';
 import {
   classifyPlaybackFailure,
   clearBrainLearningStats,
@@ -229,4 +239,37 @@ test('Watch Party sync support honestly identifies direct media vs cross-origin 
   const iframe = isWatchPartySyncSupported('iframe', 'https://thirdparty.example.com/embed/123');
   assert.equal(iframe.supported, false);
   assert.equal(iframe.mode, 'unsupported-iframe');
+});
+
+test('Provider Registry covers all existing CinePulse sources and supports APK absolute remux URLs', () => {
+  assert.ok(CINEPULSE_PROVIDER_INVENTORY.length >= 10);
+  const ids = new Set(CINEPULSE_PROVIDER_INVENTORY.map((p) => p.id));
+  for (const required of ['hdplay4u', 'vegamovies', 'filmyfly', 'hdhub4u', 'redflix', 'net27', 'multimovies', 'cinemeta', 'framextv_arrowtv', 'embed_mirrors', 'archive_org', 'dailymotion', 'peertube', 'youtube']) {
+    assert.ok(ids.has(required), `Missing provider: ${required}`);
+  }
+  const rel = '/api/vegamovies/stream?path=%2Ftest%2F&title=Demo';
+  const abs = `https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app${rel}`;
+  assert.equal(isRemuxEligibleStreamUrl(rel), true);
+  assert.equal(isRemuxEligibleStreamUrl(abs), true);
+  assert.equal(extractApiStreamPath(abs), rel);
+  assert.equal(isRemuxEligibleStreamUrl('https://example.com/movie.mp4'), false);
+
+  const adapter = getProviderAdapterForServer({
+    id: 'srv-ff',
+    label: 'FilmyFly',
+    embedUrl: abs,
+    sourceUrl: 'https://www.filmyfly.gifts/',
+    sourceHost: 'openframe-direct',
+    kind: 'video',
+  });
+  assert.equal(adapter?.providerId, 'vegamovies');
+  assert.equal(adapter?.supportsRemuxFallback({ id: 'srv-ff', label: 'FilmyFly', embedUrl: abs, sourceUrl: '', kind: 'video' }), true);
+});
+
+test('Canonical movie key and cloud origin stay aligned across web and APK', () => {
+  assert.equal(DEFAULT_CLOUD_API_ORIGIN, PUBLISHED_CLOUD_API_ORIGIN);
+  assert.ok(DEFAULT_CLOUD_API_ORIGIN.includes('ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app'));
+  assert.ok(OPENFRAME_BUILD_NUMBER >= 346);
+  assert.equal(getCanonicalMovieKey({ id: 'hp4u-tt1234567', imdbId: 'TT1234567', title: 'Foo', year: '2025' }), 'imdb:tt1234567');
+  assert.equal(getCanonicalMovieKey({ id: 'x1', title: 'Pushpa 2: The Rule!', year: '2024' }), 'title:pushpa 2 the rule:2024');
 });

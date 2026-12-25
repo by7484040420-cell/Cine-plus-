@@ -15,6 +15,7 @@ import { deduplicateCinemaItems, getCanonicalMovieTitleKey } from './src/utils/m
 import { hasExplicitHindiTag, isExplicitlyNonHindi, isHindiCinemaVideo, isHindiSafeServer, isNonMovieTrailerOrNewsTitle, isStrictNewTrendingMovie } from './src/utils/brandSanitizer.ts';
 import { isSameMovieIdentity, isStrictTitleMatch, normalizeMovieSearchTitle } from './src/utils/titleMatch.ts';
 import { detectStreamCodecTag } from './src/utils/codecCapabilities.ts';
+import { CINEPULSE_PROVIDER_INVENTORY } from './src/utils/providerRegistry.ts';
 
 const PARTY_UPLOAD_DIR = path.join(os.tmpdir(), 'openframe-party-media');
 const MAX_PARTY_UPLOAD_BYTES = 180 * 1024 * 1024;
@@ -5765,12 +5766,16 @@ async function startServer() {
         res.setHeader('Content-Disposition', `attachment; filename="${slug}.mp4"`);
         res.setHeader('X-Content-Type-Options', 'nosniff');
       }
+      if (rawCtype.includes('mkv') || rawCtype.includes('matroska') || isEbmlMkv) {
+        res.setHeader('X-CinePulse-Container', 'mkv');
+      }
       const acceptRanges = upstream.headers.get('accept-ranges');
-      if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);
+      res.setHeader('Accept-Ranges', acceptRanges || 'bytes');
       const contentLen = upstream.headers.get('content-length');
       if (contentLen) res.setHeader('Content-Length', contentLen);
       const contentRange = upstream.headers.get('content-range');
       if (contentRange) res.setHeader('Content-Range', contentRange);
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, X-CinePulse-Container');
       res.setHeader('Cache-Control', 'no-store');
 
       const nodeStream = upstream.body as unknown as NodeJS.ReadableStream;
@@ -6730,10 +6735,13 @@ async function startServer() {
       const ct = upstream.headers.get('content-type');
       const cl = upstream.headers.get('content-length');
       const cr = upstream.headers.get('content-range');
-      if (ct) res.setHeader('Content-Type', ct.includes('mkv') ? 'video/mp4' : ct);
+      const isMkvCt = Boolean(ct && /mkv|matroska/i.test(ct));
+      if (ct) res.setHeader('Content-Type', isMkvCt ? 'video/webm' : ct);
+      if (isMkvCt) res.setHeader('X-CinePulse-Container', 'mkv');
       if (cl) res.setHeader('Content-Length', cl);
       if (cr) res.setHeader('Content-Range', cr);
       res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, X-CinePulse-Container');
       const { Readable } = await import('node:stream');
       const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
       nodeStream.on('error', () => {
@@ -7636,12 +7644,16 @@ async function startServer() {
         res.setHeader('Content-Disposition', `attachment; filename="${slug}.mp4"`);
         res.setHeader('X-Content-Type-Options', 'nosniff');
       }
+      if (rawCtype.includes('mkv') || rawCtype.includes('matroska')) {
+        res.setHeader('X-CinePulse-Container', 'mkv');
+      }
       const acceptRanges = upstream.headers.get('accept-ranges');
-      if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);
+      res.setHeader('Accept-Ranges', acceptRanges || 'bytes');
       const contentLen = upstream.headers.get('content-length');
       if (contentLen) res.setHeader('Content-Length', contentLen);
       const contentRange = upstream.headers.get('content-range');
       if (contentRange) res.setHeader('Content-Range', contentRange);
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, X-CinePulse-Container');
       res.setHeader('Cache-Control', 'no-store');
 
       const nodeStream = upstream.body as unknown as NodeJS.ReadableStream;
@@ -15325,8 +15337,13 @@ async function startServer() {
 
       res.status(upstream.status);
       res.setHeader('Content-Type', normalizedCtype);
+      if (isEbmlMatroska || contentType.includes('mkv') || contentType.includes('matroska')) {
+        res.setHeader('X-CinePulse-Container', 'mkv');
+      }
       const acceptRanges = upstream.headers.get('accept-ranges');
-      if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);
+      if (acceptRanges || normalizedCtype.startsWith('video/')) {
+        res.setHeader('Accept-Ranges', acceptRanges || 'bytes');
+      }
       const contentLen = upstream.headers.get('content-length');
       if (contentLen) res.setHeader('Content-Length', contentLen);
       const contentRange = upstream.headers.get('content-range');
@@ -19178,8 +19195,15 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
   }
 
   // Get Shared Live Catalog & App Release state (synced across all users/devices, hiding inferior 1-feed duplicates)
-  app.get('/api/catalog/shared', (_req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
+  app.get('/api/catalog/shared', (req: Request, res: Response) => {
+    const sharedEtag = `W/"cp-rev-${sharedState.catalogRevision}-${sharedState.sharedCatalog.length}-${sharedState.appRelease.buildNumber}-${sharedState.deletedSharedIds.length}"`;
+    res.setHeader('ETag', sharedEtag);
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    res.setHeader('Access-Control-Expose-Headers', 'ETag');
+    if (req.headers['if-none-match'] === sharedEtag) {
+      res.status(304).end();
+      return;
+    }
     const enriched = sharedState.sharedCatalog.map(rewriteItemForActiveDomains);
     const seenBestByTitle = new Set<string>();
     const dedupedItems: SharedVideoRecord[] = [];
@@ -22833,6 +22857,71 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       uptimeSec: Math.round(process.uptime()),
       activeRooms: partyRooms.size,
       catalogCount: sharedState.sharedCatalog.length,
+      catalogRevision: sharedState.catalogRevision,
+      version: sharedState.appRelease.version,
+      buildNumber: sharedState.appRelease.buildNumber,
+      timestamp: Date.now(),
+    });
+  });
+
+  // Ultra-lightweight catalog version & ETag probe for low-data Web/APK live sync
+  app.get('/api/catalog/version', (req: Request, res: Response) => {
+    const etag = `W/"cp-rev-${sharedState.catalogRevision}-${sharedState.sharedCatalog.length}-${sharedState.appRelease.buildNumber}-${sharedState.deletedSharedIds.length}"`;
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
+    res.json({
+      ok: true,
+      etag,
+      catalogRevision: sharedState.catalogRevision,
+      catalogCount: sharedState.sharedCatalog.length,
+      deletedCount: sharedState.deletedSharedIds.length,
+      version: sharedState.appRelease.version,
+      buildNumber: sharedState.appRelease.buildNumber,
+      distHash: sharedState.appRelease.distHash ?? '',
+      lastIngestAt: sharedState.autoIngest?.lastRunAt ?? null,
+      lastSourceSummary: sharedState.autoIngest?.lastSourceSummary ?? '',
+      timestamp: Date.now(),
+    });
+  });
+
+  // Centralized live provider inventory & health matrix across all existing CinePulse sources
+  app.get('/api/providers/inventory', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    const providers = CINEPULSE_PROVIDER_INVENTORY.map((provider) => {
+      const matchedStats = provider.healthHosts
+        .map((host) => {
+          const st = streamBrainHostStats.get(host.toLowerCase());
+          return st ? { host, ...st } : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => Boolean(x));
+      const totalOk = matchedStats.reduce((sum, x) => sum + (x.ok || 0), 0);
+      const totalFail = matchedStats.reduce((sum, x) => sum + (x.fail || 0), 0);
+      const lastCheckedAt = matchedStats.reduce((mx, x) => Math.max(mx, x.lastCheckedAt || 0), 0);
+      const avgLatencyMs = matchedStats.length
+        ? Math.round(matchedStats.reduce((sum, x) => sum + (x.avgLatencyMs || 0), 0) / matchedStats.length)
+        : null;
+      return {
+        ...provider,
+        liveHealth: {
+          okCount: totalOk,
+          failCount: totalFail,
+          avgLatencyMs,
+          lastCheckedAt: lastCheckedAt > 0 ? lastCheckedAt : null,
+          blocked: matchedStats.some((x) => x.blocked),
+        },
+      };
+    });
+    res.json({
+      ok: true,
+      count: providers.length,
+      catalogRevision: sharedState.catalogRevision,
+      buildNumber: sharedState.appRelease.buildNumber,
+      version: sharedState.appRelease.version,
+      providers,
       timestamp: Date.now(),
     });
   });

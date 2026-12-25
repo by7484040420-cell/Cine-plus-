@@ -115,6 +115,7 @@ import {
   setSavedDesktopMode,
   setSeenAppBuild,
   setSharedCustomDomain,
+  syncCatalogRevisionCache,
   showNativeAdmobInterstitial,
   syncNativeAdmobAppOpenId,
   syncNativeAdmobInterstitialId,
@@ -832,6 +833,7 @@ export default function App() {
   const autoOtaAttemptedHashRef = useRef<string>('');
   const lastOtaAttemptTimeRef = useRef<number>(0);
   const seenCatalogRevisionRef = useRef<number>(0);
+  const sharedCatalogEtagRef = useRef<string>('');
 
   const openAdminPanel = useCallback((section: AdminSection = 'editor') => {
     setAdminReqSection({ section, nonce: Date.now() });
@@ -867,11 +869,19 @@ export default function App() {
 
   const syncSharedFromServer = useCallback(async () => {
     try {
+      const headers: Record<string, string> = {};
+      if (sharedCatalogEtagRef.current) {
+        headers['If-None-Match'] = sharedCatalogEtagRef.current;
+      }
       const res = await fetch(apiUrl('/api/catalog/shared'), {
-        cache: 'no-store',
+        cache: 'no-cache',
+        headers,
         signal: AbortSignal.timeout(12000),
       });
+      if (res.status === 304) return;
       if (!res.ok) return;
+      const nextEtag = res.headers.get('etag');
+      if (nextEtag) sharedCatalogEtagRef.current = nextEtag;
       const data = (await res.json()) as {
         items?: VideoItem[];
         deletedIds?: string[];
@@ -884,9 +894,11 @@ export default function App() {
         mergeSharedCatalogItems(data.items ?? [], data.deletedIds);
       }
       if (typeof data.catalogRevision === 'number' && data.catalogRevision > 0) {
+        const revisionBumped = syncCatalogRevisionCache(data.catalogRevision);
         if (
-          seenCatalogRevisionRef.current > 0 &&
-          data.catalogRevision > seenCatalogRevisionRef.current
+          (seenCatalogRevisionRef.current > 0 &&
+            data.catalogRevision > seenCatalogRevisionRef.current) ||
+          revisionBumped
         ) {
           setLiveSyncNotice('New movies & channels synced automatically!');
           window.setTimeout(() => setLiveSyncNotice(null), 4500);

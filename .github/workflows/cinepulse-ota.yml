@@ -29,7 +29,7 @@ jobs:
 
       - name: Install dependencies & build web bundle
         env:
-          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || '' }}
+          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app' }}
         run: |
           npm install --no-audit --no-fund
           npm run build
@@ -38,7 +38,7 @@ jobs:
         env:
           BUILD_NUM: ${{ github.run_number }}
           SHORT_SHA: ${{ github.sha }}
-          SERVER_URL: ${{ vars.CINEPULSE_SERVER_URL || '' }}
+          SERVER_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app' }}
         run: |
           node -e '
             const fs = require("fs");
@@ -61,7 +61,7 @@ jobs:
             const { execSync } = require("child_process");
             let commitCount = 0;
             try { commitCount = Number(execSync("git rev-list --count HEAD").toString().trim()) || 0; } catch {}
-            const runNum = Math.max(339, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
+            const runNum = Math.max(346, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
             const sha = String(process.env.SHORT_SHA || "").slice(0, 7);
             const apiOrigin = String(process.env.SERVER_URL || "").trim().replace(/\/+$/, "");
             const manifest = {
@@ -121,7 +121,7 @@ jobs:
             if (!serverOrigin) process.exit(0);
             const url = serverOrigin + "/api/github/webhook";
             const repo = process.env.REPO_NAME;
-            const buildNum = Math.max(339, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
+            const buildNum = Math.max(346, (commitCount > 0 ? commitCount : Number(process.env.BUILD_NUM || 1)) + 250);
             fetch(url, {
               method: "POST",
               headers: { "Content-Type": "application/json" },

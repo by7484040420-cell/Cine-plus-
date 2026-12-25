@@ -97,6 +97,7 @@ import {
 } from '../utils/brandSanitizer.ts';
 import { derivePrimaryPosterUrl, getRealPosterResolveUrl } from '../utils/posterFallback.ts';
 import { parseEmbedInput } from '../utils/embedParser.ts';
+import { extractApiStreamPath, isRemuxEligibleStreamUrl } from '../utils/providerRegistry.ts';
 import {
   downloadToPhoneFiles,
   getOfflinePlaybackBlobUrl,
@@ -2275,12 +2276,14 @@ export function TheaterPlayer({
       }
       // Step 1c: Many VegaMovies/FilmyFly/HDHub4u streams are H.264/HEVC inside MKV labeled video/webm, which Chrome/Android WebView rejects.
       // Automatically retry once through our live fragmented MP4 + AAC remuxer when cloud backend is reachable!
+      const remuxApiPath = extractApiStreamPath(activeServer.embedUrl);
       if (
         isCloudBackendHealthy() &&
         (!proxyFallbackUrl || !proxyFallbackUrl.includes('/api/stream/remux')) &&
-        /^\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i.test(activeServer.embedUrl)
+        remuxApiPath &&
+        isRemuxEligibleStreamUrl(remuxApiPath)
       ) {
-        setProxyFallbackUrl(apiUrl(`/api/stream/remux?src=${encodeURIComponent(activeServer.embedUrl)}`));
+        setProxyFallbackUrl(apiUrl(`/api/stream/remux?src=${encodeURIComponent(remuxApiPath)}`));
         setFallbackNotice('Converting MKV stream to browser-ready MP4 automatically...');
         return;
       }

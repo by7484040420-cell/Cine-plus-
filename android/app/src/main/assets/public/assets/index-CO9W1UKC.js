@@ -222,8 +222,9 @@ function isHindiCinemaVideo(item) {
 	if (cat === "Live Cricket" || cat === "Live News" || cat === "Cricket News" || cat === "TV Shows" || cat === "Hindi Songs" || cat === "Bhojpuri Songs" || cat === "Study & Live" || cat === "World Live TV") return true;
 	if (NON_HINDI_JUNK_TITLE_RE.test(title) || NON_MOVIE_CLIP_RE.test(title)) return false;
 	if (item.isCustom || item.id.startsWith("custom-")) return true;
+	const serverLabels = Array.isArray(item.servers) ? item.servers.map((s) => s?.label || "").join(" ") : "";
 	const hay = `${title} ${item.description ?? ""} ${item.channel ?? ""}`;
-	const hasHindi = HINDI_INDICATOR_RE.test(hay);
+	const hasHindi = HINDI_INDICATOR_RE.test(hay) || /\b(?:HI|HIN)\b/.test(serverLabels);
 	if (HARD_NON_HINDI_ONLY_RE.test(hay)) return false;
 	if (CJK_SCRIPT_RE.test(title) && !hasHindi) return false;
 	if (NON_HINDI_LANGUAGE_RE.test(hay) && !hasHindi) return false;
@@ -472,12 +473,16 @@ function estimateHourlyMbLabel(height, bitrateBps, codecText) {
 	return `${codec === "AV1" || codec === "VP9" || codec === "HEVC" ? `${codec} · ` : ""}~${mbPerHour} MB/hr`;
 }
 // src/utils/appRuntime.ts
-var DEFAULT_CLOUD_API_ORIGIN = "https://ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app";
-var PUBLISHED_CLOUD_API_ORIGIN = "https://ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app";
+var DEFAULT_CLOUD_API_ORIGIN = "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app";
+var PUBLISHED_CLOUD_API_ORIGIN = "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app";
 var resolvedHealthyCloudOrigin = "";
 var cloudBackendHealthy = null;
 var resolveCloudOriginPromise = null;
 var LEGACY_CLOUD_API_ORIGINS = /* @__PURE__ */ new Set([
+	"https://ais-pre-vbnmjak2ccbjdzsayddxcu-110169053172.asia-east1.run.app",
+	"https://ais-dev-vbnmjak2ccbjdzsayddxcu-110169053172.asia-east1.run.app",
+	"https://ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app",
+	"https://ais-dev-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app",
 	"https://ais-pre-bkjehg2axax74gf2r2tjcr-110169053172.asia-east1.run.app",
 	"https://ais-pre-ql7nu5bo7ym5hfb43o6bm5-384253300801.asia-northeast1.run.app",
 	"https://ais-pre-co45drzicwaydzauwhhx74-110169053172.asia-east1.run.app",
@@ -493,6 +498,7 @@ var LEGACY_CLOUD_API_ORIGINS = /* @__PURE__ */ new Set([
 	"https://ais-pre-vox5umckjh66eg3glywgwh-384253300801.asia-northeast1.run.app"
 ]);
 var GITHUB_OTA_FALLBACK_MANIFEST = "https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/ota-manifest.json";
+var GITHUB_RUNTIME_CONFIG_URL = "https://raw.githubusercontent.com/by7484040420-cell/Cine-plus-/ota-dist/runtime-config.json";
 function sanitizeOtaManifestUrl(rawUrl) {
 	if (!rawUrl || typeof rawUrl !== "string") return void 0;
 	const trimmed = rawUrl.trim();
@@ -981,6 +987,26 @@ function isCloudBackendHealthy() {
 	if (!isNativeCapacitorApp()) return true;
 	return cloudBackendHealthy === true;
 }
+async function fetchRemoteDiscoveredOrigins() {
+	const discovered = [];
+	const pushValid = (raw) => {
+		if (typeof raw !== "string") return;
+		const norm = normalizeDomainToOrigin(raw);
+		if (norm && /^https:\/\//i.test(norm) && !LEGACY_CLOUD_API_ORIGINS.has(norm) && !discovered.includes(norm)) discovered.push(norm);
+	};
+	const results = await Promise.allSettled([GITHUB_RUNTIME_CONFIG_URL, GITHUB_OTA_FALLBACK_MANIFEST].map((u) => fetch(`${u}?_t=${Date.now()}`, {
+		cache: "no-store",
+		signal: AbortSignal.timeout(4500)
+	}).then((r) => r.ok ? r.json() : null)));
+	for (const res of results) {
+		if (res.status !== "fulfilled" || !res.value || typeof res.value !== "object") continue;
+		const cfg = res.value;
+		pushValid(cfg.apiOrigin);
+		pushValid(cfg.serverUrl);
+		if (Array.isArray(cfg.fallbackApiOrigins)) for (const item of cfg.fallbackApiOrigins) pushValid(item);
+	}
+	return discovered;
+}
 function resolveActiveCloudOrigin() {
 	if (!isNativeCapacitorApp()) {
 		cloudBackendHealthy = true;
@@ -988,19 +1014,21 @@ function resolveActiveCloudOrigin() {
 	}
 	if (resolveCloudOriginPromise) return resolveCloudOriginPromise;
 	const currentFallback = getBackendOrigin();
-	const candidates = Array.from(new Set([
-		"",
-		currentFallback,
-		PUBLISHED_CLOUD_API_ORIGIN,
-		DEFAULT_CLOUD_API_ORIGIN
-	].map((u) => u.trim().replace(/\/+$/, "")).filter((u) => Boolean(u) && !LEGACY_CLOUD_API_ORIGINS.has(u))));
 	resolveCloudOriginPromise = (async () => {
+		const remoteOrigins = await fetchRemoteDiscoveredOrigins().catch(() => []);
+		const candidates = Array.from(new Set([
+			...remoteOrigins,
+			"",
+			currentFallback,
+			PUBLISHED_CLOUD_API_ORIGIN,
+			DEFAULT_CLOUD_API_ORIGIN
+		].map((u) => u.trim().replace(/\/+$/, "")).filter((u) => Boolean(u) && !LEGACY_CLOUD_API_ORIGINS.has(u))));
 		for (const candidate of candidates) if (await probeHealthyCinePulseOrigin(candidate)) {
 			const prev = resolvedHealthyCloudOrigin || currentFallback;
 			resolvedHealthyCloudOrigin = candidate;
 			cloudBackendHealthy = true;
-			if (prev && prev !== candidate) {
-				clearCatalogApiCaches();
+			if (prev !== candidate) {
+				if (prev) clearCatalogApiCaches();
 				try {
 					localStorage.setItem(BACKEND_ORIGIN_STORAGE_KEY, candidate);
 				} catch {}
@@ -1240,7 +1268,7 @@ function getInviteBaseOrigin() {
 	}
 	const saved = getSavedBackendOrigin();
 	if (saved && /^https?:\/\//i.test(saved)) return saved;
-	return getBackendOrigin() || "https://ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app";
+	return getBackendOrigin() || "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app";
 }
 var prewarmedKeys = /* @__PURE__ */ new Set();
 function prewarmStreamForVideo(servers) {
@@ -1500,6 +1528,9 @@ function readApiCache(key) {
 		if (!raw) return null;
 		const parsed = JSON.parse(raw);
 		if (!parsed || typeof parsed.savedAt !== "number" || !parsed.data) return null;
+		if (parsed.schema && parsed.schema !== "v4-sync-1") return null;
+		const activeOrigin = getBackendOrigin();
+		if (parsed.origin && activeOrigin && parsed.origin !== activeOrigin) return null;
 		if (Date.now() - parsed.savedAt > 1728e5) return null;
 		return parsed.data;
 	} catch {
@@ -1510,9 +1541,24 @@ function writeApiCache(key, data) {
 	try {
 		localStorage.setItem(`${API_CACHE_PREFIX}${key}`, JSON.stringify({
 			savedAt: Date.now(),
+			schema: CACHE_SCHEMA_VERSION,
+			origin: getBackendOrigin(),
 			data
 		}));
 	} catch {}
+}
+function syncCatalogRevisionCache(serverRevision) {
+	try {
+		if (!Number.isFinite(serverRevision) || serverRevision <= 0) return false;
+		const prev = Number(localStorage.getItem(LAST_CATALOG_REV_STORAGE_KEY) || "0");
+		if (prev > 0 && serverRevision > prev) {
+			clearCatalogApiCaches();
+			localStorage.setItem(LAST_CATALOG_REV_STORAGE_KEY, String(serverRevision));
+			return true;
+		}
+		if (serverRevision > prev) localStorage.setItem(LAST_CATALOG_REV_STORAGE_KEY, String(serverRevision));
+	} catch {}
+	return false;
 }
 var DESKTOP_MODE_STORAGE_KEY = "openframe_desktop_mode_v3";
 function getNativeBridge() {
@@ -1645,7 +1691,7 @@ function getNativeOtaBuildNumber() {
 	}
 }
 function getInstalledBuildNumber() {
-	return Math.max(339, getNativeOtaBuildNumber());
+	return Math.max(346, getNativeOtaBuildNumber());
 }
 function triggerNativeOtaUpdate(release, onProgress) {
 	const bridge = getNativeBridge();
@@ -1653,15 +1699,19 @@ function triggerNativeOtaUpdate(release, onProgress) {
 		ok: false,
 		message: "Native OTA engine unavailable"
 	});
-	if (release.buildNumber <= getInstalledBuildNumber()) return Promise.resolve({
+	const installedBuild = getInstalledBuildNumber();
+	const hasNewHash = Boolean(release.distHash && release.distHash !== getAppliedDistHash());
+	if (release.buildNumber <= installedBuild && !hasNewHash) return Promise.resolve({
 		ok: true,
 		message: "Already running latest build."
 	});
+	const safeManifestUrl = sanitizeOtaManifestUrl(release.otaManifestUrl);
+	const activeOrigin = resolvedHealthyCloudOrigin || "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app";
 	const rawCandidates = [
-		sanitizeOtaManifestUrl(release.otaManifestUrl) || "",
+		safeManifestUrl || "",
 		GITHUB_OTA_FALLBACK_MANIFEST,
 		apiUrl("/api/ota/manifest"),
-		`${DEFAULT_CLOUD_API_ORIGIN}/api/ota/manifest`
+		`${activeOrigin.replace(/\/+$/, "")}/api/ota/manifest`
 	].filter((u) => Boolean(u) && !/by7484040420-cell\/Ai(?:\/|$)/i.test(u));
 	const manifestCandidates = Array.from(new Set(rawCandidates));
 	const runOnce = (manifestUrl) => new Promise((resolve) => {
@@ -1758,6 +1808,10 @@ function applyViewportMode(_options) {
 		getNativeBridge()?.setDesktopMode?.(true);
 	} catch {}
 }
+var CACHE_SCHEMA_VERSION = "v4-sync-1";
+var CACHE_SCHEMA_STORAGE_KEY = "openframe_cache_schema_v1";
+var LAST_CATALOG_REV_STORAGE_KEY = "openframe_catalog_rev_v1";
+var LAST_API_ORIGIN_STORAGE_KEY = "openframe_last_api_origin_v1";
 var SEEN_BUILD_STORAGE_KEY = "openframe_seen_build_v1";
 var BOOT_BUILD_STORAGE_KEY = "openframe_boot_build_v1";
 function ensureBootCacheCoherence() {
@@ -1766,11 +1820,17 @@ function ensureBootCacheCoherence() {
 		if (savedBackend && LEGACY_CLOUD_API_ORIGINS.has(savedBackend.replace(/\/+$/, ""))) localStorage.removeItem(BACKEND_ORIGIN_STORAGE_KEY);
 		const savedDomain = localStorage.getItem(SHARED_DOMAIN_STORAGE_KEY)?.trim() ?? "";
 		if (savedDomain && LEGACY_CLOUD_API_ORIGINS.has(savedDomain.replace(/\/+$/, ""))) localStorage.removeItem(SHARED_DOMAIN_STORAGE_KEY);
-		if (localStorage.getItem(BOOT_BUILD_STORAGE_KEY) !== String(339)) {
+		const prev = localStorage.getItem(BOOT_BUILD_STORAGE_KEY);
+		const prevSchema = localStorage.getItem(CACHE_SCHEMA_STORAGE_KEY);
+		const prevOrigin = localStorage.getItem(LAST_API_ORIGIN_STORAGE_KEY);
+		const curOrigin = getBackendOrigin();
+		if (prev !== String(346) || prevSchema !== "v4-sync-1" || prevOrigin && curOrigin && prevOrigin !== curOrigin) {
 			clearCatalogApiCaches();
 			localStorage.removeItem(APPLIED_DIST_HASH_KEY);
-			localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(339));
-			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(339));
+			localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(346));
+			localStorage.setItem(BOOT_BUILD_STORAGE_KEY, String(346));
+			localStorage.setItem(CACHE_SCHEMA_STORAGE_KEY, CACHE_SCHEMA_VERSION);
+			if (curOrigin) localStorage.setItem(LAST_API_ORIGIN_STORAGE_KEY, curOrigin);
 			if (typeof window !== "undefined" && "caches" in window) caches.keys().then((names) => Promise.all(names.filter((n) => n.includes("openframe") || n.includes("workbox")).map((n) => caches.delete(n).catch(() => false)))).catch(() => {});
 		}
 	} catch {}
@@ -1778,14 +1838,14 @@ function ensureBootCacheCoherence() {
 function getSeenAppBuild() {
 	try {
 		const raw = Number(localStorage.getItem(SEEN_BUILD_STORAGE_KEY) || "0");
-		return Math.max(339, Number.isFinite(raw) ? raw : 0);
+		return Math.max(346, Number.isFinite(raw) ? raw : 0);
 	} catch {
-		return 339;
+		return 346;
 	}
 }
 function setSeenAppBuild(buildNumber) {
 	try {
-		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(339, buildNumber)));
+		localStorage.setItem(SEEN_BUILD_STORAGE_KEY, String(Math.max(346, buildNumber)));
 	} catch {}
 }
 function getAppliedDistHash() {
@@ -3101,7 +3161,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 			active = false;
 		};
 	}, []);
-	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.339");
+	const [relVersion, setRelVersion] = import_react.useState(currentRelease?.version || "3.3.346");
 	const [relTitle, setRelTitle] = import_react.useState("New Movies, TV Shows & Features Update");
 	const [relNotes, setRelNotes] = import_react.useState("New movies, live TV shows (Bigg Boss, Kapil Comedy, CID), and app enhancements are live!");
 	const [relApkUrl, setRelApkUrl] = import_react.useState(currentRelease?.apkUrl || "");
@@ -3557,7 +3617,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
-					version: relVersion.trim() || "3.3.339",
+					version: relVersion.trim() || "3.3.346",
 					title: relTitle.trim(),
 					notes: relNotes.trim(),
 					apkUrl: relApkUrl.trim() || void 0,
@@ -5186,7 +5246,7 @@ function AdminPanel({ videos, currentRelease, adConfig, domainConfig, requestedS
 									className: "text-emerald-400 font-semibold",
 									children: [
 										"v",
-										currentRelease?.version || "3.3.339",
+										currentRelease?.version || "3.3.346",
 										" (#",
 										currentRelease?.buildNumber || 200,
 										")"
@@ -6615,6 +6675,11 @@ async function fetchDownloadQualityOptions(video) {
 		if (primaryUrl) qs.set("url", primaryUrl);
 		qs.set("title", cleanTitle);
 		if (video.category) qs.set("category", video.category);
+		if (video.year) qs.set("year", String(video.year));
+		const imdbHint = video.imdbId || video.id.match(/^(?:hp4u|tp|imdb)-(tt\d{6,10})/i)?.[1] || video.servers.map((s) => `${s.embedUrl || ""} ${s.sourceUrl || ""}`.match(/\b(tt\d{6,10})\b/i)?.[1]).find(Boolean);
+		const tmdbHint = video.tmdbId || video.id.match(/^n27-(\d{2,10})$/i)?.[1] || video.servers.map((s) => s.embedUrl?.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1]).find(Boolean);
+		if (imdbHint) qs.set("imdbId", imdbHint.toLowerCase());
+		if (tmdbHint) qs.set("tmdbId", tmdbHint);
 		if (video.servers.length > 0) qs.set("servers", JSON.stringify(video.servers.slice(0, 6).map((s) => ({
 			embedUrl: s.embedUrl,
 			sourceUrl: s.sourceUrl,
@@ -6698,6 +6763,9 @@ async function resolveVideoDownload(params) {
 		if (primaryUrl) qs.set("url", primaryUrl);
 		qs.set("title", cleanTitle);
 		if (params.category) qs.set("category", params.category);
+		if (params.year) qs.set("year", String(params.year));
+		if (params.imdbId) qs.set("imdbId", params.imdbId.toLowerCase());
+		if (params.tmdbId) qs.set("tmdbId", params.tmdbId);
 		const res = await fetch(apiUrl(`/api/media/download-resolve?${qs.toString()}`), { signal: AbortSignal.timeout(12e3) });
 		if (!res.ok) return {
 			downloadable: false,
@@ -6965,6 +7033,7 @@ function DownloadQualityModal({ video, onClose, onOfflineVaultChanged }) {
 	const [lastDownloadOption, setLastDownloadOption] = import_react.useState(null);
 	const [progress, setProgress] = import_react.useState(null);
 	const [offlineSaved, setOfflineSaved] = import_react.useState(false);
+	const [copiedId, setCopiedId] = import_react.useState(null);
 	import_react.useEffect(() => {
 		if (!video) return;
 		let cancelled = false;
@@ -7161,7 +7230,7 @@ function DownloadQualityModal({ video, onClose, onOfflineVaultChanged }) {
 								})]
 							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "flex items-center gap-2 shrink-0",
-								children: opt.isExternalMirror ? /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+								children: opt.isExternalMirror ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("a", {
 									href: opt.directUrl,
 									target: "_blank",
 									rel: "noopener noreferrer",
@@ -7170,7 +7239,26 @@ function DownloadQualityModal({ video, onClose, onOfflineVaultChanged }) {
 										className: "h-3.5 w-3.5",
 										"aria-hidden": "true"
 									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Download Link" })]
-								}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => {
+										copyTextSafe(opt.directUrl).then((ok) => {
+											if (ok) {
+												setCopiedId(opt.id);
+												window.setTimeout(() => setCopiedId((prev) => prev === opt.id ? null : prev), 2e3);
+											}
+										});
+									},
+									title: "Copy download link",
+									className: "cp-btn-glass inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-zinc-200 whitespace-nowrap",
+									children: [copiedId === opt.id ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, {
+										className: "h-3.5 w-3.5 text-emerald-400",
+										"aria-hidden": "true"
+									}) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, {
+										className: "h-3.5 w-3.5",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: copiedId === opt.id ? "Copied" : "Copy" })]
+								})] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
 									disabled: Boolean(activeOptionId),
 									onClick: () => void handleDownloadChoice(opt, "phone"),
@@ -9104,21 +9192,35 @@ function isInvalidOrSelfEmbedUrl(rawUrl) {
 	return false;
 }
 function prepareEmbedUrl(rawUrl, autoplay, muted) {
+	const lower = (rawUrl || "").toLowerCase();
+	const isDailymotion = lower.includes("dailymotion.com");
+	const isVimeo = lower.includes("vimeo.com");
+	const isArchive = lower.includes("archive.org");
+	const isVidLink = lower.includes("vidlink.pro");
+	const isVidSrc = /vidsrc\.|hnembed\.cc|autoembed\.me|2embed\./i.test(lower);
+	const isPeerTube = /\/videos\/embed\//i.test(lower);
 	try {
 		const parsed = new URL(rawUrl);
 		if (autoplay) {
-			parsed.searchParams.set("autoplay", "1");
-			parsed.searchParams.set("autoPlay", "true");
-			parsed.searchParams.set("play", "1");
-			parsed.searchParams.set("playsinline", "1");
-		}
-		parsed.searchParams.set("mute", muted ? "1" : "0");
-		parsed.searchParams.set("muted", muted ? "1" : "0");
+			if (isVidLink) parsed.searchParams.set("autoplay", "true");
+			else parsed.searchParams.set("autoplay", "1");
+			if (isDailymotion || isVimeo || isArchive || isPeerTube || isVidSrc) parsed.searchParams.set("playsinline", "1");
+			if (isPeerTube) {
+				parsed.searchParams.set("autoplay", "1");
+				parsed.searchParams.set("peertubeLink", "0");
+			}
+			if (isDailymotion) {
+				parsed.searchParams.set("queue-enable", "false");
+				parsed.searchParams.set("ui-start-screen-info", "false");
+				parsed.searchParams.set("mute", muted ? "1" : "0");
+			} else if (isVimeo || isPeerTube) parsed.searchParams.set("muted", muted ? "1" : "0");
+		} else if (isDailymotion) parsed.searchParams.set("mute", muted ? "1" : "0");
 		return parsed.toString();
 	} catch {
+		if (!autoplay) return rawUrl;
 		const sep = rawUrl.includes("?") ? "&" : "?";
-		const soundQs = `mute=${muted ? "1" : "0"}&muted=${muted ? "1" : "0"}`;
-		return `${rawUrl}${sep}${autoplay ? `autoplay=1&autoPlay=true&play=1&playsinline=1&${soundQs}` : soundQs}`;
+		if (isDailymotion) return `${rawUrl}${sep}autoplay=1&playsinline=1&mute=${muted ? "1" : "0"}`;
+		return `${rawUrl}${sep}autoplay=${isVidLink ? "true" : "1"}`;
 	}
 }
 function CleanCinemaFrame({ embedUrl, title, category = "", duration = "", posterUrl, dataSaver = false, compact = false, autoStart = false, embedBlocked = false, resolvingMirror = false, isFullDisplay = false, controlsVisible = true, fillCover = false, hideNativeOverlay = false, disableNativeOverlay = false, systemPipActive = false, onRevealControls, onToggleFullDisplay, onToggleFillCover, onSwitchMirror, onAutoBlocked, onFrameMount, volumePercent = 100, muted = false, sportsSelectedStreamIndex = null, sportsQualityMode = "auto", sportsAudioLang = "auto", onSportsStreamsUpdate, onSportsQualitiesUpdate }) {
@@ -15793,6 +15895,327 @@ function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1, onCom
 		]
 	});
 }
+// src/utils/providerRegistry.ts
+/**
+* Single centralized registry of ALL existing CinePulse movie & video providers
+* extracted directly from server.ts and src/utils/embedParser.ts.
+* No invented providers, no fabricated URLs.
+*/
+var CINEPULSE_PROVIDER_INVENTORY = [
+	{
+		id: "hdplay4u",
+		name: "HDPlay4u",
+		endpoints: [
+			"/api/hdplay/catalog",
+			"/api/stream/hdplay/:key",
+			"/hdplay-api (APK loopback)"
+		],
+		searchMechanism: "GET /api/hdplay/catalog?q=&cat=&year=&page= (A-Z master index + live /api/search.php)",
+		movieIdentityMechanism: "IMDb ID (tt...) + normalized title/year slug",
+		playbackUrlMechanism: "Direct HLS manifest proxy (/api/stream/hdplay/:imdb.m3u8) with iframe fallback",
+		playbackKind: "mixed",
+		formats: [
+			"HLS",
+			"MP4",
+			"Iframe"
+		],
+		androidCompatibility: "native_supported",
+		authorizationRequirements: "None for public catalog; rotating domain discovery via server.ts",
+		errorHandling: "Domain rotation + local 127.0.0.1 loopback proxy in APK + backup IMDb mirror switch",
+		healthHosts: [
+			"hdplay4u.net",
+			"hdplay4u.cc",
+			"hdplay4u.org"
+		]
+	},
+	{
+		id: "vegamovies",
+		name: "VegaMovies",
+		endpoints: [
+			"/api/vegamovies/catalog",
+			"/api/vegamovies/resolve",
+			"/api/vegamovies/stream",
+			"/api/vega/poster"
+		],
+		searchMechanism: "Master index + paginated catalog scraper with fuzzy title matching",
+		movieIdentityMechanism: "Post slug + normalized title + release year",
+		playbackUrlMechanism: "Proxied HTTP Range stream (/api/vegamovies/stream) with /api/stream/remux MP4 fallback",
+		playbackKind: "direct_video",
+		formats: [
+			"MP4",
+			"MKV",
+			"WebM"
+		],
+		androidCompatibility: "remux_fallback",
+		authorizationRequirements: "Rotating domain auto-discovery; third-party links subject to provider uptime",
+		errorHandling: "EBML/MKV MIME normalization + live ffmpeg fragmented-MP4 remux + Range 206 support",
+		healthHosts: ["vegamovies29.co.in"]
+	},
+	{
+		id: "filmyfly",
+		name: "FilmyFly",
+		endpoints: [
+			"/api/filmyfly/catalog",
+			"/api/filmyfly/resolve",
+			"/api/filmyfly/stream"
+		],
+		searchMechanism: "Redirector API domain discovery + A-Z catalog index & search",
+		movieIdentityMechanism: "Post path/slug + title + year",
+		playbackUrlMechanism: "Proxied HTTP Range stream (/api/filmyfly/stream) with /api/stream/remux MP4 fallback",
+		playbackKind: "direct_video",
+		formats: [
+			"MP4",
+			"MKV",
+			"WebM"
+		],
+		androidCompatibility: "remux_fallback",
+		authorizationRequirements: "Redirector API domain lookup; no user login required",
+		errorHandling: "Proper Matroska MIME header + X-CinePulse-Container header + ffmpeg remux fallback",
+		healthHosts: ["www.filmyfly.gifts"]
+	},
+	{
+		id: "hdhub4u",
+		name: "HDHub4u",
+		endpoints: [
+			"/api/hdhub4u/catalog",
+			"/api/hdhub4u/resolve",
+			"/api/hdhub4u/stream"
+		],
+		searchMechanism: "Live-beacon rotating domain index + paginated movie/series search",
+		movieIdentityMechanism: "Post slug + normalized title + year",
+		playbackUrlMechanism: "Proxied HTTP Range stream (/api/hdhub4u/stream) with /api/stream/remux MP4 fallback",
+		playbackKind: "direct_video",
+		formats: [
+			"MP4",
+			"MKV",
+			"WebM"
+		],
+		androidCompatibility: "remux_fallback",
+		authorizationRequirements: "Rotating domain beacon discovery; external CDN availability varies",
+		errorHandling: "Accept-Ranges/206 pass-through + remux fallback + alternate mirror advance",
+		healthHosts: ["hdhub4u.tv", "hdhub4u.cl"]
+	},
+	{
+		id: "redflix",
+		name: "RedFlix",
+		endpoints: ["/api/redflix/catalog"],
+		searchMechanism: "Catalog endpoint with title lookup and IMDb ID resolution",
+		movieIdentityMechanism: "IMDb ID resolved by URL or title lookup",
+		playbackUrlMechanism: "Maps resolved IMDb ID to authorized embed mirrors",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		androidCompatibility: "provider_dependent",
+		authorizationRequirements: "External embed provider terms apply",
+		errorHandling: "Skips dead/sandbox-blocking hosts and rotates across IMDb mirrors",
+		healthHosts: ["redflix"]
+	},
+	{
+		id: "net27",
+		name: "Net27",
+		endpoints: ["/api/net27/catalog"],
+		searchMechanism: "Catalog endpoint with TMDB ID resolution by title",
+		movieIdentityMechanism: "TMDB ID + movie/series flag",
+		playbackUrlMechanism: "Maps resolved TMDB/IMDb ID to compatible embed mirrors",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		androidCompatibility: "provider_dependent",
+		authorizationRequirements: "TMDB_API_KEY improves metadata resolution when configured on server",
+		errorHandling: "Graceful fallback when metadata key or upstream page is unavailable",
+		healthHosts: ["net27"]
+	},
+	{
+		id: "multimovies",
+		name: "MultiMovies",
+		endpoints: ["/api/multimovies/catalog", "/api/multimovies/resolve"],
+		searchMechanism: "Title/category catalog search + resolve endpoint",
+		movieIdentityMechanism: "Post URL + normalized title + year",
+		playbackUrlMechanism: "Resolved iframe embed URLs",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		androidCompatibility: "provider_dependent",
+		authorizationRequirements: "External provider uptime & embedding policy",
+		errorHandling: "Multi-mirror fallback and SmartBrain failure classification",
+		healthHosts: ["multimovies"]
+	},
+	{
+		id: "cinemeta",
+		name: "Cinemeta / IMDb Catalog",
+		endpoints: [
+			"/api/cinemeta/catalog",
+			"/api/movie/details",
+			"/api/poster/resolve"
+		],
+		searchMechanism: "Genre/year/type catalog query & IMDb metadata enrichment",
+		movieIdentityMechanism: "Canonical IMDb ID (tt...)",
+		playbackUrlMechanism: "Metadata provider only; links playback to verified movie mirrors",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		androidCompatibility: "webview_supported",
+		authorizationRequirements: "Public metadata catalog; optional OMDB_API_KEY / TMDB_API_KEY enrichment",
+		errorHandling: "Cached metadata with fallback poster resolution",
+		healthHosts: ["image.tmdb.org", "www.omdbapi.com"]
+	},
+	{
+		id: "framextv_arrowtv",
+		name: "FrameXTV & ArrowTV",
+		endpoints: ["/api/movies/framex-arrow"],
+		searchMechanism: "Rotating domain catalog sync & IMDb embed construction",
+		movieIdentityMechanism: "IMDb ID (tt...) + movie/tv season/episode",
+		playbackUrlMechanism: "https://framextv.app/embed/... and https://arrowtv.net/embed/...",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		androidCompatibility: "provider_dependent",
+		authorizationRequirements: "External embed provider uptime & WebView policy",
+		errorHandling: "Domain auto-rotation + SmartBrain host health ranking",
+		healthHosts: ["framextv.app", "arrowtv.net"]
+	},
+	{
+		id: "embed_mirrors",
+		name: "IMDb Embed Mirrors (CineLite, VidPrime, VidSrc, AutoEmbed, 2Embed, VidLink, VidCore, VAPlayer, 1Tube, HNEmbed, Vidaraa)",
+		endpoints: [
+			"/api/stream/resolve",
+			"/api/stream/probe-mirror",
+			"/api/stream/vidaraa/:id"
+		],
+		searchMechanism: "Direct IMDb/TMDb ID mapping (no free-text scrape required)",
+		movieIdentityMechanism: "Canonical IMDb ID (tt...) or TMDB ID + season/episode",
+		playbackUrlMechanism: "Parameterized iframe embed URLs + Vidaraa HLS proxy",
+		playbackKind: "mixed",
+		formats: ["HLS", "Iframe"],
+		androidCompatibility: "provider_dependent",
+		authorizationRequirements: "Third-party embedding policies apply; never bypasses DRM/auth",
+		errorHandling: "Dead-host blocklist + SmartBrain host latency/success ranking + automatic mirror switch",
+		healthHosts: [
+			"embed.cinelite.st",
+			"embed.cinelite.wtf",
+			"vidprime.top",
+			"vidsrc.to",
+			"vidsrc.sh",
+			"autoembed.me",
+			"www.2embed.cc",
+			"vidlink.pro",
+			"vidcore.io",
+			"vaplayer.ru",
+			"www.1tube.org",
+			"hnembed.cc"
+		]
+	},
+	{
+		id: "archive_org",
+		name: "Internet Archive",
+		endpoints: ["/api/archive/movies", "/api/dub/archive-srt"],
+		searchMechanism: "Public Archive.org JSON search API",
+		movieIdentityMechanism: "Archive.org item identifier",
+		playbackUrlMechanism: "Direct MP4/WebM HTTPS streams + SRT subtitles",
+		playbackKind: "direct_video",
+		formats: ["MP4", "WebM"],
+		androidCompatibility: "native_supported",
+		authorizationRequirements: "Public domain / Creative Commons open media",
+		errorHandling: "Direct proxy fallback if CORS blocks browser playback",
+		healthHosts: ["archive.org"]
+	},
+	{
+		id: "dailymotion",
+		name: "Dailymotion",
+		endpoints: ["/api/free-movies", "/api/stream/dm-hls/:id"],
+		searchMechanism: "Dailymotion API query + server/APK HLS manifest resolver",
+		movieIdentityMechanism: "Dailymotion video ID",
+		playbackUrlMechanism: "Direct adaptive HLS (.m3u8) via /api/stream/dm-hls/:id or iframe fallback",
+		playbackKind: "hls",
+		formats: ["HLS", "Iframe"],
+		androidCompatibility: "native_supported",
+		authorizationRequirements: "Public Dailymotion videos; respects geo/auth restrictions",
+		errorHandling: "Local 127.0.0.1 APK HLS proxy + cloud proxy fallback + Data Saver cap",
+		healthHosts: ["api.dailymotion.com", "www.dailymotion.com"]
+	},
+	{
+		id: "peertube",
+		name: "PeerTube",
+		endpoints: ["/api/peertube/videos"],
+		searchMechanism: "Federated PeerTube REST API search",
+		movieIdentityMechanism: "Instance host + video UUID",
+		playbackUrlMechanism: "Direct HLS/MP4 stream URLs from PeerTube metadata",
+		playbackKind: "mixed",
+		formats: [
+			"HLS",
+			"MP4",
+			"WebM"
+		],
+		androidCompatibility: "native_supported",
+		authorizationRequirements: "Open federated video instances",
+		errorHandling: "Client fallback query + direct proxy retry",
+		healthHosts: ["peertube"]
+	},
+	{
+		id: "youtube",
+		name: "YouTube (No-Cookie / Native WebView)",
+		endpoints: [
+			"/api/movies/catalog",
+			"/api/tv-shows",
+			"/api/study",
+			"/api/music/songs"
+		],
+		searchMechanism: "YouTube discovery via server endpoints",
+		movieIdentityMechanism: "11-character YouTube video ID",
+		playbackUrlMechanism: "youtube-nocookie.com embed on web; docked native WebView engine in APK",
+		playbackKind: "iframe",
+		formats: ["Iframe"],
+		androidCompatibility: "webview_supported",
+		authorizationRequirements: "Respects YouTube embeddable flag & terms of service",
+		errorHandling: "Native WebView theater fallback on Android APK",
+		healthHosts: ["www.youtube.com", "www.youtube-nocookie.com"]
+	}
+];
+var REMUX_SUPPORTED_PATH_RE = /\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i;
+function extractApiStreamPath(rawUrl) {
+	if (!rawUrl) return null;
+	const trimmed = rawUrl.trim();
+	if (trimmed.startsWith("/api/")) return trimmed;
+	try {
+		const parsed = new URL(trimmed);
+		if (parsed.pathname.startsWith("/api/")) return `${parsed.pathname}${parsed.search}`;
+	} catch {
+		return null;
+	}
+	return null;
+}
+function isRemuxEligibleStreamUrl(rawUrl) {
+	const apiPath = extractApiStreamPath(rawUrl);
+	if (!apiPath) return false;
+	return REMUX_SUPPORTED_PATH_RE.test(apiPath);
+}
+function identifyProviderId(server) {
+	const url = (server.embedUrl || "").toLowerCase();
+	const combined = `${(server.sourceHost || "").toLowerCase()} ${url}`;
+	if (/\/api\/stream\/hdplay\/|hdplay4u\./.test(combined)) return "hdplay4u";
+	if (/\/api\/vegamovies\/|vegamovies/.test(combined)) return "vegamovies";
+	if (/\/api\/filmyfly\/|filmyfly/.test(combined)) return "filmyfly";
+	if (/\/api\/hdhub4u\/|hdhub4u/.test(combined)) return "hdhub4u";
+	if (/redflix/.test(combined)) return "redflix";
+	if (/net27/.test(combined)) return "net27";
+	if (/multimovies/.test(combined)) return "multimovies";
+	if (/framextv\.|arrowtv\./.test(combined)) return "framextv_arrowtv";
+	if (/archive\.org/.test(combined)) return "archive_org";
+	if (/\/api\/stream\/dm-hls\/|dailymotion/.test(combined)) return "dailymotion";
+	if (/peertube/.test(combined)) return "peertube";
+	if (/youtube\.|youtube-nocookie\.|youtu\.be/.test(combined)) return "youtube";
+	if (/cinelite|vidprime|vidsrc|autoembed|2embed|vidlink|vidcore|vaplayer|1tube|hnembed|vidaraa/.test(combined)) return "embed_mirrors";
+	return "unknown";
+}
+CINEPULSE_PROVIDER_INVENTORY.map((entry) => ({
+	providerId: entry.id,
+	matchesServer: (server) => identifyProviderId(server) === entry.id,
+	normalizePlaybackUrl: (server, resolveUrl) => resolveUrl(server.embedUrl),
+	supportsDirectSeek: (server) => server.kind === "video",
+	supportsRemuxFallback: (server) => server.kind === "video" && isRemuxEligibleStreamUrl(server.embedUrl),
+	formatLabel: (server) => {
+		if (server.kind === "iframe") return "Embedded Player";
+		if (/\.m3u8(\?|$)|\/api\/stream\/(hdplay|dm-hls|vidaraa)\//i.test(server.embedUrl)) return "HLS Adaptive";
+		if (/\.webm(\?|$)/i.test(server.embedUrl)) return "WebM Direct";
+		if (/\.mkv(\?|$)/i.test(server.embedUrl)) return "MKV (Remux Capable)";
+		return "MP4 Direct";
+	}
+}));
 // src/utils/watchHistory.ts
 var WATCH_HISTORY_STORAGE_KEY = "openframe_history_v1";
 var MAX_HISTORY_ENTRIES = 16;
@@ -16138,15 +16561,15 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 	const allServers = import_react.useMemo(() => {
 		const baseList = sanitizeEmbedServers([...video.servers, ...resolvedServers], video.imdbId);
 		if (!isLiveSportsMatch && baseList.length < 6) {
-			const imdbCandidate = (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) ? video.imdbId.trim().toLowerCase() : "") || [...video.servers, ...resolvedServers].map((s) => `${s.embedUrl || ""} ${s.sourceUrl || ""}`.match(/\b(tt\d{6,10})\b/i)?.[1]).find(Boolean)?.toLowerCase() || "";
+			const imdbCandidate = (video.imdbId && /^tt\d{6,10}$/i.test(video.imdbId.trim()) ? video.imdbId.trim().toLowerCase() : "") || (movieDetails?.imdbId && /^tt\d{6,10}$/i.test(movieDetails.imdbId.trim()) ? movieDetails.imdbId.trim().toLowerCase() : "") || [...video.servers, ...resolvedServers].map((s) => `${s.embedUrl || ""} ${s.sourceUrl || ""}`.match(/\b(tt\d{6,10})\b/i)?.[1]).find(Boolean)?.toLowerCase() || "";
 			const isSeriesItem = (video.category || "").toLowerCase() === "series";
 			const hasDirectNonApi = baseList.some((s) => s.embedUrl && !/^\/api\//i.test(s.embedUrl));
 			const includeHdPlay = baseList.some((s) => /hdplay4u\.(?:net|tv)/i.test(s.embedUrl || "")) || !hasDirectNonApi;
 			if (imdbCandidate) baseList.push(...buildVerifiedMovieMirrors(imdbCandidate, isSeriesItem, "1", "1", includeHdPlay));
-			const tmdbId = video.tmdbId || video.id.match(/^n27-(\d{2,10})$/i)?.[1] || video.description?.match(/TMDB\s*#(\d{2,10})\b/i)?.[1] || baseList.map((s) => s.embedUrl?.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1]).find(Boolean) || "";
+			const tmdbId = video.tmdbId || movieDetails?.tmdbId || video.id.match(/^n27-(\d{2,10})$/i)?.[1] || video.description?.match(/TMDB\s*#(\d{2,10})\b/i)?.[1] || baseList.map((s) => s.embedUrl?.match(/\/(?:embed\/)?(?:movie|tv)\/(?:tmdb\/)?(\d{2,10})\b/i)?.[1]).find(Boolean) || "";
 			if (tmdbId) baseList.push(...buildVerifiedTmdbMirrors(tmdbId, isSeriesItem));
 		}
-		const cleaned = sanitizeEmbedServers(baseList, video.imdbId);
+		const cleaned = sanitizeEmbedServers(baseList, video.imdbId || movieDetails?.imdbId);
 		const byUrl = /* @__PURE__ */ new Map();
 		for (const s of cleaned) {
 			const prev = byUrl.get(s.embedUrl);
@@ -16188,6 +16611,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		video.category,
 		video.id,
 		video.description,
+		movieDetails,
 		resolvedServers,
 		isLiveSportsMatch,
 		isFallbackTvServer
@@ -16750,7 +17174,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		const targetVideoTitle = video.title;
 		const saverFlag = isSlowNetworkConnection(initDataSaverRef.current);
 		const caps = getBrowserCodecCapabilities();
-		const extractedImdb = video.imdbId || video.id.match(/^(?:hp4u|tp|imdb)-(tt\d{6,10})/i)?.[1] || (server.embedUrl || server.sourceUrl || "").match(/\b(tt\d{6,10})\b/i)?.[1];
+		const extractedImdb = video.imdbId || movieDetails?.imdbId || video.id.match(/^(?:hp4u|tp|imdb)-(tt\d{6,10})/i)?.[1] || (server.embedUrl || server.sourceUrl || "").match(/\b(tt\d{6,10})\b/i)?.[1];
 		setResolvingMirror(true);
 		const tryHdPlayClientFallback = async (forceSwitch) => {
 			const cleanTitle = normalizeMovieSearchTitle(sanitizeDisplayTitle(targetVideoTitle));
@@ -16782,7 +17206,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			}
 			return true;
 		};
-		const extractedTmdb = video.id.match(/^n27-(\d{2,10})$/i)?.[1] || server.embedUrl.match(/embed\.vidrift\.net\/embed\/(?:movie|tv)\/(\d{2,10})/i)?.[1] || "";
+		const extractedTmdb = video.tmdbId || movieDetails?.tmdbId || video.id.match(/^n27-(\d{2,10})$/i)?.[1] || server.embedUrl.match(/embed\.vidrift\.net\/embed\/(?:movie|tv)\/(\d{2,10})/i)?.[1] || "";
 		try {
 			const params = new URLSearchParams();
 			params.set("url", server.sourceUrl || server.embedUrl);
@@ -16837,7 +17261,8 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			const isAlreadyPlayingVideo = server.kind === "video" && Boolean(videoElRef.current && (videoElRef.current.currentTime > 1 || videoElRef.current.readyState >= 2));
 			const hasLiveHdPlayUpgrade = !/^\/api\/stream\/hdplay\//i.test(server.embedUrl) && (data.directServers ?? []).some((d) => /^\/api\/stream\/hdplay\//i.test(d.embedUrl) && isHindiSafeServer(d) && !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl));
 			const isDeadHdHubFileStream = server.kind === "video" && /^\/api\/hdhub4u\/stream/i.test(server.embedUrl) && Array.isArray(data.directServers) && data.directServers.length > 0 && !data.directServers.some((d) => d.embedUrl === server.embedUrl);
-			if (!isAlreadyPlayingVideo && (forceFindMirrors || hasLiveHdPlayUpgrade || isDeadHdHubFileStream || server.kind === "iframe" && (data.embedAllowed === false || inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)))) {
+			const isUnresolvedManagedProxy = server.kind === "video" && /^\/api\/(?:filmyfly|vegamovies|hdhub4u)\/stream/i.test(server.embedUrl) && (data.directServers ?? []).filter((d) => d.embedUrl !== server.embedUrl && !/^\/api\/filmyfly\/stream/i.test(d.embedUrl) && !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl)).length === 0 && (data.backupServers ?? []).length > 0;
+			if (!isAlreadyPlayingVideo && (forceFindMirrors || hasLiveHdPlayUpgrade || isDeadHdHubFileStream || isUnresolvedManagedProxy || server.kind === "iframe" && (data.embedAllowed === false || inSandbox && isKnownSandboxBlockingEmbed(server.embedUrl)))) {
 				const directPool = (data.directServers ?? []).filter((d) => isHindiSafeServer(d) && d.embedUrl !== server.embedUrl && !autoBlockedIdsRef.current.has(d.id) && !autoBlockedIdsRef.current.has(d.embedUrl));
 				const bestDirect = directPool.find((d) => /^\/api\/stream\/hdplay\//i.test(d.embedUrl)) ?? [...directPool].sort((a, b) => scoreDirectServerForSaver(a, saverFlag) - scoreDirectServerForSaver(b, saverFlag))[0] ?? (freshDirect && freshDirect.embedUrl !== server.embedUrl ? freshDirect : void 0);
 				const blockedHost = (() => {
@@ -16892,8 +17317,11 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		video.title,
 		video.category,
 		video.imdbId,
+		video.tmdbId,
 		video.posterUrl,
 		video.year,
+		movieDetails?.imdbId,
+		movieDetails?.tmdbId,
 		scoreDirectServerForSaver,
 		onRepairMovieItem
 	]);
@@ -16990,9 +17418,10 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		fetch(apiUrl(`/api/movie/details?${params.toString()}`), { signal: AbortSignal.timeout(9e3) }).then((r) => r.ok ? r.json() : null).then((data) => {
 			if (cancelled || !data) return;
 			setMovieDetails(data);
-			if (onRepairMovieItem && (data.rating && !video.rating || data.imdbId && !video.imdbId || data.posterUrl && !video.posterUrl || data.castProfiles && data.castProfiles.length > 0 && !video.castProfiles?.length)) onRepairMovieItem({
+			if (onRepairMovieItem && (data.rating && !video.rating || data.imdbId && !video.imdbId || data.tmdbId && !video.tmdbId || data.posterUrl && !video.posterUrl || data.castProfiles && data.castProfiles.length > 0 && !video.castProfiles?.length)) onRepairMovieItem({
 				...video,
 				imdbId: video.imdbId || data.imdbId,
+				tmdbId: video.tmdbId || data.tmdbId,
 				rating: video.rating || data.rating,
 				votes: video.votes || data.votes,
 				director: video.director || data.director,
@@ -17152,9 +17581,9 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			return;
 		}
 		if (!autoResolveAttemptedRef.current.has(video.id)) {
-			setPlaybackPhase("SOURCE_FAILED");
+			setPlaybackPhase("NEXT_AUTHORIZED_SOURCE");
 			autoResolveAttemptedRef.current.add(video.id);
-			setFallbackNotice("Backup mirrors unavailable — searching for another verified source...");
+			setFallbackNotice("Searching verified mirrors for this title...");
 			runStreamResolver(failedServer, true);
 			return;
 		}
@@ -17226,8 +17655,9 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			setFallbackNotice("Direct CDN blocked cross-origin access — streaming through CinePulse Proxy.");
 			return;
 		}
-		if (isCloudBackendHealthy() && (!proxyFallbackUrl || !proxyFallbackUrl.includes("/api/stream/remux")) && /^\/api\/(?:vegamovies|filmyfly|hdhub4u)\/stream\?/i.test(activeServer.embedUrl)) {
-			setProxyFallbackUrl(apiUrl(`/api/stream/remux?src=${encodeURIComponent(activeServer.embedUrl)}`));
+		const remuxApiPath = extractApiStreamPath(activeServer.embedUrl);
+		if (isCloudBackendHealthy() && (!proxyFallbackUrl || !proxyFallbackUrl.includes("/api/stream/remux")) && remuxApiPath && isRemuxEligibleStreamUrl(remuxApiPath)) {
+			setProxyFallbackUrl(apiUrl(`/api/stream/remux?src=${encodeURIComponent(remuxApiPath)}`));
 			setFallbackNotice("Converting MKV stream to browser-ready MP4 automatically...");
 			return;
 		}
@@ -59986,6 +60416,7 @@ function App() {
 	const autoOtaAttemptedHashRef = import_react.useRef("");
 	const lastOtaAttemptTimeRef = import_react.useRef(0);
 	const seenCatalogRevisionRef = import_react.useRef(0);
+	const sharedCatalogEtagRef = import_react.useRef("");
 	const openAdminPanel = import_react.useCallback((section = "editor") => {
 		setAdminReqSection({
 			section,
@@ -60020,15 +60451,22 @@ function App() {
 	}, []);
 	const syncSharedFromServer = import_react.useCallback(async () => {
 		try {
+			const headers = {};
+			if (sharedCatalogEtagRef.current) headers["If-None-Match"] = sharedCatalogEtagRef.current;
 			const res = await fetch(apiUrl("/api/catalog/shared"), {
-				cache: "no-store",
+				cache: "no-cache",
+				headers,
 				signal: AbortSignal.timeout(12e3)
 			});
+			if (res.status === 304) return;
 			if (!res.ok) return;
+			const nextEtag = res.headers.get("etag");
+			if (nextEtag) sharedCatalogEtagRef.current = nextEtag;
 			const data = await res.json();
 			if (Array.isArray(data.items) || Array.isArray(data.deletedIds)) mergeSharedCatalogItems(data.items ?? [], data.deletedIds);
 			if (typeof data.catalogRevision === "number" && data.catalogRevision > 0) {
-				if (seenCatalogRevisionRef.current > 0 && data.catalogRevision > seenCatalogRevisionRef.current) {
+				const revisionBumped = syncCatalogRevisionCache(data.catalogRevision);
+				if (seenCatalogRevisionRef.current > 0 && data.catalogRevision > seenCatalogRevisionRef.current || revisionBumped) {
 					setLiveSyncNotice("New movies & channels synced automatically!");
 					window.setTimeout(() => setLiveSyncNotice(null), 4500);
 				}
@@ -60137,6 +60575,7 @@ function App() {
 			}
 			if (githubResult.status === "fulfilled" && githubResult.value) {
 				const m = githubResult.value;
+				if (typeof m.apiOrigin === "string" && /^https:\/\//i.test(m.apiOrigin.trim())) setSavedBackendOrigin(m.apiOrigin.trim());
 				if (typeof m.buildNumber === "number" && typeof m.version === "string") githubRelease = sanitizeAppReleaseInfo({
 					buildNumber: m.buildNumber,
 					version: m.version,
@@ -60144,7 +60583,7 @@ function App() {
 					notes: typeof m.notes === "string" ? m.notes : "New CinePulse update available.",
 					otaManifestUrl: GITHUB_OTA_FALLBACK_MANIFEST,
 					apkUrl: typeof m.apkUrl === "string" ? m.apkUrl : void 0,
-					distHash: typeof m.distHash === "string" ? m.distHash : void 0,
+					distHash: typeof m.distHash === "string" ? m.distHash : typeof m.commitSha === "string" ? m.commitSha : void 0,
 					updatedAt: Date.now(),
 					forceUpdate: true
 				});
@@ -60153,7 +60592,27 @@ function App() {
 			if (bestRelease) {
 				setLatestRelease(bestRelease);
 				const installedBuild = getInstalledBuildNumber();
-				if (bestRelease.buildNumber > installedBuild) setUpdateBannerDismissed(false);
+				const isNewerBuild = bestRelease.buildNumber > installedBuild;
+				const isNewerHash = Boolean(bestRelease.distHash && bestRelease.distHash !== getAppliedDistHash());
+				if (isNewerBuild || isNewerHash) setUpdateBannerDismissed(false);
+				if (hasNativeOtaEngine() && (isNewerBuild || isNewerHash) && typeof navigator !== "undefined" && navigator.onLine !== false) {
+					const attemptKey = `cinepulse_auto_ota_${bestRelease.buildNumber}_${bestRelease.distHash || ""}`;
+					try {
+						if (!sessionStorage.getItem(attemptKey)) {
+							sessionStorage.setItem(attemptKey, "1");
+							triggerNativeOtaUpdate(bestRelease, (pct, status) => {
+								setOtaProgressPct(pct);
+								setOtaStatusText(status);
+							}).then((res) => {
+								if (res.ok) {
+									setSeenAppBuild(bestRelease.buildNumber);
+									setSeenBuildNumber(bestRelease.buildNumber);
+									if (bestRelease.distHash) setAppliedDistHash(bestRelease.distHash);
+								}
+							});
+						}
+					} catch {}
+				}
 			}
 		};
 		try {
@@ -61597,23 +62056,31 @@ function App() {
 				}
 			}
 			const encoded = encodeURIComponent(clean);
-			const [hdPlayRes, hubRes, vegaRes, movieRes, studyRes, tvRes, worldTvRes, songRes, liveRes] = await Promise.allSettled([
-				fetch(apiUrl(`/api/hdplay/catalog?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/hdhub4u/catalog?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/vegamovies/catalog?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/movies/catalog?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/study?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/tv-shows?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/world-tv?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/music/songs?q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] }),
-				fetch(apiUrl(`/api/live-hub?section=news_hindi&q=${encoded}&page=1`)).then((r) => r.ok ? r.json() : { items: [] })
+			const [hdPlayRes, hubRes, vegaRes, filmyRes, redFlixRes, net27Res, mmRes, movieRes, studyRes, tvRes, worldTvRes, songRes, liveRes] = await Promise.allSettled([
+				fetch(apiUrl(`/api/hdplay/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/hdhub4u/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/vegamovies/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/filmyfly/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/redflix/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/net27/catalog?lang=hi&q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/multimovies/catalog?q=${encoded}&page=1&limit=20`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/movies/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(6500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/study?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/tv-shows?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/world-tv?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/music/songs?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] }),
+				fetch(apiUrl(`/api/live-hub?section=news_hindi&q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) => r.ok ? r.json() : { items: [] })
 			]);
 			const collected = [];
 			for (const settled of [
 				hdPlayRes,
+				movieRes,
 				hubRes,
 				vegaRes,
-				movieRes,
+				filmyRes,
+				mmRes,
+				redFlixRes,
+				net27Res,
 				songRes,
 				liveRes,
 				tvRes,
