@@ -5074,14 +5074,18 @@ async function startServer() {
       const year = yearMatch?.[1] ?? '2026';
       const isSeries = /season\s*\d+|all\s*episodes|ep-\d+|web\s*series/i.test(rawTitle);
 
-      const ogImg = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
-        html.match(/<img[^>]+class="[^"]*blog-picture[^"]*"[^>]+src=["']([^"']+)["']/i)?.[1];
-      const posterPath = ogImg ? normalizeVegaPath(ogImg) : '';
-      const posterUrl = posterPath ? `/api/vega/poster?path=${encodeURIComponent(posterPath)}` : undefined;
-
       const imdbMatch = html.match(/IndStreamPlayerConfigs[\s\S]{0,240}?src:\s*['"](tt\d{6,10})['"]/i) ||
         html.match(/\b(tt\d{6,10})\b/i);
       const imdbId = imdbMatch?.[1]?.toLowerCase();
+
+      const ogImg = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+        html.match(/<img[^>]+class="[^"]*blog-picture[^"]*"[^>]+src=["']([^"']+)["']/i)?.[1];
+      const posterPath = ogImg ? normalizeVegaPath(ogImg) : '';
+      const posterUrl = imdbId
+        ? `https://images.metahub.space/poster/medium/${imdbId}/img`
+        : posterPath
+        ? `/api/vega/poster?path=${encodeURIComponent(posterPath)}`
+        : undefined;
 
       const nexdriveLinks: Array<{ label: string; url: string }> = [];
       const nexRe = /<a[^>]+href=["'](https?:\/\/nexdrive\.[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;

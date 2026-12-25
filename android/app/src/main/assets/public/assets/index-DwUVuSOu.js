@@ -16929,7 +16929,8 @@ var RELATED_STOP_WORDS = /* @__PURE__ */ new Set([
 	"web",
 	"season"
 ]);
-function getRelatedHeading(category) {
+function getRelatedHeading(category, hasFranchiseParts = false) {
+	if (hasFranchiseParts) return category.toLowerCase() === "series" ? "All Seasons, Episodes & Related Parts" : "All Parts, Sequels & Related Movies";
 	const lower = category.toLowerCase();
 	if (lower.includes("study")) return "Up Next · Related Study & Live Classes";
 	if (lower.includes("song")) return "Up Next · Related Songs";
@@ -16939,6 +16940,9 @@ function getRelatedHeading(category) {
 	if (lower === "live news") return "Related 24x7 Live News Bulletins";
 	if (lower === "animation") return "Up Next · Related Hindi Anime & Cartoons";
 	return "More Like This · Similar Movies";
+}
+function getFranchiseBaseKey(rawTitle) {
+	return String(rawTitle || "").toLowerCase().replace(/\((?:19|20)\d{2}\)|\[[^\]]*\]|\([^)]*\)/g, " ").replace(/\b(?:season\s*\d+|s\d{1,2}(?:\s*e\d{1,2})?|ep(?:isode)?\s*\d+|part\s*(?:\d+|one|two|three|four|five|i{1,3}|iv|v)|chapter\s*\d+|vol(?:ume)?\s*\d+|full\s+movie|hindi|dubbed|dub|dual\s+audio|english|hdcam|cam|hdtc|tsrip|web-?dl|webrip|bluray|hdrip|4k|1080p|720p|480p|hevc|esub|hq|clean|the\s+conclusion|the\s+exclusive\s+cut)\b/g, " ").replace(/[:\-–—|].*$/, " ").replace(/\b\d+\s*$/, " ").replace(/[^a-z0-9]+/g, " ").trim();
 }
 function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, relatedCatalog = [], watchlistIds = [], initialSeekSec, initialServerId, onToggleSave, onToggleUnavailable, onOpenAiDub, onStartWatchParty, onPlayVideo, onRepairMovieItem, onRequestQualityDownload, onOfflineVaultChanged, onFullDisplayChange, onMinimizeToPop, onPlaybackTick, hideNativeOverlay = false, systemPipActive = false, onClose }) {
 	const [selectedServerId, setSelectedServerId] = import_react.useState(video.servers[0]?.id ?? "");
@@ -17165,6 +17169,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 	const checkedServerIdsRef = import_react.useRef(/* @__PURE__ */ new Set());
 	const autoBlockedIdsRef = import_react.useRef(/* @__PURE__ */ new Set());
 	const autoHopCountRef = import_react.useRef(0);
+	const firstPlayRetriedIdsRef = import_react.useRef(/* @__PURE__ */ new Set());
 	const autoResolveAttemptedRef = import_react.useRef(/* @__PURE__ */ new Set());
 	const lastHistoryWriteSecRef = import_react.useRef(-10);
 	const appliedInitialSeekRef = import_react.useRef(false);
@@ -17271,6 +17276,9 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			else if (isHindiPreferredServer(srv)) base = 500;
 			else if (isPrimaryStableIframe(srv)) base = 600;
 			else if (isCineLiteIframe(srv)) base = 700;
+			const printText = `${srv.label || ""} ${srv.quality || ""} ${srv.embedUrl || ""}`;
+			if (/\b(?:web-?dl|webrip|bluray|blu-ray|bdrip|hdrip|clean(?:\s*audio)?|ott)\b/i.test(printText)) base -= 90;
+			else if (/\b(?:hdcam|camrip|cam|hdtc|tsrip|predvd|hall\s*print|projector)\b/i.test(printText)) base += 300;
 			if (emp && emp.samples >= 1) {
 				if (emp.samples >= 2 && emp.successRate < .25) base += 450;
 				else {
@@ -17443,6 +17451,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		probedMirrorUrlsRef.current = /* @__PURE__ */ new Set();
 		probedMirrorResultsRef.current = /* @__PURE__ */ new Map();
 		autoHopCountRef.current = 0;
+		firstPlayRetriedIdsRef.current.clear();
 		autoResolveAttemptedRef.current = /* @__PURE__ */ new Set();
 		setShowAllServers(false);
 		setShowServerDrawer(false);
@@ -18259,8 +18268,13 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		};
 		const titleTokens = new Set(sanitizeDisplayTitle(video.title).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length >= 3 && !RELATED_STOP_WORDS.has(w)));
 		const isSong = video.category.toLowerCase().includes("song");
-		return deduplicateCinemaItems([...relatedCatalog.filter((item) => !isCurrentMovie(item) && item.published !== false && isHindiCinemaVideo(item) && !isNonMovieTrailerOrNewsTitle(item.title)).map((item) => {
+		const currentFranchiseKey = getFranchiseBaseKey(video.title);
+		const hasValidFranchise = currentFranchiseKey.length >= 3;
+		const scoredLocal = relatedCatalog.filter((item) => !isCurrentMovie(item) && item.published !== false && isHindiCinemaVideo(item) && !isNonMovieTrailerOrNewsTitle(item.title)).map((item) => {
 			let score = 0;
+			const itemFranchiseKey = getFranchiseBaseKey(item.title);
+			const isSameFranchiseOrSeries = hasValidFranchise && itemFranchiseKey.length >= 3 && (itemFranchiseKey === currentFranchiseKey || currentFranchiseKey.length >= 5 && itemFranchiseKey.startsWith(currentFranchiseKey) || itemFranchiseKey.length >= 5 && currentFranchiseKey.startsWith(itemFranchiseKey));
+			if (isSameFranchiseOrSeries) score += 120;
 			if (item.category === video.category) score += 12;
 			else if (isSong && item.category.toLowerCase().includes("song")) score += 5;
 			else if ((video.category === "Series" || video.category === "Sci-Fi") && (item.category === "Hindi Dub" || item.category === "Series" || item.category === "Sci-Fi")) score += 3;
@@ -18268,9 +18282,16 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			for (const tok of titleTokens) if (hay.includes(tok)) score += 4;
 			return {
 				item,
-				score
+				score,
+				isSameFranchiseOrSeries
 			};
-		}).filter((entry) => entry.score >= 5).sort((a, b) => b.score - a.score).map((entry) => entry.item), ...remoteRelated.filter((item) => !isCurrentMovie(item))]).slice(0, 16);
+		}).filter((entry) => entry.score >= 5).sort((a, b) => b.score - a.score).map((entry) => entry.item);
+		const franchiseMatches = hasValidFranchise ? scoredLocal.filter((item) => {
+			const k = getFranchiseBaseKey(item.title);
+			return k.length >= 3 && (k === currentFranchiseKey || currentFranchiseKey.length >= 5 && k.startsWith(currentFranchiseKey) || k.length >= 5 && currentFranchiseKey.startsWith(k));
+		}) : [];
+		const dedupedRest = deduplicateCinemaItems([...scoredLocal, ...remoteRelated.filter((item) => !isCurrentMovie(item))]).filter((r) => !franchiseMatches.some((f) => f.id === r.id));
+		return [...franchiseMatches.slice(0, 8), ...dedupedRest].slice(0, 16);
 	}, [
 		relatedCatalog,
 		remoteRelated,
@@ -18290,6 +18311,22 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 			loadWatchdogRef.current = null;
 		}
 		setIsBuffering(false);
+		const isDirectHindiCandidate = failedServer.kind === "video" && /^\/api\/(?:stream\/hdplay|hdhub4u\/stream|vegamovies\/stream)/i.test(failedServer.embedUrl || "");
+		if (!isLiveSportsMatch && isDirectHindiCandidate && isCloudBackendHealthy() && !firstPlayRetriedIdsRef.current.has(failedServer.id)) {
+			firstPlayRetriedIdsRef.current.add(failedServer.id);
+			setPlaybackPhase("LOADING");
+			setFallbackNotice("Starting Hindi HD stream (auto-retry)...");
+			window.setTimeout(() => {
+				setEmbedBlocked(false);
+				setProxyFallbackUrl(null);
+				const el = videoElRef.current;
+				if (el) try {
+					el.load();
+					el.play().catch(() => {});
+				} catch {}
+			}, 850);
+			return;
+		}
 		autoBlockedIdsRef.current.add(failedServer.id);
 		autoBlockedIdsRef.current.add(failedServer.embedUrl);
 		const maxSilentHops = Math.max(allServers.length, 10);
@@ -18798,7 +18835,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		}
 		if (!activeServer || activeServer.kind !== "video" || isAnyAdVisible) return;
 		const isManagedDirect = activeServer.embedUrl.startsWith("/api/stream/hdplay/") || activeServer.embedUrl.startsWith("/api/stream/vidaraa/") || activeServer.embedUrl.startsWith("/api/stream/dm-hls/") || activeServer.embedUrl.startsWith("/api/vegamovies/stream") || activeServer.embedUrl.startsWith("/api/filmyfly/stream") || activeServer.embedUrl.startsWith("/api/hdhub4u/stream");
-		const watchdogMs = isSlowNetworkConnection(dataSaver) ? 7500 : isManagedDirect ? 4500 : 3500;
+		const watchdogMs = isSlowNetworkConnection(dataSaver) ? 9500 : isManagedDirect ? 6500 : 4e3;
 		loadWatchdogRef.current = window.setTimeout(() => {
 			const el = videoElRef.current;
 			if (!el || isAnyAdVisible || el.seeking || lastKnownPlaybackSecRef.current > 1) return;
@@ -19241,12 +19278,25 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 									className: "group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-900 hover:border-rose-500/60 transition",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 										className: "aspect-[16/10] w-full overflow-hidden bg-zinc-800",
-										children: alt.posterUrl && /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-											src: alt.posterUrl,
-											alt: sanitizeDisplayTitle(alt.title),
-											referrerPolicy: "no-referrer",
-											className: "h-full w-full object-cover group-hover:scale-105 transition-transform"
-										})
+										children: (() => {
+											const imdbFallback = alt.imdbId && /^tt\d{5,10}$/i.test(alt.imdbId) ? `https://images.metahub.space/poster/medium/${alt.imdbId.toLowerCase()}/img` : "";
+											const bestPoster = alt.posterUrl && !alt.posterUrl.startsWith("/api/") ? alt.posterUrl : imdbFallback || alt.posterUrl || "";
+											if (!bestPoster) return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 to-zinc-800 px-2 text-center text-[10px] font-semibold text-zinc-300",
+												children: sanitizeDisplayTitle(alt.title)
+											});
+											return /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+												src: bestPoster,
+												alt: sanitizeDisplayTitle(alt.title),
+												referrerPolicy: "no-referrer",
+												onError: (e) => {
+													const img = e.currentTarget;
+													if (imdbFallback && img.src !== imdbFallback) img.src = imdbFallback;
+													else img.style.display = "none";
+												},
+												className: "h-full w-full object-cover group-hover:scale-105 transition-transform"
+											});
+										})()
 									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "truncate px-2 py-1.5 text-[10px] font-semibold text-zinc-100",
 										children: sanitizeDisplayTitle(alt.title)
@@ -20865,7 +20915,11 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 								className: "flex items-center gap-2.5",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 									className: "font-display text-base sm:text-lg font-semibold text-white",
-									children: getRelatedHeading(video.category)
+									children: getRelatedHeading(video.category, relatedItems.some((r) => {
+										const fk = getFranchiseBaseKey(video.title);
+										const rk = getFranchiseBaseKey(r.title);
+										return fk.length >= 3 && rk.length >= 3 && (fk === rk || fk.length >= 5 && rk.startsWith(fk));
+									}))
 								}), relatedLoading && /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
 									className: "h-4 w-4 animate-spin text-rose-500",
 									"aria-hidden": "true"

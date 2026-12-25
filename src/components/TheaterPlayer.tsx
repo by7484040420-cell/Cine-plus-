@@ -183,7 +183,12 @@ const RELATED_STOP_WORDS = new Set([
   'season',
 ]);
 
-function getRelatedHeading(category: string): string {
+function getRelatedHeading(category: string, hasFranchiseParts = false): string {
+  if (hasFranchiseParts) {
+    return category.toLowerCase() === 'series'
+      ? 'All Seasons, Episodes & Related Parts'
+      : 'All Parts, Sequels & Related Movies';
+  }
   const lower = category.toLowerCase();
   if (lower.includes('study')) return 'Up Next · Related Study & Live Classes';
   if (lower.includes('song')) return 'Up Next · Related Songs';
@@ -193,6 +198,17 @@ function getRelatedHeading(category: string): string {
   if (lower === 'live news') return 'Related 24x7 Live News Bulletins';
   if (lower === 'animation') return 'Up Next · Related Hindi Anime & Cartoons';
   return 'More Like This · Similar Movies';
+}
+
+function getFranchiseBaseKey(rawTitle: string): string {
+  return String(rawTitle || '')
+    .toLowerCase()
+    .replace(/\((?:19|20)\d{2}\)|\[[^\]]*\]|\([^)]*\)/g, ' ')
+    .replace(/\b(?:season\s*\d+|s\d{1,2}(?:\s*e\d{1,2})?|ep(?:isode)?\s*\d+|part\s*(?:\d+|one|two|three|four|five|i{1,3}|iv|v)|chapter\s*\d+|vol(?:ume)?\s*\d+|full\s+movie|hindi|dubbed|dub|dual\s+audio|english|hdcam|cam|hdtc|tsrip|web-?dl|webrip|bluray|hdrip|4k|1080p|720p|480p|hevc|esub|hq|clean|the\s+conclusion|the\s+exclusive\s+cut)\b/g, ' ')
+    .replace(/[:\-–—|].*$/, ' ')
+    .replace(/\b\d+\s*$/, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 }
 
 export function TheaterPlayer({
@@ -541,6 +557,7 @@ export function TheaterPlayer({
   const checkedServerIdsRef = useRef<Set<string>>(new Set());
   const autoBlockedIdsRef = useRef<Set<string>>(new Set());
   const autoHopCountRef = useRef<number>(0);
+  const firstPlayRetriedIdsRef = useRef<Set<string>>(new Set());
   const autoResolveAttemptedRef = useRef<Set<string>>(new Set());
   const lastHistoryWriteSecRef = useRef<number>(-10);
   const appliedInitialSeekRef = useRef<boolean>(false);
@@ -712,6 +729,13 @@ export function TheaterPlayer({
       else if (isHindiPreferredServer(srv)) base = 500;
       else if (isPrimaryStableIframe(srv)) base = 600;
       else if (isCineLiteIframe(srv)) base = 700;
+      // Clean OTT / WEB-DL / BluRay ALWAYS beats CAM / HDCam / HDTC / Projector Dub!
+      const printText = `${srv.label || ''} ${srv.quality || ''} ${srv.embedUrl || ''}`;
+      if (/\b(?:web-?dl|webrip|bluray|blu-ray|bdrip|hdrip|clean(?:\s*audio)?|ott)\b/i.test(printText)) {
+        base -= 90;
+      } else if (/\b(?:hdcam|camrip|cam|hdtc|tsrip|predvd|hall\s*print|projector)\b/i.test(printText)) {
+        base += 300;
+      }
       // Real telemetry adjustment (only when genuine samples exist!)
       if (emp && emp.samples >= 1) {
         if (emp.samples >= 2 && emp.successRate < 0.25) {
@@ -942,6 +966,7 @@ export function TheaterPlayer({
     probedMirrorUrlsRef.current = new Set();
     probedMirrorResultsRef.current = new Map();
     autoHopCountRef.current = 0;
+    firstPlayRetriedIdsRef.current.clear();
     autoResolveAttemptedRef.current = new Set();
     setShowAllServers(false);
     setShowServerDrawer(false);
@@ -2107,6 +2132,9 @@ export function TheaterPlayer({
     );
     const isSong = video.category.toLowerCase().includes('song');
 
+    const currentFranchiseKey = getFranchiseBaseKey(video.title);
+    const hasValidFranchise = currentFranchiseKey.length >= 3;
+
     const scoredLocal = relatedCatalog
       .filter(
         (item) =>
@@ -2117,6 +2145,16 @@ export function TheaterPlayer({
       )
       .map((item) => {
         let score = 0;
+        const itemFranchiseKey = getFranchiseBaseKey(item.title);
+        const isSameFranchiseOrSeries =
+          hasValidFranchise &&
+          itemFranchiseKey.length >= 3 &&
+          (itemFranchiseKey === currentFranchiseKey ||
+            (currentFranchiseKey.length >= 5 && itemFranchiseKey.startsWith(currentFranchiseKey)) ||
+            (itemFranchiseKey.length >= 5 && currentFranchiseKey.startsWith(itemFranchiseKey)));
+        if (isSameFranchiseOrSeries) {
+          score += 120;
+        }
         if (item.category === video.category) score += 12;
         else if (isSong && item.category.toLowerCase().includes('song')) score += 5;
         else if (
@@ -2129,14 +2167,29 @@ export function TheaterPlayer({
         for (const tok of titleTokens) {
           if (hay.includes(tok)) score += 4;
         }
-        return { item, score };
+        return { item, score, isSameFranchiseOrSeries };
       })
       .filter((entry) => entry.score >= 5)
       .sort((a, b) => b.score - a.score)
       .map((entry) => entry.item);
 
-    const combined = [...scoredLocal, ...remoteRelated.filter((item) => !isCurrentMovie(item))];
-    return deduplicateCinemaItems(combined).slice(0, 16);
+    // Keep same-series / all-parts items even if their canonical base matches closely
+    const franchiseMatches = hasValidFranchise
+      ? scoredLocal.filter((item) => {
+          const k = getFranchiseBaseKey(item.title);
+          return (
+            k.length >= 3 &&
+            (k === currentFranchiseKey ||
+              (currentFranchiseKey.length >= 5 && k.startsWith(currentFranchiseKey)) ||
+              (k.length >= 5 && currentFranchiseKey.startsWith(k)))
+          );
+        })
+      : [];
+    const restCombined = [...scoredLocal, ...remoteRelated.filter((item) => !isCurrentMovie(item))];
+    const dedupedRest = deduplicateCinemaItems(restCombined).filter(
+      (r) => !franchiseMatches.some((f) => f.id === r.id)
+    );
+    return [...franchiseMatches.slice(0, 8), ...dedupedRest].slice(0, 16);
   }, [relatedCatalog, remoteRelated, video.id, video.imdbId, video.category, video.title, video.year]);
 
   const handleAttachCustomDirectUrl = (e: FormEvent) => {
@@ -2183,6 +2236,32 @@ export function TheaterPlayer({
         loadWatchdogRef.current = null;
       }
       setIsBuffering(false);
+      // Auto-retry once on first-play direct Hindi stream warmup instead of forcing manual Retry!
+      const isDirectHindiCandidate =
+        failedServer.kind === 'video' &&
+        /^\/api\/(?:stream\/hdplay|hdhub4u\/stream|vegamovies\/stream)/i.test(failedServer.embedUrl || '');
+      if (
+        !isLiveSportsMatch &&
+        isDirectHindiCandidate &&
+        isCloudBackendHealthy() &&
+        !firstPlayRetriedIdsRef.current.has(failedServer.id)
+      ) {
+        firstPlayRetriedIdsRef.current.add(failedServer.id);
+        setPlaybackPhase('LOADING');
+        setFallbackNotice('Starting Hindi HD stream (auto-retry)...');
+        window.setTimeout(() => {
+          setEmbedBlocked(false);
+          setProxyFallbackUrl(null);
+          const el = videoElRef.current;
+          if (el) {
+            try {
+              el.load();
+              void el.play().catch(() => {});
+            } catch {}
+          }
+        }, 850);
+        return;
+      }
       autoBlockedIdsRef.current.add(failedServer.id);
       autoBlockedIdsRef.current.add(failedServer.embedUrl);
 
@@ -2906,8 +2985,8 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    // Fast Smart Brain failover: switch dead/unresponsive streams quickly while never killing actively buffering streams
-    const watchdogMs = slow ? 7500 : isManagedDirect ? 4500 : 3500;
+    // Give managed direct Hindi HLS/remux enough warmup time so first click succeeds without needing Retry
+    const watchdogMs = slow ? 9500 : isManagedDirect ? 6500 : 4000;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
       if (!el || isAnyAdVisible || el.seeking || lastKnownPlaybackSecRef.current > 1) {
@@ -3405,14 +3484,39 @@ export function TheaterPlayer({
                         className="group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-900 hover:border-rose-500/60 transition"
                       >
                         <div className="aspect-[16/10] w-full overflow-hidden bg-zinc-800">
-                          {alt.posterUrl && (
-                            <img
-                              src={alt.posterUrl}
-                              alt={sanitizeDisplayTitle(alt.title)}
-                              referrerPolicy="no-referrer"
-                              className="h-full w-full object-cover group-hover:scale-105 transition-transform"
-                            />
-                          )}
+                          {(() => {
+                            const imdbFallback =
+                              alt.imdbId && /^tt\d{5,10}$/i.test(alt.imdbId)
+                                ? `https://images.metahub.space/poster/medium/${alt.imdbId.toLowerCase()}/img`
+                                : '';
+                            const bestPoster =
+                              alt.posterUrl && !alt.posterUrl.startsWith('/api/')
+                                ? alt.posterUrl
+                                : imdbFallback || alt.posterUrl || '';
+                            if (!bestPoster) {
+                              return (
+                                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 to-zinc-800 px-2 text-center text-[10px] font-semibold text-zinc-300">
+                                  {sanitizeDisplayTitle(alt.title)}
+                                </div>
+                              );
+                            }
+                            return (
+                              <img
+                                src={bestPoster}
+                                alt={sanitizeDisplayTitle(alt.title)}
+                                referrerPolicy="no-referrer"
+                                onError={(e) => {
+                                  const img = e.currentTarget;
+                                  if (imdbFallback && img.src !== imdbFallback) {
+                                    img.src = imdbFallback;
+                                  } else {
+                                    img.style.display = 'none';
+                                  }
+                                }}
+                                className="h-full w-full object-cover group-hover:scale-105 transition-transform"
+                              />
+                            );
+                          })()}
                         </div>
                         <span className="truncate px-2 py-1.5 text-[10px] font-semibold text-zinc-100">
                           {sanitizeDisplayTitle(alt.title)}
@@ -5353,7 +5457,14 @@ export function TheaterPlayer({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <h3 className="font-display text-base sm:text-lg font-semibold text-white">
-                  {getRelatedHeading(video.category)}
+                  {getRelatedHeading(
+                    video.category,
+                    relatedItems.some((r) => {
+                      const fk = getFranchiseBaseKey(video.title);
+                      const rk = getFranchiseBaseKey(r.title);
+                      return fk.length >= 3 && rk.length >= 3 && (fk === rk || (fk.length >= 5 && rk.startsWith(fk)));
+                    })
+                  )}
                 </h3>
                 {relatedLoading && (
                   <Loader2 className="h-4 w-4 animate-spin text-rose-500" aria-hidden="true" />
