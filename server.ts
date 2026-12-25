@@ -5567,12 +5567,13 @@ async function startServer() {
     const year = typeof req.query.year === 'string' ? req.query.year.trim() : 'ALL';
     const page = Math.max(1, Math.min(25, Number(req.query.page) || 1));
     const result = await fetchVegaMoviesCatalog({ q, cat, letter, year, page });
+    const hindiItems = result.items.filter((it) => isHindiCinemaVideo(it));
     res.json({
-      items: result.items,
+      items: hindiItems,
       page,
       hasMore: result.hasMore,
       domain: result.domain,
-      totalCount: result.totalCount ?? result.items.length,
+      totalCount: hindiItems.length,
     });
   });
 
@@ -7507,8 +7508,9 @@ async function startServer() {
     const year = typeof req.query.year === 'string' ? req.query.year.trim() : 'ALL';
     const page = Math.max(1, Math.min(25, Number(req.query.page) || 1));
     const result = await fetchHdHub4uCatalog({ q, cat, letter, year, page });
+    const hindiItems = result.items.filter((it) => isHindiCinemaVideo(it));
     res.json({
-      items: result.items,
+      items: hindiItems,
       page,
       hasMore: result.hasMore,
       domain: result.domain,
@@ -10130,13 +10132,9 @@ async function startServer() {
           (it) => it.language === 'hi' || /\bhindi\b/i.test(`${it.title} ${it.description}`)
         );
         const combined = [...hubItems, ...hpItems, ...fxHindi];
-        const isStrictHindiDub = (it: { title?: string; description?: string; channel?: string; language?: string; id?: string }) => {
-          const hay = `${it.title || ''} ${it.description || ''} ${it.channel || ''}`;
+        const isStrictHindiDub = (it: { id?: string; title?: string; category?: string; description?: string; channel?: string; language?: string; servers?: Array<{ label?: string }> }) => {
           if (isNonMovieTrailerOrNewsTitle(it.title || '')) return false;
-          if (/\b(?:hindi|dual\s*audio|south\s*hindi|bollywood|hin)\b/i.test(hay)) return true;
-          if (it.language === 'hi') return true;
-          if (it.id && (it.id.startsWith('hdhub-') || it.id.startsWith('hp4u-'))) return true;
-          return false;
+          return isHindiCinemaVideo({ ...it, id: it.id || 'hindi-item' });
         };
         const deduped = deduplicateCinemaItems(combined.filter(isStrictHindiDub));
         // Interleave fast direct players first (HDHub4u + HDPlay4u) with posters guaranteed on top

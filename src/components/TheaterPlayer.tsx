@@ -230,6 +230,7 @@ export function TheaterPlayer({
   const [customDirectUrl, setCustomDirectUrl] = useState('');
   const [customDirectError, setCustomDirectError] = useState<string | null>(null);
   const [needsSoundTap, setNeedsSoundTap] = useState(false);
+  const autoplayMutedFallbackRef = useRef(false);
   const [movieDetails, setMovieDetails] = useState<{
     imdbId?: string;
     tmdbId?: string;
@@ -893,6 +894,7 @@ export function TheaterPlayer({
     setCustomDirectUrl('');
     setCustomDirectError(null);
     setNeedsSoundTap(false);
+    autoplayMutedFallbackRef.current = false;
     setMovieDetails(null);
     setDetailsPosterFailed(false);
     setRemoteRelated([]);
@@ -2322,16 +2324,28 @@ export function TheaterPlayer({
 
   const tryPlayUnmuted = useCallback((el: HTMLVideoElement | null) => {
     if (!el) return;
+    if (autoplayMutedFallbackRef.current) {
+      el.muted = true;
+      if (el.paused) {
+        const mutedAttempt = el.play();
+        if (mutedAttempt && typeof mutedAttempt.catch === 'function') {
+          mutedAttempt.catch(() => {});
+        }
+      }
+      return;
+    }
     el.muted = false;
     el.volume = selectedLang !== 'en' && activeCues ? (duckOriginal ? 0.1 : 1.0) : 1.0;
     const promise = el.play();
     if (promise && typeof promise.then === 'function') {
       promise
         .then(() => {
+          autoplayMutedFallbackRef.current = false;
           setNeedsSoundTap(false);
         })
         .catch(() => {
-          // If unmuted autoplay is blocked by WebView/Chrome policy, start playback muted and show unmute tap pill
+          // If unmuted autoplay is blocked by WebView/Chrome policy, keep playing automatically muted with a non-blocking unmute pill
+          autoplayMutedFallbackRef.current = true;
           el.muted = true;
           const mutedAttempt = el.play();
           if (mutedAttempt && typeof mutedAttempt.catch === 'function') {
@@ -3292,7 +3306,9 @@ export function TheaterPlayer({
                 const el = videoElRef.current;
                 if (!el) return;
                 el.playbackRate = playbackSpeed;
-                el.muted = false;
+                if (!autoplayMutedFallbackRef.current) {
+                  el.muted = false;
+                }
                 syncBufferMetrics(el);
                 const curDur = Number.isFinite(el.duration) ? el.duration : 0;
                 const isFullMovieCat =
@@ -3537,21 +3553,22 @@ export function TheaterPlayer({
             )}
 
             {needsSoundTap && (
-              <div className="absolute inset-0 z-25 flex items-center justify-center bg-black/60 backdrop-blur-[2px]">
+              <div className="pointer-events-none absolute top-4 right-4 z-25 flex items-center">
                 <button
                   type="button"
                   onClick={() => {
                     const el = videoElRef.current;
                     if (!el) return;
+                    autoplayMutedFallbackRef.current = false;
                     el.muted = false;
                     el.volume = 1.0;
                     setNeedsSoundTap(false);
                     void el.play().catch(() => {});
                   }}
-                  className="inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-rose-600 px-6 py-3 text-sm font-bold text-white shadow-[0_12px_32px_rgba(225,29,72,0.55)] hover:bg-rose-500 transition-transform active:scale-95"
+                  className="pointer-events-auto inline-flex min-h-[38px] items-center gap-2 rounded-full bg-rose-600/95 px-4 py-2 text-xs font-bold text-white shadow-[0_8px_24px_rgba(225,29,72,0.5)] hover:bg-rose-500 transition-transform active:scale-95"
                 >
-                  <Volume2 className="h-5 w-5" aria-hidden="true" />
-                  <span>Tap to Play with Volume ON</span>
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Unmute</span>
                 </button>
               </div>
             )}

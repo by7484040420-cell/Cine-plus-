@@ -3018,16 +3018,6 @@
     }
   }
 
-  .bg-black\/60 {
-    background-color: #0009;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .bg-black\/60 {
-      background-color: color-mix(in oklab, var(--color-black) 60%, transparent);
-    }
-  }
-
   .bg-black\/65 {
     background-color: #000000a6;
   }
@@ -5773,6 +5763,11 @@
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
+  .shadow-\[0_8px_24px_rgba\(225\,29\,72\,0\.5\)\] {
+    --tw-shadow: 0 8px 24px var(--tw-shadow-color, #e11d4880);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+
   .shadow-\[0_10px_28px_rgba\(225\,29\,72\,0\.5\)\] {
     --tw-shadow: 0 10px 28px var(--tw-shadow-color, #e11d4880);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -5780,11 +5775,6 @@
 
   .shadow-\[0_12px_28px_-12px_rgba\(225\,29\,72\,0\.5\)\] {
     --tw-shadow: 0 12px 28px -12px var(--tw-shadow-color, #e11d4880);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-
-  .shadow-\[0_12px_32px_rgba\(225\,29\,72\,0\.55\)\] {
-    --tw-shadow: 0 12px 32px var(--tw-shadow-color, #e11d488c);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 

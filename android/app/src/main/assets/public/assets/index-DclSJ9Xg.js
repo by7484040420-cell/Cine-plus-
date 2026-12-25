@@ -16858,6 +16858,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 	const [customDirectUrl, setCustomDirectUrl] = import_react.useState("");
 	const [customDirectError, setCustomDirectError] = import_react.useState(null);
 	const [needsSoundTap, setNeedsSoundTap] = import_react.useState(false);
+	const autoplayMutedFallbackRef = import_react.useRef(false);
 	const [movieDetails, setMovieDetails] = import_react.useState(null);
 	const [detailsPosterFailed, setDetailsPosterFailed] = import_react.useState(false);
 	const [downloadBusy, setDownloadBusy] = import_react.useState(false);
@@ -17319,6 +17320,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 		setCustomDirectUrl("");
 		setCustomDirectError(null);
 		setNeedsSoundTap(false);
+		autoplayMutedFallbackRef.current = false;
 		setMovieDetails(null);
 		setDetailsPosterFailed(false);
 		setRemoteRelated([]);
@@ -18258,12 +18260,22 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 	]);
 	const tryPlayUnmuted = import_react.useCallback((el) => {
 		if (!el) return;
+		if (autoplayMutedFallbackRef.current) {
+			el.muted = true;
+			if (el.paused) {
+				const mutedAttempt = el.play();
+				if (mutedAttempt && typeof mutedAttempt.catch === "function") mutedAttempt.catch(() => {});
+			}
+			return;
+		}
 		el.muted = false;
 		el.volume = selectedLang !== "en" && activeCues ? duckOriginal ? .1 : 1 : 1;
 		const promise = el.play();
 		if (promise && typeof promise.then === "function") promise.then(() => {
+			autoplayMutedFallbackRef.current = false;
 			setNeedsSoundTap(false);
 		}).catch(() => {
+			autoplayMutedFallbackRef.current = true;
 			el.muted = true;
 			const mutedAttempt = el.play();
 			if (mutedAttempt && typeof mutedAttempt.catch === "function") mutedAttempt.catch(() => {});
@@ -19048,7 +19060,7 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 								const el = videoElRef.current;
 								if (!el) return;
 								el.playbackRate = playbackSpeed;
-								el.muted = false;
+								if (!autoplayMutedFallbackRef.current) el.muted = false;
 								syncBufferMetrics(el);
 								const curDur = Number.isFinite(el.duration) ? el.duration : 0;
 								const isFullMovieCat = !isLiveSportsMatch && !/song|reel|news|cricket|tv show|study|trailer|short/i.test(video.category || "");
@@ -19223,22 +19235,23 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 							})]
 						}),
 						needsSoundTap && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "absolute inset-0 z-25 flex items-center justify-center bg-black/60 backdrop-blur-[2px]",
+							className: "pointer-events-none absolute top-4 right-4 z-25 flex items-center",
 							children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
 								onClick: () => {
 									const el = videoElRef.current;
 									if (!el) return;
+									autoplayMutedFallbackRef.current = false;
 									el.muted = false;
 									el.volume = 1;
 									setNeedsSoundTap(false);
 									el.play().catch(() => {});
 								},
-								className: "inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-rose-600 px-6 py-3 text-sm font-bold text-white shadow-[0_12px_32px_rgba(225,29,72,0.55)] hover:bg-rose-500 transition-transform active:scale-95",
+								className: "pointer-events-auto inline-flex min-h-[38px] items-center gap-2 rounded-full bg-rose-600/95 px-4 py-2 text-xs font-bold text-white shadow-[0_8px_24px_rgba(225,29,72,0.5)] hover:bg-rose-500 transition-transform active:scale-95",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Volume2, {
-									className: "h-5 w-5",
+									className: "h-4 w-4",
 									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tap to Play with Volume ON" })]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Unmute" })]
 							})
 						}),
 						!systemPipActive && isFullDisplay && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
