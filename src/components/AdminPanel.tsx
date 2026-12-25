@@ -32,6 +32,7 @@ import type {
 } from '../types/video.ts';
 import { isValidHttpsUrl, parseEmbedInput } from '../utils/embedParser.ts';
 import { ProviderQcDashboard } from './ProviderQcDashboard.tsx';
+import { DomainResilienceCard } from './DomainResilienceCard.tsx';
 import {
   DEFAULT_ADMOB_APP_ID,
   DEFAULT_ADMOB_INTERSTITIAL_ID,
@@ -2813,6 +2814,8 @@ export function AdminPanel({
               <li>Enter your domain above and tap <strong className="text-zinc-200">Save Custom Domain</strong> &amp; <strong className="text-zinc-200">Verify DNS</strong>.</li>
             </ol>
           </div>
+
+          <DomainResilienceCard />
         </section>
       )}
     </div>

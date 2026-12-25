@@ -1,0 +1,144 @@
+{
+  "aliases": {
+    "vidcore.io": "vidcore.to",
+    "vidcore.net": "vidcore.to",
+    "vidfast.pro": "vidfast.vc",
+    "embed.cinelite.xyz": "embed.cinelite.st",
+    "hdplay4u.tv": "hdplay4u.net",
+    "arrowtv.in": "arrowtv.net",
+    "framextv.com": "framextv.app",
+    "autoembed.co": "autoembed.me",
+    "vidsrc.pm": "vidprime.top",
+    "vidsrc.me": "vidprime.top"
+  },
+  "hosts": {
+    "framextv.app": {
+      "host": "framextv.app",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 125,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208356635
+    },
+    "vidfast.vc": {
+      "host": "vidfast.vc",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 135,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208356646
+    },
+    "arrowtv.net": {
+      "host": "arrowtv.net",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 167,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208356665
+    },
+    "embed.cinelite.wtf": {
+      "host": "embed.cinelite.wtf",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 162,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208356648
+    },
+    "hdplay4u.net": {
+      "host": "hdplay4u.net",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 331,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208356804
+    },
+    "vidcore.to": {
+      "host": "vidcore.to",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 418,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208356915
+    },
+    "vaplayer.ru": {
+      "host": "vaplayer.ru",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 599,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208357116
+    },
+    "autoembed.me": {
+      "host": "autoembed.me",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 585,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208357077
+    },
+    "vidsrc.sh": {
+      "host": "vidsrc.sh",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 596,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208357090
+    },
+    "vidlink.pro": {
+      "host": "vidlink.pro",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 638,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208357153
+    },
+    "hnembed.cc": {
+      "host": "hnembed.cc",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 642,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208357145
+    },
+    "vidprime.top": {
+      "host": "vidprime.top",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 660,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208357155
+    },
+    "vidsrc.to": {
+      "host": "vidsrc.to",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 781,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208357263
+    },
+    "embed.cinelite.st": {
+      "host": "embed.cinelite.st",
+      "status": "healthy",
+      "httpCode": 200,
+      "avgLatencyMs": 791,
+      "okCount": 2,
+      "failCount": 0,
+      "lastCheckedAt": 1798208357274
+    }
+  },
+  "updatedAt": 1798208357274,
+  "lastProbeAt": 1798208357274
+}

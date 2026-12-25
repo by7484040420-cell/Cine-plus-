@@ -20330,6 +20330,255 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     }
   });
 
+  // ── Dynamic Domain Registry & Live Mirror Health Probe ──────────────────────
+  const DOMAIN_REGISTRY_DIR = path.resolve(process.cwd(), '.data');
+  const DOMAIN_REGISTRY_FILE = path.join(DOMAIN_REGISTRY_DIR, 'domain-registry.json');
+  const BASELINE_DOMAIN_ALIASES: Record<string, string> = {
+    'vidcore.io': 'vidcore.to',
+    'vidcore.net': 'vidcore.to',
+    'vidfast.pro': 'vidfast.vc',
+    'embed.cinelite.xyz': 'embed.cinelite.st',
+    'hdplay4u.tv': 'hdplay4u.net',
+    'arrowtv.in': 'arrowtv.net',
+    'framextv.com': 'framextv.app',
+    'autoembed.co': 'autoembed.me',
+    'vidsrc.pm': 'vidprime.top',
+    'vidsrc.me': 'vidprime.top',
+  };
+  const MONITORED_REGISTRY_HOSTS: string[] = [
+    'vidprime.top',
+    'framextv.app',
+    'autoembed.me',
+    'vidsrc.to',
+    'embed.cinelite.st',
+    'embed.cinelite.wtf',
+    'hnembed.cc',
+    'vaplayer.ru',
+    'vidcore.to',
+    'vidfast.vc',
+    'vidsrc.sh',
+    'vidlink.pro',
+    'arrowtv.net',
+    'hdplay4u.net',
+  ];
+  type RegistryHostRecord = {
+    host: string;
+    status: 'healthy' | 'slow' | 'down' | 'unknown';
+    httpCode: number | null;
+    avgLatencyMs: number | null;
+    okCount: number;
+    failCount: number;
+    lastCheckedAt: number;
+  };
+  type RegistryDiskState = {
+    aliases: Record<string, string>;
+    hosts: Record<string, RegistryHostRecord>;
+    updatedAt: number;
+    lastProbeAt: number;
+  };
+
+  const normalizeRegistryHost = (raw: unknown): string => {
+    if (typeof raw !== 'string') return '';
+    const cleaned = raw
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//i, '')
+      .replace(/^www\./i, '')
+      .split('/')[0]
+      .split(':')[0]
+      .trim();
+    if (!cleaned || cleaned.length > 120) return '';
+    if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,24}$/i.test(cleaned)) return '';
+    if (cleaned === 'localhost' || cleaned.endsWith('.local') || cleaned.endsWith('.internal')) return '';
+    return cleaned;
+  };
+
+  const loadDomainRegistryState = (): RegistryDiskState => {
+    const base: RegistryDiskState = {
+      aliases: { ...BASELINE_DOMAIN_ALIASES },
+      hosts: {},
+      updatedAt: 0,
+      lastProbeAt: 0,
+    };
+    try {
+      if (fs.existsSync(DOMAIN_REGISTRY_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(DOMAIN_REGISTRY_FILE, 'utf8')) as Partial<RegistryDiskState>;
+        if (parsed.aliases && typeof parsed.aliases === 'object') {
+          for (const [k, v] of Object.entries(parsed.aliases)) {
+            const nk = normalizeRegistryHost(k);
+            const nv = normalizeRegistryHost(v);
+            if (nk && nv && nk !== nv) base.aliases[nk] = nv;
+          }
+        }
+        if (parsed.hosts && typeof parsed.hosts === 'object') {
+          for (const [k, rec] of Object.entries(parsed.hosts)) {
+            const nk = normalizeRegistryHost(k);
+            if (nk && rec && typeof rec === 'object') {
+              base.hosts[nk] = {
+                host: nk,
+                status:
+                  rec.status === 'healthy' || rec.status === 'slow' || rec.status === 'down'
+                    ? rec.status
+                    : 'unknown',
+                httpCode: typeof rec.httpCode === 'number' ? rec.httpCode : null,
+                avgLatencyMs: typeof rec.avgLatencyMs === 'number' ? rec.avgLatencyMs : null,
+                okCount: Number(rec.okCount) || 0,
+                failCount: Number(rec.failCount) || 0,
+                lastCheckedAt: Number(rec.lastCheckedAt) || 0,
+              };
+            }
+          }
+        }
+        base.updatedAt = Number(parsed.updatedAt) || 0;
+        base.lastProbeAt = Number(parsed.lastProbeAt) || 0;
+      }
+    } catch {
+      // Ignore corrupt file and fall back to baseline aliases
+    }
+    return base;
+  };
+
+  const domainRegistryState: RegistryDiskState = loadDomainRegistryState();
+  const persistDomainRegistryState = () => {
+    try {
+      fs.mkdirSync(DOMAIN_REGISTRY_DIR, { recursive: true });
+      const resolvedTarget = path.resolve(DOMAIN_REGISTRY_FILE);
+      if (!resolvedTarget.startsWith(DOMAIN_REGISTRY_DIR + path.sep)) return;
+      fs.writeFileSync(resolvedTarget, JSON.stringify(domainRegistryState, null, 2), 'utf8');
+    } catch {
+      // Non-fatal disk write error
+    }
+  };
+
+  let lastRegistryProbeMs = 0;
+  const runDomainRegistryProbe = async (): Promise<RegistryDiskState> => {
+    const uniqueTargets = Array.from(
+      new Set([
+        ...MONITORED_REGISTRY_HOSTS.map((h) => domainRegistryState.aliases[h] || h),
+        ...Object.values(domainRegistryState.aliases),
+      ])
+    ).filter((h) => Boolean(normalizeRegistryHost(h)));
+
+    await Promise.all(
+      uniqueTargets.map(async (host) => {
+        const started = Date.now();
+        try {
+          const safe = await assertSafeExternalUrl(`https://${host}/`);
+          const resp = await fetch(safe.origin + '/', {
+            method: 'GET',
+            redirect: 'follow',
+            signal: AbortSignal.timeout(5000),
+            headers: {
+              'User-Agent': 'Mozilla/5.0 CinePulseHealthCheck/1.0',
+            },
+          });
+          const latencyMs = Date.now() - started;
+          const isOk = resp.status >= 200 && resp.status < 400;
+          const prev = domainRegistryState.hosts[host];
+          domainRegistryState.hosts[host] = {
+            host,
+            status: isOk ? (latencyMs > 3000 ? 'slow' : 'healthy') : 'down',
+            httpCode: resp.status,
+            avgLatencyMs: prev?.avgLatencyMs
+              ? Math.round(prev.avgLatencyMs * 0.6 + latencyMs * 0.4)
+              : latencyMs,
+            okCount: (prev?.okCount || 0) + (isOk ? 1 : 0),
+            failCount: (prev?.failCount || 0) + (isOk ? 0 : 1),
+            lastCheckedAt: Date.now(),
+          };
+        } catch {
+          const prev = domainRegistryState.hosts[host];
+          domainRegistryState.hosts[host] = {
+            host,
+            status: 'down',
+            httpCode: null,
+            avgLatencyMs: prev?.avgLatencyMs ?? null,
+            okCount: prev?.okCount || 0,
+            failCount: (prev?.failCount || 0) + 1,
+            lastCheckedAt: Date.now(),
+          };
+        }
+      })
+    );
+    const now = Date.now();
+    domainRegistryState.lastProbeAt = now;
+    domainRegistryState.updatedAt = now;
+    persistDomainRegistryState();
+    return domainRegistryState;
+  };
+
+  // Run a gentle background probe shortly after boot so live host health is ready automatically
+  setTimeout(() => {
+    void runDomainRegistryProbe().catch(() => {});
+  }, 12_000);
+  setInterval(() => {
+    void runDomainRegistryProbe().catch(() => {});
+  }, 30 * 60 * 1000);
+
+  app.get('/api/domain-registry', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      aliases: domainRegistryState.aliases,
+      hosts: domainRegistryState.hosts,
+      updatedAt: domainRegistryState.updatedAt,
+      lastProbeAt: domainRegistryState.lastProbeAt,
+    });
+  });
+
+  app.post('/api/domain-registry/override', async (req: Request, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as { oldHost?: unknown; newHost?: unknown; remove?: unknown };
+      const oldHost = normalizeRegistryHost(body.oldHost);
+      if (!oldHost) {
+        res.status(400).json({ ok: false, error: 'Enter a valid old domain (example: vidcore.io).' });
+        return;
+      }
+      if (body.remove === true) {
+        delete domainRegistryState.aliases[oldHost];
+        domainRegistryState.updatedAt = Date.now();
+        persistDomainRegistryState();
+        broadcastSocial({ type: 'domain:registry-update', ...domainRegistryState });
+        res.json({ ok: true, ...domainRegistryState });
+        return;
+      }
+      const newHost = normalizeRegistryHost(body.newHost);
+      if (!newHost || newHost === oldHost) {
+        res.status(400).json({ ok: false, error: 'Enter a valid replacement domain (different from old domain).' });
+        return;
+      }
+      if (Object.keys(domainRegistryState.aliases).length >= 100 && !domainRegistryState.aliases[oldHost]) {
+        res.status(400).json({ ok: false, error: 'Maximum domain alias limit reached.' });
+        return;
+      }
+      await assertSafeExternalUrl(`https://${newHost}/`);
+      domainRegistryState.aliases[oldHost] = newHost;
+      domainRegistryState.updatedAt = Date.now();
+      persistDomainRegistryState();
+      broadcastSocial({ type: 'domain:registry-update', ...domainRegistryState });
+      res.json({
+        ok: true,
+        aliases: domainRegistryState.aliases,
+        hosts: domainRegistryState.hosts,
+        updatedAt: domainRegistryState.updatedAt,
+        lastProbeAt: domainRegistryState.lastProbeAt,
+      });
+    } catch (err) {
+      res.status(400).json({ ok: false, error: getErrorMessage(err) });
+    }
+  });
+
+  app.post('/api/domain-registry/probe', async (_req: Request, res: Response) => {
+    const now = Date.now();
+    if (now - lastRegistryProbeMs < 15_000 && domainRegistryState.lastProbeAt > 0) {
+      res.json({ ok: true, cached: true, ...domainRegistryState });
+      return;
+    }
+    lastRegistryProbeMs = now;
+    const snap = await runDomainRegistryProbe();
+    res.json({ ok: true, cached: false, ...snap });
+  });
+
   // Get latest App Version, Feature Update & Catalog Revision info
   app.get('/api/app-update', (_req: Request, res: Response) => {
     syncDistBundleRelease(true);

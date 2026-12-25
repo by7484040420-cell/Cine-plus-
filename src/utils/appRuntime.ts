@@ -2,6 +2,7 @@ import type { AppReleaseInfo } from '../types/video.ts';
 import { isNonMovieTrailerOrNewsTitle } from './brandSanitizer.ts';
 import { isStrictTitleMatch } from './titleMatch.ts';
 import { detectStreamCodecTag } from './codecCapabilities.ts';
+import { applyDynamicDomainMapping } from './domainRegistry.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
   'https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app';
@@ -431,8 +432,10 @@ export function buildVerifiedTmdbMirrors(
 
 export function rewriteDeadEmbedUrl(rawUrl: string, fallbackImdbId?: string): string {
   if (!rawUrl) return rawUrl;
+  // First apply any live dynamic domain alias override (zero-rebuild domain-change resilience)
+  const mappedUrl = applyDynamicDomainMapping(rawUrl);
   // Rewrite raw popup-laden AllrounderLive match URLs (including rotated TLDs) through our clean ad-free proxy
-  const alrMatch = rawUrl.match(
+  const alrMatch = mappedUrl.match(
     /https?:\/\/(?:www\.)?(?:alrounderlive|allrounderlive|matchdekho)\.[a-z0-9-]+\/(cricket|football)(?:\/?\?slug=([a-zA-Z0-9._-]+))?/i
   );
   if (alrMatch) {
@@ -443,59 +446,61 @@ export function rewriteDeadEmbedUrl(rawUrl: string, fallbackImdbId?: string): st
       : `/api/sports/embed?sport=${sport}`;
   }
   // Fix broken ArrowTV /embed/movie/{id} (404) -> working /watch/movie/{id} (200 OK)
-  const arrowEmbedMatch = rawUrl.match(
+  const arrowEmbedMatch = mappedUrl.match(
     /^(https?:\/\/(?:www\.)?arrowtv\.[a-z0-9-]+)\/embed\/(movie|tv)\/([a-zA-Z0-9_-]+(?:\/\d+\/\d+)?)/i
   );
   if (arrowEmbedMatch) {
-    return `${arrowEmbedMatch[1]}/watch/${arrowEmbedMatch[2]}/${arrowEmbedMatch[3]}`;
+    return applyDynamicDomainMapping(`${arrowEmbedMatch[1]}/watch/${arrowEmbedMatch[2]}/${arrowEmbedMatch[3]}`);
   }
   // Fix broken AutoEmbed /embed/movie/{id} (404) -> /movie/imdb/{id} (200 OK)
-  const autoEmbedMovieMatch = rawUrl.match(
+  const autoEmbedMovieMatch = mappedUrl.match(
     /^https?:\/\/(?:www\.)?autoembed\.me\/embed\/movie\/(tt\d{6,10})/i
   );
   if (autoEmbedMovieMatch) {
-    return `https://autoembed.me/movie/imdb/${autoEmbedMovieMatch[1].toLowerCase()}`;
+    return applyDynamicDomainMapping(`https://autoembed.me/movie/imdb/${autoEmbedMovieMatch[1].toLowerCase()}`);
   }
   // Fix broken AutoEmbed /tv/imdb/{id}/{s}/{e} (404) -> /tv/imdb/{id}-{s}-{e} (200 OK)
-  const autoEmbedTvMatch = rawUrl.match(
+  const autoEmbedTvMatch = mappedUrl.match(
     /^https?:\/\/(?:www\.)?autoembed\.me\/(?:embed\/)?tv(?:\/imdb)?\/(tt\d{6,10})\/(\d+)\/(\d+)/i
   );
   if (autoEmbedTvMatch) {
-    return `https://autoembed.me/tv/imdb/${autoEmbedTvMatch[1].toLowerCase()}-${autoEmbedTvMatch[2]}-${autoEmbedTvMatch[3]}`;
+    return applyDynamicDomainMapping(`https://autoembed.me/tv/imdb/${autoEmbedTvMatch[1].toLowerCase()}-${autoEmbedTvMatch[2]}-${autoEmbedTvMatch[3]}`);
   }
   // Fix broken HDPlay4u /embed/movie/{id} or /movie/{id} (404) -> /{id} (200 OK)
-  const hp4uBadMatch = rawUrl.match(
+  const hp4uBadMatch = mappedUrl.match(
     /^https?:\/\/(?:www\.)?hdplay4u\.(?:net|tv)\/(?:embed\/movie|embed\/tv|movie|tv)\/(tt\d{6,10})/i
   );
   if (hp4uBadMatch) {
-    return `https://hdplay4u.net/${hp4uBadMatch[1].toLowerCase()}`;
+    return applyDynamicDomainMapping(`https://hdplay4u.net/${hp4uBadMatch[1].toLowerCase()}`);
   }
   // Fix broken VidCore /embed/movie/{id} (404 on vidcore.to!) -> https://vidcore.to/movie/{id} (200 OK)
-  const vidCoreBadMatch = rawUrl.match(
+  const vidCoreBadMatch = mappedUrl.match(
     /^https?:\/\/(?:www\.)?vidcore\.(?:io|net|to)\/(?:embed\/)?(movie|tv)\/([a-zA-Z0-9_-]+(?:\/\d+\/\d+)?)/i
   );
   if (vidCoreBadMatch) {
-    return `https://vidcore.to/${vidCoreBadMatch[1]}/${vidCoreBadMatch[2]}`;
+    return applyDynamicDomainMapping(`https://vidcore.to/${vidCoreBadMatch[1]}/${vidCoreBadMatch[2]}`);
   }
   // Canonicalize redirected embed hosts directly to their active domains
-  if (/^https?:\/\/(?:www\.)?vidcore\.(?:io|net)\//i.test(rawUrl)) {
-    return rawUrl.replace(/^(https?:\/\/)(?:www\.)?vidcore\.(?:io|net)\//i, '$1vidcore.to/');
+  if (/^https?:\/\/(?:www\.)?vidcore\.(?:io|net)\//i.test(mappedUrl)) {
+    return applyDynamicDomainMapping(mappedUrl.replace(/^(https?:\/\/)(?:www\.)?vidcore\.(?:io|net)\//i, '$1vidcore.to/'));
   }
-  if (/^https?:\/\/(?:www\.)?vidfast\.pro\//i.test(rawUrl)) {
-    return rawUrl.replace(/^(https?:\/\/)(?:www\.)?vidfast\.pro\//i, '$1vidfast.vc/');
+  if (/^https?:\/\/(?:www\.)?vidfast\.pro\//i.test(mappedUrl)) {
+    return applyDynamicDomainMapping(mappedUrl.replace(/^(https?:\/\/)(?:www\.)?vidfast\.pro\//i, '$1vidfast.vc/'));
   }
-  if (/^https?:\/\/embed\.cinelite\.xyz\//i.test(rawUrl)) {
-    return rawUrl.replace(/^(https?:\/\/)embed\.cinelite\.xyz\//i, '$1embed.cinelite.st/');
+  if (/^https?:\/\/embed\.cinelite\.xyz\//i.test(mappedUrl)) {
+    return applyDynamicDomainMapping(mappedUrl.replace(/^(https?:\/\/)embed\.cinelite\.xyz\//i, '$1embed.cinelite.st/'));
   }
-  if (/^https?:\/\/(?:www\.)?hdplay4u\.tv\//i.test(rawUrl)) {
-    return rawUrl.replace(/^(https?:\/\/)(?:www\.)?hdplay4u\.tv\//i, '$1hdplay4u.net/');
+  if (/^https?:\/\/(?:www\.)?hdplay4u\.tv\//i.test(mappedUrl)) {
+    return applyDynamicDomainMapping(mappedUrl.replace(/^(https?:\/\/)(?:www\.)?hdplay4u\.tv\//i, '$1hdplay4u.net/'));
   }
-  if (!DEAD_EMBED_HOST_RE.test(rawUrl)) return rawUrl;
-  const info = extractImdbAndSeriesInfo(rawUrl, fallbackImdbId);
-  if (!info.imdbId) return rawUrl;
-  return info.isSeries
-    ? `https://vidprime.top/embed/tv/${info.imdbId}/${info.season}/${info.episode}`
-    : `https://vidprime.top/embed/movie/${info.imdbId}`;
+  if (!DEAD_EMBED_HOST_RE.test(mappedUrl)) return mappedUrl;
+  const info = extractImdbAndSeriesInfo(mappedUrl, fallbackImdbId);
+  if (!info.imdbId) return mappedUrl;
+  return applyDynamicDomainMapping(
+    info.isSeries
+      ? `https://vidprime.top/embed/tv/${info.imdbId}/${info.season}/${info.episode}`
+      : `https://vidprime.top/embed/movie/${info.imdbId}`
+  );
 }
 
 export function sanitizeEmbedServers(

@@ -52,6 +52,7 @@ import { CleanCinemaFrame } from './CleanCinemaFrame.tsx';
 import { PlaybackDiagnosticsPanel } from './PlaybackDiagnosticsPanel.tsx';
 import { VastPreRollPlayer } from './VastPreRollPlayer.tsx';
 import { VideoCard } from './VideoCard.tsx';
+import { getHostHealthScore, recordMirrorResult } from '../utils/domainRegistry.ts';
 import {
   computeLipSyncRate,
   DEMO_SINTEL_CUES,
@@ -754,6 +755,10 @@ export function TheaterPlayer({
           }
         }
       }
+      // Adjust score using live dynamic domain health so fast/healthy hosts always come first
+      const hScore = getHostHealthScore(srv.embedUrl || '');
+      if (hScore <= 25) base += 65;
+      else if (hScore >= 85) base -= 8;
       return base;
     };
     return safeUnique.sort((a, b) => scoreServer(a) - scoreServer(b));
@@ -2466,6 +2471,7 @@ export function TheaterPlayer({
   const handleVideoElementError = useCallback(
     (fatalTimeSec?: number) => {
       if (!activeServer) return;
+      recordMirrorResult(activeServer.embedUrl, false);
       if (activeServer.kind !== 'video') {
         handleAdvanceFromDeadServer(activeServer);
         return;

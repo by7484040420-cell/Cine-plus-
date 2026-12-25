@@ -3,6 +3,7 @@ import { Bookmark, Download, Play, Slash, Star, Trash2, Users } from 'lucide-rea
 import type { VideoItem } from '../types/video.ts';
 import { prewarmStreamForVideo } from '../utils/appRuntime.ts';
 import { isLiveStreamItem, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
+import { isVideoDirectDownloadable } from '../utils/domainRegistry.ts';
 import {
   derivePrimaryPosterUrl,
   getImdbMetahubPosterUrl,
@@ -127,6 +128,8 @@ export const VideoCard = memo(function VideoCard({
   const serverCount = video.servers.length;
   const displayTitle = sanitizeDisplayTitle(video.title);
   const isLive = isLiveStreamItem(video.duration, video.category);
+  const isDownloadable = !isLive && isVideoDirectDownloadable(video);
+  const isSeriesCard = /series/i.test(String(video.category || ''));
 
   if (variant === 'continue') {
     const pct = Math.max(8, Math.min(98, Math.round(progressPercent ?? 45)));
@@ -241,6 +244,19 @@ export const VideoCard = memo(function VideoCard({
             ) : (
               <span className="inline-flex items-center rounded-md bg-black/70 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-rose-300">
                 {video.year && video.year !== 'HD' ? video.year : 'HD'}
+              </span>
+            )}
+            {isDownloadable && (
+              <span
+                title="Direct file download available"
+                className="inline-flex items-center rounded-md bg-emerald-600/90 px-1.5 py-0.5 font-mono-tabular text-[9px] font-bold uppercase tracking-wide text-white shadow"
+              >
+                DL
+              </span>
+            )}
+            {!isLive && isSeriesCard && (
+              <span className="inline-flex items-center rounded-md bg-sky-600/85 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white shadow">
+                Series
               </span>
             )}
           </div>

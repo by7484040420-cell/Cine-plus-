@@ -86,6 +86,12 @@ import {
 } from './hooks/useSocialNetwork.ts';
 import type { AdConfig, AppReleaseInfo, DomainConfig, VideoCategory, VideoItem } from './types/video.ts';
 import {
+  countHealthyMonitoredHosts,
+  isVideoDirectDownloadable,
+  subscribeDomainRegistry,
+  syncDomainRegistryFromServer,
+} from './utils/domainRegistry.ts';
+import {
   apiUrl,
   applyAppUpdateReload,
   applyViewportMode,
@@ -397,37 +403,12 @@ const GLOWING_CATEGORIES: Array<{
       'from-sky-500/80 via-blue-700/75 to-slate-950/90 border-sky-400/50 shadow-[0_8px_22px_-8px_rgba(56,189,248,0.55)]',
   },
   {
-    id: 'songs',
-    label: 'Songs',
-    filter: 'Hindi Songs',
-    explorer: 'songs',
-    songCat: 'all',
-    gradientClass:
-      'from-fuchsia-600/80 via-purple-700/75 to-zinc-950/90 border-fuchsia-400/50 shadow-[0_8px_22px_-8px_rgba(217,70,239,0.5)]',
-  },
-  {
-    id: 'tvshows',
-    label: 'Shows',
-    filter: 'TV Shows',
-    explorer: 'tvshows',
-    gradientClass:
-      'from-amber-500/85 via-orange-700/75 to-zinc-950/90 border-amber-400/50 shadow-[0_8px_22px_-8px_rgba(245,158,11,0.55)]',
-  },
-  {
     id: 'cricket',
     label: 'Cricket',
     filter: 'Live Cricket',
     explorer: 'cricket',
     gradientClass:
       'from-emerald-500/85 via-teal-700/75 to-zinc-950/90 border-emerald-400/50 shadow-[0_8px_22px_-8px_rgba(16,185,129,0.55)]',
-  },
-  {
-    id: 'news',
-    label: 'Live News',
-    filter: 'Live News',
-    explorer: 'news',
-    gradientClass:
-      'from-violet-600/85 via-indigo-800/75 to-zinc-950/90 border-violet-400/50 shadow-[0_8px_22px_-8px_rgba(139,92,246,0.55)]',
   },
 ];
 
@@ -644,6 +625,16 @@ export default function App() {
   // Crowd-Shield hidden movie IDs (2+ user reports) + Verified-Only Home + Request Movie modal
   const [crowdHiddenIds, setCrowdHiddenIds] = useState<Set<string>>(() => new Set());
   const [verifiedOnlyHome, setVerifiedOnlyHome] = useState<boolean>(true);
+  const [downloadableOnlyFilter, setDownloadableOnlyFilter] = useState<boolean>(false);
+  const [domainHealthSummary, setDomainHealthSummary] = useState<{ healthy: number; total: number; lastProbeAt: number }>(() =>
+    countHealthyMonitoredHosts()
+  );
+  useEffect(() => {
+    void syncDomainRegistryFromServer(apiUrl);
+    return subscribeDomainRegistry(() => {
+      setDomainHealthSummary(countHealthyMonitoredHosts());
+    });
+  }, []);
   const [requestModalOpen, setRequestModalOpen] = useState<boolean>(false);
   const [requestTitle, setRequestTitle] = useState<string>('');
   const [requestLang, setRequestLang] = useState<string>('Hindi');
@@ -3680,6 +3671,9 @@ export default function App() {
       if (verifiedOnlyHome && (item.isUnavailable || crowdHiddenIds.has(item.id))) {
         return false;
       }
+      if (downloadableOnlyFilter && !isVideoDirectDownloadable(item)) {
+        return false;
+      }
       if (activeTab === 'browse' && categoryFilter !== 'All' && item.category !== categoryFilter) {
         return false;
       }
@@ -3715,7 +3709,7 @@ export default function App() {
       }
       return (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0);
     });
-  }, [partyCatalog, searchHaystackMap, activeTab, librarySubTab, watchlistSet, categoryFilter, trimmedSearchQuery, verifiedOnlyHome, crowdHiddenIds]);
+  }, [partyCatalog, searchHaystackMap, activeTab, librarySubTab, watchlistSet, categoryFilter, trimmedSearchQuery, verifiedOnlyHome, downloadableOnlyFilter, crowdHiddenIds]);
 
   const isWatchlistView = activeTab === 'library' && librarySubTab === 'watchlist';
   const showHotstarShelves =
@@ -4648,59 +4642,7 @@ export default function App() {
         loadingKey: 'movie' as const,
       },
       {
-        title: 'Hit Songs (Hindi & Bhojpuri)',
-        hub: 'hotstar' as const,
-        variant: 'poster' as const,
-        items: musicItems,
-        onViewAll: () => {
-          setSongCategory('all');
-          jumpToExplorer('songs');
-          void loadSongs('all', '', 1, false);
-        },
-        onLoadMore: songHasMore
-          ? () => {
-              const s = shelfFilterStateRef.current;
-              void loadSongs(s.songCategory, s.songSearch, s.songPage + 1, true);
-            }
-          : undefined,
-        loadingKey: 'song' as const,
-      },
-      {
-        title: '24x7 Live News',
-        hub: 'hotstar' as const,
-        variant: 'default' as const,
-        items: newsItems,
-        onViewAll: () => {
-          const s = shelfFilterStateRef.current;
-          jumpToExplorer('news');
-          void loadLiveHub(s.newsSection, '', 1, false);
-        },
-        onLoadMore: newsHasMore
-          ? () => {
-              const s = shelfFilterStateRef.current;
-              void loadLiveHub(s.newsSection, s.newsSearch, s.newsPage + 1, true);
-            }
-          : undefined,
-        loadingKey: 'news' as const,
-      },
-      ...(bhojpuriMoviePool.length > 0
-        ? [
-            {
-              title: 'Bhojpuri Movies & Superhits',
-              hub: 'hotstar' as const,
-              variant: 'poster' as const,
-              items: bhojpuriMoviePool,
-              onViewAll: () => {
-                const s = shelfFilterStateRef.current;
-                setMovieCategory('bhojpuri_movies');
-                jumpToExplorer('movies');
-                void loadHindiMovies('bhojpuri_movies', '', 1, false, s.movieLetter, s.movieSource, movieYear);
-              },
-            },
-          ]
-        : []),
-      {
-        title: 'Anime & Family Cartoons',
+        title: 'Anime & Family Cartoons (Hindi)',
         hub: 'netflix' as const,
         variant: 'poster' as const,
         items: animeItems,
@@ -4710,59 +4652,6 @@ export default function App() {
           jumpToExplorer('movies');
           void loadHindiMovies('anime', '', 1, false, s.movieLetter, s.movieSource, movieYear);
         },
-      },
-      {
-        title: 'Live Study & Classes',
-        hub: 'both' as const,
-        variant: 'default' as const,
-        items: studyItems,
-        onViewAll: () => jumpToExplorer('study'),
-        onLoadMore: studyHasMore
-          ? () => {
-              const s = shelfFilterStateRef.current;
-              void loadStudyStreams(s.studyCat, s.studySearch, s.studyPage + 1, true);
-            }
-          : undefined,
-        loadingKey: 'study' as const,
-      },
-      ...(worldTvItems.length > 0
-        ? [
-            {
-              title: 'World Live TV Channels',
-              hub: 'hotstar' as const,
-              variant: 'default' as const,
-              items: worldTvItems,
-              onViewAll: () => jumpToExplorer('worldtv'),
-              onLoadMore: worldTvHasMore
-                ? () => {
-                    const s = shelfFilterStateRef.current;
-                    void loadWorldTv(s.worldTvCat, s.worldTvSearch, s.worldTvPage + 1, true);
-                  }
-                : undefined,
-              loadingKey: 'worldtv' as const,
-            },
-          ]
-        : []),
-      {
-        title: 'Indie & World Cinema',
-        hub: 'archive' as const,
-        variant: 'poster' as const,
-        items: peertubeVideos,
-        onViewAll: () => jumpToExplorer('peertube'),
-        onLoadMore: peertubeHasMore
-          ? () => {
-              const s = shelfFilterStateRef.current;
-              void loadPeerTubeVideos(s.peertubeCat, s.peertubeSearch, s.peertubePage + 1, true);
-            }
-          : undefined,
-        loadingKey: 'peertube' as const,
-      },
-      {
-        title: 'Classic World Cinema',
-        hub: 'archive' as const,
-        variant: 'poster' as const,
-        items: classicDubItems,
-        onViewAll: () => jumpToExplorer('archive'),
       },
     ];
 
@@ -5410,13 +5299,16 @@ export default function App() {
               type="button"
               onClick={() => {
                 if (activeVideoId) minimizeActivePlayerToPop();
-                setActiveTab('reels');
+                setActiveTab('browse');
+                handleSelectCategoryDock('Live Cricket', 'cricket');
               }}
               className={`py-1 shrink-0 transition-colors ${
-                activeTab === 'reels' ? 'text-rose-400' : 'text-zinc-400 hover:text-white'
+                activeTab === 'browse' && categoryFilter === 'Live Cricket'
+                  ? 'text-emerald-400'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
-              Reels
+              Cricket
             </button>
             <button
               type="button"
@@ -5602,18 +5494,6 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setLibrarySubTab('dub')}
-              className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                librarySubTab === 'dub'
-                  ? 'border-rose-500 bg-rose-600 text-white'
-                  : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
-              }`}
-            >
-              <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Dub Studio</span>
-            </button>
-            <button
-              type="button"
               onClick={() => setLibrarySubTab('admin')}
               className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                 librarySubTab === 'admin'
@@ -5622,7 +5502,7 @@ export default function App() {
               }`}
             >
               <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Admin &amp; Ads</span>
+              <span>Admin, Domains &amp; Ads</span>
             </button>
           </div>
         )}
@@ -5886,7 +5766,7 @@ export default function App() {
             <section aria-label="Categories" className="space-y-3">
               {activeTab === 'browse' && focusedExplorerView === 'none' && (
                 <>
-                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 sm:gap-3">
+                  <div className="grid grid-cols-4 gap-2 sm:gap-3">
                     {GLOWING_CATEGORIES.map((tile) => {
                       const isSelected = categoryFilter === tile.filter;
                       const TileIcon =
@@ -5956,12 +5836,9 @@ export default function App() {
                       { label: 'Crime & Thriller', action: () => { setMovieCategory('thriller'); jumpToExplorer('movies'); void loadHindiMovies('thriller', '', 1, false); } },
                       { label: 'Comedy', action: () => { setMovieCategory('comedy'); jumpToExplorer('movies'); void loadHindiMovies('comedy', '', 1, false); } },
                       { label: 'Horror', action: () => { setMovieCategory('horror'); jumpToExplorer('movies'); void loadHindiMovies('horror', '', 1, false); } },
-                      { label: 'Anime', action: () => handleSelectCategoryDock('Animation', 'movies', { movieCat: 'anime' }) },
-                      { label: 'Punjabi', action: () => { setMovieCategory('punjabi'); jumpToExplorer('movies'); void loadHindiMovies('punjabi', '', 1, false); } },
-                      { label: 'Bhojpuri', action: () => { setMovieCategory('bhojpuri_movies'); jumpToExplorer('movies'); void loadHindiMovies('bhojpuri_movies', '', 1, false); } },
-                      { label: 'World Live TV', action: () => jumpToExplorer('worldtv') },
-                      { label: 'Study Live', action: () => handleSelectCategoryDock('Study & Live', 'study') },
-                      { label: 'Classic HD', action: () => handleSelectCategoryDock('Classic', 'archive') },
+                      { label: 'Anime (Hindi)', action: () => handleSelectCategoryDock('Animation', 'movies', { movieCat: 'anime' }) },
+                      { label: 'Live Cricket', action: () => handleSelectCategoryDock('Live Cricket', 'cricket') },
+                      { label: 'Web Series', action: () => handleSelectCategoryDock('Series', 'movies', { movieCat: 'webseries' }) },
                     ].map((cat) => (
                       <button
                         key={`quick-cat-${cat.label}`}
@@ -6015,31 +5892,15 @@ export default function App() {
                             },
                           },
                           {
-                            label: 'Live Study',
-                            action: () =>
-                              handleSelectCategoryDock('Study & Live', 'study'),
-                          },
-                          {
-                            label: 'World Live TV',
-                            action: () => jumpToExplorer('worldtv'),
-                          },
-                          {
-                            label: 'Anime & Kids',
+                            label: 'Anime & Kids (Hindi)',
                             action: () =>
                               handleSelectCategoryDock('Animation', 'movies', {
                                 movieCat: 'anime',
                               }),
                           },
                           {
-                            label: 'World Archive',
-                            action: () => handleSelectCategoryDock('Classic', 'archive'),
-                          },
-                          {
-                            label: 'Dub Studio',
-                            action: () => {
-                              setLibrarySubTab('dub');
-                              setActiveTab('library');
-                            },
+                            label: 'Domain Health Shield',
+                            action: () => openAdminPanel('domain'),
                           },
                         ].map((chip) => (
                           <button
@@ -6248,7 +6109,32 @@ export default function App() {
                             : 'border-white/[0.08] bg-zinc-900/90 text-zinc-400 hover:text-white'
                         }`}
                       >
-                        {verifiedOnlyHome ? '✓ Verified Only' : 'Show All'}
+                        {verifiedOnlyHome ? '✓ Working Only' : 'Show All'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDownloadableOnlyFilter((v) => !v);
+                          if (!downloadableOnlyFilter) setCategoryFilter('Hindi Dub');
+                        }}
+                        title="Show only movies with direct downloadable files"
+                        className={`min-h-[34px] rounded-xl border px-3 text-xs font-bold transition-all whitespace-nowrap ${
+                          downloadableOnlyFilter
+                            ? 'border-sky-500/60 bg-sky-600/20 text-sky-200'
+                            : 'border-white/[0.08] bg-zinc-900/90 text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {downloadableOnlyFilter ? '✓ Downloadable Only' : 'Downloadable'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openAdminPanel('domain')}
+                        title="Live mirror host health & auto domain-change shield"
+                        className="min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-900/90 px-3 text-[11px] font-semibold text-emerald-300 hover:border-emerald-500/50 transition-all whitespace-nowrap font-mono-tabular"
+                      >
+                        {domainHealthSummary.lastProbeAt > 0
+                          ? `● ${domainHealthSummary.healthy}/${domainHealthSummary.total} Hosts Live`
+                          : '● Domain Shield'}
                       </button>
                       <button
                         type="button"
@@ -6260,7 +6146,7 @@ export default function App() {
                         }}
                         className="min-h-[34px] rounded-xl border border-rose-500/50 bg-rose-600/15 px-3 text-xs font-bold text-rose-300 hover:bg-rose-600/25 transition-all whitespace-nowrap"
                       >
-                        + Request Movie
+                        + Request Title
                       </button>
                     </div>
                   </div>
@@ -6531,126 +6417,13 @@ export default function App() {
 
                     <button
                       type="button"
-                      onClick={() => {
-                        setExplorerMode('news');
-                        if (newsStreams.length === 0) void loadLiveHub(newsSection, '', 1, false);
-                      }}
-                      className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                        explorerMode === 'news' ? 'cp-btn-primary' : 'cp-btn-glass text-zinc-300'
-                      }`}
-                    >
-                      <Radio className="h-4 w-4" aria-hidden="true" />
-                      <span>Live News 24x7</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExplorerMode('tvshows');
-                        if (tvShowStreams.length === 0) void loadTvShows(tvShowCat, '', 1, false);
-                      }}
-                      className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                        explorerMode === 'tvshows' ? 'cp-btn-primary' : 'cp-btn-glass text-zinc-300'
-                      }`}
-                    >
-                      <Tv className="h-4 w-4" aria-hidden="true" />
-                      <span>TV Shows &amp; Bigg Boss</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExplorerMode('study');
-                        if (studyStreams.length === 0) void loadStudyStreams(studyCat, '', 1, false);
-                      }}
-                      className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                        explorerMode === 'study' ? 'cp-btn-primary' : 'cp-btn-glass text-zinc-300'
-                      }`}
-                    >
-                      <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                      <span>Study &amp; Live Classes</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExplorerMode('worldtv');
-                        if (worldTvStreams.length === 0) void loadWorldTv(worldTvCat, '', 1, false);
-                      }}
-                      className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                        explorerMode === 'worldtv' ? 'cp-btn-primary' : 'cp-btn-glass text-zinc-300'
-                      }`}
-                    >
-                      <Globe className="h-4 w-4" aria-hidden="true" />
-                      <span>World Live TV</span>
-                    </button>
-
-                    <button
-                      type="button"
                       onClick={() => setExplorerMode('movies')}
                       className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
                         explorerMode === 'movies' ? 'cp-btn-primary' : 'cp-btn-glass text-zinc-300'
                       }`}
                     >
                       <Film className="h-4 w-4" aria-hidden="true" />
-                      <span>Hindi Dub Movies</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setExplorerMode('songs')}
-                      className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                        explorerMode === 'songs' ? 'cp-btn-primary' : 'cp-btn-glass text-zinc-300'
-                      }`}
-                    >
-                      <Music className="h-4 w-4" aria-hidden="true" />
-                      <span>Hindi &amp; Bhojpuri Songs</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExplorerMode('freemovies');
-                        if (dmMovies.length === 0) void loadFreeMovies('hindi', '', 1, false);
-                      }}
-                      className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                        explorerMode === 'freemovies' ? 'cp-btn-primary' : 'cp-btn-glass text-zinc-300'
-                      }`}
-                    >
-                      <Tv className="h-4 w-4" aria-hidden="true" />
-                      <span>Free Cinema Hub</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExplorerMode('peertube');
-                        if (peertubeVideos.length === 0) void loadPeerTubeVideos('all', '', 1, false);
-                      }}
-                      className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                        explorerMode === 'peertube' ? 'cp-btn-primary' : 'cp-btn-glass text-zinc-300'
-                      }`}
-                    >
-                      <Clapperboard className="h-4 w-4" aria-hidden="true" />
-                      <span>Indie Cinema</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExplorerMode('archive');
-                        if (iaMovies.length === 0) void loadArchiveMovies('', 1, false, iaCollection);
-                      }}
-                      className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                        explorerMode === 'archive' ? 'cp-btn-primary' : 'cp-btn-glass text-zinc-300'
-                      }`}
-                    >
-                      <Globe className="h-4 w-4" aria-hidden="true" />
-                      <span>
-                        {iaNumFound > 0
-                          ? `${iaNumFound.toLocaleString()}+ Cinema Archive`
-                          : '500,000+ Cinema Archive'}
-                      </span>
+                      <span>Hindi Movies &amp; Web Series</span>
                     </button>
                   </div>
                 </div>
@@ -8536,17 +8309,20 @@ export default function App() {
           type="button"
           onClick={() => {
             if (activeVideoId) minimizeActivePlayerToPop();
-            setActiveTab('reels');
+            setActiveTab('browse');
+            handleSelectCategoryDock('Live Cricket', 'cricket');
           }}
           className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] transition-colors ${
-            activeTab === 'reels' ? 'text-rose-400' : 'text-zinc-400'
+            activeTab === 'browse' && categoryFilter === 'Live Cricket'
+              ? 'text-emerald-400'
+              : 'text-zinc-400'
           }`}
         >
-          {activeTab === 'reels' && (
-            <span className="absolute top-0 h-0.5 w-7 rounded-full bg-rose-500" aria-hidden="true" />
+          {activeTab === 'browse' && categoryFilter === 'Live Cricket' && (
+            <span className="absolute top-0 h-0.5 w-7 rounded-full bg-emerald-500" aria-hidden="true" />
           )}
-          <Clapperboard className="h-4.5 w-4.5" aria-hidden="true" />
-          <span className="text-[10px] font-semibold">Reels</span>
+          <Trophy className="h-4.5 w-4.5" aria-hidden="true" />
+          <span className="text-[10px] font-semibold">Cricket</span>
         </button>
 
         <button
