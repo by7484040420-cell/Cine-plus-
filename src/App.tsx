@@ -544,7 +544,7 @@ export default function App() {
       ...STARTER_CATALOG,
       ...BUNDLED_CINEMA_MOVIES,
       ...BUNDLED_MASS_CATALOG,
-    ]).filter((item) => !isYoutubeLegacyItem(item));
+    ]).filter((item) => !isYoutubeLegacyItem(item) && isHindiCinemaVideo(item));
     const starterMap = new Map(baseCombined.map((item) => [item.id, item]));
     try {
       const savedCustom = localStorage.getItem(STORAGE_VIDEOS_KEY);
@@ -555,13 +555,12 @@ export default function App() {
             .map((item) => normalizeCatalogItem(item, starterMap))
             .filter(
               (item): item is VideoItem =>
-                item !== null && item.servers.length > 0 && !isYoutubeLegacyItem(item)
+                item !== null &&
+                item.servers.length > 0 &&
+                !isYoutubeLegacyItem(item) &&
+                isHindiCinemaVideo(item)
             );
-          const customIds = new Set(customNormalized.map((v) => v.id));
-          return [
-            ...customNormalized,
-            ...baseCombined.filter((s) => !customIds.has(s.id)),
-          ];
+          return deduplicateCinemaItems([...customNormalized, ...baseCombined]);
         }
       }
 
@@ -578,13 +577,15 @@ export default function App() {
             .map((item) => normalizeCatalogItem(item, starterMap))
             .filter(
               (item): item is VideoItem =>
-                item !== null && item.servers.length > 0 && !isYoutubeLegacyItem(item)
+                item !== null &&
+                item.servers.length > 0 &&
+                !isYoutubeLegacyItem(item) &&
+                isHindiCinemaVideo(item)
             );
           localStorage.setItem(STORAGE_VIDEOS_KEY, JSON.stringify(customOnly));
           localStorage.removeItem('openframe_catalog_v2');
           localStorage.removeItem('openframe_catalog_v1');
-          const customIds = new Set(customOnly.map((v) => v.id));
-          return [...customOnly, ...baseCombined.filter((s) => !customIds.has(s.id))];
+          return deduplicateCinemaItems([...customOnly, ...baseCombined]);
         }
       }
     } catch {
@@ -1123,37 +1124,8 @@ export default function App() {
           bestRelease.distHash && bestRelease.distHash !== getAppliedDistHash()
         );
         if (isNewerBuild || isNewerHash) {
+          // Keep the update prompt persistently visible until the user taps Update Now.
           setUpdateBannerDismissed(false);
-        }
-        // Zero-touch automatic background OTA update inside native APK when online
-        if (
-          hasNativeOtaEngine() &&
-          (isNewerBuild || isNewerHash) &&
-          typeof navigator !== 'undefined' &&
-          navigator.onLine !== false
-        ) {
-          const attemptKey = `cinepulse_auto_ota_${bestRelease.buildNumber}_${bestRelease.distHash || ''}`;
-          try {
-            if (!sessionStorage.getItem(attemptKey)) {
-              sessionStorage.setItem(attemptKey, '1');
-              void triggerNativeOtaUpdate(bestRelease, (pct, status) => {
-                setOtaProgressPct(pct);
-                setOtaStatusText(status);
-              }).then((res) => {
-                // Keep popup locked until native APK actually restarts into the new buildNumber.
-                if (res.ok) {
-                  setOtaProgressPct(100);
-                  setOtaStatusText('Update downloaded — restarting app...');
-                } else {
-                  setOtaErrorText(
-                    res.message || 'Update could not finish. Please check internet and tap Update Now.'
-                  );
-                }
-              });
-            }
-          } catch {
-            // Ignore sessionStorage restrictions
-          }
         }
       }
     };
@@ -1223,14 +1195,13 @@ export default function App() {
       await syncSharedFromServer();
       setOtaProgressPct(75);
       setOtaStatusText('Installing update and restarting...');
-      setSwUpdateReady(false);
-      await applyAppUpdateReload();
-      // Only mark applied after reload actually triggers cleanly
       if (latestRelease) {
         setSeenAppBuild(latestRelease.buildNumber);
         setSeenBuildNumber(latestRelease.buildNumber);
         if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
       }
+      setSwUpdateReady(false);
+      await applyAppUpdateReload();
       setOtaUpdating(false);
     } catch {
       setOtaUpdating(false);
@@ -1277,56 +1248,12 @@ export default function App() {
       social.callState.status !== 'idle'
   );
 
-  // Fast Mandatory In-App OTA Update across ALL apps (Android APK, PWA, & Web)
+  // Keep the update modal persistently visible until the user confirms Update Now
+  // (removed aggressive 250ms/350ms auto-reload that caused the update popup to vanish immediately).
   useEffect(() => {
-    if (otaUpdating) return;
     if (!isMandatoryUpdateActive) return;
-
-    const targetBuild = latestRelease?.buildNumber ?? effectiveInstalledOrAppliedBuild;
-    const targetHash = latestRelease?.distHash ?? '';
-    const now = Date.now();
-
-    if (hasNativeOtaEngine()) {
-      if (!latestRelease || latestRelease.buildNumber <= getInstalledBuildNumber()) return;
-      if (
-        autoOtaAttemptedBuildRef.current >= latestRelease.buildNumber &&
-        now - lastOtaAttemptTimeRef.current < 15_000
-      ) {
-        return;
-      }
-      autoOtaAttemptedBuildRef.current = latestRelease.buildNumber;
-      lastOtaAttemptTimeRef.current = now;
-      const timer = window.setTimeout(() => {
-        void handleApplyAppUpdate();
-      }, 250);
-      return () => window.clearTimeout(timer);
-    }
-
-    if (
-      !swUpdateReady &&
-      autoOtaAttemptedBuildRef.current >= targetBuild &&
-      (!targetHash || autoOtaAttemptedHashRef.current === targetHash)
-    ) {
-      return;
-    }
-
-    autoOtaAttemptedBuildRef.current = targetBuild;
-    if (targetHash) autoOtaAttemptedHashRef.current = targetHash;
-    lastOtaAttemptTimeRef.current = now;
-
-    const timer = window.setTimeout(() => {
-      void handleApplyAppUpdate();
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [
-    isMandatoryUpdateActive,
-    latestRelease,
-    effectiveInstalledOrAppliedBuild,
-    swUpdateReady,
-    otaUpdating,
-    isUserBusyInMedia,
-    handleApplyAppUpdate,
-  ]);
+    setUpdateBannerDismissed(false);
+  }, [isMandatoryUpdateActive]);
 
   useEffect(() => {
     const lockDesktopViewport = () => {
@@ -1908,18 +1835,18 @@ export default function App() {
       ? cached!.trendingLatest!.filter((v) => !v.id.startsWith('yt-') && isStrictNewTrendingMovie(v))
       : [];
     const cachedThirdParty = Array.isArray(cached?.thirdPartyWorld)
-      ? cached!.thirdPartyWorld!.filter((v) => !v.id.startsWith('yt-'))
+      ? cached!.thirdPartyWorld!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v))
       : [];
     return {
       trendingLatest:
         cachedTrending.length > 0
-          ? deduplicateCinemaItems([...cachedTrending, ...BUNDLED_OTT_TRENDING_ITEMS])
-          : BUNDLED_OTT_TRENDING_ITEMS,
+          ? deduplicateCinemaItems([...cachedTrending, ...BUNDLED_OTT_TRENDING_ITEMS], { collapseSeries: true })
+          : deduplicateCinemaItems(BUNDLED_OTT_TRENDING_ITEMS, { collapseSeries: true }),
       hdhubLatest: pick('hdhubLatest'),
       vegaLatest: pick('vegaLatest'),
       filmyFlyLatest: pick('filmyFlyLatest'),
-      redflixLatest: Array.isArray(cached?.redflixLatest) ? cached!.redflixLatest!.filter((v) => !v.id.startsWith('yt-')) : [],
-      net27Latest: Array.isArray(cached?.net27Latest) ? cached!.net27Latest!.filter((v) => !v.id.startsWith('yt-')) : [],
+      redflixLatest: Array.isArray(cached?.redflixLatest) ? cached!.redflixLatest!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v)) : [],
+      net27Latest: Array.isArray(cached?.net27Latest) ? cached!.net27Latest!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v)) : [],
       hdCinema: pick('hdCinema'),
       thirdPartyWorld: cachedThirdParty,
       hotstarMix: pick('hotstarMix'),
@@ -1944,7 +1871,7 @@ export default function App() {
   const [onlineSearchLoading, setOnlineSearchLoading] = useState(false);
 
   const mergeUniqueItems = (prev: VideoItem[], incoming: VideoItem[]) => {
-    return deduplicateCinemaItems([...prev, ...incoming]);
+    return deduplicateCinemaItems([...prev, ...incoming], { collapseSeries: true });
   };
 
   const loadLiveSports = async () => {
@@ -3764,7 +3691,7 @@ export default function App() {
       }
       return true;
     });
-    const deduped = deduplicateCinemaItems(matched);
+    const deduped = deduplicateCinemaItems(matched, { collapseSeries: true });
     if (!query) {
       if (!verifiedOnlyHome) return deduped;
       // Prioritize direct HLS/MP4 movies first so click-to-play feels instant and popup-free

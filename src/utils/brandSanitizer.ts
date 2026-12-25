@@ -68,13 +68,13 @@ const HINDI_INDICATOR_RE =
   /\b(hindi|hind[iy]|hin-?eng|hi-?en|hinglish|hindi\s*(?:audio|line|clean|dub|dubbed|voice)|dual\s*audio\s*hindi|bollywood|hindustani|bhojpuri|south\s*hindi|salman\s*khan|shah\s*rukh|shahrukh|akshay\s*kumar|ajay\s*devgn|amitabh|hrithik|ranbir|govinda|mithun|sunny\s*deol|sanjay\s*dutt|khesari|pawan\s*singh|nirahua|sholay|lagaan|hera\s*pheri|singham|jawan|pathaan|animal|kapil\s*sharma|bigg?\s*boss|cid|taarak|tarak)\b|हिन्दी|हिंदी/i;
 
 const HARD_NON_HINDI_ONLY_RE =
-  /\b(english\s*only|only\s*english|raw\s*english|no\s*hindi|without\s*hindi|not\s*in\s*hindi|chinese\s*only|only\s*chinese|mandarin\s*only|cantonese\s*only|korean\s*only|only\s*korean|japanese\s*only|only\s*japanese|spanish\s*only|french\s*only|russian\s*only|thai\s*only|tamil\s*only|only\s*tamil|telugu\s*only|only\s*telugu|malayalam\s*only|kannada\s*only|bengali\s*only|marathi\s*only|punjabi\s*only|undubbed|un-?dubbed|eng\s*sub\s*only|subbed\s*only|english\s*audio|eng\s*audio|telugu\s*audio|tamil\s*audio|malayalam\s*audio|kannada\s*audio|original\s*english)\b/i;
+  /\b(english\s*only|only\s*english|raw\s*english|no\s*hindi|without\s*hindi|not\s*in\s*hindi|chinese\s*only|only\s*chinese|mandarin\s*only|cantonese\s*only|korean\s*only|only\s*korean|japanese\s*only|only\s*japanese|spanish\s*only|french\s*only|russian\s*only|thai\s*only|tamil\s*only|only\s*tamil|telugu\s*only|only\s*telugu|malayalam\s*only|kannada\s*only|bengali\s*only|marathi\s*only|punjabi\s*only|gujarati\s*only|undubbed|un-?dubbed|eng\s*sub\s*only|subbed\s*only|english\s*audio|eng\s*audio|telugu\s*audio|tamil\s*audio|malayalam\s*audio|kannada\s*audio|bengali\s*audio|marathi\s*audio|punjabi\s*audio|original\s*english|sobsomoy\s*audio)\b/i;
 
 const NON_HINDI_LANGUAGE_RE =
-  /\b(chinese|mandarin|cantonese|hong\s*kong\s*dub|korean|japanese|thai\s*(?:audio|dub|movie)|vietnamese|russian|french\s*(?:audio|dub)|spanish\s*(?:audio|dub)|portuguese|german\s*(?:audio|dub)|italian\s*(?:audio|dub)|turkish|arabic\s*(?:audio|dub)|persian|indonesian|filipino|tagalog|english\s*audio|eng\s*audio|eng\s*sub|eng-?dub|raw\s*cam|chi\s*audio|jpn\s*audio|kor\s*audio|original\s*audio|sub\s*eng|telugu|tamil|malayalam|kannada|tollywood|kollywood|sandalwood|mollywood)\b/i;
+  /\b(chinese|mandarin|cantonese|hong\s*kong\s*dub|korean|japanese|thai\s*(?:audio|dub|movie)|vietnamese|russian|french\s*(?:audio|dub)|spanish\s*(?:audio|dub)|portuguese|german\s*(?:audio|dub)|italian\s*(?:audio|dub)|turkish|arabic\s*(?:audio|dub)|persian|indonesian|filipino|tagalog|english\s*audio|eng\s*audio|eng\s*sub|eng-?dub|raw\s*cam|chi\s*audio|jpn\s*audio|kor\s*audio|original\s*audio|sub\s*eng|telugu|tamil|malayalam|kannada|bengali|marathi|punjabi|gujarati|odia|assamese|tollywood|kollywood|sandalwood|mollywood)\b/i;
 
 const NON_HINDI_TITLE_WORD_RE =
-  /\b(english|telugu|tamil|malayalam|kannada|tollywood|kollywood|sandalwood|mollywood|korean|japanese|chinese|mandarin|cantonese|spanish|french|german|italian|russian|turkish|arabic|thai|vietnamese|indonesian|filipino|tagalog)\b/i;
+  /\b(english|telugu|tamil|malayalam|kannada|bengali|marathi|punjabi|gujarati|odia|assamese|tollywood|kollywood|sandalwood|mollywood|korean|japanese|chinese|mandarin|cantonese|spanish|french|german|italian|russian|turkish|arabic|thai|vietnamese|indonesian|filipino|tagalog)\b/i;
 
 const CJK_SCRIPT_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
 
@@ -107,7 +107,7 @@ export function isExplicitlyNonHindi(item: {
   }
   const hasHindi = EXPLICIT_HINDI_AUDIO_RE.test(hay);
   if (HARD_NON_HINDI_ONLY_RE.test(hay) && !hasHindi) return true;
-  if (/\b(?:english\s*only|only\s*english|no\s*hindi|without\s*hindi|not\s*in\s*hindi|telugu\s*only|tamil\s*only|undubbed|un-?dubbed)\b/i.test(hay)) {
+  if (/\b(?:english\s*only|only\s*english|no\s*hindi|without\s*hindi|not\s*in\s*hindi|telugu\s*only|tamil\s*only|bengali\s*only|marathi\s*only|punjabi\s*only|undubbed|un-?dubbed|sobsomoy\s*audio)\b/i.test(hay)) {
     return true;
   }
   if (CJK_SCRIPT_RE.test(title) && !hasHindi) return true;
@@ -159,8 +159,8 @@ export function isHindiCinemaVideo(item: {
   const hasExplicitHindi = EXPLICIT_HINDI_AUDIO_RE.test(hay) || /\b(?:HI|HIN)\b/.test(serverLabels);
   const hasHindi = hasExplicitHindi || HINDI_INDICATOR_RE.test(hay);
 
-  // Hard reject explicitly non-Hindi-only / English-only / Telugu-only / Tamil-only releases
-  if (/\b(?:english\s*only|only\s*english|no\s*hindi|without\s*hindi|not\s*in\s*hindi|telugu\s*only|tamil\s*only|malayalam\s*only|kannada\s*only|undubbed|un-?dubbed|eng\s*sub\s*only|subbed\s*only)\b/i.test(hay)) {
+  // Hard reject explicitly non-Hindi-only / English-only / Regional-only releases
+  if (/\b(?:english\s*only|only\s*english|no\s*hindi|without\s*hindi|not\s*in\s*hindi|telugu\s*only|tamil\s*only|malayalam\s*only|kannada\s*only|bengali\s*only|marathi\s*only|punjabi\s*only|undubbed|un-?dubbed|eng\s*sub\s*only|subbed\s*only|sobsomoy\s*audio)\b/i.test(hay)) {
     return false;
   }
   if (HARD_NON_HINDI_ONLY_RE.test(title) && !hasExplicitHindi) {
@@ -176,10 +176,9 @@ export function isHindiCinemaVideo(item: {
     return false;
   }
 
-  // HDPlay4u lang=hi catalog entries often omit "Hindi" from their clean display title,
-  // while their /api/stream/hdplay/*.m3u8 manifest explicitly locks Hindi audio.
-  if (item.id.startsWith('hp4u-') && (hasHindi || hasHdPlayDirectServer || !NON_HINDI_TITLE_WORD_RE.test(title))) {
-    return true;
+  // Strictly require Hindi evidence (explicit Hindi tag/indicator or Hindi-locked stream server)
+  if (item.id.startsWith('hp4u-')) {
+    return hasExplicitHindi || hasHindi || hasHdPlayDirectServer;
   }
 
   if (

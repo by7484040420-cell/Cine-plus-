@@ -147,8 +147,41 @@ export function getCanonicalMovieTitleKey(title: string | undefined): string {
   s = s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
   const words = s.split(' ').filter((w) => w.length > 0);
   if (words.length === 0) return '';
+  // Preserve trailing part/chapter/season number so "Part 1" and "Part 2" stay distinct as exact movies
+  const partSuffixMatch = title.toLowerCase().match(/\b(?:part|chapter|vol(?:ume)?)\s*([0-9]{1,2}|one|two|three|four|five|ii|iii|iv|v)\b/i);
+  const partWordMap: Record<string, string> = { one: '1', two: '2', three: '3', four: '4', five: '5', ii: '2', iii: '3', iv: '4', v: '5' };
+  const partNum = partSuffixMatch?.[1] ? (partWordMap[partSuffixMatch[1]] || partSuffixMatch[1]) : '';
   const core = words.slice(0, 6).join(' ');
-  return core.length >= 2 ? core : '';
+  const full = partNum && !core.endsWith(` ${partNum}`) ? `${core} p${partNum}` : core;
+  return full.length >= 2 ? full : '';
+}
+
+export function getSeriesBaseKey(title: string | undefined): string {
+  if (!title) return '';
+  const s = title
+    .toLowerCase()
+    .replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')
+    .replace(/\b(?:season\s*\d+|s\d{1,2}\s*e\d{1,2}|s\d{1,2}e\d{1,2}|s\d{1,2}|episode\s*\d+|ep\s*[-–]?\s*\d+|part\s*(?:\d+|one|two|three|four|five|i{1,3}|iv|v)|chapter\s*(?:\d+|one|two|three|four|five|i{1,3}|iv|v)|vol(?:ume)?\s*(?:\d+|one|two|three)|full\s+movie|full\s+series|web\s*series|tv\s*show|all\s+episodes?|complete\s+season|netflix\s+series|amazon\s+prime|prime\s+video|jio\s*hotstar|hotstar|hindi\s+dub(?:bed)?|dubbed\s+in\s+hindi|in\s+hindi|hindi\s+audio|hindi|dual\s*audio|multi\s*audio|english|telugu|tamil|malayalam|kannada|bengali|marathi|punjabi|bhojpuri|hdrip|web-?dl|webrip|bluray|hdcam|camrip|hdtc|tsrip|esubs?|4k|2160p|1080p|720p|480p|360p|hd|19\d\d|20[0-3]\d)\b/gi, ' ')
+    .replace(/[:|•·\-–—]+.*$/, (match) => (/\b(part|chapter|season|episode|ep|vol|rise|rule|conclusion|returns|reloaded|again)\b/i.test(match) ? ' ' : match))
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const base = s.split(' ').slice(0, 5).join(' ');
+  return base.length >= 3 ? base : '';
+}
+
+export function getPartSortNumber(title: string | undefined): { season: number; episode: number; part: number } {
+  const t = (title || '').toLowerCase();
+  const se = t.match(/\bs(\d{1,2})\s*e(\d{1,3})\b/);
+  if (se) return { season: Number(se[1]), episode: Number(se[2]), part: 0 };
+  const sOnly = t.match(/\bseason\s*(\d{1,2})\b|\bs(\d{1,2})\b/);
+  const epOnly = t.match(/\b(?:episode|ep)\s*[-–]?\s*(\d{1,4})\b/);
+  const partMap: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, i: 1, ii: 2, iii: 3, iv: 4, v: 5 };
+  const partM = t.match(/\b(?:part|chapter|vol(?:ume)?)\s*([0-9]{1,2}|one|two|three|four|five|ii|iii|iv|v)\b/);
+  const season = sOnly ? Number(sOnly[1] || sOnly[2]) : 0;
+  const episode = epOnly ? Number(epOnly[1]) : 0;
+  const part = partM ? (partMap[partM[1]] ?? Number(partM[1])) || 0 : 0;
+  return { season, episode, part };
 }
 
 function mergeServersPreservingBackups<S extends DedupeServerEntry>(
@@ -285,14 +318,16 @@ function mergeDuplicateIntoCanonical<T extends DedupeCandidate>(target: T, dupli
 
 export function deduplicateCinemaItems<T extends DedupeCandidate>(
   items: T[],
-  options?: { dedupeByTitle?: boolean }
+  options?: { dedupeByTitle?: boolean; collapseSeries?: boolean }
 ): T[] {
   const dedupeByTitle = options?.dedupeByTitle !== false;
+  const collapseSeries = Boolean(options?.collapseSeries);
   const byId = new Map<string, number>();
   const byImdb = new Map<string, number>();
   const byMediaKey = new Map<string, number>();
   const byPoster = new Map<string, number>();
   const byTitle = new Map<string, number>();
+  const bySeriesBase = new Map<string, number>();
   const byMatchPair = new Map<string, number>();
   const out: T[] = [];
 
@@ -304,6 +339,7 @@ export function deduplicateCinemaItems<T extends DedupeCandidate>(
       mediaKey?: string;
       posterKey?: string | null;
       titleKey?: string;
+      seriesBaseKey?: string;
       pairKey?: string | null;
     }
   ) => {
@@ -312,6 +348,7 @@ export function deduplicateCinemaItems<T extends DedupeCandidate>(
     if (keys.mediaKey && !byMediaKey.has(keys.mediaKey)) byMediaKey.set(keys.mediaKey, idx);
     if (keys.posterKey && !byPoster.has(keys.posterKey)) byPoster.set(keys.posterKey, idx);
     if (keys.titleKey && !byTitle.has(keys.titleKey)) byTitle.set(keys.titleKey, idx);
+    if (keys.seriesBaseKey && !bySeriesBase.has(keys.seriesBaseKey)) bySeriesBase.set(keys.seriesBaseKey, idx);
     if (keys.pairKey && !byMatchPair.has(keys.pairKey)) byMatchPair.set(keys.pairKey, idx);
   };
 
@@ -352,23 +389,38 @@ export function deduplicateCinemaItems<T extends DedupeCandidate>(
     }
 
     const rawTitle = item.title || '';
-    const isSingleEpisodeOrLive = /\b(ep(?:isode)?\s*\d+|s\d+\s*e\d+|highlights|day\s*\d+|live)\b/i.test(
-      rawTitle
-    );
+    const isLiveOrHighlight = /\b(highlights|live)\b/i.test(rawTitle);
+    const isSingleEpisode = /\b(ep(?:isode)?\s*\d+|s\d+\s*e\d+)\b/i.test(rawTitle);
     const seasonMatch = rawTitle.match(/\b(?:season\s*(\d{1,2})|s(\d{1,2})(?!\s*e\d))\b/i);
-    const seasonTag = seasonMatch ? `:s${Number(seasonMatch[1] || seasonMatch[2])}` : '';
-    const imdbKey = !isSingleEpisodeOrLive && !seasonTag ? extractImdbIdFromCandidate(item) : null;
+    const seasonTag = !collapseSeries && seasonMatch ? `:s${Number(seasonMatch[1] || seasonMatch[2])}` : '';
+    const isSeriesOrPart =
+      item.category === 'Series' ||
+      item.category === 'TV Shows' ||
+      /\b(season\s*\d+|s\d{1,2}\s*e\d{1,2}|s\d{1,2}|ep(?:isode)?\s*\d+|part\s*(?:\d+|one|two|three|four|five|ii|iii|iv)|chapter\s*(?:\d+|one|two|three))\b/i.test(
+        rawTitle
+      );
+
+    const imdbKey = (!isSingleEpisode && !isLiveOrHighlight && !seasonTag) || (collapseSeries && !isLiveOrHighlight)
+      ? extractImdbIdFromCandidate(item)
+      : null;
     const mediaKey = getCanonicalMediaKey(item);
-    const posterKey = !isSingleEpisodeOrLive ? getCanonicalPosterKey(item.posterUrl) : null;
+    const posterKey = (!isSingleEpisode && !isLiveOrHighlight) ? getCanonicalPosterKey(item.posterUrl) : null;
     const baseTitleKey =
-      dedupeByTitle && !isSingleEpisodeOrLive ? getCanonicalMovieTitleKey(rawTitle) : '';
+      dedupeByTitle && (!isSingleEpisode || collapseSeries) && !isLiveOrHighlight
+        ? getCanonicalMovieTitleKey(rawTitle)
+        : '';
     const titleKey = baseTitleKey ? `${baseTitleKey}${seasonTag}` : '';
+    const seriesBaseKey =
+      collapseSeries && isSeriesOrPart && !isLiveOrHighlight
+        ? getSeriesBaseKey(rawTitle)
+        : '';
 
     const matchIdx =
       (imdbKey ? byImdb.get(imdbKey) : undefined) ??
       byMediaKey.get(mediaKey) ??
       (posterKey && !seasonTag ? byPoster.get(posterKey) : undefined) ??
-      (titleKey ? byTitle.get(titleKey) : undefined);
+      (titleKey ? byTitle.get(titleKey) : undefined) ??
+      (seriesBaseKey ? bySeriesBase.get(seriesBaseKey) : undefined);
 
     if (matchIdx !== undefined) {
       const merged = mergeDuplicateIntoCanonical(out[matchIdx], item);
@@ -379,6 +431,7 @@ export function deduplicateCinemaItems<T extends DedupeCandidate>(
         mediaKey,
         posterKey,
         titleKey,
+        seriesBaseKey,
       });
       continue;
     }
@@ -391,6 +444,7 @@ export function deduplicateCinemaItems<T extends DedupeCandidate>(
       mediaKey,
       posterKey,
       titleKey,
+      seriesBaseKey,
     });
   }
 

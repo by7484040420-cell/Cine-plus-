@@ -118,7 +118,12 @@ import {
   type HlsSubtitleTrackInfo,
 } from '../utils/useHlsVideo.ts';
 import { isSameMovieIdentity, normalizeMovieSearchTitle } from '../utils/titleMatch.ts';
-import { deduplicateCinemaItems, getCanonicalMovieTitleKey } from '../utils/movieDedupe.ts';
+import {
+  deduplicateCinemaItems,
+  getCanonicalMovieTitleKey,
+  getPartSortNumber,
+  getSeriesBaseKey,
+} from '../utils/movieDedupe.ts';
 import {
   detectStreamCodecTag,
   estimateHourlyMbLabel,
@@ -868,7 +873,7 @@ export function TheaterPlayer({
         (s) => !/^\/api\/(?:vegamovies|hdhub4u|filmyfly)\/stream/i.test(s.embedUrl)
       );
       const isDeadHost = (u: string) =>
-        /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|rozgarlelo\.modiplay\.xyz|streams\.theneozen\.com|embed\.vidrift\.net|2embed\.cc|hdplay4u\.net\/(?:movie|embed)\/|arrowtv\.net\/embed\/)/i.test(u || '');
+        /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidsrc\.me|vidjoy\.pro|rozgarlelo\.modiplay\.xyz|streams\.theneozen\.com|embed\.vidrift\.net|2embed\.cc|hdplay4u\.net\/(?:movie|embed)\/|arrowtv\.net\/embed\/|autoembed\.me\/embed\/|vidcore\.(?:io|net)\/embed\/)/i.test(u || '');
       const hdPlayNetPick = initialServers.find((s) => s.kind === 'iframe' && /hdplay4u\.(?:net|tv)/i.test(s.embedUrl));
       const cineLitePick = initialServers.find((s) => /embed\.cinelite\.st/i.test(s.embedUrl));
       const vidPrimePick = initialServers.find((s) => /vidprime\.top/i.test(s.embedUrl));
@@ -877,12 +882,12 @@ export function TheaterPlayer({
       const arrowTvPick = initialServers.find((s) => /arrowtv\.net/i.test(s.embedUrl));
       const oneTubePick = initialServers.find((s) => /1tube\.org/i.test(s.embedUrl));
       const vidSrcToPick = initialServers.find((s) => /vidsrc\.to/i.test(s.embedUrl));
-      const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl));
+      const autoEmbedPick = initialServers.find((s) => /autoembed\.me/i.test(s.embedUrl) && !isDeadHost(s.embedUrl));
       const vaPlayerPick = initialServers.find((s) => /vaplayer\.ru/i.test(s.embedUrl));
       const neoZenPick = initialServers.find((s) => /streams\.theneozen\.com/i.test(s.embedUrl));
       const vidRiftPick = initialServers.find((s) => /embed\.vidrift\.net/i.test(s.embedUrl));
       const twoEmbedPick = initialServers.find((s) => /2embed\.cc/i.test(s.embedUrl));
-      const vidCorePick = initialServers.find((s) => /vidcore\.(?:io|net)/i.test(s.embedUrl));
+      const vidCorePick = initialServers.find((s) => /vidcore\.(?:to|io|net)/i.test(s.embedUrl) && !isDeadHost(s.embedUrl));
       const hnEmbedPick = initialServers.find((s) => /hnembed\.cc/i.test(s.embedUrl));
       const vidFastPick = initialServers.find((s) => /vidfast\.(?:vc|pro)/i.test(s.embedUrl));
       const vidLinkPick = initialServers.find((s) => /vidlink\.pro/i.test(s.embedUrl));
@@ -1026,8 +1031,8 @@ export function TheaterPlayer({
     setRemuxSeekBaseSec(0);
     adCountdownValRef.current = null;
     setAdCountdownSec(null);
-    // Balanced ad pacing: max 1 pre-roll every 4 minutes so quick movie/episode switches feel smooth
-    const PREROLL_COOLDOWN_MS = 4 * 60 * 1000;
+    // Show pre-roll ad reliably on movie play with a brief 45s cooldown against accidental double-taps
+    const PREROLL_COOLDOWN_MS = 45 * 1000;
     const nowTs = Date.now();
     let lastSessionPreRoll = 0;
     try {
@@ -2191,6 +2196,41 @@ export function TheaterPlayer({
     );
     return [...franchiseMatches.slice(0, 8), ...dedupedRest].slice(0, 16);
   }, [relatedCatalog, remoteRelated, video.id, video.imdbId, video.category, video.title, video.year]);
+
+  // All Parts / Seasons / Episodes for the currently playing web series or multi-part movie (including current item)
+  const seriesParts = useMemo(() => {
+    const baseKey = getSeriesBaseKey(video.title) || getFranchiseBaseKey(video.title);
+    if (!baseKey || baseKey.length < 3) return [];
+    const seenIds = new Set<string>();
+    const matches: VideoItem[] = [];
+    const pushIfMatch = (item: VideoItem) => {
+      if (!item || !item.id || seenIds.has(item.id)) return;
+      if (item.published === false || !isHindiCinemaVideo(item) || isNonMovieTrailerOrNewsTitle(item.title)) return;
+      const k = getSeriesBaseKey(item.title) || getFranchiseBaseKey(item.title);
+      if (
+        item.id === video.id ||
+        (k.length >= 3 &&
+          (k === baseKey ||
+            (baseKey.length >= 4 && k.startsWith(baseKey + ' ')) ||
+            (k.length >= 4 && baseKey.startsWith(k + ' '))))
+      ) {
+        seenIds.add(item.id);
+        matches.push(item);
+      }
+    };
+    pushIfMatch(video);
+    for (const item of relatedCatalog) pushIfMatch(item);
+    for (const item of remoteRelated) pushIfMatch(item);
+    if (matches.length <= 1) return [];
+    return matches.sort((a, b) => {
+      const pa = getPartSortNumber(a.title);
+      const pb = getPartSortNumber(b.title);
+      if (pa.season !== pb.season) return pa.season - pb.season;
+      if (pa.episode !== pb.episode) return pa.episode - pb.episode;
+      if (pa.part !== pb.part) return pa.part - pb.part;
+      return a.title.localeCompare(b.title);
+    });
+  }, [relatedCatalog, remoteRelated, video]);
 
   const handleAttachCustomDirectUrl = (e: FormEvent) => {
     e.preventDefault();
@@ -5448,6 +5488,70 @@ export function TheaterPlayer({
                 />
               </div>
             )}
+          </div>
+        )}
+
+        {/* Dedicated All Parts / Seasons / Episodes Shelf directly under the player */}
+        {onPlayVideo && seriesParts.length > 1 && (
+          <div className="border-t border-zinc-800 pt-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-base sm:text-lg font-semibold text-white">
+                All Parts &amp; Episodes ({seriesParts.length})
+              </h3>
+              <span className="font-mono-tabular text-xs text-rose-400">
+                Select part to play
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-3.5">
+              {seriesParts.map((part, idx) => {
+                const isCurrent = part.id === video.id;
+                const pInfo = getPartSortNumber(part.title);
+                const badgeLabel =
+                  pInfo.season > 0 && pInfo.episode > 0
+                    ? `S${pInfo.season} · Ep ${pInfo.episode}`
+                    : pInfo.season > 0
+                    ? `Season ${pInfo.season}`
+                    : pInfo.episode > 0
+                    ? `Episode ${pInfo.episode}`
+                    : pInfo.part > 0
+                    ? `Part ${pInfo.part}`
+                    : `Part ${idx + 1}`;
+                return (
+                  <button
+                    key={`part-${part.id}`}
+                    type="button"
+                    onClick={() => {
+                      if (isCurrent) return;
+                      stopSpeech();
+                      onPlayVideo(part);
+                    }}
+                    className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
+                      isCurrent
+                        ? 'border-rose-500 bg-rose-950/40 text-white shadow-sm'
+                        : 'border-zinc-800 bg-zinc-950/75 text-zinc-200 hover:border-rose-500/50 hover:bg-zinc-900'
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span
+                        className={`rounded px-2 py-0.5 font-mono-tabular text-[11px] font-semibold ${
+                          isCurrent ? 'bg-rose-600 text-white' : 'bg-zinc-800 text-rose-300'
+                        }`}
+                      >
+                        {badgeLabel}
+                      </span>
+                      {isCurrent && (
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-rose-400">
+                          Playing
+                        </span>
+                      )}
+                    </div>
+                    <p className="line-clamp-2 text-xs font-medium leading-snug text-zinc-100">
+                      {sanitizeDisplayTitle(part.title)}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 

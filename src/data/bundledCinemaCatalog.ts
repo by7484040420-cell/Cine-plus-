@@ -1,5 +1,6 @@
 import type { VideoItem } from '../types/video.ts';
 import { isHindiCinemaVideo } from '../utils/brandSanitizer.ts';
+import { rewriteDeadEmbedUrl } from '../utils/appRuntime.ts';
 import snapshot from './bundledCinemaSnapshot.json';
 
 import freshSnapshot from './bundledFreshSnapshot.json';
@@ -19,12 +20,17 @@ interface BundledFreshSnapshotShape {
 }
 
 const DEAD_MIRROR_HOST_RE =
-  /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|embed\.vidrift\.net|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidfast\.vc|rozgarlelo\.modiplay\.xyz)/i;
+  /(?:rivestream\.app|moviesapi\.club|embed\.su|multiembed\.mov|embed\.vidrift\.net|nontongo\.win|vidsrc\.xyz|vidsrc\.cc|vidsrc\.pm|vidjoy\.pro|2embed\.cc|rozgarlelo\.modiplay\.xyz)/i;
 
 const cleanItemMirrors = (it: VideoItem): VideoItem => ({
   ...it,
   servers: Array.isArray(it.servers)
-    ? it.servers.filter((s) => s && s.embedUrl && !DEAD_MIRROR_HOST_RE.test(s.embedUrl))
+    ? it.servers
+        .filter((s) => s && s.embedUrl && !DEAD_MIRROR_HOST_RE.test(s.embedUrl))
+        .map((s) => {
+          const fixed = rewriteDeadEmbedUrl(s.embedUrl, it.imdbId);
+          return fixed && fixed !== s.embedUrl ? { ...s, embedUrl: fixed } : s;
+        })
     : [],
 });
 
@@ -33,25 +39,25 @@ const typedFresh = freshSnapshot as unknown as BundledFreshSnapshotShape;
 
 export const BUNDLED_FRAMEX_ITEMS: VideoItem[] = Array.isArray(typedFresh.frameXArrow)
   ? typedFresh.frameXArrow
-      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-'))
+      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-') && isHindiCinemaVideo(it))
       .map(cleanItemMirrors)
   : [];
 
 export const BUNDLED_HINDI_DUB_ITEMS: VideoItem[] = Array.isArray(typedFresh.hindiDub)
   ? typedFresh.hindiDub
-      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-'))
+      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-') && isHindiCinemaVideo(it))
       .map(cleanItemMirrors)
   : [];
 
 export const BUNDLED_TRENDING_5K_ITEMS: VideoItem[] = Array.isArray(typedFresh.trending5k)
   ? typedFresh.trending5k
-      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-'))
+      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-') && isHindiCinemaVideo(it))
       .map(cleanItemMirrors)
   : [];
 
 export const BUNDLED_OTT_TRENDING_ITEMS: VideoItem[] = Array.isArray(typedFresh.ottTrending)
   ? typedFresh.ottTrending
-      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-'))
+      .filter((it) => it && typeof it.id === 'string' && !it.id.startsWith('yt-') && isHindiCinemaVideo(it))
       .map(cleanItemMirrors)
   : [];
 

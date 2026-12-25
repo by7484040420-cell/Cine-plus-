@@ -200,7 +200,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
     setFallbackSkipLeft(Math.max(2, adConfig.preRollSkipSec ?? 5));
 
     if (!useVast) {
-      if (!fallbackDirectMedia) {
+      if (!adConfig.enabled || !adConfig.preRollEnabled) {
         finishAd(false);
         return;
       }
@@ -236,7 +236,8 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
           setVastAd(parsed);
           setDuration(parsed.durationSec || 0);
           setStatus('playing');
-        } else if (fallbackDirectMedia) {
+        } else if (adConfig.enabled && adConfig.preRollEnabled) {
+          window.clearTimeout(safetyTimer);
           setStatus('fallback');
         } else {
           window.clearTimeout(safetyTimer);
@@ -247,13 +248,13 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
 
     const safetyTimer = window.setTimeout(() => {
       if (!cancelled && !startedRef.current && !completedRef.current) {
-        if (fallbackDirectMedia) {
+        if (adConfig.enabled && adConfig.preRollEnabled) {
           setStatus('fallback');
         } else {
           finishAd(false);
         }
       }
-    }, 7000);
+    }, 6500);
 
     if (isGoogleImaEligible) {
       setStatus('ima');
@@ -414,13 +415,21 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, vastAd]);
 
-  // Fallback countdown when using non-VAST direct image/video sponsor
+  // Fallback countdown when using direct media or house sponsor card (e.g. InMobi 204 No Fill)
   useEffect(() => {
-    if (status !== 'fallback' || fallbackSkipLeft <= 0) return;
-    const t = window.setTimeout(() => {
-      setFallbackSkipLeft((s) => Math.max(0, s - 1));
-    }, 1000);
-    return () => window.clearTimeout(t);
+    if (status !== 'fallback') return;
+    if (fallbackSkipLeft > 0) {
+      const t = window.setTimeout(() => {
+        setFallbackSkipLeft((s) => Math.max(0, s - 1));
+      }, 1000);
+      return () => window.clearTimeout(t);
+    }
+    // Auto-complete shortly after skip unlocks so playback resumes smoothly
+    const autoDone = window.setTimeout(() => {
+      finishAd(true);
+    }, 6000);
+    return () => window.clearTimeout(autoDone);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, fallbackSkipLeft]);
 
   const handleToggleMute = () => {
@@ -661,15 +670,21 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
     );
   }
 
-  // Fallback direct MP4 / image sponsor pre-roll
+  // Fallback direct MP4 / image / branded house sponsor pre-roll
+  const sponsorTitle = adConfig.preRollTitle || adConfig.bannerTitle || 'CinePulse Sponsored';
+  const sponsorText =
+    adConfig.bannerText || 'Free Hindi movies, web series & live cricket streaming on CinePulse.';
+  const sponsorLink = adConfig.preRollLinkUrl || adConfig.bannerLinkUrl;
+  const sponsorCta = adConfig.bannerCtaText || 'Learn More';
+
   return (
     <div
       role="dialog"
       aria-label="Sponsored Advertisement"
-      className="absolute inset-0 z-40 flex flex-col justify-between bg-zinc-950/95 p-4 sm:p-6"
+      className="absolute inset-0 z-40 flex flex-col justify-between bg-gradient-to-br from-zinc-950 via-rose-950/40 to-zinc-950 p-4 sm:p-6"
     >
-      {fallbackDirectMedia &&
-        (/\.(mp4|webm|mov)(\?.*)?$/i.test(fallbackDirectMedia) ? (
+      {fallbackDirectMedia ? (
+        /\.(mp4|webm|mov)(\?.*)?$/i.test(fallbackDirectMedia) ? (
           <video
             src={fallbackDirectMedia}
             autoPlay
@@ -681,12 +696,25 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
         ) : (
           <img
             src={fallbackDirectMedia}
-            alt={adConfig.preRollTitle}
+            alt={sponsorTitle}
             referrerPolicy="no-referrer"
             className="absolute inset-0 h-full w-full object-contain bg-black"
           />
-        ))}
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/30" />
+        )
+      ) : (
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+          <div className="mb-3 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/15 text-amber-300 shadow-lg">
+            <span className="font-display text-xl font-bold">AD</span>
+          </div>
+          <p className="max-w-md font-display text-lg font-bold text-white sm:text-2xl">
+            {sponsorTitle}
+          </p>
+          <p className="mt-1.5 max-w-md text-xs text-zinc-300 sm:text-sm">
+            {sponsorText}
+          </p>
+        </div>
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-black/30" />
 
       <div className="relative z-10 flex items-center justify-between gap-2">
         <span className="rounded bg-amber-400 px-2 py-0.5 text-[11px] font-bold uppercase text-zinc-950">
@@ -697,16 +725,16 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
       <div className="relative z-10 flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col items-start gap-2">
           <p className="text-sm font-bold text-white drop-shadow sm:text-base">
-            {adConfig.preRollTitle}
+            {sponsorTitle}
           </p>
-          {adConfig.preRollLinkUrl && (
+          {sponsorLink && /^https?:\/\//i.test(sponsorLink) && (
             <a
-              href={adConfig.preRollLinkUrl}
+              href={sponsorLink}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-4 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/25"
             >
-              <span>Visit Sponsor</span>
+              <span>{sponsorCta}</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           )}
