@@ -84,8 +84,62 @@ export function getRealPosterResolveUrl(
   return apiUrl(`/api/poster/resolve?${params.toString()}`);
 }
 
+export function getImdbMetahubPosterUrl(
+  video: Pick<VideoItem, 'id' | 'imdbId' | 'servers'>
+): string | null {
+  const imdbId = extractImdbIdFromVideo(video);
+  if (!imdbId) return null;
+  return `https://images.metahub.space/poster/medium/${imdbId}/img`;
+}
+
+export async function lookupImdbPosterViaCinemeta(
+  title: string,
+  year?: string,
+  isSeries = false
+): Promise<{ imdbId: string; posterUrl: string } | null> {
+  const cleaned = String(title || '')
+    .replace(/\((?:19|20)\d{2}\)|\[[^\]]*\]|\([^)]*(?:hindi|english|dual|hq|hd|cam|tsrip|web-?dl|bluray)[^)]*\)/gi, ' ')
+    .replace(/\b(?:s0?\d+|season\s*\d+|ep\s*\d+|full\s+movie|hindi|english|dubbed|dub|movie|hdcam|1080p|720p|480p|4k|hevc|esub|hq)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned.length < 2) return null;
+  const types = isSeries ? ['series', 'movie'] : ['movie', 'series'];
+  for (const t of types) {
+    try {
+      const r = await fetch(
+        `https://v3-cinemeta.strem.io/catalog/${t}/top/search=${encodeURIComponent(cleaned)}.json`
+      );
+      if (!r.ok) continue;
+      const d = (await r.json()) as {
+        metas?: Array<{ id?: string; name?: string; releaseInfo?: string; poster?: string }>;
+      };
+      const metas = d.metas || [];
+      if (!metas.length) continue;
+      const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const targetNorm = norm(cleaned);
+      const exact =
+        metas.find(
+          (m) =>
+            /^tt\d{5,10}$/i.test(m.id || '') &&
+            norm(m.name || '') === targetNorm &&
+            (!year || !m.releaseInfo || m.releaseInfo.includes(year))
+        ) || metas.find((m) => /^tt\d{5,10}$/i.test(m.id || ''));
+      if (exact?.id) {
+        return {
+          imdbId: exact.id.toLowerCase(),
+          posterUrl: exact.poster && /^https:\/\//i.test(exact.poster)
+            ? exact.poster
+            : `https://images.metahub.space/poster/medium/${exact.id.toLowerCase()}/img`,
+        };
+      }
+    } catch {
+      // Ignore offline/network failures
+    }
+  }
+  return null;
+}
+
 // Keep deprecated symbol name returning undefined so no component ever renders fake unrelated stock backdrops
 export function getGenreFallbackBackdrop(): string | undefined {
   return undefined;
 }
-

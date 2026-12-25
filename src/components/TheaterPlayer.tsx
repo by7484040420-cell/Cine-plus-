@@ -4245,11 +4245,36 @@ export function TheaterPlayer({
           </>
         ) : (
           <CleanCinemaFrame
-            embedUrl={activeServer.embedUrl}
+            embedUrl={(() => {
+              const u = (activeServer.embedUrl || '').trim();
+              if (
+                !isLiveSportsMatch &&
+                /(?:vidsrc\.to|embed\.cinelite\.(?:st|wtf)|vidprime\.top|framextv\.app|autoembed\.me|vaplayer\.ru|vidcore\.io)/i.test(u)
+              ) {
+                try {
+                  const parsed = new URL(u);
+                  if (!parsed.searchParams.has('ds_lang')) parsed.searchParams.set('ds_lang', 'hi');
+                  if (!parsed.searchParams.has('lang')) parsed.searchParams.set('lang', 'hi');
+                  if (!parsed.searchParams.has('audio')) parsed.searchParams.set('audio', 'hi');
+                  return parsed.toString();
+                } catch {
+                  return u;
+                }
+              }
+              return u;
+            })()}
             title={video.title}
             category={video.category}
             duration={video.duration}
-            posterUrl={movieDetails?.backdropUrl || movieDetails?.posterUrl || video.backdropUrl || video.posterUrl}
+            posterUrl={
+              movieDetails?.backdropUrl ||
+              movieDetails?.posterUrl ||
+              video.backdropUrl ||
+              video.posterUrl ||
+              ((video.imdbId || movieDetails?.imdbId)
+                ? `https://images.metahub.space/poster/medium/${(video.imdbId || movieDetails?.imdbId || '').toLowerCase()}/img`
+                : undefined)
+            }
             dataSaver={dataSaver}
             autoStart={true}
             muted={false}

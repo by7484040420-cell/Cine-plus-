@@ -2,7 +2,7 @@ import { n as __exportAll } from "./rolldown-runtime-Cl9McFps.js";
 import { n as require_client, r as require_react, t as require_jsx_runtime } from "./vendor-react-CrEe3FCe.js";
 import { $ as LogIn, A as RotateCw, At as CircleCheck, B as PhoneIncoming, Bt as Activity, C as ShieldCheck, Ct as Database, D as Server, Dt as Clock, E as Settings, Et as CloudUpload, F as Plus, Ft as Check, G as Music, H as Pause, I as Play, It as Bookmark, J as Mic, K as Monitor, L as PictureInPicture2, Lt as Bell, M as Rocket, Mt as ChevronRight, N as RefreshCw, Nt as ChevronLeft, O as Send, Ot as Clapperboard, P as Radio, Pt as ChevronDown, Q as Maximize2, R as Phone, Rt as ArrowRight, S as ShieldOff, St as Download, T as Share2, Tt as Copy, U as PanelRightOpen, V as PenLine, W as PanelRightClose, X as MessageCircle, Y as MicOff, Z as Megaphone, _ as Star, _t as FilePlay, a as VolumeX, at as House, b as Slash, bt as ExternalLink, c as VideoOff, ct as HardDriveDownload, d as Upload, dt as GraduationCap, et as Lock, f as Tv, ft as Gift, g as Sun, gt as FileText, h as Trash2, ht as Film, i as WifiOff, it as Languages, j as RotateCcw, jt as ChevronUp, k as Search, kt as CircleX, l as Users, lt as GripHorizontal, m as TriangleAlert, mt as Flag, n as X, nt as Link2, o as Volume2, ot as Heart, p as Trophy, pt as Gauge, q as Minimize2, r as Wifi, rt as LayoutGrid, s as Video, st as HardDrive, t as Zap, tt as LoaderCircle, u as UserPlus, ut as Globe, v as Sparkles, vt as Eye, w as ShieldAlert, wt as Crown, x as SkipForward, xt as Expand, y as SlidersHorizontal, yt as EyeOff, z as PhoneOff, zt as ArrowLeft } from "./vendor-ui-CSt3a7Rl.js";
 import { t as Hls } from "./hls-BlpZtCLe.js";
-import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-BWc9F59s.js";
+import { n as BUNDLED_STARTER_REELS, r as BUNDLED_MASS_CATALOG, t as bundledCinemaSnapshot_default } from "./catalog-data-IlV2oUl4.js";
 // \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
@@ -6265,6 +6265,30 @@ function getRealPosterResolveUrl(video) {
 	if (video.posterUrl && /^https?:\/\//i.test(video.posterUrl.trim())) params.set("url", video.posterUrl.trim());
 	return apiUrl(`/api/poster/resolve?${params.toString()}`);
 }
+function getImdbMetahubPosterUrl(video) {
+	const imdbId = extractImdbIdFromVideo(video);
+	if (!imdbId) return null;
+	return `https://images.metahub.space/poster/medium/${imdbId}/img`;
+}
+async function lookupImdbPosterViaCinemeta(title, year, isSeries = false) {
+	const cleaned = String(title || "").replace(/\((?:19|20)\d{2}\)|\[[^\]]*\]|\([^)]*(?:hindi|english|dual|hq|hd|cam|tsrip|web-?dl|bluray)[^)]*\)/gi, " ").replace(/\b(?:s0?\d+|season\s*\d+|ep\s*\d+|full\s+movie|hindi|english|dubbed|dub|movie|hdcam|1080p|720p|480p|4k|hevc|esub|hq)\b/gi, " ").replace(/\s+/g, " ").trim();
+	if (cleaned.length < 2) return null;
+	const types = isSeries ? ["series", "movie"] : ["movie", "series"];
+	for (const t of types) try {
+		const r = await fetch(`https://v3-cinemeta.strem.io/catalog/${t}/top/search=${encodeURIComponent(cleaned)}.json`);
+		if (!r.ok) continue;
+		const metas = (await r.json()).metas || [];
+		if (!metas.length) continue;
+		const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+		const targetNorm = norm(cleaned);
+		const exact = metas.find((m) => /^tt\d{5,10}$/i.test(m.id || "") && norm(m.name || "") === targetNorm && (!year || !m.releaseInfo || m.releaseInfo.includes(year))) || metas.find((m) => /^tt\d{5,10}$/i.test(m.id || ""));
+		if (exact?.id) return {
+			imdbId: exact.id.toLowerCase(),
+			posterUrl: exact.poster && /^https:\/\//i.test(exact.poster) ? exact.poster : `https://images.metahub.space/poster/medium/${exact.id.toLowerCase()}/img`
+		};
+	} catch {}
+	return null;
+}
 // src/components/OpenFrameLogo.tsx
 function OpenFrameEmblem({ className = "h-7 w-7" }) {
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
@@ -6375,16 +6399,50 @@ function OpenFramePlayButton({ title, compact = false, isLive = false }) {
 var CAN_HOVER = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(hover: hover)").matches;
 var VideoCard = import_react.memo(function VideoCard({ video, isActive, isSaved, dataSaver = false, variant = "default", progressPercent, onPlay, onToggleSave, onWatchParty, onDownload, onRemove }) {
 	const primaryPoster = derivePrimaryPosterUrl(video, dataSaver);
+	const imdbPoster = getImdbMetahubPosterUrl(video);
 	const proxyPoster = primaryPoster ? getPosterProxyUrl(primaryPoster) : null;
-	const [posterStage, setPosterStage] = import_react.useState(primaryPoster ? "primary" : "resolve");
+	const [cinemetaPoster, setCinemetaPoster] = import_react.useState(null);
+	const initialStage = primaryPoster && !primaryPoster.startsWith("/api/") ? "primary" : imdbPoster ? "imdb" : primaryPoster ? "primary" : "cinemeta";
+	const [posterStage, setPosterStage] = import_react.useState(initialStage);
 	import_react.useEffect(() => {
-		setPosterStage(primaryPoster ? "primary" : "resolve");
-	}, [primaryPoster, video.id]);
-	const resolvedImgSrc = posterStage === "primary" && primaryPoster ? primaryPoster : posterStage === "proxy" && proxyPoster ? proxyPoster : posterStage === "resolve" ? getRealPosterResolveUrl(video) : void 0;
-	const showTitleCardFallback = posterStage === "titlecard" || !resolvedImgSrc;
+		setCinemetaPoster(null);
+		setPosterStage(primaryPoster && !primaryPoster.startsWith("/api/") ? "primary" : imdbPoster ? "imdb" : primaryPoster ? "primary" : "cinemeta");
+	}, [
+		primaryPoster,
+		imdbPoster,
+		video.id
+	]);
+	import_react.useEffect(() => {
+		if (posterStage !== "cinemeta" || cinemetaPoster) return;
+		if (/live|cricket|news|study/i.test(String(video.category || ""))) {
+			setPosterStage("titlecard");
+			return;
+		}
+		let cancelled = false;
+		const isSeries = /series|tv\s*show/i.test(String(video.category || ""));
+		lookupImdbPosterViaCinemeta(video.title, video.year, isSeries).then((hit) => {
+			if (cancelled) return;
+			if (hit?.posterUrl) setCinemetaPoster(hit.posterUrl);
+			else setPosterStage("titlecard");
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		posterStage,
+		cinemetaPoster,
+		video.title,
+		video.year,
+		video.category
+	]);
+	const resolvedImgSrc = posterStage === "primary" && primaryPoster ? primaryPoster : posterStage === "imdb" && imdbPoster ? imdbPoster : posterStage === "proxy" && proxyPoster ? proxyPoster : posterStage === "resolve" ? getRealPosterResolveUrl(video) : posterStage === "cinemeta" && cinemetaPoster ? cinemetaPoster : void 0;
+	const showTitleCardFallback = posterStage === "titlecard" || !resolvedImgSrc && posterStage !== "cinemeta";
 	const handleImgError = () => {
-		if (posterStage === "primary" && proxyPoster) setPosterStage("proxy");
-		else if (posterStage === "primary" || posterStage === "proxy") setPosterStage("resolve");
+		if (posterStage === "primary" && imdbPoster && primaryPoster !== imdbPoster) setPosterStage("imdb");
+		else if (posterStage === "primary" && proxyPoster) setPosterStage("proxy");
+		else if (posterStage === "imdb" && proxyPoster) setPosterStage("proxy");
+		else if (posterStage === "primary" || posterStage === "imdb" || posterStage === "proxy") setPosterStage("resolve");
+		else if (posterStage === "resolve") setPosterStage("cinemeta");
 		else setPosterStage("titlecard");
 	};
 	const serverCount = video.servers.length;
@@ -19868,11 +19926,23 @@ function TheaterPlayer({ video, isSaved, dataSaver = false, adConfig = null, rel
 							})
 						})
 					] }) : /* @__PURE__ */ import_jsx_runtime.jsx(CleanCinemaFrame, {
-						embedUrl: activeServer.embedUrl,
+						embedUrl: (() => {
+							const u = (activeServer.embedUrl || "").trim();
+							if (!isLiveSportsMatch && /(?:vidsrc\.to|embed\.cinelite\.(?:st|wtf)|vidprime\.top|framextv\.app|autoembed\.me|vaplayer\.ru|vidcore\.io)/i.test(u)) try {
+								const parsed = new URL(u);
+								if (!parsed.searchParams.has("ds_lang")) parsed.searchParams.set("ds_lang", "hi");
+								if (!parsed.searchParams.has("lang")) parsed.searchParams.set("lang", "hi");
+								if (!parsed.searchParams.has("audio")) parsed.searchParams.set("audio", "hi");
+								return parsed.toString();
+							} catch {
+								return u;
+							}
+							return u;
+						})(),
 						title: video.title,
 						category: video.category,
 						duration: video.duration,
-						posterUrl: movieDetails?.backdropUrl || movieDetails?.posterUrl || video.backdropUrl || video.posterUrl,
+						posterUrl: movieDetails?.backdropUrl || movieDetails?.posterUrl || video.backdropUrl || video.posterUrl || (video.imdbId || movieDetails?.imdbId ? `https://images.metahub.space/poster/medium/${(video.imdbId || movieDetails?.imdbId || "").toLowerCase()}/img` : void 0),
 						dataSaver,
 						autoStart: true,
 						muted: false,
@@ -24104,7 +24174,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FNakhrewaalii.1.2026.3.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt27811608/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Nakhrewaalii 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -24789,7 +24859,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FDrones.1.2.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt43723233/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Drones 2026 Hindi - Tamil Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -24907,7 +24977,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6228.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt32378175/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Haiwaan (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -26166,7 +26236,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FPehla.0Pyaar.Doosri.Baar.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt46065968/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Pehla Pyaar Doosri Baar 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -26365,7 +26435,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FTony.1.2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt33095251/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Tony 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -27233,7 +27303,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6124.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt40628210/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Narmada Story (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -27342,7 +27412,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6123.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt52595852/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Ishaara - A Campus Beats Movie (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -27469,7 +27539,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Flockbox-2026-hindi-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37369064/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Lockbox 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -27713,7 +27783,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6113.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37539573/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Gunmaaster G9 (2026) Bollywood Hindi Movie — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -28120,7 +28190,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FCitizen.Vigilante.2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt35309713/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Citizen Vigilante 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p - 2160p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -28292,7 +28362,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-pluto-2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt36580813/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Pluto 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -28473,7 +28543,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-the-chosen-the-three-kings-2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt51000136/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Chosen: The Three Kings 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p - 2160p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -29324,7 +29394,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fmutiny-2026-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt32338669/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Mutiny 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -29532,7 +29602,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fyour-mother-your-mother-your-mother-2026-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt35856037/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Your Mother Your Mother Your Mother 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -29731,7 +29801,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6214.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt39219651/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The 12 Dates Of Christmas (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -29832,7 +29902,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FFamily-Full-House-with-Rohit-Sharma-2026-1.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt46182660/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Family Full House with Rohit Sharma 2026 Season 1 Hindi TV-Show Audio WEB-DL 720p - 480p - 1080p [EP – 28 Added] — Watch full series directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -30519,7 +30589,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6184.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt14371256/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Klara and the Sun (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -30854,7 +30924,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6174.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt31192372/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Fall 2 - Deadpoint (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -30972,7 +31042,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6172.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37593192/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Bad Day (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -31334,7 +31404,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6171.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt38973703/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Proxies (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -31578,7 +31648,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fkiller-2026-hindi--tamil-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt47656914/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Killer 2026 Hindi - Tamil Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -32185,7 +32255,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6125.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt36893729/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Ice Cream Man (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -32303,7 +32373,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6122.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt13609648/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Sense and Sensibility (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -32502,7 +32572,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6120.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt36823912/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Child (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -32629,7 +32699,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6116.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt30850718/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "April X (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -32783,7 +32853,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6112.png?dl1",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37267166/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Hunchback - Soul of Paris (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -33018,7 +33088,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6110.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt27419420/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Street Fighter (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -33371,7 +33441,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6104.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt36413910/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Mosquito Bowl (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -33742,7 +33812,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6099.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37510326/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Social Reckoning (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -34104,7 +34174,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6098.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt39316936/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Clashing Through the Snow (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -34231,7 +34301,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6091.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt39303509/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Raid (2026) (Hindi + Chinese) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -34430,7 +34500,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6088.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt34686688/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Marrow (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -34575,7 +34645,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fmelcow-pondicherry-2026-hindi--malayalam-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt41296534/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Melcow Pondicherry 2026 Hindi - Malayalam Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -35000,7 +35070,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FRamayana.12.2.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt27988879/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Ramayana: Rise of a Legend 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -35154,7 +35224,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fene-repeat-2026-hindi--telugu-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37501891/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "ENE Repeat 2026 Hindi - Telugu Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -35290,7 +35360,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6102.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt7631058/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Lord of the Rings - The Rings of Power S03 (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -37191,7 +37261,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-ray-gunn-2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt18270542/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Ray Gunn 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -37726,7 +37796,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-infiltrate-2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt29218808/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Infiltrate 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -37987,7 +38057,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5512.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt22084616/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Spider-Man - Brand New Day (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -38105,7 +38175,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5177.png?dl2",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt23865918/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Peddi (2026) (Hindi + Telugu) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -39985,7 +40055,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FNakhrewaalii.1.2026.3.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt27811608/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Nakhrewaalii 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -40670,7 +40740,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FDrones.1.2.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt43723233/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Drones 2026 Hindi - Tamil Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -40788,7 +40858,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6228.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt32378175/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Haiwaan (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -42047,7 +42117,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FPehla.0Pyaar.Doosri.Baar.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt46065968/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Pehla Pyaar Doosri Baar 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -42246,7 +42316,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FTony.1.2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt33095251/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Tony 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -43114,7 +43184,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6124.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt40628210/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Narmada Story (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -43223,7 +43293,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6123.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt52595852/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Ishaara - A Campus Beats Movie (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -43350,7 +43420,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Flockbox-2026-hindi-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37369064/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Lockbox 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -43594,7 +43664,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6113.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37539573/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Gunmaaster G9 (2026) Bollywood Hindi Movie — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -44001,7 +44071,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FCitizen.Vigilante.2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt35309713/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Citizen Vigilante 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p - 2160p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -44173,7 +44243,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-pluto-2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt36580813/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Pluto 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -44354,7 +44424,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-the-chosen-the-three-kings-2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt51000136/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Chosen: The Three Kings 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p - 2160p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -45205,7 +45275,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fmutiny-2026-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt32338669/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Mutiny 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -45413,7 +45483,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fyour-mother-your-mother-your-mother-2026-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt35856037/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Your Mother Your Mother Your Mother 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -45612,7 +45682,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6214.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt39219651/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The 12 Dates Of Christmas (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -45713,7 +45783,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FFamily-Full-House-with-Rohit-Sharma-2026-1.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt46182660/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Family Full House with Rohit Sharma 2026 Season 1 Hindi TV-Show Audio WEB-DL 720p - 480p - 1080p [EP – 28 Added] — Watch full series directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -46400,7 +46470,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6184.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt14371256/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Klara and the Sun (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -46735,7 +46805,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6174.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt31192372/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Fall 2 - Deadpoint (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -46853,7 +46923,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6172.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37593192/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Bad Day (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -47215,7 +47285,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6171.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt38973703/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Proxies (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -47459,7 +47529,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fkiller-2026-hindi--tamil-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt47656914/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Killer 2026 Hindi - Tamil Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -48066,7 +48136,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6125.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt36893729/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Ice Cream Man (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -48184,7 +48254,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6122.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt13609648/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Sense and Sensibility (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -48383,7 +48453,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6120.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt36823912/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Child (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -48510,7 +48580,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6116.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt30850718/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "April X (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -48664,7 +48734,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6112.png?dl1",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37267166/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Hunchback - Soul of Paris (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -48899,7 +48969,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6110.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt27419420/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Street Fighter (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -49252,7 +49322,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6104.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt36413910/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Mosquito Bowl (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -49623,7 +49693,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6099.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37510326/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Social Reckoning (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -49985,7 +50055,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6098.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt39316936/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Clashing Through the Snow (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -50112,7 +50182,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6091.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt39303509/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Raid (2026) (Hindi + Chinese) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -50311,7 +50381,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6088.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt34686688/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Marrow (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -50456,7 +50526,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fmelcow-pondicherry-2026-hindi--malayalam-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt41296534/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Melcow Pondicherry 2026 Hindi - Malayalam Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -50881,7 +50951,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FRamayana.12.2.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt27988879/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Ramayana: Rise of a Legend 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -51035,7 +51105,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fene-repeat-2026-hindi--telugu-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37501891/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "ENE Repeat 2026 Hindi - Telugu Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -51171,7 +51241,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6102.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt7631058/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Lord of the Rings - The Rings of Power S03 (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -53072,7 +53142,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-ray-gunn-2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt18270542/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Ray Gunn 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -53607,7 +53677,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-infiltrate-2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt29218808/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Infiltrate 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -53868,7 +53938,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5512.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt22084616/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Spider-Man - Brand New Day (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -53986,7 +54056,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.store/webp/280-380-3x-img.iwebp.store/images/imagecloud/poster_5177.png?dl2",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt23865918/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Peddi (2026) (Hindi + Telugu) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -54213,7 +54283,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6229.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt33095251/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Tony (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -54438,7 +54508,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6216.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt35309713/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Citizen Vigilante (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -54636,7 +54706,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6211.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt51000136/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Chosen - The Three Kings (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -54825,7 +54895,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6208.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt32338669/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Mutiny (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -55041,7 +55111,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6205.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt35856037/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Your Mother Your Mother Your Mother (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -55167,7 +55237,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6204.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt29218808/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Infiltrate (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -55292,11 +55362,12 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6196.png",
+			"posterUrl": "https://images.metahub.space/poster/small/tt21357150/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Avengers - Doomsday (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
-			"published": true
+			"published": true,
+			"imdbId": "tt21357150"
 		},
 		{
 			"id": "cp-ml-7719",
@@ -55323,11 +55394,12 @@ var bundledFreshSnapshot_default = {
 				"quality": "WEB-DL"
 			}],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6191.png",
+			"posterUrl": "https://images.metahub.space/poster/small/tt39227595/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Night Mother Return Home (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
-			"published": true
+			"published": true,
+			"imdbId": "tt39227595"
 		},
 		{
 			"id": "cm-tt4357198",
@@ -55520,7 +55592,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6167.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt4357198/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "How to Make a Killing (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -55727,7 +55799,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6157.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt34691287/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "In a Holidaze (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -55907,7 +55979,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6156.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt35866986/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "How to Rob a Bank (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -56123,7 +56195,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6155.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt16995302/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Man with the Bag (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -56330,7 +56402,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6154.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt34382912/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Gallerist (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -56528,7 +56600,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6147.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt34890576/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Clayface (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -56654,7 +56726,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6145.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt35512499/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "7 Dogs (2026) (Hindi (Clear) + Arabic) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -56789,7 +56861,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6138.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt39107065/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "My Crazy Feminist Girlfriend (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -57005,7 +57077,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6134.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt27369017/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Hope (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -57121,7 +57193,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6114.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt34383465/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Nightborn (2026) (Hindi + Finnish) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -57285,7 +57357,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FNakhrewaalii.1.2026.3.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt27811608/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Nakhrewaalii 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -57970,7 +58042,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FDrones.1.2.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt43723233/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Drones 2026 Hindi - Tamil Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -58088,7 +58160,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6228.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt32378175/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Haiwaan (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -59347,7 +59419,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FPehla.0Pyaar.Doosri.Baar.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt46065968/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Pehla Pyaar Doosri Baar 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -59546,7 +59618,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FTony.1.2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt33095251/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Tony 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -60414,7 +60486,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6124.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt40628210/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Narmada Story (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -60523,7 +60595,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6123.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt52595852/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Ishaara - A Campus Beats Movie (2026) Bollywood Hindi Movie HD — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -60650,7 +60722,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Flockbox-2026-hindi-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37369064/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Lockbox 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -60894,7 +60966,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6113.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37539573/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Gunmaaster G9 (2026) Bollywood Hindi Movie — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -61301,7 +61373,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FCitizen.Vigilante.2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt35309713/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Citizen Vigilante 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p - 2160p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -61473,7 +61545,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-pluto-2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt36580813/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Pluto 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -61654,7 +61726,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-the-chosen-the-three-kings-2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt51000136/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The Chosen: The Three Kings 2026 Hindi Dual Audio WEB-DL 720p - 480p - 1080p - 2160p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -62505,7 +62577,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fmutiny-2026-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt32338669/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Mutiny 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -62713,7 +62785,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fyour-mother-your-mother-your-mother-2026-hindi--english-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt35856037/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Your Mother Your Mother Your Mother 2026 Hindi - English Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -62912,7 +62984,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6214.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt39219651/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "The 12 Dates Of Christmas (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -63013,7 +63085,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2FFamily-Full-House-with-Rohit-Sharma-2026-1.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt46182660/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Family Full House with Rohit Sharma 2026 Season 1 Hindi TV-Show Audio WEB-DL 720p - 480p - 1080p [EP – 28 Added] — Watch full series directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -63700,7 +63772,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6184.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt14371256/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Klara and the Sun (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -64035,7 +64107,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6174.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt31192372/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Fall 2 - Deadpoint (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -64153,7 +64225,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6172.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt37593192/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Bad Day (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -64515,7 +64587,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "https://webp.iwebp.top/webp/280-380-3x-img.iwebp.top/images/imagecloud/poster_6171.png",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt38973703/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Proxies (2026) (Hindi + English) — Watch & download HD fast direct stream inside CinePulse.",
 			"addedAt": "2026-12-25",
@@ -64759,7 +64831,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fkiller-2026-hindi--tamil-dual-audio-webdl-720p--480p--1080p.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt47656914/img",
 			"fallbackGradient": "from-rose-950/60 via-zinc-900 to-zinc-950",
 			"description": "Killer 2026 Hindi - Tamil Dual Audio WEB-DL 720p - 480p - 1080p — Watch full movie directly in CinePulse.",
 			"addedAt": "2026-12-25",
@@ -67878,7 +67950,7 @@ var bundledFreshSnapshot_default = {
 				}
 			],
 			"downloads": [],
-			"posterUrl": "/api/vega/poster?path=%2Fuploads%2Fposts%2Fcovers%2Fposter-sengkolo-petaka-satu-suro-2026.webp",
+			"posterUrl": "https://images.metahub.space/poster/medium/tt39018561/img",
 			"imdbId": "tt39018561"
 		},
 		{
@@ -71588,10 +71660,9 @@ function App() {
 								setOtaStatusText(status);
 							}).then((res) => {
 								if (res.ok) {
-									setSeenAppBuild(bestRelease.buildNumber);
-									setSeenBuildNumber(bestRelease.buildNumber);
-									if (bestRelease.distHash) setAppliedDistHash(bestRelease.distHash);
-								}
+									setOtaProgressPct(100);
+									setOtaStatusText("Update downloaded — restarting app...");
+								} else setOtaErrorText(res.message || "Update could not finish. Please check internet and tap Update Now.");
 							});
 						}
 					} catch {}
@@ -71632,10 +71703,8 @@ function App() {
 				setOtaStatusText(status);
 			});
 			if (res.ok) {
-				setSeenAppBuild(latestRelease.buildNumber);
-				setSeenBuildNumber(latestRelease.buildNumber);
-				if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
-				setSwUpdateReady(false);
+				setOtaProgressPct(100);
+				setOtaStatusText("Installing update — restarting CinePulse...");
 				setOtaUpdating(false);
 				return;
 			}
@@ -71648,28 +71717,21 @@ function App() {
 			setOtaErrorText("No internet connection. Please connect to internet to finish the mandatory update.");
 			return;
 		}
-		const prevSeenBuild = getSeenAppBuild();
-		const prevHash = getAppliedDistHash();
 		try {
 			setOtaProgressPct(35);
 			setOtaStatusText("Syncing latest CinePulse bundle...");
 			await syncSharedFromServer();
 			setOtaProgressPct(75);
 			setOtaStatusText("Installing update and restarting...");
+			setSwUpdateReady(false);
+			await applyAppUpdateReload();
 			if (latestRelease) {
 				setSeenAppBuild(latestRelease.buildNumber);
 				setSeenBuildNumber(latestRelease.buildNumber);
 				if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
 			}
-			setSwUpdateReady(false);
-			await applyAppUpdateReload();
 			setOtaUpdating(false);
 		} catch {
-			if (latestRelease) {
-				setSeenAppBuild(prevSeenBuild);
-				setSeenBuildNumber(prevSeenBuild);
-				if (prevHash) setAppliedDistHash(prevHash);
-			}
 			setOtaUpdating(false);
 			setOtaErrorText("Update could not complete. Please check your internet and tap Retry.");
 		}
@@ -71681,7 +71743,18 @@ function App() {
 	const effectiveInstalledOrAppliedBuild = hasNativeOtaEngine() ? getInstalledBuildNumber() : Math.max(getInstalledBuildNumber(), seenBuildNumber);
 	const currentAppliedHash = hasNativeOtaEngine() ? "" : getAppliedDistHash();
 	const isDistHashChanged = Boolean(!hasNativeOtaEngine() && latestRelease?.distHash && currentAppliedHash && latestRelease.distHash !== currentAppliedHash);
-	const isMandatoryUpdateActive = Boolean(swUpdateReady || isDistHashChanged || latestRelease && latestRelease.buildNumber > effectiveInstalledOrAppliedBuild);
+	const isMandatoryUpdateActive = Boolean(swUpdateReady || isDistHashChanged || latestRelease && (latestRelease.buildNumber > effectiveInstalledOrAppliedBuild || Boolean(hasNativeOtaEngine() && latestRelease.buildNumber > getInstalledBuildNumber())));
+	import_react.useEffect(() => {
+		if (!isMandatoryUpdateActive) return;
+		const blockEscape = (e) => {
+			if (e.key === "Escape") {
+				e.preventDefault();
+				e.stopPropagation();
+			}
+		};
+		window.addEventListener("keydown", blockEscape, true);
+		return () => window.removeEventListener("keydown", blockEscape, true);
+	}, [isMandatoryUpdateActive]);
 	const isUserBusyInMedia = Boolean(activeVideoId || partyTargetVideo || dubTargetVideo || addModalOpen || social.callState.status !== "idle");
 	import_react.useEffect(() => {
 		if (otaUpdating) return;

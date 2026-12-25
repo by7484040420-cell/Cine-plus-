@@ -1140,10 +1140,14 @@ export default function App() {
                 setOtaProgressPct(pct);
                 setOtaStatusText(status);
               }).then((res) => {
+                // Keep popup locked until native APK actually restarts into the new buildNumber.
                 if (res.ok) {
-                  setSeenAppBuild(bestRelease.buildNumber);
-                  setSeenBuildNumber(bestRelease.buildNumber);
-                  if (bestRelease.distHash) setAppliedDistHash(bestRelease.distHash);
+                  setOtaProgressPct(100);
+                  setOtaStatusText('Update downloaded — restarting app...');
+                } else {
+                  setOtaErrorText(
+                    res.message || 'Update could not finish. Please check internet and tap Update Now.'
+                  );
                 }
               });
             }
@@ -1195,10 +1199,9 @@ export default function App() {
         setOtaStatusText(status);
       });
       if (res.ok) {
-        setSeenAppBuild(latestRelease.buildNumber);
-        setSeenBuildNumber(latestRelease.buildNumber);
-        if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
-        setSwUpdateReady(false);
+        // Keep the update popup visible until the reloaded APK reports the new buildNumber.
+        setOtaProgressPct(100);
+        setOtaStatusText('Installing update — restarting CinePulse...');
         setOtaUpdating(false);
         return;
       }
@@ -1214,30 +1217,22 @@ export default function App() {
       return;
     }
 
-    const prevSeenBuild = getSeenAppBuild();
-    const prevHash = getAppliedDistHash();
     try {
       setOtaProgressPct(35);
       setOtaStatusText('Syncing latest CinePulse bundle...');
       await syncSharedFromServer();
       setOtaProgressPct(75);
       setOtaStatusText('Installing update and restarting...');
-      // Record target web build/hash right before reload so a web bundle with a static compiled
-      // OPENFRAME_BUILD_NUMBER reloads cleanly once without looping, while reverting on error.
+      setSwUpdateReady(false);
+      await applyAppUpdateReload();
+      // Only mark applied after reload actually triggers cleanly
       if (latestRelease) {
         setSeenAppBuild(latestRelease.buildNumber);
         setSeenBuildNumber(latestRelease.buildNumber);
         if (latestRelease.distHash) setAppliedDistHash(latestRelease.distHash);
       }
-      setSwUpdateReady(false);
-      await applyAppUpdateReload();
       setOtaUpdating(false);
     } catch {
-      if (latestRelease) {
-        setSeenAppBuild(prevSeenBuild);
-        setSeenBuildNumber(prevSeenBuild);
-        if (prevHash) setAppliedDistHash(prevHash);
-      }
       setOtaUpdating(false);
       setOtaErrorText('Update could not complete. Please check your internet and tap Retry.');
     }
@@ -1256,8 +1251,23 @@ export default function App() {
   const isMandatoryUpdateActive = Boolean(
     swUpdateReady ||
       isDistHashChanged ||
-      (latestRelease && latestRelease.buildNumber > effectiveInstalledOrAppliedBuild)
+      (latestRelease &&
+        (latestRelease.buildNumber > effectiveInstalledOrAppliedBuild ||
+          Boolean(hasNativeOtaEngine() && latestRelease.buildNumber > getInstalledBuildNumber())))
   );
+
+  // Block Escape key and keep update modal locked until update genuinely completes
+  useEffect(() => {
+    if (!isMandatoryUpdateActive) return;
+    const blockEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener('keydown', blockEscape, true);
+    return () => window.removeEventListener('keydown', blockEscape, true);
+  }, [isMandatoryUpdateActive]);
 
   const isUserBusyInMedia = Boolean(
     activeVideoId ||

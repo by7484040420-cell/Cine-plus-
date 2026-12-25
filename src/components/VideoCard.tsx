@@ -5,8 +5,10 @@ import { prewarmStreamForVideo } from '../utils/appRuntime.ts';
 import { isLiveStreamItem, sanitizeDisplayTitle } from '../utils/brandSanitizer.ts';
 import {
   derivePrimaryPosterUrl,
+  getImdbMetahubPosterUrl,
   getPosterProxyUrl,
   getRealPosterResolveUrl,
+  lookupImdbPosterViaCinemeta,
 } from '../utils/posterFallback.ts';
 import { OpenFrameEmblem } from './OpenFrameLogo.tsx';
 
@@ -43,30 +45,80 @@ export const VideoCard = memo(function VideoCard({
   onRemove,
 }: VideoCardProps) {
   const primaryPoster = derivePrimaryPosterUrl(video, dataSaver);
+  const imdbPoster = getImdbMetahubPosterUrl(video);
   const proxyPoster = primaryPoster ? getPosterProxyUrl(primaryPoster) : null;
+  const [cinemetaPoster, setCinemetaPoster] = useState<string | null>(null);
 
-  const [posterStage, setPosterStage] = useState<'primary' | 'proxy' | 'resolve' | 'titlecard'>(
-    primaryPoster ? 'primary' : 'resolve'
+  const initialStage = primaryPoster && !primaryPoster.startsWith('/api/')
+    ? 'primary'
+    : imdbPoster
+    ? 'imdb'
+    : primaryPoster
+    ? 'primary'
+    : 'cinemeta';
+
+  const [posterStage, setPosterStage] = useState<'primary' | 'imdb' | 'proxy' | 'resolve' | 'cinemeta' | 'titlecard'>(
+    initialStage
   );
   useEffect(() => {
-    setPosterStage(primaryPoster ? 'primary' : 'resolve');
-  }, [primaryPoster, video.id]);
+    setCinemetaPoster(null);
+    setPosterStage(
+      primaryPoster && !primaryPoster.startsWith('/api/')
+        ? 'primary'
+        : imdbPoster
+        ? 'imdb'
+        : primaryPoster
+        ? 'primary'
+        : 'cinemeta'
+    );
+  }, [primaryPoster, imdbPoster, video.id]);
+
+  useEffect(() => {
+    if (posterStage !== 'cinemeta' || cinemetaPoster) return;
+    if (/live|cricket|news|study/i.test(String(video.category || ''))) {
+      setPosterStage('titlecard');
+      return;
+    }
+    let cancelled = false;
+    const isSeries = /series|tv\s*show/i.test(String(video.category || ''));
+    void lookupImdbPosterViaCinemeta(video.title, video.year, isSeries).then((hit) => {
+      if (cancelled) return;
+      if (hit?.posterUrl) {
+        setCinemetaPoster(hit.posterUrl);
+      } else {
+        setPosterStage('titlecard');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [posterStage, cinemetaPoster, video.title, video.year, video.category]);
 
   const resolvedImgSrc =
     posterStage === 'primary' && primaryPoster
       ? primaryPoster
+      : posterStage === 'imdb' && imdbPoster
+      ? imdbPoster
       : posterStage === 'proxy' && proxyPoster
       ? proxyPoster
       : posterStage === 'resolve'
       ? getRealPosterResolveUrl(video)
+      : posterStage === 'cinemeta' && cinemetaPoster
+      ? cinemetaPoster
       : undefined;
-  const showTitleCardFallback = posterStage === 'titlecard' || !resolvedImgSrc;
+  const showTitleCardFallback = posterStage === 'titlecard' || (!resolvedImgSrc && posterStage !== 'cinemeta');
 
   const handleImgError = () => {
-    if (posterStage === 'primary' && proxyPoster) {
+    if (posterStage === 'primary' && imdbPoster && primaryPoster !== imdbPoster) {
+      setPosterStage('imdb');
+    } else if (posterStage === 'primary' && proxyPoster) {
       setPosterStage('proxy');
-    } else if (posterStage === 'primary' || posterStage === 'proxy') {
+    } else if (posterStage === 'imdb' && proxyPoster) {
+      setPosterStage('proxy');
+    } else if (posterStage === 'primary' || posterStage === 'imdb' || posterStage === 'proxy') {
       setPosterStage('resolve');
+    } else if (posterStage === 'resolve') {
+      setPosterStage('cinemeta');
     } else {
       setPosterStage('titlecard');
     }
