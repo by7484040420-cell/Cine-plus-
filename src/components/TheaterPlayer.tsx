@@ -52,6 +52,7 @@ import { CleanCinemaFrame } from './CleanCinemaFrame.tsx';
 import { PlaybackDiagnosticsPanel } from './PlaybackDiagnosticsPanel.tsx';
 import { VastPreRollPlayer } from './VastPreRollPlayer.tsx';
 import { VideoCard } from './VideoCard.tsx';
+import { checkAdNetworkStatus } from '../utils/adBlockerDetect.ts';
 import { getHostHealthScore, recordMirrorResult } from '../utils/domainRegistry.ts';
 import {
   computeLipSyncRate,
@@ -369,6 +370,12 @@ export function TheaterPlayer({
   const MID_ROLL_INTERVAL_SEC = 40 * 60; // Trigger 2-ad pod every 40 minutes of active playback
   const [midRollRound, setMidRollRound] = useState(0);
   const [adPodIndex, setAdPodIndex] = useState(1);
+  const [adBlockedByDns, setAdBlockedByDns] = useState(false);
+  const [dnsBannerDismissed, setDnsBannerDismissed] = useState(false);
+  const [dnsChecking, setDnsChecking] = useState(false);
+  const [overBreakBadge, setOverBreakBadge] = useState<string | null>(null);
+  const lastObservedOverRef = useRef<{ matchId: string; over: number } | null>(null);
+  const lastOverBreakAdAtRef = useRef<number>(0);
   const watchSecondsSinceLastAdRef = useRef(0);
   const [bufferedEndSec, setBufferedEndSec] = useState(0);
   const [videoDurationSec, setVideoDurationSec] = useState(0);
@@ -1000,6 +1007,8 @@ export function TheaterPlayer({
 
     setMidRollRound(0);
     setAdPodIndex(1);
+    setOverBreakBadge(null);
+    lastObservedOverRef.current = null;
     watchSecondsSinceLastAdRef.current = 0;
     setBufferedEndSec(0);
     setVideoDurationSec(0);
@@ -1169,6 +1178,150 @@ export function TheaterPlayer({
     canShowVastOverlay,
     embedBlocked,
     canShowScheduledAd,
+    video.id,
+  ]);
+
+  // Detect OS-level Private DNS (e.g. dns.adguard.com) blocking Google Ads without bypassing it
+  const recheckAdDns = useCallback(async (force = false) => {
+    if (!adConfig?.enabled) return;
+    setDnsChecking(true);
+    try {
+      const status = await checkAdNetworkStatus(apiUrl('/api/health'), force);
+      setAdBlockedByDns(status === 'blocked');
+      if (status === 'reachable') {
+        setDnsBannerDismissed(false);
+      }
+    } finally {
+      setDnsChecking(false);
+    }
+  }, [adConfig?.enabled]);
+
+  useEffect(() => {
+    if (!adConfig?.enabled) {
+      setAdBlockedByDns(false);
+      return;
+    }
+    void recheckAdDns(false);
+  }, [adConfig?.enabled, recheckAdDns]);
+
+  // Live Cricket Over-Break Ad Trigger: plays 1 short ad whenever a tracked live match finishes an over
+  useEffect(() => {
+    const overBreakEnabled =
+      Boolean(adConfig?.enabled) &&
+      adConfig?.cricketOverBreakAdsEnabled !== false &&
+      (canShowVastOverlay || nativeAdmobActive);
+    if (!isLiveSportsMatch || isAdFreeActive || !overBreakEnabled) {
+      return;
+    }
+
+    let cancelled = false;
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const titleNorm = ` ${norm(video.title)} `;
+
+    const parseOverFromScore = (score?: string): { over: number; balls: number; isTarget: boolean } | null => {
+      if (!score) return null;
+      const m = score.match(/\((\d+)(?:\.(\d+))?(?:\/\d+)?\s*ov\b/i);
+      if (!m) return null;
+      const over = Number(m[1]);
+      const balls = m[2] ? Number(m[2]) : 0;
+      if (!Number.isFinite(over)) return null;
+      return { over, balls, isTarget: /target/i.test(score) };
+    };
+
+    const pollLiveOver = async () => {
+      if (cancelled || document.visibilityState === 'hidden') return;
+      try {
+        const res = await fetch(apiUrl('/api/cricket/live-center'), {
+          signal: AbortSignal.timeout(7000),
+        });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          matches?: Array<{
+            id: string;
+            name: string;
+            status?: string;
+            competitors?: Array<{ name?: string; abbreviation?: string; score?: string }>;
+          }>;
+        };
+        const matches = Array.isArray(data.matches) ? data.matches : [];
+        if (matches.length === 0) return;
+
+        // Score match similarity strictly against the currently playing match title
+        let bestMatch: (typeof matches)[number] | null = null;
+        let bestScore = 0;
+        for (const m of matches) {
+          if (m.status === 'result') continue;
+          const comps = Array.isArray(m.competitors) ? m.competitors : [];
+          let hit = 0;
+          for (const c of comps) {
+            const cName = norm(c.name || '').split(' ')[0] || '';
+            const cAbbr = norm(c.abbreviation || '');
+            if (cName.length >= 3 && titleNorm.includes(` ${cName} `)) hit += 2;
+            else if (cAbbr.length >= 2 && titleNorm.includes(` ${cAbbr} `)) hit += 1;
+          }
+          if (m.status === 'live' && hit >= 2) hit += 1;
+          if (hit >= 2 && hit > bestScore) {
+            bestScore = hit;
+            bestMatch = m;
+          }
+        }
+        if (!bestMatch) return;
+
+        const parsed = (bestMatch.competitors ?? [])
+          .map((c) => parseOverFromScore(c.score))
+          .filter((p): p is NonNullable<typeof p> => p !== null);
+        if (parsed.length === 0) return;
+
+        // Prefer active chasing innings (contains "target") or in-progress over (.1-.5 balls), else last entry
+        const activeInnings =
+          parsed.find((p) => p.isTarget) ??
+          parsed.find((p) => p.balls > 0) ??
+          parsed[parsed.length - 1];
+        const currOver = activeInnings.over;
+
+        const prev = lastObservedOverRef.current;
+        if (!prev || prev.matchId !== bestMatch.id || currOver < prev.over) {
+          lastObservedOverRef.current = { matchId: bestMatch.id, over: currOver };
+          return;
+        }
+        if (currOver > prev.over) {
+          lastObservedOverRef.current = { matchId: bestMatch.id, over: currOver };
+          const now = Date.now();
+          if (now - lastOverBreakAdAtRef.current >= 55_000) {
+            lastOverBreakAdAtRef.current = now;
+            lastAdAttemptAtRef.current = now;
+            lastAdmobTriggerKeyRef.current = '';
+            setOverBreakBadge(`Over ${currOver} Break · Ad`);
+            setAdPodIndex(1);
+            setMidRollRound((r) => r + 1);
+            setPreRollDismissed(false);
+          }
+        }
+      } catch {
+        // Ignore transient network errors while watching live cricket
+      }
+    };
+
+    const startTimer = window.setTimeout(() => {
+      void pollLiveOver();
+    }, 1500);
+    const pollTimer = window.setInterval(() => {
+      void pollLiveOver();
+    }, 20_000);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(startTimer);
+      window.clearInterval(pollTimer);
+    };
+  }, [
+    isLiveSportsMatch,
+    isAdFreeActive,
+    adConfig?.enabled,
+    adConfig?.cricketOverBreakAdsEnabled,
+    canShowVastOverlay,
+    nativeAdmobActive,
+    video.title,
     video.id,
   ]);
 
@@ -4468,22 +4621,33 @@ export function TheaterPlayer({
           <VastPreRollPlayer
             adConfig={adConfig}
             adIndex={adPodIndex}
-            adTotal={AD_POD_TOTAL}
+            adTotal={overBreakBadge ? 1 : AD_POD_TOTAL}
+            badgeLabel={overBreakBadge ?? undefined}
+            adBlockedHint={adBlockedByDns}
+            allowHouseFallback={Boolean(
+              adBlockedByDns ||
+                adConfig.preRollMediaUrl ||
+                adConfig.preRollLinkUrl ||
+                (overBreakBadge && !nativeAdmobActive)
+            )}
             videoKey={`${video.id}:m${midRollRound}:ad${adPodIndex}`}
             onComplete={(adDisplayed) => {
+              const isOverBreak = Boolean(overBreakBadge);
+              const podTotal = isOverBreak ? 1 : AD_POD_TOTAL;
               if (adDisplayed) {
                 recordAdShown();
-                if (adPodIndex < AD_POD_TOTAL) {
+                if (adPodIndex < podTotal) {
                   setAdPodIndex((idx) => idx + 1);
                   return;
                 }
+                setOverBreakBadge(null);
                 setPreRollDismissed(true);
                 setAdPodIndex(1);
                 watchSecondsSinceLastAdRef.current = 0;
                 return;
               }
-              // VAST no-fill: fall back to native AdMob interstitial (2-ad pod per movie click)
-              if (nativeAdmobActive && !isLiveSportsMatch) {
+              // VAST no-fill: fall back to native AdMob interstitial (skip only when Private DNS blocks Google Ads)
+              if (nativeAdmobActive && (!isLiveSportsMatch || isOverBreak) && !adBlockedByDns) {
                 const triggerKey = `${video.id}:m${midRollRound}:ad${adPodIndex}`;
                 if (lastAdmobTriggerKeyRef.current !== triggerKey) {
                   lastAdmobTriggerKeyRef.current = triggerKey;
@@ -4491,9 +4655,10 @@ export function TheaterPlayer({
                   window.setTimeout(() => {
                     void showNativeAdmobInterstitial().then((shown) => {
                       if (shown) recordAdShown();
-                      if (shown && adPodIndex < AD_POD_TOTAL) {
+                      if (shown && adPodIndex < podTotal) {
                         setAdPodIndex((idx) => idx + 1);
                       } else {
+                        setOverBreakBadge(null);
                         setPreRollDismissed(true);
                         setAdPodIndex(1);
                         watchSecondsSinceLastAdRef.current = 0;
@@ -4503,11 +4668,12 @@ export function TheaterPlayer({
                   return;
                 }
               }
-              // Web no-fill: if pod has second ad slot, advance gracefully once; else dismiss immediately into 0ms movie playback
-              if (adPodIndex < AD_POD_TOTAL) {
+              // Web no-fill: if pod has second ad slot, advance gracefully once; else dismiss immediately into playback
+              if (adPodIndex < podTotal) {
                 setAdPodIndex((idx) => idx + 1);
                 return;
               }
+              setOverBreakBadge(null);
               setPreRollDismissed(true);
               setAdPodIndex(1);
               watchSecondsSinceLastAdRef.current = 0;
@@ -4515,6 +4681,36 @@ export function TheaterPlayer({
           />
         )}
       </div>
+
+      {adConfig?.enabled && adBlockedByDns && !dnsBannerDismissed && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/35 bg-amber-950/35 px-3.5 py-2 text-[11px] sm:text-xs text-amber-100">
+          <div className="min-w-0 flex-1">
+            <span className="font-semibold text-amber-300">Private DNS detected:</span>{' '}
+            <span>
+              AdGuard/Private DNS blocks Google Ads on this phone. Turn Private DNS to{' '}
+              <strong>Off</strong> or <strong>Auto</strong> in Settings to support free CinePulse streaming.
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={dnsChecking}
+              onClick={() => void recheckAdDns(true)}
+              className="rounded-lg border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/30 disabled:opacity-50"
+            >
+              {dnsChecking ? 'Checking...' : 'Check Again'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDnsBannerDismissed(true)}
+              aria-label="Dismiss Private DNS notice"
+              className="rounded-lg border border-white/10 bg-zinc-900/70 px-2 py-1 text-[11px] text-zinc-300 hover:text-white"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       {fallbackNotice && (
         <div className="flex items-center justify-between gap-2 border-b border-emerald-500/30 bg-emerald-950/30 px-4 py-2 text-xs text-emerald-200">

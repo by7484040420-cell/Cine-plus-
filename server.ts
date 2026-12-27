@@ -18452,6 +18452,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     preRollMediaUrl?: string;
     preRollLinkUrl?: string;
     preRollSkipSec: number;
+    cricketOverBreakAdsEnabled?: boolean;
     useGoogleImaSdk?: boolean;
     adEnvironment?: 'auto' | 'test' | 'live';
     inmobiAppKey?: string;
@@ -18612,6 +18613,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     preRollTitle: 'CinePulse Video Ad',
     preRollVastUrl: DEFAULT_VAST_PREROLL_URL,
     preRollSkipSec: 5,
+    cricketOverBreakAdsEnabled: true,
     inmobiAppKey: DEFAULT_INMOBI_APP_KEY,
     inmobiPlacementId: DEFAULT_INMOBI_PLACEMENT_ID,
     admobAppId: DEFAULT_ADMOB_APP_ID,
@@ -18700,6 +18702,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       preRollMediaUrl: pickMedia(obj.preRollMediaUrl),
       preRollLinkUrl: pickHttps(obj.preRollLinkUrl),
       preRollSkipSec: Number.isFinite(skipRaw) ? Math.min(30, Math.max(2, Math.round(skipRaw))) : 5,
+      cricketOverBreakAdsEnabled:
+        typeof obj.cricketOverBreakAdsEnabled === 'boolean' ? obj.cricketOverBreakAdsEnabled : true,
       useGoogleImaSdk: typeof obj.useGoogleImaSdk === 'boolean' ? obj.useGoogleImaSdk : true,
       adEnvironment:
         obj.adEnvironment === 'test' || obj.adEnvironment === 'live' || obj.adEnvironment === 'auto'

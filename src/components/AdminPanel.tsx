@@ -127,6 +127,7 @@ const DEFAULT_AD_CONFIG: AdConfig = {
   preRollTitle: 'CinePulse Video Ad',
   preRollVastUrl: DEFAULT_VAST_PREROLL_URL,
   preRollSkipSec: 5,
+  cricketOverBreakAdsEnabled: true,
   inmobiAppKey: DEFAULT_INMOBI_APP_KEY,
   inmobiPlacementId: DEFAULT_INMOBI_PLACEMENT_ID,
   admobAppId: DEFAULT_ADMOB_APP_ID,
@@ -2175,6 +2176,23 @@ export function AdminPanel({
                     />
                     <span>Use Google IMA HTML5 SDK (in-player)</span>
                   </label>
+                  <label className="inline-flex items-center gap-2 text-xs text-emerald-200 cursor-pointer sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={adDraft.cricketOverBreakAdsEnabled !== false}
+                      onChange={(e) =>
+                        setAdDraft((prev) => ({
+                          ...prev,
+                          cricketOverBreakAdsEnabled: e.target.checked,
+                        }))
+                      }
+                      className="accent-emerald-500 h-4 w-4"
+                    />
+                    <span>Live Cricket Over-Break Ads (har completed over par 1 short ad)</span>
+                  </label>
+                  <p className="sm:col-span-2 text-[11px] leading-relaxed text-zinc-400">
+                    Agar user ke phone me Private DNS (<code className="text-amber-300">dns.adguard.com</code>) on hai, to Google AdMob/InMobi OS level par block ho jate hain — aisi halat me aapke neeche diye gaye Direct Sponsor image/MP4 ads CinePulse ke server se chalte rahenge.
+                  </p>
                   <div className="flex items-center gap-2">
                     <label
                       htmlFor="cp-ad-env-select"

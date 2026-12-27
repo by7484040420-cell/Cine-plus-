@@ -155,6 +155,7 @@ export interface AdConfig {
   preRollMediaUrl?: string;
   preRollLinkUrl?: string;
   preRollSkipSec: number;
+  cricketOverBreakAdsEnabled?: boolean;
   useGoogleImaSdk?: boolean;
   adEnvironment?: 'auto' | 'test' | 'live';
   inmobiAppKey?: string;

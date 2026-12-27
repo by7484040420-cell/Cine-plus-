@@ -22,6 +22,9 @@ interface VastPreRollPlayerProps {
   videoKey: string;
   adIndex?: number;
   adTotal?: number;
+  badgeLabel?: string;
+  adBlockedHint?: boolean;
+  allowHouseFallback?: boolean;
   onComplete: (adDisplayed: boolean) => void;
 }
 
@@ -124,8 +127,17 @@ function formatAdTimer(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1, onComplete }: VastPreRollPlayerProps) {
-  const podLabel = adTotal > 1 ? `Ad ${Math.min(adIndex, adTotal)} of ${adTotal}` : "Ad";
+export function VastPreRollPlayer({
+  adConfig,
+  videoKey,
+  adIndex = 1,
+  adTotal = 1,
+  badgeLabel,
+  adBlockedHint = false,
+  allowHouseFallback = false,
+  onComplete,
+}: VastPreRollPlayerProps) {
+  const podLabel = badgeLabel || (adTotal > 1 ? `Ad ${Math.min(adIndex, adTotal)} of ${adTotal}` : 'Ad');
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const imaHostRef = useRef<HTMLDivElement | null>(null);
   const imaContainerRef = useRef<HTMLDivElement | null>(null);
@@ -158,13 +170,20 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
     (isGoogleAdManagerVastUrl(vastUrl) || adEnvironment === 'test');
   const fallbackDirectMedia = (adConfig.preRollMediaUrl ?? '').trim();
   const hasOwnerCustomFallback = Boolean(
-    fallbackDirectMedia ||
+    allowHouseFallback ||
+      fallbackDirectMedia ||
       (adConfig.preRollLinkUrl && /^https?:\/\//i.test(adConfig.preRollLinkUrl.trim()))
   );
   const useVast = Boolean(vastUrl && (/^https:\/\//i.test(vastUrl) || vastUrl.startsWith('/api/ads/')));
 
   const [status, setStatus] = useState<'loading' | 'ima' | 'playing' | 'fallback'>(() =>
-    useVast ? 'loading' : hasOwnerCustomFallback ? 'fallback' : 'loading'
+    adBlockedHint && hasOwnerCustomFallback
+      ? 'fallback'
+      : useVast
+      ? 'loading'
+      : hasOwnerCustomFallback
+      ? 'fallback'
+      : 'loading'
   );
   const [vastAd, setVastAd] = useState<ParsedVastAd | null>(null);
   const [muted, setMuted] = useState(false);
@@ -202,6 +221,16 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
     setMuted(false);
     setImaReady(false);
     setFallbackSkipLeft(Math.max(2, adConfig.preRollSkipSec ?? 5));
+
+    if (adBlockedHint && !useInMobiProxy) {
+      if (adConfig.enabled && adConfig.preRollEnabled && hasOwnerCustomFallback) {
+        setVastAd(null);
+        setStatus('fallback');
+        return;
+      }
+      finishAd(false);
+      return;
+    }
 
     if (!useVast) {
       if (!adConfig.enabled || !adConfig.preRollEnabled || !hasOwnerCustomFallback) {
@@ -396,6 +425,8 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
     inmobiAppKey,
     inmobiPlacementId,
     fallbackDirectMedia,
+    adBlockedHint,
+    allowHouseFallback,
     adConfig.preRollSkipSec,
   ]);
 
@@ -605,7 +636,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
         <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
           <div className="inline-flex items-center gap-2 rounded-md bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
             <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-950">
-              {adTotal > 1 ? (isTestAd ? `Test ${podLabel}` : podLabel) : isTestAd ? 'Test Ad' : 'Ad'}
+              {badgeLabel ? podLabel : adTotal > 1 ? (isTestAd ? `Test ${podLabel}` : podLabel) : isTestAd ? 'Test Ad' : 'Ad'}
             </span>
             <span className="font-mono-tabular text-zinc-200">{formatAdTimer(remainingSec)}</span>
           </div>
@@ -722,7 +753,7 @@ export function VastPreRollPlayer({ adConfig, videoKey, adIndex = 1, adTotal = 1
 
       <div className="relative z-10 flex items-center justify-between gap-2">
         <span className="rounded bg-amber-400 px-2 py-0.5 text-[11px] font-bold uppercase text-zinc-950">
-          {adTotal > 1 ? (isTestAd ? `Test ${podLabel}` : podLabel) : isTestAd ? 'Test Ad' : 'Ad'}
+          {badgeLabel ? podLabel : adTotal > 1 ? (isTestAd ? `Test ${podLabel}` : podLabel) : isTestAd ? 'Test Ad' : 'Ad'}
         </span>
       </div>
 
