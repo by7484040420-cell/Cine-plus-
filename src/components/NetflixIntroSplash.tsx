@@ -9,6 +9,18 @@ export function NetflixIntroSplash({ onFinish }: NetflixIntroSplashProps) {
   const [fadingOut, setFadingOut] = useState(false);
 
   useEffect(() => {
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage.getItem('cp_splash_seen') === '1') {
+        onFinish();
+        return;
+      }
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem('cp_splash_seen', '1');
+      }
+    } catch {
+      // Ignore storage access errors in restricted webviews
+    }
+
     const prefersReduced =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
@@ -16,9 +28,9 @@ export function NetflixIntroSplash({ onFinish }: NetflixIntroSplashProps) {
 
     const fadeTimer = window.setTimeout(
       () => setFadingOut(true),
-      prefersReduced ? 150 : 420
+      prefersReduced ? 60 : 140
     );
-    const doneTimer = window.setTimeout(onFinish, prefersReduced ? 260 : 650);
+    const doneTimer = window.setTimeout(onFinish, prefersReduced ? 100 : 260);
 
     return () => {
       window.clearTimeout(fadeTimer);
@@ -30,7 +42,7 @@ export function NetflixIntroSplash({ onFinish }: NetflixIntroSplashProps) {
     <div
       role="status"
       aria-label="Launching CinePulse"
-      className={`fixed inset-0 z-[120] flex flex-col items-center justify-center overflow-hidden bg-[#050507] transition-opacity duration-400 ${
+      className={`fixed inset-0 z-[120] flex flex-col items-center justify-center overflow-hidden bg-[#050507] transition-opacity duration-150 ${
         fadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Search, X } from 'lucide-react';
 import type { VideoItem } from '../types/video.ts';
 import { apiUrl } from '../utils/appRuntime.ts';
 import { deduplicateCinemaItems } from '../utils/movieDedupe.ts';
@@ -217,6 +217,8 @@ interface StreamingInIndiaRowProps {
   activeVideoId: string | null;
   watchlistSet: Set<string>;
   dataSaver?: boolean;
+  selectedId?: OttPlatformId | null;
+  onSelectId?: (id: OttPlatformId | null) => void;
   onPlay: (video: VideoItem) => void;
   onToggleSave: (id: string, item?: VideoItem) => void;
   onWatchParty?: (video: VideoItem) => void;
@@ -224,11 +226,45 @@ interface StreamingInIndiaRowProps {
   onRemove?: (id: string) => void;
 }
 
+function hasPlayableServer(item: VideoItem): boolean {
+  if (!item || !Array.isArray(item.servers) || item.servers.length === 0) return false;
+  return item.servers.some((s) => {
+    const url = (s?.embedUrl || s?.sourceUrl || '').trim();
+    return Boolean(url && /^https?:\/\//i.test(url));
+  });
+}
+
+function getPlayabilityScore(item: VideoItem): number {
+  const servers = Array.isArray(item.servers) ? item.servers : [];
+  let score = 0;
+  if (
+    servers.some(
+      (s) =>
+        s.kind === 'video' ||
+        /\.(m3u8|mp4)(\?|$)/i.test(s.sourceUrl || s.embedUrl || '')
+    )
+  ) {
+    score += 40;
+  }
+  if (servers.some((s) => s.verified || s.healthStatus === 'available')) {
+    score += 15;
+  }
+  const usableCount = servers.filter((s) =>
+    /^https?:\/\//i.test((s?.embedUrl || s?.sourceUrl || '').trim())
+  ).length;
+  score += Math.min(usableCount * 5, 25);
+  if (/^tt\d+$/i.test(item.imdbId || '') || item.tmdbId) score += 10;
+  if (servers.some((s) => /dailymotion/i.test(s.embedUrl || s.sourceUrl || ''))) score += 8;
+  return score;
+}
+
 export function StreamingInIndiaRow({
   allItems,
   activeVideoId,
   watchlistSet,
   dataSaver = false,
+  selectedId: controlledSelectedId,
+  onSelectId,
   onPlay,
   onToggleSave,
   onWatchParty,
@@ -236,8 +272,18 @@ export function StreamingInIndiaRow({
   onRemove,
 }: StreamingInIndiaRowProps) {
   const railRef = useRef<HTMLDivElement | null>(null);
-  const [selectedId, setSelectedId] = useState<OttPlatformId | null>(null);
-  const [mediaFilter, setMediaFilter] = useState<'all' | 'movies' | 'series'>('all');
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const [internalSelectedId, setInternalSelectedId] = useState<OttPlatformId | null>(null);
+  const selectedId = controlledSelectedId !== undefined ? controlledSelectedId : internalSelectedId;
+  const setSelectedId = useCallback(
+    (id: OttPlatformId | null) => {
+      if (onSelectId) onSelectId(id);
+      if (controlledSelectedId === undefined) setInternalSelectedId(id);
+    },
+    [onSelectId, controlledSelectedId]
+  );
+
+  const [mediaFilter, setMediaFilter] = useState<'all' | 'movies' | 'series' | 'cid'>('all');
   const [letter, setLetter] = useState<string>('ALL');
   const [searchText, setSearchText] = useState<string>('');
   const [remoteItems, setRemoteItems] = useState<VideoItem[]>([]);
@@ -272,7 +318,15 @@ export function StreamingInIndiaRow({
         if (selectedPlatform.id === 'sonyliv') {
           requests.push(
             fetch(apiUrl(`/api/tv-shows?cat=cid&page=1${q ? `&q=${encodeURIComponent(q)}` : ''}`), {
-              signal: AbortSignal.timeout(6500),
+              signal: AbortSignal.timeout(7000),
+            })
+              .then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }))
+              .then((d) => d.items ?? [])
+              .catch(() => [])
+          );
+          requests.push(
+            fetch(apiUrl(`/api/tv-shows?cat=cid&page=2${q ? `&q=${encodeURIComponent(q)}` : ''}`), {
+              signal: AbortSignal.timeout(7000),
             })
               .then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }))
               .then((d) => d.items ?? [])
@@ -343,13 +397,18 @@ export function StreamingInIndiaRow({
 
   const filteredItems = useMemo(() => {
     if (!selectedPlatform) return [];
-    const combined = deduplicateCinemaItems([...remoteItems, ...allItems]);
+    const combined = deduplicateCinemaItems([...remoteItems, ...allItems]).filter(hasPlayableServer);
+    const isCidItem = (v: VideoItem) =>
+      /\bcid\b|acp\s*pradyuman|inspector\s*daya|abhijeet/i.test(`${v.title} ${v.description || ''}`);
+
     const matched = combined.filter((v) =>
       selectedPlatform.matchRe.test(`${v.title} ${v.channel || ''} ${v.description || ''} ${v.category || ''}`)
     );
     // Keep platform rich by appending general CinePulse catalog items if direct tag matches are limited
     const basePool =
-      matched.length >= 24
+      mediaFilter === 'cid'
+        ? combined.filter(isCidItem)
+        : matched.length >= 24
         ? matched
         : deduplicateCinemaItems([
             ...matched,
@@ -368,7 +427,8 @@ export function StreamingInIndiaRow({
           ]);
 
     const q = searchText.trim().toLowerCase();
-    return basePool.filter((v) => {
+    const filtered = basePool.filter((v) => {
+      if (mediaFilter === 'cid' && !isCidItem(v)) return false;
       if (mediaFilter === 'movies' && (v.category === 'Series' || v.category === 'TV Shows')) return false;
       if (mediaFilter === 'series' && v.category !== 'Series' && v.category !== 'TV Shows') return false;
       if (letter !== 'ALL') {
@@ -378,6 +438,16 @@ export function StreamingInIndiaRow({
       if (q && !`${v.title} ${v.description || ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
+
+    // Prioritize reliable playable streams (direct HLS/MP4 & multi-mirror IMDb/TMDB items); surface CID first on Sony Liv
+    return [...filtered].sort((a, b) => {
+      if (selectedPlatform.id === 'sonyliv') {
+        const aCid = isCidItem(a) ? 1 : 0;
+        const bCid = isCidItem(b) ? 1 : 0;
+        if (aCid !== bCid) return bCid - aCid;
+      }
+      return getPlayabilityScore(b) - getPlayabilityScore(a);
+    });
   }, [selectedPlatform, remoteItems, allItems, mediaFilter, letter, searchText]);
 
   const handleSelectTile = (id: OttPlatformId) => {
@@ -386,9 +456,14 @@ export function StreamingInIndiaRow({
       return;
     }
     setSelectedId(id);
-    setMediaFilter('all');
+    setMediaFilter(id === 'sonyliv' ? 'cid' : 'all');
     setLetter('ALL');
     setSearchText('');
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
   };
 
   return (
@@ -452,17 +527,31 @@ export function StreamingInIndiaRow({
       </div>
 
       {selectedPlatform && (
-        <div className="rounded-2xl border border-white/[0.09] bg-zinc-950/90 p-3.5 sm:p-5 space-y-4">
+        <div
+          ref={panelRef}
+          className="rounded-2xl border border-white/[0.09] bg-zinc-950/90 p-3.5 sm:p-5 space-y-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="min-w-0">
-              <h3 className="text-base sm:text-lg font-bold text-white truncate">
-                {selectedPlatform.label} · CinePulse A–Z Collection
-              </h3>
-              <p className="text-[11px] text-zinc-400">
-                {loadingRemote
-                  ? 'Loading CinePulse library...'
-                  : `${filteredItems.length} movies & series ready to play`}
-              </p>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setSelectedId(null)}
+                aria-label="Back to Home"
+                className="shrink-0 inline-flex items-center gap-1 h-8 rounded-lg border border-white/[0.12] bg-zinc-900 px-2.5 text-xs font-semibold text-white hover:bg-zinc-800 active:scale-[0.97] transition-all"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+              <div className="min-w-0">
+                <h3 className="text-base sm:text-lg font-bold text-white truncate">
+                  {selectedPlatform.label} · CinePulse A–Z Collection
+                </h3>
+                <p className="text-[11px] text-zinc-400">
+                  {loadingRemote
+                    ? 'Loading CinePulse library...'
+                    : `${filteredItems.length} playable titles ready`}
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <div className="relative">
@@ -487,19 +576,26 @@ export function StreamingInIndiaRow({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {(
-                [
-                  ['all', 'All'],
-                  ['movies', 'Movies'],
-                  ['series', 'Web Series'],
-                ] as const
+                selectedPlatform.id === 'sonyliv'
+                  ? ([
+                      ['cid', 'CID Episodes'],
+                      ['all', 'All'],
+                      ['series', 'Web Series'],
+                      ['movies', 'Movies'],
+                    ] as const)
+                  : ([
+                      ['all', 'All'],
+                      ['movies', 'Movies'],
+                      ['series', 'Web Series'],
+                    ] as const)
               ).map(([k, lbl]) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => setMediaFilter(k)}
-                  className={`h-8 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                  className={`h-8 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors ${
                     mediaFilter === k
                       ? 'border-rose-500 bg-rose-600 text-white'
                       : 'border-white/[0.08] bg-zinc-900 text-zinc-300 hover:text-white'

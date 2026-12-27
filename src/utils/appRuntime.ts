@@ -1695,7 +1695,7 @@ export function showNativeAdmobInterstitial(): Promise<boolean> {
       delete win.__openframeOnAdmobClosed;
       resolve(shown);
     };
-    const timer = window.setTimeout(() => finish(false), 12000);
+    const timer = window.setTimeout(() => finish(false), 45000);
     win.__openframeOnAdmobClosed = (shown: boolean) => {
       window.clearTimeout(timer);
       finish(Boolean(shown));

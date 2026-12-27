@@ -1007,8 +1007,8 @@ export function TheaterPlayer({
     setRemuxSeekBaseSec(0);
     adCountdownValRef.current = null;
     setAdCountdownSec(null);
-    // Show pre-roll ad reliably on movie play with a brief 45s cooldown against accidental double-taps
-    const PREROLL_COOLDOWN_MS = 45 * 1000;
+    // Show 2-ad pre-roll pod on every movie click with a brief 3s guard against accidental double-taps
+    const PREROLL_COOLDOWN_MS = 3 * 1000;
     const nowTs = Date.now();
     let lastSessionPreRoll = 0;
     try {
@@ -4482,21 +4482,24 @@ export function TheaterPlayer({
                 watchSecondsSinceLastAdRef.current = 0;
                 return;
               }
-              // VAST no-fill: fall back to native AdMob interstitial (up to 2 slots without double-ad)
+              // VAST no-fill: fall back to native AdMob interstitial (2-ad pod per movie click)
               if (nativeAdmobActive && !isLiveSportsMatch) {
                 const triggerKey = `${video.id}:m${midRollRound}:ad${adPodIndex}`;
                 if (lastAdmobTriggerKeyRef.current !== triggerKey) {
                   lastAdmobTriggerKeyRef.current = triggerKey;
-                  void showNativeAdmobInterstitial().then((shown) => {
-                    if (shown) recordAdShown();
-                    if (shown && adPodIndex < AD_POD_TOTAL) {
-                      setAdPodIndex((idx) => idx + 1);
-                    } else {
-                      setPreRollDismissed(true);
-                      setAdPodIndex(1);
-                      watchSecondsSinceLastAdRef.current = 0;
-                    }
-                  });
+                  const delayMs = adPodIndex > 1 ? 1500 : 0;
+                  window.setTimeout(() => {
+                    void showNativeAdmobInterstitial().then((shown) => {
+                      if (shown) recordAdShown();
+                      if (shown && adPodIndex < AD_POD_TOTAL) {
+                        setAdPodIndex((idx) => idx + 1);
+                      } else {
+                        setPreRollDismissed(true);
+                        setAdPodIndex(1);
+                        watchSecondsSinceLastAdRef.current = 0;
+                      }
+                    });
+                  }, delayMs);
                   return;
                 }
               }

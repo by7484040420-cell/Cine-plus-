@@ -11980,12 +11980,14 @@ async function startServer() {
         ptQuery: 'kapil sharma comedy show',
       },
       cid: {
-        minSec: 300,
+        minSec: 180,
         titleMustMatch: /\bcid\b|crime\s*patrol|savdhaan|pradyuman|daya|salunkhe|abhijeet|police/i,
         dmQueries: [
+          'cid season 2 episode',
           'cid returns full episode hindi',
           'cid acp pradyuman daya abhijeet',
           'cid hindi full episode',
+          'cid new episode 2025',
           'crime patrol hindi full episode',
           'savdhaan india full episode',
         ],
@@ -12056,7 +12058,7 @@ async function startServer() {
           'OpenFrame TV',
           userQuery ? Math.min(spec.minSec, 120) : spec.minSec,
           page,
-          30
+          cat === 'cid' ? 50 : 30
         ),
         cat === 'biggboss'
           ? Promise.resolve([])
@@ -12098,10 +12100,13 @@ async function startServer() {
       );
 
       const nonHindiCidRe =
-        /\b(karelasyon|my first yaya|owe my love|the lost recipe|tunay na buhay|i-witness|babawiin ko|ang lihim|i can see you|kapuso|gma)\b/i;
+        /\b(karelasyon|my first yaya|owe my love|the lost recipe|tunay na buhay|i-witness|babawiin ko|ang lihim|i can see you|kapuso|gma|roasted|prayer meet|amitabh|ericsson|setool|telugu|mistakes review|veerta awards|promotes|reaction|review|chodu|gali dub|cht ka|dino james|rapper|trailer|partha samthaan|playboy|singham returns|bhoothnath returns|fukrey returns)\b/i;
       const cleanedRaw =
         cat === 'cid'
-          ? rawCombined.filter((it) => !nonHindiCidRe.test(`${it.title} ${it.description || ''}`))
+          ? rawCombined.filter((it) => {
+              const txt = `${it.title} ${it.description || ''}`;
+              return !nonHindiCidRe.test(txt) && !/एंट्री से भड़क/.test(txt);
+            })
           : rawCombined;
       const filtered = userQuery
         ? cleanedRaw.filter((it) => matchesSearchQueryStrict(userQuery, it.title, it.description))

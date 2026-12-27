@@ -44,7 +44,7 @@ import { FeedManagerModal } from './components/FeedManagerModal.tsx';
 import { FloatingMiniPlayer, type MiniPlayerSession } from './components/FloatingMiniPlayer.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { HeroSpotlight } from './components/HeroSpotlight.tsx';
-import { StreamingInIndiaRow } from './components/StreamingInIndiaRow.tsx';
+import { StreamingInIndiaRow, type OttPlatformId } from './components/StreamingInIndiaRow.tsx';
 import { LiveDubStudio } from './components/LiveDubStudio.tsx';
 import { NetflixIntroSplash } from './components/NetflixIntroSplash.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
@@ -1382,12 +1382,18 @@ export default function App() {
   }, [activeTab]);
 
   const explorerSectionRef = useRef<HTMLElement | null>(null);
+  const [selectedOttPlatform, setSelectedOttPlatform] = useState<OttPlatformId | null>(null);
+  const [focusedExplorerView, setFocusedExplorerView] = useState<'none' | 'cricket_only' | 'trending_only'>('none');
+  const [showCricketTvDrawer, setShowCricketTvDrawer] = useState(false);
 
   const canStepBack =
     playerFullDisplay ||
     addModalOpen ||
     feedModalOpen ||
     activeVideoId !== null ||
+    showCricketTvDrawer ||
+    selectedOttPlatform !== null ||
+    focusedExplorerView !== 'none' ||
     activeTab !== 'browse' ||
     categoryFilter !== 'All' ||
     searchQuery.trim().length > 0;
@@ -1447,6 +1453,18 @@ export default function App() {
       setLibrarySubTab('watchlist');
       return true;
     }
+    if (showCricketTvDrawer) {
+      setShowCricketTvDrawer(false);
+      return true;
+    }
+    if (selectedOttPlatform !== null) {
+      setSelectedOttPlatform(null);
+      return true;
+    }
+    if (focusedExplorerView !== 'none') {
+      setFocusedExplorerView('none');
+      return true;
+    }
     if (activeTab !== 'browse') {
       setActiveTab('browse');
       return true;
@@ -1468,6 +1486,9 @@ export default function App() {
     activeVideoId,
     social,
     librarySubTab,
+    showCricketTvDrawer,
+    selectedOttPlatform,
+    focusedExplorerView,
     searchQuery,
     categoryFilter,
   ]);
@@ -1711,8 +1732,6 @@ export default function App() {
 
   // Multi-Source 5,000+ / A–Z Cinema State + Netflix/Hotstar Hub & 2016-2027 Year Filter
   const [ottHubFilter, setOttHubFilter] = useState<OttHubFilter>('all');
-  const [focusedExplorerView, setFocusedExplorerView] = useState<'none' | 'cricket_only' | 'trending_only'>('none');
-  const [showCricketTvDrawer, setShowCricketTvDrawer] = useState(false);
   const [frameXArrowItems, setFrameXArrowItems] = useState<VideoItem[]>(() => {
     const cached = readApiCache<VideoItem[]>('fxaw-catalog-v4') ?? [];
     return cached.length > 0 ? cached : BUNDLED_FRAMEX_ITEMS;
@@ -6124,6 +6143,8 @@ export default function App() {
                   activeVideoId={activeVideoId}
                   watchlistSet={watchlistSet}
                   dataSaver={effectiveDataSaver}
+                  selectedId={selectedOttPlatform}
+                  onSelectId={setSelectedOttPlatform}
                   onPlay={handleSelectVideo}
                   onToggleSave={handleToggleSave}
                   onWatchParty={handleStartWatchParty}
