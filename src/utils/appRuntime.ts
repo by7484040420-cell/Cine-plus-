@@ -5,13 +5,14 @@ import { detectStreamCodecTag } from './codecCapabilities.ts';
 import { applyDynamicDomainMapping } from './domainRegistry.ts';
 
 export const DEFAULT_CLOUD_API_ORIGIN =
-  'https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app';
+  'https://ais-pre-rj73jgp5qdd466ip4bjldd-110169053172.asia-east1.run.app';
 export const PUBLISHED_CLOUD_API_ORIGIN =
-  'https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app';
+  'https://ais-pre-rj73jgp5qdd466ip4bjldd-110169053172.asia-east1.run.app';
 let resolvedHealthyCloudOrigin = '';
 let cloudBackendHealthy: boolean | null = null;
 let resolveCloudOriginPromise: Promise<string> | null = null;
 const LEGACY_CLOUD_API_ORIGINS = new Set([
+  'https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app',
   'https://ais-pre-vbnmjak2ccbjdzsayddxcu-110169053172.asia-east1.run.app',
   'https://ais-dev-vbnmjak2ccbjdzsayddxcu-110169053172.asia-east1.run.app',
   'https://ais-pre-gqw7zokvqlw6s36hes64aj-110169053172.asia-east1.run.app',
@@ -1531,6 +1532,7 @@ interface OpenFrameNativeBridge {
   isAdmobInterstitialReady?: () => boolean;
   isAdmobRewardedReady?: () => boolean;
   showAdmobInterstitial?: () => boolean;
+  showAdmobInterstitialPod?: (ignoreCooldown: boolean) => boolean;
   showAdmobRewarded?: () => boolean;
   supportsOtaBundle?: () => boolean;
   getOtaBuildNumber?: () => number;
@@ -1679,9 +1681,9 @@ export async function showNativeAdmobRewarded(): Promise<boolean> {
   return res.shown;
 }
 
-export function showNativeAdmobInterstitial(): Promise<boolean> {
+export function showNativeAdmobInterstitial(ignoreCooldown = false): Promise<boolean> {
   const bridge = getNativeBridge();
-  if (!bridge?.hasAdmobEngine?.() || !bridge.showAdmobInterstitial) {
+  if (!bridge?.hasAdmobEngine?.() || (!bridge.showAdmobInterstitialPod && !bridge.showAdmobInterstitial)) {
     return Promise.resolve(false);
   }
   return new Promise((resolve) => {
@@ -1701,7 +1703,9 @@ export function showNativeAdmobInterstitial(): Promise<boolean> {
       finish(Boolean(shown));
     };
     try {
-      const triggered = Boolean(bridge.showAdmobInterstitial?.());
+      const triggered = bridge.showAdmobInterstitialPod
+        ? Boolean(bridge.showAdmobInterstitialPod(ignoreCooldown))
+        : Boolean(bridge.showAdmobInterstitial?.());
       if (!triggered) {
         window.clearTimeout(timer);
         finish(false);

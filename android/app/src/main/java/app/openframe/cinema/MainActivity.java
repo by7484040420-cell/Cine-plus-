@@ -148,7 +148,8 @@ public class MainActivity extends BridgeActivity {
     private static final long ADMOB_INTERSTITIAL_COOLDOWN_MS = 3_000L;
     private static final long ADMOB_APP_OPEN_COOLDOWN_MS = 15 * 60 * 1000L;
     private static final long ADMOB_APP_OPEN_MAX_AGE_MS = 4 * 60 * 60 * 1000L;
-    private static final int ADMOB_MAX_RETRY_ATTEMPTS = 3;
+    private static final long ADMOB_PENDING_SHOW_TIMEOUT_MS = 8_000L;
+    private static final int ADMOB_MAX_RETRY_ATTEMPTS = 8;
 
     private volatile String admobAppOpenUnitId = "";
     private volatile String admobInterstitialUnitId = LIVE_ADMOB_INTERSTITIAL_ID;
@@ -165,6 +166,7 @@ public class MainActivity extends BridgeActivity {
     private boolean admobLoading = false;
     private boolean admobRewardedLoading = false;
     private boolean isAnyFullscreenAdShowing = false;
+    private boolean pendingShowInterstitial = false;
     private boolean appWentToBackground = false;
     private boolean hasShownInitialAppOpen = false;
     private boolean admobSdkInitialized = false;
@@ -176,6 +178,13 @@ public class MainActivity extends BridgeActivity {
     private long admobAppOpenLoadTimeMs = 0L;
     private long lastAdmobAppOpenShownMs = 0L;
     private long lastAdmobShownMs = 0L;
+
+    private final Runnable pendingInterstitialTimeoutRunnable = () -> {
+        if (pendingShowInterstitial) {
+            pendingShowInterstitial = false;
+            notifyAdmobClosedToJs(false);
+        }
+    };
 
     private static class DmCacheEntry {
         final String masterUrl;
@@ -1927,6 +1936,7 @@ public class MainActivity extends BridgeActivity {
                             admobInterstitialAd = null;
                             notifyNativeAdVisibilityToJs(false);
                             notifyAdmobClosedToJs(true);
+                            admobRetryCount = 0;
                             loadAdmobInterstitialInternal();
                         }
 
@@ -1936,9 +1946,17 @@ public class MainActivity extends BridgeActivity {
                             admobStatusText = "Show failed (" + adError.getCode() + "): " + adError.getMessage();
                             notifyNativeAdVisibilityToJs(false);
                             notifyAdmobClosedToJs(false);
+                            admobRetryCount = 0;
                             loadAdmobInterstitialInternal();
                         }
                     });
+                    if (pendingShowInterstitial && !isAnyFullscreenAdShowing) {
+                        pendingShowInterstitial = false;
+                        mainHandler.removeCallbacks(pendingInterstitialTimeoutRunnable);
+                        lastAdmobShownMs = System.currentTimeMillis();
+                        notifyNativeAdVisibilityToJs(true);
+                        interstitialAd.show(MainActivity.this);
+                    }
                 }
 
                 @Override
@@ -1946,9 +1964,14 @@ public class MainActivity extends BridgeActivity {
                     admobLoading = false;
                     admobInterstitialAd = null;
                     admobStatusText = "No ad yet (code " + loadAdError.getCode() + "): " + loadAdError.getMessage();
+                    if (pendingShowInterstitial) {
+                        pendingShowInterstitial = false;
+                        mainHandler.removeCallbacks(pendingInterstitialTimeoutRunnable);
+                        notifyAdmobClosedToJs(false);
+                    }
                     if (admobRetryCount < ADMOB_MAX_RETRY_ATTEMPTS) {
                         admobRetryCount += 1;
-                        long delayMs = admobRetryCount * 15_000L;
+                        long delayMs = Math.min(45_000L, admobRetryCount * 10_000L);
                         mainHandler.postDelayed(MainActivity.this::loadAdmobInterstitialInternal, delayMs);
                     }
                 }
@@ -2130,18 +2153,60 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public boolean showAdmobInterstitial() {
-            if (admobInterstitialAd == null || !isAdmobCooldownElapsed() || isAnyFullscreenAdShowing) {
-                runOnUiThread(MainActivity.this::loadAdmobInterstitialInternal);
+            return showAdmobInterstitialPod(false);
+        }
+
+        @JavascriptInterface
+        public boolean showAdmobInterstitialPod(final boolean ignoreCooldown) {
+            if (isAnyFullscreenAdShowing) {
                 notifyAdmobClosedToJs(false);
                 return false;
             }
+            final boolean cooldownOk = ignoreCooldown || isAdmobCooldownElapsed();
+            if (admobInterstitialAd != null && cooldownOk) {
+                runOnUiThread(() -> {
+                    if (admobInterstitialAd != null && !isAnyFullscreenAdShowing) {
+                        pendingShowInterstitial = false;
+                        mainHandler.removeCallbacks(pendingInterstitialTimeoutRunnable);
+                        lastAdmobShownMs = System.currentTimeMillis();
+                        notifyNativeAdVisibilityToJs(true);
+                        admobInterstitialAd.show(MainActivity.this);
+                    } else {
+                        notifyAdmobClosedToJs(false);
+                    }
+                });
+                return true;
+            }
+            if (!cooldownOk) {
+                notifyAdmobClosedToJs(false);
+                return false;
+            }
+            // Ad not ready in RAM yet: kick off load and wait up to 8s instead of failing immediately
             runOnUiThread(() -> {
-                if (admobInterstitialAd != null && isAdmobCooldownElapsed() && !isAnyFullscreenAdShowing) {
-                    lastAdmobShownMs = System.currentTimeMillis();
-                    notifyNativeAdVisibilityToJs(true);
-                    admobInterstitialAd.show(MainActivity.this);
-                } else {
+                if (isAnyFullscreenAdShowing) {
                     notifyAdmobClosedToJs(false);
+                    return;
+                }
+                pendingShowInterstitial = true;
+                mainHandler.removeCallbacks(pendingInterstitialTimeoutRunnable);
+                mainHandler.postDelayed(pendingInterstitialTimeoutRunnable, ADMOB_PENDING_SHOW_TIMEOUT_MS);
+                if (!admobSdkInitialized) {
+                    try {
+                        MobileAds.initialize(MainActivity.this, initializationStatus ->
+                            runOnUiThread(() -> {
+                                admobSdkInitialized = true;
+                                admobRetryCount = 0;
+                                loadAdmobInterstitialInternal();
+                            })
+                        );
+                    } catch (Exception ignored) {
+                        pendingShowInterstitial = false;
+                        mainHandler.removeCallbacks(pendingInterstitialTimeoutRunnable);
+                        notifyAdmobClosedToJs(false);
+                    }
+                } else {
+                    admobRetryCount = 0;
+                    loadAdmobInterstitialInternal();
                 }
             });
             return true;
@@ -2787,6 +2852,16 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         if (ytWebView != null && ytActive) {
             ytWebView.onResume();
+        }
+        if (admobSdkInitialized) {
+            if (admobInterstitialAd == null && !admobLoading) {
+                admobRetryCount = 0;
+                loadAdmobInterstitialInternal();
+            }
+            if (admobRewardedAd == null && !admobRewardedLoading) {
+                admobRewardedRetryCount = 0;
+                loadAdmobRewardedInternal();
+            }
         }
     }
 

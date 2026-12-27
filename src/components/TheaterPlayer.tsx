@@ -374,6 +374,7 @@ export function TheaterPlayer({
   const [dnsBannerDismissed, setDnsBannerDismissed] = useState(false);
   const [dnsChecking, setDnsChecking] = useState(false);
   const [overBreakBadge, setOverBreakBadge] = useState<string | null>(null);
+  const [nativeAdFailedKey, setNativeAdFailedKey] = useState<string>('');
   const lastObservedOverRef = useRef<{ matchId: string; over: number } | null>(null);
   const lastOverBreakAdAtRef = useRef<number>(0);
   const watchSecondsSinceLastAdRef = useRef(0);
@@ -1008,6 +1009,7 @@ export function TheaterPlayer({
     setMidRollRound(0);
     setAdPodIndex(1);
     setOverBreakBadge(null);
+    setNativeAdFailedKey('');
     lastObservedOverRef.current = null;
     watchSecondsSinceLastAdRef.current = 0;
     setBufferedEndSec(0);
@@ -1165,6 +1167,7 @@ export function TheaterPlayer({
       watchSecondsSinceLastAdRef.current = 0;
       lastAdAttemptAtRef.current = Date.now();
       lastAdmobTriggerKeyRef.current = '';
+      setNativeAdFailedKey('');
       setAdPodIndex(1);
       setMidRollRound((r) => r + 1);
       setPreRollDismissed(false);
@@ -1291,6 +1294,7 @@ export function TheaterPlayer({
             lastOverBreakAdAtRef.current = now;
             lastAdAttemptAtRef.current = now;
             lastAdmobTriggerKeyRef.current = '';
+            setNativeAdFailedKey('');
             setOverBreakBadge(`Over ${currOver} Break · Ad`);
             setAdPodIndex(1);
             setMidRollRound((r) => r + 1);
@@ -1323,6 +1327,57 @@ export function TheaterPlayer({
     nativeAdmobActive,
     video.title,
     video.id,
+  ]);
+
+  const activeAdTriggerKey = `${video.id}:m${midRollRound}:ad${adPodIndex}`;
+  const preferNativeAdmobFirst = Boolean(
+    nativeAdmobActive &&
+      !adBlockedByDns &&
+      (!isLiveSportsMatch || overBreakBadge) &&
+      !preRollDismissed &&
+      adConfig?.enabled &&
+      adConfig?.preRollEnabled &&
+      nativeAdFailedKey !== activeAdTriggerKey
+  );
+
+  // Android APK-first fast path: trigger preloaded native AdMob immediately (0ms wait on movie click / over break)
+  // instead of waiting 4-6s for a Pending-Review InMobi VAST no-fill. Falls back to VastPreRollPlayer on fail/DNS block.
+  useEffect(() => {
+    if (!preferNativeAdmobFirst) return;
+    if (lastAdmobTriggerKeyRef.current === activeAdTriggerKey) return;
+    lastAdmobTriggerKeyRef.current = activeAdTriggerKey;
+
+    const isOverBreak = Boolean(overBreakBadge);
+    const podTotal = isOverBreak ? 1 : AD_POD_TOTAL;
+    let cancelled = false;
+
+    void showNativeAdmobInterstitial(adPodIndex > 1).then((shown) => {
+      if (cancelled) return;
+      if (shown) {
+        recordAdShown();
+        if (adPodIndex < podTotal) {
+          setAdPodIndex((idx) => idx + 1);
+          return;
+        }
+        setOverBreakBadge(null);
+        setPreRollDismissed(true);
+        setAdPodIndex(1);
+        watchSecondsSinceLastAdRef.current = 0;
+        return;
+      }
+      // Native AdMob unavailable (no-fill or DNS block): hand off smoothly to VastPreRollPlayer / Direct Sponsor
+      setNativeAdFailedKey(activeAdTriggerKey);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    preferNativeAdmobFirst,
+    activeAdTriggerKey,
+    overBreakBadge,
+    adPodIndex,
+    recordAdShown,
   ]);
 
   const handleWatchRewardedForAdFree = useCallback(async () => {
@@ -4617,7 +4672,24 @@ export function TheaterPlayer({
           </div>
         )}
 
-        {shouldShowPreRoll && !preRollDismissed && adConfig && (
+        {shouldShowPreRoll && !preRollDismissed && adConfig && preferNativeAdmobFirst && (
+          <div
+            role="dialog"
+            aria-label="Loading advertisement"
+            className="absolute inset-0 z-40 flex items-center justify-center bg-black/85 backdrop-blur-[2px]"
+          >
+            <div className="flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/95 px-4 py-2 text-xs font-medium text-zinc-100 shadow-lg">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" aria-hidden="true" />
+              <span>
+                {overBreakBadge
+                  ? overBreakBadge
+                  : `Loading Ad ${Math.min(adPodIndex, AD_POD_TOTAL)} of ${AD_POD_TOTAL}...`}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {shouldShowPreRoll && !preRollDismissed && adConfig && !preferNativeAdmobFirst && (
           <VastPreRollPlayer
             adConfig={adConfig}
             adIndex={adPodIndex}
@@ -4630,7 +4702,7 @@ export function TheaterPlayer({
                 adConfig.preRollLinkUrl ||
                 (overBreakBadge && !nativeAdmobActive)
             )}
-            videoKey={`${video.id}:m${midRollRound}:ad${adPodIndex}`}
+            videoKey={activeAdTriggerKey}
             onComplete={(adDisplayed) => {
               const isOverBreak = Boolean(overBreakBadge);
               const podTotal = isOverBreak ? 1 : AD_POD_TOTAL;
@@ -4646,27 +4718,27 @@ export function TheaterPlayer({
                 watchSecondsSinceLastAdRef.current = 0;
                 return;
               }
-              // VAST no-fill: fall back to native AdMob interstitial (skip only when Private DNS blocks Google Ads)
-              if (nativeAdmobActive && (!isLiveSportsMatch || isOverBreak) && !adBlockedByDns) {
-                const triggerKey = `${video.id}:m${midRollRound}:ad${adPodIndex}`;
-                if (lastAdmobTriggerKeyRef.current !== triggerKey) {
-                  lastAdmobTriggerKeyRef.current = triggerKey;
-                  const delayMs = adPodIndex > 1 ? 1500 : 0;
-                  window.setTimeout(() => {
-                    void showNativeAdmobInterstitial().then((shown) => {
-                      if (shown) recordAdShown();
-                      if (shown && adPodIndex < podTotal) {
-                        setAdPodIndex((idx) => idx + 1);
-                      } else {
-                        setOverBreakBadge(null);
-                        setPreRollDismissed(true);
-                        setAdPodIndex(1);
-                        watchSecondsSinceLastAdRef.current = 0;
-                      }
-                    });
-                  }, delayMs);
-                  return;
-                }
+              // VAST no-fill: fall back to native AdMob interstitial only if not already tried/failed for this slot
+              if (
+                nativeAdmobActive &&
+                (!isLiveSportsMatch || isOverBreak) &&
+                !adBlockedByDns &&
+                nativeAdFailedKey !== activeAdTriggerKey &&
+                lastAdmobTriggerKeyRef.current !== activeAdTriggerKey
+              ) {
+                lastAdmobTriggerKeyRef.current = activeAdTriggerKey;
+                void showNativeAdmobInterstitial(adPodIndex > 1).then((shown) => {
+                  if (shown) recordAdShown();
+                  if (shown && adPodIndex < podTotal) {
+                    setAdPodIndex((idx) => idx + 1);
+                  } else {
+                    setOverBreakBadge(null);
+                    setPreRollDismissed(true);
+                    setAdPodIndex(1);
+                    watchSecondsSinceLastAdRef.current = 0;
+                  }
+                });
+                return;
               }
               // Web no-fill: if pod has second ad slot, advance gracefully once; else dismiss immediately into playback
               if (adPodIndex < podTotal) {

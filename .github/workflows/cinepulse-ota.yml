@@ -29,7 +29,7 @@ jobs:
 
       - name: Install dependencies & build web bundle
         env:
-          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app' }}
+          VITE_API_BASE_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-rj73jgp5qdd466ip4bjldd-110169053172.asia-east1.run.app' }}
         run: |
           npm install --no-audit --no-fund
           npm run build
@@ -38,7 +38,7 @@ jobs:
         env:
           BUILD_NUM: ${{ github.run_number }}
           SHORT_SHA: ${{ github.sha }}
-          SERVER_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app' }}
+          SERVER_URL: ${{ vars.CINEPULSE_SERVER_URL || 'https://ais-pre-rj73jgp5qdd466ip4bjldd-110169053172.asia-east1.run.app' }}
         run: |
           node -e '
             const fs = require("fs");
