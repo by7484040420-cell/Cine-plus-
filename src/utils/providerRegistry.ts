@@ -206,6 +206,24 @@ export const CINEPULSE_PROVIDER_INVENTORY: ProviderInventoryEntry[] = [
     healthHosts: ['net27'],
   },
   {
+    id: 'watchtv_gd',
+    name: 'WatchTV.gd (TMDB Catalog)',
+    category: 'catalog',
+    endpoints: ['/api/watchtv/catalog'],
+    searchMechanism: 'Reads open public catalog pages (/to, /movies, /tv, /trending, /most-watched) without bypassing bot checks',
+    movieIdentityMechanism: 'TMDB ID + movie/series flag',
+    playbackUrlMechanism: 'Site itself sends X-Frame-Options: SAMEORIGIN; maps discovered TMDB IDs to playable multi-mirror embeds',
+    playbackKind: 'iframe',
+    formats: ['Iframe'],
+    webCompatibility: 'provider_dependent',
+    androidCompatibility: 'provider_dependent',
+    authorizationStatus: 'unverified_external',
+    authorizationRequirements: 'Open catalog pages only; /search & /country/in challenge requests and are not bypassed',
+    errorHandling: 'Graceful fallback if upstream page is unavailable or returns a challenge',
+    healthHosts: ['watchtv.gd'],
+    probeUrls: ['https://watchtv.gd/to'],
+  },
+  {
     id: 'multimovies',
     name: 'MultiMovies',
     category: 'catalog',
@@ -375,6 +393,24 @@ export const CINEPULSE_PROVIDER_INVENTORY: ProviderInventoryEntry[] = [
     probeUrls: ['https://rivo.st/'],
   },
   {
+    id: 'daoban_dir',
+    name: 'Daoban (daoban.lol)',
+    category: 'directory_only',
+    endpoints: ['/api/tbcpl/directory'],
+    searchMechanism: 'External directory link only (not scraped — returns HTTP 403 Forbidden via Cloudflare)',
+    movieIdentityMechanism: 'External link reference only',
+    playbackUrlMechanism: 'Not embedded — returns HTTP 403, X-Frame-Options: DENY, and CSP frame-ancestors none',
+    playbackKind: 'iframe',
+    formats: ['Iframe'],
+    webCompatibility: 'blocked_iframe',
+    androidCompatibility: 'blocked_iframe',
+    authorizationStatus: 'iframe_blocked',
+    authorizationRequirements: 'Blocks both automated HTTP requests (403) and iframe embedding (DENY / frame-ancestors none)',
+    errorHandling: 'Excluded from automatic scraping and iframe player selection; open externally in browser',
+    healthHosts: ['daoban.lol'],
+    probeUrls: ['https://daoban.lol/'],
+  },
+  {
     id: 'archive_org',
     name: 'Internet Archive',
     category: 'public_media',
@@ -501,6 +537,8 @@ export function identifyProviderId(server: EmbedServer): string {
   if (/\/api\/hdhub4u\/|hdhub4u/.test(combined)) return 'hdhub4u';
   if (/redflix/.test(combined)) return 'redflix';
   if (/net27/.test(combined)) return 'net27';
+  if (/watchtv\.gd/.test(combined)) return 'watchtv_gd';
+  if (/daoban\.lol/.test(combined)) return 'daoban_dir';
   if (/multimovies/.test(combined)) return 'multimovies';
   if (/framextv\.|arrowtv\./.test(combined)) return 'framextv_arrowtv';
   if (/cinelite\./.test(combined)) return 'cinelite';

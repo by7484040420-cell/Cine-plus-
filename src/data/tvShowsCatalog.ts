@@ -189,6 +189,33 @@ export const TV_SHOWS_CATALOG: VideoItem[] = [
     'from-sky-950/70 via-zinc-900 to-zinc-950'
   ),
   dmHlsTvShow(
+    'tv-cid-returns-62',
+    'x9nf1uw',
+    'CID Returns · Full Episode 62 · Mystery Investigation',
+    '43:00',
+    '2025',
+    'Full-length CID Returns Hindi investigation episode in Direct HLS playback.',
+    'from-sky-950/70 via-zinc-900 to-zinc-950'
+  ),
+  dmHlsTvShow(
+    'tv-cid-new-x98tq5g',
+    'x98tq5g',
+    'CID · New Special Investigation Episode (Hindi)',
+    '10:00',
+    '2025',
+    'Hindi CID crime investigation episode with direct playback.',
+    'from-blue-950/70 via-zinc-900 to-zinc-950'
+  ),
+  dmHlsTvShow(
+    'tv-cid-acp-daya',
+    'x97i298',
+    'CID · ACP Pradyuman, Daya & Abhijeet Special Episode',
+    '07:32',
+    '2024',
+    'Classic CID team investigation featuring ACP Pradyuman, Daya, and Abhijeet in Hindi.',
+    'from-indigo-950/70 via-zinc-900 to-zinc-950'
+  ),
+  dmHlsTvShow(
     'tv-cp-dm-safe',
     'x9mpur6',
     'Crime Patrol · Suspense Investigation Special Full Episode',

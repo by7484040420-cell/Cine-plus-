@@ -8779,6 +8779,178 @@ async function startServer() {
     res.json({ ...payload, page, source: 'net27.watch' });
   });
 
+  // --- WatchTV.gd Open Catalog Pages & TMDB Resolver (https://watchtv.gd/) ---
+  // Note: watchtv.gd sends X-Frame-Options: SAMEORIGIN (cannot be embedded directly) and /search or /country/in
+  // present bot challenges (which are NOT bypassed). We only read open public catalog pages (/to, /movies, /tv,
+  // /trending, /most-watched) and map discovered TMDB IDs to CinePulse's playable multi-mirror embeds.
+  const WATCHTV_BASE = 'https://watchtv.gd';
+  const watchTvCatalogCache = new Map<
+    string,
+    { expiresAt: number; payload: { items: SharedVideoRecord[]; hasMore: boolean; totalCount: number } }
+  >();
+  function decodeHtmlEntitiesBasic(str: string): string {
+    return str
+      .replace(/&amp;/g, '&')
+      .replace(/&#0*39;/g, "'")
+      .replace(/&apos;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .trim();
+  }
+  async function fetchWatchTvCatalog(opts: {
+    q?: string;
+    type?: 'all' | 'movie' | 'tv';
+    page?: number;
+  }): Promise<{ items: SharedVideoRecord[]; hasMore: boolean; totalCount: number }> {
+    const q = (opts.q || '').trim().toLowerCase();
+    const typeFilter = opts.type === 'movie' || opts.type === 'tv' ? opts.type : 'all';
+    const page = Math.max(1, Math.min(8, Number(opts.page) || 1));
+    const cacheKey = `watchtv:v1:${typeFilter}:${page}:${q}`;
+    const cached = watchTvCatalogCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.payload;
+
+    const urls =
+      typeFilter === 'movie'
+        ? [`${WATCHTV_BASE}/movies`, `${WATCHTV_BASE}/trending`, `${WATCHTV_BASE}/most-watched`]
+        : typeFilter === 'tv'
+        ? [`${WATCHTV_BASE}/tv`, `${WATCHTV_BASE}/to`]
+        : [
+            `${WATCHTV_BASE}/to`,
+            `${WATCHTV_BASE}/movies`,
+            `${WATCHTV_BASE}/tv`,
+            `${WATCHTV_BASE}/trending`,
+            `${WATCHTV_BASE}/most-watched`,
+          ];
+
+    try {
+      const htmls = await Promise.all(
+        urls.map((u) =>
+          safeExternalFetch(
+            u,
+            {
+              headers: {
+                'User-Agent': DM_UA,
+                Accept: 'text/html,application/xhtml+xml,*/*',
+              },
+              signal: AbortSignal.timeout(7000),
+            },
+            3
+          )
+            .then((r) => (r.ok ? r.text() : ''))
+            .then((txt) => (/<title>\s*Quick check\s*<\/title>/i.test(txt) ? '' : txt))
+            .catch(() => '')
+        )
+      );
+
+      const items: SharedVideoRecord[] = [];
+      const seenKeys = new Set<string>();
+      const yearByKey = new Map<string, string>();
+      const posterByKey = new Map<string, string>();
+      const titleByKey = new Map<string, string>();
+
+      for (const html of htmls) {
+        if (!html) continue;
+        // 1. Parse watchlist button payloads (cleanest title + TMDB ID + poster)
+        const wlRe =
+          /toggleWatchlist\(\s*['"](movie|tv)['"]\s*,\s*(\d{2,10})\s*,\s*&quot;([\s\S]{1,180}?)&quot;\s*,\s*&quot;(https?:\\?\/\\?\/image\.tmdb\.org\\?\/t\\?\/p\\?\/[^&"]+)&quot;\s*\)/gi;
+        let wm: RegExpExecArray | null;
+        while ((wm = wlRe.exec(html)) !== null) {
+          const mediaType = wm[1].toLowerCase() === 'tv' ? 'tv' : 'movie';
+          const tmdbId = wm[2];
+          const key = `${mediaType}:${tmdbId}`;
+          const decodedTitle = decodeHtmlEntitiesBasic(wm[3]);
+          const decodedPoster = wm[4].replace(/\\\//g, '/').replace('/w185/', '/w342/');
+          if (decodedTitle && !titleByKey.has(key)) titleByKey.set(key, decodedTitle);
+          if (decodedPoster && !posterByKey.has(key)) posterByKey.set(key, decodedPoster);
+        }
+
+        // 2. Capture year & poster fallback from <img ... alt="Watch Title (YEAR) online free in HD">
+        const imgRe =
+          /src=["'](https:\/\/image\.tmdb\.org\/t\/p\/[^"']+)["'][^>]*alt=["']Watch\s+([^"']+?)(?:\s+\((19\d{2}|20\d{2})\))?\s+online\s+free/gi;
+        let im: RegExpExecArray | null;
+        while ((im = imgRe.exec(html)) !== null) {
+          const pUrl = im[1].replace('/w185/', '/w342/');
+          const tName = decodeHtmlEntitiesBasic(im[2]);
+          const yr = im[3] || '';
+          for (const [k, existingTitle] of titleByKey.entries()) {
+            if (existingTitle.toLowerCase() === tName.toLowerCase()) {
+              if (yr && !yearByKey.has(k)) yearByKey.set(k, yr);
+              if (!posterByKey.has(k)) posterByKey.set(k, pUrl);
+            }
+          }
+        }
+      }
+
+      for (const [key, title] of titleByKey.entries()) {
+        if (seenKeys.has(key)) continue;
+        const [mediaType, tmdbId] = key.split(':');
+        const isSeries = mediaType === 'tv';
+        if (typeFilter === 'movie' && isSeries) continue;
+        if (typeFilter === 'tv' && !isSeries) continue;
+        if (!title || title.length < 2 || BLOCKED_ADULT_RE.test(title) || isNonMovieTrailerOrNewsTitle(title)) continue;
+        if (q && !title.toLowerCase().includes(q)) continue;
+        seenKeys.add(key);
+
+        const servers = buildTmdbStreamingMirrors(tmdbId, isSeries).map((s) => ({
+          ...s,
+          kind: 'iframe' as const,
+        }));
+        if (servers.length === 0) continue;
+
+        const year = yearByKey.get(key) || '2026';
+        items.push({
+          id: `wtv-${mediaType}-${tmdbId}`,
+          title,
+          year,
+          category: isSeries ? ('Series' as const) : ('Sci-Fi' as const),
+          duration: isSeries ? 'Full Series' : 'Full Movie',
+          channel: 'WatchTV.gd · Multi-Mirror HD',
+          servers,
+          downloads: [],
+          posterUrl: posterByKey.get(key),
+          fallbackGradient: isSeries
+            ? 'from-amber-950/60 via-zinc-900 to-zinc-950'
+            : 'from-rose-950/50 via-zinc-900 to-zinc-950',
+          description: `${title} (${year}) — Discovered from WatchTV.gd (TMDB #${tmdbId}) and played via verified multi-mirror embeds (Hindi audio availability depends on mirror).`,
+          addedAt: new Date().toISOString().slice(0, 10),
+          published: true,
+        });
+      }
+
+      const start = (page - 1) * 24;
+      const sliced = items.slice(start, start + 24);
+      const payload = {
+        items: sliced,
+        hasMore: start + 24 < items.length,
+        totalCount: items.length,
+      };
+      watchTvCatalogCache.set(cacheKey, { expiresAt: Date.now() + 25 * 60 * 1000, payload });
+      return payload;
+    } catch {
+      return { items: [], hasMore: false, totalCount: 0 };
+    }
+  }
+  async function resolveWatchTvTmdbByTitle(title: string): Promise<{ tmdbId: string; isSeries: boolean } | null> {
+    const clean = normalizeMovieSearchTitle(title).toLowerCase();
+    if (!clean) return null;
+    const cat = await fetchWatchTvCatalog({ q: clean, page: 1 }).catch(() => ({ items: [] }));
+    const hit = cat.items.find((it) => isSameMovieIdentity(it.title, title));
+    if (!hit) return null;
+    const m = hit.id.match(/^wtv-(movie|tv)-(\d{2,10})$/);
+    if (!m) return null;
+    return { tmdbId: m[2], isSeries: m[1] === 'tv' };
+  }
+  app.get('/api/watchtv/catalog', async (req: Request, res: Response) => {
+    const typeParam = typeof req.query.type === 'string' ? req.query.type.trim().toLowerCase() : 'all';
+    const type = typeParam === 'movie' || typeParam === 'tv' ? typeParam : 'all';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const page = Math.max(1, Math.min(8, Number(req.query.page) || 1));
+    const payload = await fetchWatchTvCatalog({ type, q, page });
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({ ...payload, page, source: 'watchtv.gd' });
+  });
+
   // --- TBCPL Live Curated Directory (https://tbcpl.lol/ — Movies, Anime & Live TV/Sports) ---
   type TbcplSiteEntry = {
     id: string;
@@ -8927,6 +9099,8 @@ async function startServer() {
       extraHubs: [
         { id: 'hub-redflix', name: 'RedFlix HD', url: 'https://redflix.biz/movies-hd', category: 'movies', host: 'redflix.biz' },
         { id: 'hub-net27', name: 'Net27 Watch (Hindi)', url: 'https://net27.watch/hi/', category: 'movies', host: 'net27.watch' },
+        { id: 'hub-watchtv', name: 'WatchTV.gd (TMDB Movies & Series)', url: 'https://watchtv.gd/to', category: 'movies', host: 'watchtv.gd' },
+        { id: 'hub-daoban', name: 'Daoban (Open Externally — 403/No Embed)', url: 'https://daoban.lol/', category: 'movies', host: 'daoban.lol' },
       ],
     });
   });
@@ -9403,6 +9577,7 @@ async function startServer() {
       const wantFilmyFly = (source === 'all' || source === 'cinema' || source === 'filmyfly') && page <= 25;
       const wantRedFlix = (source === 'all' || source === 'cinema' || source === 'redflix') && page <= 20;
       const wantNet27 = (source === 'all' || source === 'cinema' || source === 'net27') && page <= 5;
+      const wantWatchTv = (source === 'all' || source === 'cinema' || source === 'watchtv') && page <= 8;
       const wantMultiMovies =
         (source === 'all' || source === 'cinema' || source === 'multimovies') &&
         cat !== 'bhojpuri_movies' &&
@@ -9425,7 +9600,7 @@ async function startServer() {
         ? `${userQuery || ''} ${year}`.trim()
         : userQuery;
 
-      const [hdPlayRes, bbEpisodes, hdHubRes, vegaRes, filmyFlyRes, redFlixRes, net27Res, multiMoviesRes, thirdPartyRes, archiveRes, ptRes, dmItems] = await Promise.all([
+      const [hdPlayRes, bbEpisodes, hdHubRes, vegaRes, filmyFlyRes, redFlixRes, net27Res, watchTvRes, multiMoviesRes, thirdPartyRes, archiveRes, ptRes, dmItems] = await Promise.all([
         wantHdPlay
           ? fetchHdPlay4uCatalog({
               q: userQuery,
@@ -9479,6 +9654,13 @@ async function startServer() {
         wantNet27
           ? fetchNet27Catalog({
               lang: 'hi',
+              q: userQuery,
+              page,
+            }).catch(() => ({ items: [], hasMore: false, totalCount: 0 }))
+          : Promise.resolve({ items: [], hasMore: false, totalCount: 0 }),
+        wantWatchTv
+          ? fetchWatchTvCatalog({
+              type: cat === 'webseries' ? 'tv' : 'all',
               q: userQuery,
               page,
             }).catch(() => ({ items: [], hasMore: false, totalCount: 0 }))
@@ -9613,6 +9795,7 @@ async function startServer() {
       const filmyFlyItems = filterItems(filmyFlyRes.items ?? [], source === 'filmyfly');
       const redFlixItems = filterItems(redFlixRes.items ?? [], source === 'redflix');
       const net27Items = filterItems(net27Res.items ?? [], true);
+      const watchTvItems = filterItems(watchTvRes.items ?? [], source === 'watchtv');
       const multiMoviesItems = filterItems(
         (multiMoviesRes.items ?? []) as Array<{ id: string; title: string; year?: string; category: string; description?: string; channel?: string; servers: Array<{ embedUrl: string; sourceUrl: string; kind?: string }> }>,
         source === 'multimovies' || source === 'all' || source === 'cinema'
@@ -9621,7 +9804,6 @@ async function startServer() {
       const archiveItems = filterItems(archiveRes.items ?? [], source === 'archive');
       const ptItems = filterItems(ptRes);
       const dmFiltered = filterItems(dmItems, isBiggBossQuery, isBiggBossQuery);
-
       const interleaved: Array<{
         id: string;
         title: string;
@@ -9640,6 +9822,7 @@ async function startServer() {
         filmyFlyItems.length,
         redFlixItems.length,
         net27Items.length,
+        watchTvItems.length,
         multiMoviesItems.length,
         thirdPartyItems.length,
         archiveItems.length,
@@ -9653,6 +9836,7 @@ async function startServer() {
         if (i < filmyFlyItems.length) interleaved.push(filmyFlyItems[i]);
         if (i < multiMoviesItems.length) interleaved.push(multiMoviesItems[i]);
         if (i < net27Items.length) interleaved.push(net27Items[i]);
+        if (i < watchTvItems.length) interleaved.push(watchTvItems[i]);
         if (i < redFlixItems.length) interleaved.push(redFlixItems[i]);
         if (i < thirdPartyItems.length) interleaved.push(thirdPartyItems[i]);
         if (i < archiveItems.length) interleaved.push(archiveItems[i]);
@@ -9736,6 +9920,7 @@ async function startServer() {
         Boolean(filmyFlyRes.hasMore) ||
         Boolean(redFlixRes.hasMore) ||
         Boolean(net27Res.hasMore) ||
+        Boolean(watchTvRes.hasMore) ||
         Boolean(multiMoviesRes.hasMore) ||
         Boolean(thirdPartyRes.hasMore) ||
         Boolean(archiveRes.hasMore) ||
@@ -9749,6 +9934,7 @@ async function startServer() {
         (filmyFlyRes.totalCount || filmyFlyItems.length) +
         (redFlixRes.totalCount || redFlixItems.length) +
         (net27Res.totalCount || net27Items.length) +
+        (watchTvRes.totalCount || watchTvItems.length) +
         multiMoviesItems.length +
         (thirdPartyRes.totalCount || thirdPartyItems.length);
 
@@ -11795,11 +11981,12 @@ async function startServer() {
       },
       cid: {
         minSec: 300,
-        titleMustMatch: /\bcid\b|crime\s*patrol|savdhaan|pradyuman|daya|salunkhe|police/i,
+        titleMustMatch: /\bcid\b|crime\s*patrol|savdhaan|pradyuman|daya|salunkhe|abhijeet|police/i,
         dmQueries: [
+          'cid returns full episode hindi',
+          'cid acp pradyuman daya abhijeet',
           'cid hindi full episode',
           'crime patrol hindi full episode',
-          'cid new episode sony',
           'savdhaan india full episode',
         ],
         ptQuery: 'cid crime patrol hindi episode',
@@ -11910,9 +12097,15 @@ async function startServer() {
         { dedupeByTitle: false }
       );
 
+      const nonHindiCidRe =
+        /\b(karelasyon|my first yaya|owe my love|the lost recipe|tunay na buhay|i-witness|babawiin ko|ang lihim|i can see you|kapuso|gma)\b/i;
+      const cleanedRaw =
+        cat === 'cid'
+          ? rawCombined.filter((it) => !nonHindiCidRe.test(`${it.title} ${it.description || ''}`))
+          : rawCombined;
       const filtered = userQuery
-        ? rawCombined.filter((it) => matchesSearchQueryStrict(userQuery, it.title, it.description))
-        : rawCombined;
+        ? cleanedRaw.filter((it) => matchesSearchQueryStrict(userQuery, it.title, it.description))
+        : cleanedRaw;
 
       const finalItems = userQuery
         ? [...filtered].sort((a, b) => {
@@ -12373,7 +12566,7 @@ async function startServer() {
         .slice(0, 60)
         .map(rewriteItemForActiveDomains);
 
-      const [ffShelfRes, rfShelfRes, n27ShelfRes, cmTopRes] = await Promise.all([
+      const [ffShelfRes, rfShelfRes, n27ShelfRes, wtvShelfRes, cmTopRes] = await Promise.all([
         withTimeout(fetchFilmyFlyCatalog({ cat: 'all', page: 1 }), 4500, {
           items: [],
           hasMore: false,
@@ -12386,6 +12579,11 @@ async function startServer() {
           totalCount: 0,
         }).catch(() => ({ items: [] as SharedVideoRecord[], hasMore: false, totalCount: 0 })),
         withTimeout(fetchNet27Catalog({ lang: 'hi', page: 1 }), 4500, {
+          items: [],
+          hasMore: false,
+          totalCount: 0,
+        }).catch(() => ({ items: [] as SharedVideoRecord[], hasMore: false, totalCount: 0 })),
+        withTimeout(fetchWatchTvCatalog({ page: 1 }), 4500, {
           items: [],
           hasMore: false,
           totalCount: 0,
@@ -12435,12 +12633,14 @@ async function startServer() {
       ]).slice(0, 60);
       const rfItems = rfShelfRes.items ?? [];
       const n27Items = n27ShelfRes.items ?? [];
+      const wtvItems = wtvShelfRes.items ?? [];
       const cmTrendingItems = cmTopRes ?? [];
 
       payload.vegaLatest = vegaItems;
       payload.filmyFlyLatest = ffItems;
       payload.redflixLatest = rfItems;
       payload.net27Latest = n27Items;
+      payload.watchtvLatest = wtvItems;
       payload.hdhubLatest = hdHubItems;
       payload.thirdPartyWorld = deduplicateCinemaItems([
         ...cmTrendingItems,
@@ -12451,6 +12651,7 @@ async function startServer() {
         ...cmTrendingItems.slice(0, 20),
         ...rfItems.slice(0, 16),
         ...n27Items.slice(0, 16),
+        ...wtvItems.slice(0, 16),
         ...hdHubItems,
         ...vegaItems,
         ...sharedNewTrending,
@@ -16026,6 +16227,14 @@ async function startServer() {
         ]);
         if (net27Hit?.tmdbId && /^\d{2,10}$/.test(net27Hit.tmdbId)) {
           tmdbId = net27Hit.tmdbId;
+        } else {
+          const wtvHit = await Promise.race([
+            resolveWatchTvTmdbByTitle(cleanTitle).catch(() => null),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2200)),
+          ]);
+          if (wtvHit?.tmdbId && /^\d{2,10}$/.test(wtvHit.tmdbId)) {
+            tmdbId = wtvHit.tmdbId;
+          }
         }
       }
 
@@ -17492,7 +17701,7 @@ async function startServer() {
       return;
     }
     try {
-      const [iaRes, hpMaster, hubMaster, vgMaster, ffMaster, rfRes, n27Res, tbRes] = await Promise.all([
+      const [iaRes, hpMaster, hubMaster, vgMaster, ffMaster, rfRes, n27Res, wtvRes, tbRes] = await Promise.all([
         fetchArchiveMoviesCatalog({ collection: 'all', page: 1, rows: 12 }).catch(() => ({ numFound: 150000 })),
         getHdPlay4uMasterIndex().catch(() => []),
         getHdHubMasterIndex().catch(() => ({ items: [] })),
@@ -17500,6 +17709,7 @@ async function startServer() {
         getFilmyFlyMasterIndex().catch(() => ({ entries: [] })),
         fetchRedFlixCatalog({ page: 1, limit: 12 }).catch(() => ({ items: [], totalCount: 0 })),
         fetchNet27Catalog({ lang: 'hi', page: 1 }).catch(() => ({ items: [], totalCount: 0 })),
+        fetchWatchTvCatalog({ page: 1 }).catch(() => ({ items: [], totalCount: 0 })),
         fetchTbcplDirectory().catch(() => ({ sites: TBCPL_FALLBACK_SITES })),
       ]);
       const archiveCount = Math.max(100000, Number(iaRes.numFound) || 2275000);
@@ -17509,9 +17719,10 @@ async function startServer() {
       const filmyCount = ffMaster.entries.length;
       const redflixCount = rfRes.totalCount || rfRes.items.length;
       const net27Count = n27Res.totalCount || n27Res.items.length;
+      const watchtvCount = wtvRes.totalCount || wtvRes.items.length;
       const tbcplSitesCount = tbRes.sites.length;
       const totalIndexed =
-        archiveCount + hdplayCount + hdhubCount + vegaCount + filmyCount + redflixCount + net27Count + sharedState.sharedCatalog.length;
+        archiveCount + hdplayCount + hdhubCount + vegaCount + filmyCount + redflixCount + net27Count + watchtvCount + sharedState.sharedCatalog.length;
       const payload = {
         archiveCount,
         hdplayCount,
@@ -17520,6 +17731,7 @@ async function startServer() {
         filmyCount,
         redflixCount,
         net27Count,
+        watchtvCount,
         tbcplSitesCount,
         sharedCount: sharedState.sharedCatalog.length,
         totalIndexed,
@@ -17527,7 +17739,7 @@ async function startServer() {
       catalogStatsCache = { expiresAt: Date.now() + 10 * 60 * 1000, payload };
       res.json(payload);
     } catch {
-      res.json({ archiveCount: 2275000, hdplayCount: 0, hdhubCount: 0, vegaCount: 0, filmyCount: 0, redflixCount: 0, net27Count: 0, tbcplSitesCount: TBCPL_FALLBACK_SITES.length, sharedCount: 0, totalIndexed: 2275000 });
+      res.json({ archiveCount: 2275000, hdplayCount: 0, hdhubCount: 0, vegaCount: 0, filmyCount: 0, redflixCount: 0, net27Count: 0, watchtvCount: 0, tbcplSitesCount: TBCPL_FALLBACK_SITES.length, sharedCount: 0, totalIndexed: 2275000 });
     }
   });
 
@@ -19701,6 +19913,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         ffMasterData,
         rfAutoData,
         n27AutoData,
+        wtvAutoData,
         mmAutoData,
         _tbAutoData,
       ] = await Promise.allSettled([
@@ -19727,6 +19940,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         getFilmyFlyMasterIndex(),
         fetchRedFlixCatalog({ page: 1, limit: 18 }),
         fetchNet27Catalog({ lang: 'hi', page: 1 }),
+        fetchWatchTvCatalog({ page: 1 }),
         fetchMultiMoviesCatalogItems({ page: 1, limit: 24 }),
         fetchTbcplDirectory(forceRefresh),
       ]);
@@ -19757,6 +19971,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       const ffItems = ffMasterData.status === 'fulfilled' ? ffMasterData.value.entries.map((e) => e.item) : [];
       const rfItems = rfAutoData.status === 'fulfilled' ? rfAutoData.value.items : [];
       const n27Items = n27AutoData.status === 'fulfilled' ? n27AutoData.value.items : [];
+      const wtvItems = wtvAutoData.status === 'fulfilled' ? wtvAutoData.value.items : [];
       const mmItems = mmAutoData.status === 'fulfilled' ? mmAutoData.value.items : [];
       const tpItems = [
         ...(tpWorld1.status === 'fulfilled' ? tpWorld1.value.items : []),
@@ -19779,7 +19994,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
 
       // Interleave latest arrivals across all live sources so every cycle brings fresh variety
       const combinedPool: unknown[] = [];
-      const buckets = [hubItems, vgItems, ffItems, mmItems, rfItems, n27Items, hpItems, hpNetItems, tpItems, dmItems];
+      const buckets = [hubItems, vgItems, ffItems, mmItems, rfItems, n27Items, wtvItems, hpItems, hpNetItems, tpItems, dmItems];
       const maxLen = Math.max(0, ...buckets.map((b) => b.length));
       for (let i = 0; i < maxLen; i++) {
         for (const bucket of buckets) {
@@ -19824,7 +20039,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         return yb - ya;
       });
 
-      const summary = `HDHub4u(${hubItems.length}) · Vega(${vgItems.length}) · FilmyFly(${ffItems.length}) · MultiMovies(${mmItems.length}) · RedFlix(${rfItems.length}) · Net27(${n27Items.length}) · HDPlay+OTT(${hpItems.length + hpNetItems.length}) · World(${tpItems.length}) · Direct(${dmItems.length})`;
+      const summary = `HDHub4u(${hubItems.length}) · Vega(${vgItems.length}) · FilmyFly(${ffItems.length}) · MultiMovies(${mmItems.length}) · RedFlix(${rfItems.length}) · Net27(${n27Items.length}) · WatchTV(${wtvItems.length}) · HDPlay+OTT(${hpItems.length + hpNetItems.length}) · World(${tpItems.length}) · Direct(${dmItems.length})`;
       sharedState.autoIngest.lastRunAt = Date.now();
       sharedState.autoIngest.lastAddedCount = newlyAdded.length;
       sharedState.autoIngest.lastSourceSummary = summary;

@@ -245,6 +245,7 @@ type MovieSourceFilter =
   | 'filmyfly'
   | 'redflix'
   | 'net27'
+  | 'watchtv'
   | 'cinema'
   | 'archive'
   | 'peertube'
@@ -305,6 +306,7 @@ interface OttShelvesPayload {
   filmyFlyLatest?: VideoItem[];
   redflixLatest?: VideoItem[];
   net27Latest?: VideoItem[];
+  watchtvLatest?: VideoItem[];
   hdCinema?: VideoItem[];
   thirdPartyWorld?: VideoItem[];
   hotstarMix?: VideoItem[];
@@ -1838,6 +1840,7 @@ export default function App() {
       filmyFlyLatest: pick('filmyFlyLatest'),
       redflixLatest: Array.isArray(cached?.redflixLatest) ? cached!.redflixLatest!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v)) : [],
       net27Latest: Array.isArray(cached?.net27Latest) ? cached!.net27Latest!.filter((v) => !v.id.startsWith('yt-') && isHindiCinemaVideo(v)) : [],
+      watchtvLatest: Array.isArray(cached?.watchtvLatest) ? cached!.watchtvLatest!.filter((v) => !v.id.startsWith('yt-')) : [],
       hdCinema: pick('hdCinema'),
       thirdPartyWorld: cachedThirdParty,
       hotstarMix: pick('hotstarMix'),
@@ -2462,7 +2465,7 @@ export default function App() {
         const encoded = encodeURIComponent(queryText.trim());
         const letterQs = `&letter=${encodeURIComponent(cleanLetter)}`;
         const yearQs = cleanYear !== 'ALL' ? `&year=${encodeURIComponent(cleanYear)}` : '';
-        const [hpRes, hubRes, vgRes, ffRes, rfRes, n27Res, iaRes] = await Promise.allSettled([
+        const [hpRes, hubRes, vgRes, ffRes, rfRes, n27Res, wtvRes, iaRes] = await Promise.allSettled([
           fetch(
             apiUrl(`/api/hdplay/catalog?cat=${encodeURIComponent(cat)}&page=${page}${letterQs}${yearQs}${encoded ? `&q=${encoded}` : ''}`),
             { signal: AbortSignal.timeout(5500) }
@@ -2485,6 +2488,10 @@ export default function App() {
             { signal: AbortSignal.timeout(6500) }
           ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
           fetch(
+            apiUrl(`/api/watchtv/catalog?page=${page}${cat === 'webseries' ? '&type=tv' : ''}${encoded ? `&q=${encoded}` : ''}`),
+            { signal: AbortSignal.timeout(6500) }
+          ).then((r) => (r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] })),
+          fetch(
             apiUrl(
               `/api/archive/movies?collection=hindi&cat=${encodeURIComponent(cat)}&letter=${encodeURIComponent(cleanLetter)}&page=${page}&rows=36${
                 encoded ? `&q=${encoded}` : ''
@@ -2501,6 +2508,7 @@ export default function App() {
         const ffItems = ffRes.status === 'fulfilled' && Array.isArray(ffRes.value.items) ? ffRes.value.items : [];
         const rfItems = rfRes.status === 'fulfilled' && Array.isArray(rfRes.value.items) ? rfRes.value.items : [];
         const n27Items = n27Res.status === 'fulfilled' && Array.isArray(n27Res.value.items) ? n27Res.value.items : [];
+        const wtvItems = wtvRes.status === 'fulfilled' && Array.isArray(wtvRes.value.items) ? wtvRes.value.items : [];
         const iaItems = iaRes.status === 'fulfilled' && Array.isArray(iaRes.value.items) ? iaRes.value.items : [];
         if (iaRes.status === 'fulfilled' && typeof iaRes.value.numFound === 'number') {
           totalAvailable = iaRes.value.numFound;
@@ -2518,12 +2526,17 @@ export default function App() {
             ? rfItems
             : source === 'net27'
             ? n27Items
+            : source === 'watchtv'
+            ? wtvItems
             : source === 'cinema'
-            ? [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...rfItems, ...n27Items]
+            ? [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...rfItems, ...n27Items, ...wtvItems]
             : source === 'archive'
             ? iaItems
-            : [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...rfItems, ...n27Items, ...iaItems];
-        fetched = deduplicateCinemaItems(pool).filter((v) => isHindiCinemaVideo(v));
+            : [...hpItems, ...hubItems, ...vgItems, ...ffItems, ...rfItems, ...n27Items, ...wtvItems, ...iaItems];
+        fetched =
+          source === 'watchtv'
+            ? deduplicateCinemaItems(pool)
+            : deduplicateCinemaItems(pool).filter((v) => isHindiCinemaVideo(v) || v.id.startsWith('wtv-'));
         hasMore = fetched.length > 0 && page < 2500;
       } catch {
         // Proceed to bundled + starter cinema fallback
@@ -3031,6 +3044,10 @@ export default function App() {
             Array.isArray(data.net27Latest) ? data.net27Latest.filter((v) => !v.id.startsWith('yt-')) : [],
             prev.net27Latest ?? []
           ),
+          watchtvLatest: mergeUniqueItems(
+            Array.isArray(data.watchtvLatest) ? data.watchtvLatest.filter((v) => !v.id.startsWith('yt-')) : [],
+            prev.watchtvLatest ?? []
+          ),
           hdCinema: mergeUniqueItems(onlyCinema(data.hdCinema), onlyCinema(prev.hdCinema)),
           thirdPartyWorld: mergeUniqueItems(
             Array.isArray(data.thirdPartyWorld) ? data.thirdPartyWorld : [],
@@ -3181,6 +3198,7 @@ export default function App() {
         filmyRes,
         redFlixRes,
         net27Res,
+        watchTvRes,
         mmRes,
         movieRes,
         studyRes,
@@ -3203,6 +3221,9 @@ export default function App() {
           r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
         ),
         fetch(apiUrl(`/api/net27/catalog?lang=hi&q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
+          r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
+        ),
+        fetch(apiUrl(`/api/watchtv/catalog?q=${encoded}&page=1`), { signal: AbortSignal.timeout(5500) }).then((r) =>
           r.ok ? (r.json() as Promise<{ items?: VideoItem[] }>) : { items: [] }
         ),
         fetch(apiUrl(`/api/multimovies/catalog?q=${encoded}&page=1&limit=20`), { signal: AbortSignal.timeout(5500) }).then((r) =>
@@ -3237,6 +3258,7 @@ export default function App() {
         mmRes,
         redFlixRes,
         net27Res,
+        watchTvRes,
         songRes,
         liveRes,
         tvRes,
@@ -3471,6 +3493,7 @@ export default function App() {
       ...(ottShelves.filmyFlyLatest ?? []),
       ...(ottShelves.redflixLatest ?? []),
       ...(ottShelves.net27Latest ?? []),
+      ...(ottShelves.watchtvLatest ?? []),
       ...(ottShelves.hdCinema ?? []),
       ...(ottShelves.hotstarMix ?? []),
       ...(ottShelves.southHindi ?? []),
@@ -3602,6 +3625,7 @@ export default function App() {
       ...(ottShelves.filmyFlyLatest ?? []),
       ...(ottShelves.redflixLatest ?? []),
       ...(ottShelves.net27Latest ?? []),
+      ...(ottShelves.watchtvLatest ?? []),
       ...BUNDLED_CINEMA_MOVIES,
     ])
       .filter((v) => !v.id.startsWith('yt-') && isStrictNewTrendingMovie(v))
@@ -4062,6 +4086,9 @@ export default function App() {
     ).slice(0, 30);
     const net27LatestItems = filterByHomeYear(
       (ottShelves.net27Latest ?? []).filter((v) => !v.id.startsWith('yt-'))
+    ).slice(0, 30);
+    const watchtvLatestItems = filterByHomeYear(
+      (ottShelves.watchtvLatest ?? []).filter((v) => !v.id.startsWith('yt-'))
     ).slice(0, 30);
     const thirdPartyWorldItems = filterByHomeYear(
       (ottShelves.thirdPartyWorld ?? []).filter((v) => !v.id.startsWith('yt-'))
@@ -4600,6 +4627,23 @@ export default function App() {
                 setMovieLetter('ALL');
                 jumpToExplorer('movies');
                 void loadHindiMovies('all', '', 1, false, 'ALL', 'net27', movieYear);
+              },
+            },
+          ]
+        : []),
+      ...(watchtvLatestItems.length > 0
+        ? [
+            {
+              title: 'WatchTV.gd · Movies & Series HD',
+              hub: 'archive' as const,
+              variant: 'poster' as const,
+              items: watchtvLatestItems,
+              onViewAll: () => {
+                setMovieCategory('all');
+                setMovieSource('watchtv');
+                setMovieLetter('ALL');
+                jumpToExplorer('movies');
+                void loadHindiMovies('all', '', 1, false, 'ALL', 'watchtv', movieYear);
               },
             },
           ]
