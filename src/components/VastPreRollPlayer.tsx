@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Loader2, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import type { AdConfig } from '../types/video.ts';
-import { apiUrl } from '../utils/appRuntime.ts';
+import { apiUrl, isNativeDebugAdMode } from '../utils/appRuntime.ts';
 import {
   DEFAULT_INMOBI_APP_KEY,
   DEFAULT_INMOBI_PLACEMENT_ID,
@@ -155,21 +155,25 @@ export function VastPreRollPlayer({
   const inmobiPlacementId =
     (adConfig.inmobiPlacementId ?? '').replace(/\D/g, '') || DEFAULT_INMOBI_PLACEMENT_ID;
   const adEnvironment = adConfig.adEnvironment ?? 'auto';
+  const isDebugApk = isNativeDebugAdMode();
   const configuredVast = (adConfig.preRollVastUrl ?? '').trim();
 
-  // Only serve the official Google sample skippable ad when Admin explicitly selects adEnvironment === 'test'.
-  const vastUrl =
-    adEnvironment === 'test' && (!configuredVast || isInMobiVastUrl(configuredVast))
-      ? GOOGLE_IMA_SAMPLE_VAST_URL
-      : configuredVast || buildInMobiVastUrl(inmobiPlacementId, inmobiAppKey) || DEFAULT_VAST_PREROLL_URL;
+  // Serve Google's official skippable YouTube-style sample ad in Test mode OR inside Debug APK builds
+  // (when InMobi is still Pending Review / returns no-fill). Release builds NEVER use test tags.
+  const useGoogleTestInBox =
+    adEnvironment === 'test' ||
+    (isDebugApk && adEnvironment !== 'live' && (!configuredVast || isInMobiVastUrl(configuredVast)));
+  const vastUrl = useGoogleTestInBox
+    ? GOOGLE_IMA_SAMPLE_VAST_URL
+    : configuredVast || buildInMobiVastUrl(inmobiPlacementId, inmobiAppKey) || DEFAULT_VAST_PREROLL_URL;
 
-  const isTestAd = adEnvironment === 'test' || isGoogleTestVastUrl(vastUrl);
+  const isTestAd = useGoogleTestInBox || isGoogleTestVastUrl(vastUrl);
   const useInMobiProxy = isInMobiVastUrl(vastUrl);
   const isGoogleImaEligible =
     adConfig.useGoogleImaSdk !== false &&
     !useInMobiProxy &&
     /^https:\/\//i.test(vastUrl) &&
-    (isGoogleAdManagerVastUrl(vastUrl) || adEnvironment === 'test');
+    (isGoogleAdManagerVastUrl(vastUrl) || useGoogleTestInBox);
   const fallbackDirectMedia =
     (adConfig.preRollMediaUrl ?? '').trim() || (adConfig.bannerImageUrl ?? '').trim();
   const hasOwnerCustomFallback = Boolean(
@@ -531,9 +535,9 @@ export function VastPreRollPlayer({
           </div>
         )}
 
-        {isTestAd && imaReady && (
+        {imaReady && (
           <div className="pointer-events-none absolute left-3 top-3 z-50 rounded bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-950 shadow">
-            Test Ad
+            {adTotal > 1 ? podLabel : isTestAd ? 'Test Ad' : 'Ad'}
           </div>
         )}
 

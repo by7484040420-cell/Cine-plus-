@@ -1045,8 +1045,81 @@ export function TheaterPlayer({
       setPreRollDismissed(true);
     }
 
-    // Immediately prewarm & resolve movie metadata/sources behind playback
+    // Immediately prewarm & pre-probe top candidate servers in parallel while the ad plays
+    // so the working stream is already verified & buffered the exact millisecond the ad ends!
     prewarmStreamForVideo(videoServersRef.current);
+    const probeCandidates = (videoServersRef.current ?? [])
+      .filter((s) => s.kind === 'iframe' && /^https?:\/\//i.test((s.embedUrl || '').trim()))
+      .slice(1, 5);
+    const localProxyBaseMount = getNativeLocalStreamBaseUrl();
+    for (const candidate of probeCandidates) {
+      const candidateUrl = (candidate.embedUrl || '').trim();
+      if (!candidateUrl || probedMirrorUrlsRef.current.has(candidateUrl) || probedMirrorResultsRef.current.has(candidateUrl)) {
+        continue;
+      }
+      probedMirrorUrlsRef.current.add(candidateUrl);
+      const probeEndpoint =
+        !isCloudBackendHealthy() && localProxyBaseMount
+          ? `${localProxyBaseMount}/mirror-probe?url=${encodeURIComponent(candidateUrl)}`
+          : apiUrl(`/api/stream/probe-mirror?url=${encodeURIComponent(candidateUrl)}`);
+      void fetch(probeEndpoint, { signal: AbortSignal.timeout(4500) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then(
+          (
+            data: {
+              dead?: boolean;
+              status?: number;
+              statusLabel?: SourceHealthStatus;
+              latencyMs?: number;
+              reason?: string;
+              embeddable?: boolean;
+            } | null
+          ) => {
+            if (!data) {
+              probedMirrorResultsRef.current.set(candidateUrl, {
+                statusLabel: 'slow',
+                reason: 'Probe unavailable — player still attempting playback',
+                dead: false,
+              });
+              return;
+            }
+            const statusLabel: SourceHealthStatus =
+              data.statusLabel ??
+              (data.status === 401 || data.status === 403
+                ? 'auth_required'
+                : data.embeddable === false
+                  ? 'unsupported'
+                  : data.dead
+                    ? 'unavailable'
+                    : typeof data.latencyMs === 'number' && data.latencyMs > 2500
+                      ? 'slow'
+                      : 'available');
+            const reasonLower = (data.reason || '').toLowerCase();
+            const isSoftProbeBlock =
+              statusLabel === 'auth_required' ||
+              statusLabel === 'slow' ||
+              reasonLower.includes('cloudflare') ||
+              reasonLower.includes('probe_timeout');
+            const isDead =
+              !isSoftProbeBlock &&
+              Boolean(data.dead || statusLabel === 'unavailable' || statusLabel === 'unsupported');
+            probedMirrorResultsRef.current.set(candidateUrl, {
+              statusLabel,
+              httpStatus: data.status || undefined,
+              latencyMs: data.latencyMs,
+              reason: data.reason,
+              dead: isDead,
+            });
+          }
+        )
+        .catch(() => {
+          probedMirrorResultsRef.current.set(candidateUrl, {
+            statusLabel: 'available',
+            reason: 'Probe timed out — browser embed still attempting playback',
+            dead: false,
+          });
+        });
+    }
 
     let revokedUrl: string | null = null;
     let cancelledBlob = false;
@@ -3948,6 +4021,15 @@ export function TheaterPlayer({
                 tryPlayUnmuted(el);
               }}
               onLoadedData={() => {
+                if (activeServer && activeServer.kind === 'video') {
+                  recordDiagnostic({
+                    sourceId: activeServer.id,
+                    sourceName: activeServer.label || activeServer.sourceHost || 'Direct Stream',
+                    status: 'available',
+                    format: isActiveDirectHls ? 'HLS (.m3u8)' : 'Direct Video',
+                    bufferSeconds: liveBufferAheadSec ?? undefined,
+                  });
+                }
                 const el = videoElRef.current;
                 if (el && el.paused && !isAnyAdVisible) {
                   tryPlayUnmuted(el);
@@ -3957,6 +4039,15 @@ export function TheaterPlayer({
               onCanPlay={() => {
                 setIsBuffering(false);
                 setPlaybackPhase('READY');
+                if (activeServer && activeServer.kind === 'video') {
+                  recordDiagnostic({
+                    sourceId: activeServer.id,
+                    sourceName: activeServer.label || activeServer.sourceHost || 'Direct Stream',
+                    status: 'available',
+                    format: isActiveDirectHls ? 'HLS (.m3u8)' : 'Direct Video',
+                    bufferSeconds: liveBufferAheadSec ?? undefined,
+                  });
+                }
                 const el = videoElRef.current;
                 if (el) {
                   const resumeTarget = pendingResumeSecRef.current;
@@ -3987,6 +4078,15 @@ export function TheaterPlayer({
                 setIsBuffering(false);
                 setIsVideoPaused(false);
                 setPlaybackPhase('PLAYING');
+                if (activeServer && activeServer.kind === 'video') {
+                  recordDiagnostic({
+                    sourceId: activeServer.id,
+                    sourceName: activeServer.label || activeServer.sourceHost || 'Direct Stream',
+                    status: 'available',
+                    format: isActiveDirectHls ? 'HLS (.m3u8)' : 'Direct Video',
+                    bufferSeconds: liveBufferAheadSec ?? undefined,
+                  });
+                }
                 const bufDur = performanceEngine.markBufferEnd();
                 const firstFrameMs = performanceEngine.markFirstVideoFrame();
                 if (activeServer && firstFrameMs !== null) {

@@ -1630,6 +1630,14 @@ export function hasNativeAdmobEngine(): boolean {
   }
 }
 
+export function isNativeDebugAdMode(): boolean {
+  try {
+    return Boolean(getNativeBridge()?.isDebugAdMode?.());
+  } catch {
+    return false;
+  }
+}
+
 export function getNativeAdmobStatus(): string {
   try {
     const bridge = getNativeBridge();
