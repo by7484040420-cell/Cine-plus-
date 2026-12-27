@@ -2534,20 +2534,27 @@ public class MainActivity extends BridgeActivity {
                 updateInlineAdHud();
                 positionInlineAdOverlay(cssLeft, cssTop, cssWidth, cssHeight, viewportWidth, viewportHeight, true);
 
-                // Choose best Google AdMob size that fits cleanly inside the 16:9 cinema box
+                // Choose best Google AdMob size using real screen dp (accounts for CSS viewport width=680 scaling)
                 float density = getResources().getDisplayMetrics().density;
                 if (density <= 0f) density = 1f;
-                int slotWidthDp = Math.round(cssWidth);
-                int totalHeightDp = Math.round(cssHeight);
-                int slotHeightDp = Math.max(50, totalHeightDp - 75);
+                Bridge sizeBridge = getBridge();
+                WebView sizeWv = sizeBridge != null ? sizeBridge.getWebView() : null;
+                float scaleX = (sizeWv != null && viewportWidth > 0f && sizeWv.getWidth() > 0)
+                    ? ((float) sizeWv.getWidth() / viewportWidth)
+                    : 1f;
+                float scaleY = (sizeWv != null && viewportHeight > 0f && sizeWv.getHeight() > 0)
+                    ? ((float) sizeWv.getHeight() / viewportHeight)
+                    : 1f;
+                int slotWidthDp = Math.max(120, Math.round((cssWidth * scaleX) / density));
+                int totalHeightDp = Math.max(80, Math.round((cssHeight * scaleY) / density));
+                int slotHeightDp = Math.max(50, totalHeightDp - 74);
                 final AdSize chosenSize;
                 if (slotHeightDp >= 250 && slotWidthDp >= 300) {
                     chosenSize = AdSize.MEDIUM_RECTANGLE;
-                } else if (slotWidthDp >= 320) {
-                    chosenSize = AdSize.getCurrentOrientationInlineAdaptiveBannerAdSize(
-                        MainActivity.this,
-                        Math.max(300, Math.min(slotWidthDp - 16, 468))
-                    );
+                } else if (slotHeightDp >= 100 && slotWidthDp >= 320) {
+                    chosenSize = AdSize.LARGE_BANNER;
+                } else if (slotWidthDp >= 468 && slotHeightDp >= 60) {
+                    chosenSize = AdSize.FULL_BANNER;
                 } else {
                     chosenSize = AdSize.BANNER;
                 }

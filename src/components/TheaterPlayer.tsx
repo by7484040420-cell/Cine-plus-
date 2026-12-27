@@ -1018,6 +1018,8 @@ export function TheaterPlayer({
     setIsMidRollBreak(false);
     setOverBreakBadge(null);
     setNativeAdFailedKey('');
+    setInlineBannerFailedKey('');
+    lastInlineBannerTriggerKeyRef.current = '';
     lastObservedOverRef.current = null;
     watchSecondsSinceLastAdRef.current = 0;
     setBufferedEndSec(0);
@@ -1248,7 +1250,9 @@ export function TheaterPlayer({
       watchSecondsSinceLastAdRef.current = 0;
       lastAdAttemptAtRef.current = Date.now();
       lastAdmobTriggerKeyRef.current = '';
+      lastInlineBannerTriggerKeyRef.current = '';
       setNativeAdFailedKey('');
+      setInlineBannerFailedKey('');
       setIsMidRollBreak(true);
       setOverBreakBadge(null);
       setAdPodIndex(1);
@@ -1377,7 +1381,9 @@ export function TheaterPlayer({
             lastOverBreakAdAtRef.current = now;
             lastAdAttemptAtRef.current = now;
             lastAdmobTriggerKeyRef.current = '';
+            lastInlineBannerTriggerKeyRef.current = '';
             setNativeAdFailedKey('');
+            setInlineBannerFailedKey('');
             setIsMidRollBreak(false);
             setOverBreakBadge(`Over ${currOver} Break · Ad`);
             setAdPodIndex(1);
@@ -1414,7 +1420,17 @@ export function TheaterPlayer({
   ]);
 
   const activeAdTriggerKey = `${video.id}:m${midRollRound}:ad${adPodIndex}`;
-  const allowFullscreenAdmobPopup = Boolean(adConfig?.useFullscreenAdmobFallback);
+  const allowFullscreenAdmobPopup = adConfig?.useFullscreenAdmobFallback !== false;
+  // Priority 1: Google AdMob inline banner strictly inside the 16:9 video room (YouTube style)
+  const preferInlineBannerFirst = Boolean(
+    hasNativeInlineBannerEngine() &&
+      !adBlockedByDns &&
+      !preRollDismissed &&
+      adConfig?.enabled &&
+      adConfig?.preRollEnabled &&
+      inlineBannerFailedKey !== activeAdTriggerKey
+  );
+  // Priority 2: Full-display Google AdMob Interstitial fallback when inline banner ID is missing / no-fill
   const preferNativeAdmobFirst = Boolean(
     allowFullscreenAdmobPopup &&
       nativeAdmobActive &&
@@ -1422,16 +1438,8 @@ export function TheaterPlayer({
       !preRollDismissed &&
       adConfig?.enabled &&
       adConfig?.preRollEnabled &&
+      !preferInlineBannerFirst &&
       nativeAdFailedKey !== activeAdTriggerKey
-  );
-  const preferInlineBannerFirst = Boolean(
-    !allowFullscreenAdmobPopup &&
-      hasNativeInlineBannerEngine() &&
-      !adBlockedByDns &&
-      !preRollDismissed &&
-      adConfig?.enabled &&
-      adConfig?.preRollEnabled &&
-      inlineBannerFailedKey !== activeAdTriggerKey
   );
 
   // Sync native inline banner bounds on resize/scroll without re-invoking loadAd
@@ -1524,21 +1532,25 @@ export function TheaterPlayer({
     };
   }, []);
 
-  // Android APK-first fast path (ONLY when Admin explicitly enables useFullscreenAdmobFallback)
+  // Priority 2: Full-display Google AdMob fallback (runs when inline banner is unavailable / fails / empty ID)
   useEffect(() => {
-    if (!preferNativeAdmobFirst) return;
+    if (!preferNativeAdmobFirst) {
+      lastAdmobTriggerKeyRef.current = '';
+      return;
+    }
     if (lastAdmobTriggerKeyRef.current === activeAdTriggerKey) return;
     lastAdmobTriggerKeyRef.current = activeAdTriggerKey;
 
-    const isOverBreak = Boolean(overBreakBadge);
+    const isOverBreak = Boolean(overBreakBadgeRef.current);
     const podTotal = isOverBreak ? 1 : AD_POD_TOTAL;
+    const currentAdIdx = adPodIndexRef.current;
     let cancelled = false;
 
-    void showNativeAdmobInterstitial(adPodIndex > 1).then((shown) => {
+    void showNativeAdmobInterstitial(currentAdIdx > 1).then((shown) => {
       if (cancelled) return;
       if (shown) {
-        recordAdShown();
-        if (adPodIndex < podTotal) {
+        recordAdShownRef.current();
+        if (currentAdIdx < podTotal) {
           setAdPodIndex((idx) => idx + 1);
           return;
         }
@@ -1556,13 +1568,7 @@ export function TheaterPlayer({
     return () => {
       cancelled = true;
     };
-  }, [
-    preferNativeAdmobFirst,
-    activeAdTriggerKey,
-    overBreakBadge,
-    adPodIndex,
-    recordAdShown,
-  ]);
+  }, [preferNativeAdmobFirst, activeAdTriggerKey]);
 
   const handleWatchRewardedForAdFree = useCallback(async () => {
     if (rewardedBusy || !hasNativeAdmobEngine()) return;
@@ -4954,7 +4960,9 @@ export function TheaterPlayer({
             targetDurationSec={isMidRollBreak && !overBreakBadge ? 15 : 10}
             adBlockedHint={adBlockedByDns}
             allowHouseFallback={Boolean(
-              !allowFullscreenAdmobPopup ||
+              !nativeAdmobActive ||
+                !allowFullscreenAdmobPopup ||
+                nativeAdFailedKey === activeAdTriggerKey ||
                 adBlockedByDns ||
                 adConfig.preRollMediaUrl ||
                 adConfig.bannerImageUrl ||

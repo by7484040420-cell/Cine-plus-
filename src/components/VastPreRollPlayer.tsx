@@ -460,6 +460,20 @@ export function VastPreRollPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, vastAd]);
 
+  // Smooth sub-second timeline progress for banner/house fallback so it glides like a real video ad
+  const [fallbackTickMs, setFallbackTickMs] = useState(0);
+  useEffect(() => {
+    if (status !== 'fallback') {
+      setFallbackTickMs(0);
+      return;
+    }
+    const startMs = Date.now();
+    const id = window.setInterval(() => {
+      setFallbackTickMs(Date.now() - startMs);
+    }, 80);
+    return () => window.clearInterval(id);
+  }, [status, videoKey]);
+
   // Fallback countdown when using direct media or house sponsor card (e.g. InMobi 204 No Fill)
   useEffect(() => {
     if (status !== 'fallback') return;
@@ -729,20 +743,6 @@ export function VastPreRollPlayer({
   const isFallbackVideo = Boolean(
     fallbackDirectMedia && /\.(mp4|webm|mov)(\?.*)?$/i.test(fallbackDirectMedia)
   );
-  // Smooth sub-second timeline progress for banner/house fallback so it glides like a real video ad
-  const [fallbackTickMs, setFallbackTickMs] = useState(0);
-  useEffect(() => {
-    if (status !== 'fallback') {
-      setFallbackTickMs(0);
-      return;
-    }
-    const startMs = Date.now();
-    const id = window.setInterval(() => {
-      setFallbackTickMs(Date.now() - startMs);
-    }, 80);
-    return () => window.clearInterval(id);
-  }, [status, videoKey]);
-
   const progressPctFallback = Math.min(
     100,
     Math.max(0, (fallbackTickMs / Math.max(1000, fallbackTotalSec * 1000)) * 100)
