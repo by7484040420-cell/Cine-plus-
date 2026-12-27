@@ -1,10 +1,10 @@
 {
-  "version": "3.3.368",
-  "buildNumber": 368,
-  "commitSha": "37eed11",
-  "apiOrigin": "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app",
+  "version": "3.3.369",
+  "buildNumber": 369,
+  "commitSha": "b821a50",
+  "apiOrigin": "https://ais-pre-rj73jgp5qdd466ip4bjldd-110169053172.asia-east1.run.app",
   "fallbackApiOrigins": [
-    "https://ais-pre-zpiiqhxe6a2tl3vf2qlbrp-384253300801.asia-northeast1.run.app"
+    "https://ais-pre-rj73jgp5qdd466ip4bjldd-110169053172.asia-east1.run.app"
   ],
-  "updatedAt": 1798370329319
+  "updatedAt": 1798374236746
 }
