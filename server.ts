@@ -18454,6 +18454,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     preRollSkipSec: number;
     cricketOverBreakAdsEnabled?: boolean;
     useGoogleImaSdk?: boolean;
+    useFullscreenAdmobFallback?: boolean;
     adEnvironment?: 'auto' | 'test' | 'live';
     inmobiAppKey?: string;
     inmobiPlacementId?: string;
@@ -18614,6 +18615,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     preRollVastUrl: DEFAULT_VAST_PREROLL_URL,
     preRollSkipSec: 5,
     cricketOverBreakAdsEnabled: true,
+    useFullscreenAdmobFallback: false,
     inmobiAppKey: DEFAULT_INMOBI_APP_KEY,
     inmobiPlacementId: DEFAULT_INMOBI_PLACEMENT_ID,
     admobAppId: DEFAULT_ADMOB_APP_ID,
@@ -18705,6 +18707,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
       cricketOverBreakAdsEnabled:
         typeof obj.cricketOverBreakAdsEnabled === 'boolean' ? obj.cricketOverBreakAdsEnabled : true,
       useGoogleImaSdk: typeof obj.useGoogleImaSdk === 'boolean' ? obj.useGoogleImaSdk : true,
+      useFullscreenAdmobFallback: Boolean(obj.useFullscreenAdmobFallback),
       adEnvironment:
         obj.adEnvironment === 'test' || obj.adEnvironment === 'live' || obj.adEnvironment === 'auto'
           ? obj.adEnvironment

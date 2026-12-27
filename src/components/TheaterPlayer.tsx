@@ -1335,8 +1335,10 @@ export function TheaterPlayer({
   ]);
 
   const activeAdTriggerKey = `${video.id}:m${midRollRound}:ad${adPodIndex}`;
+  const allowFullscreenAdmobPopup = Boolean(adConfig?.useFullscreenAdmobFallback);
   const preferNativeAdmobFirst = Boolean(
-    nativeAdmobActive &&
+    allowFullscreenAdmobPopup &&
+      nativeAdmobActive &&
       !adBlockedByDns &&
       !preRollDismissed &&
       adConfig?.enabled &&
@@ -4700,14 +4702,16 @@ export function TheaterPlayer({
             adIndex={adPodIndex}
             adTotal={overBreakBadge ? 1 : AD_POD_TOTAL}
             badgeLabel={overBreakBadge ?? undefined}
-            targetDurationSec={isMidRollBreak && !overBreakBadge ? 15 : undefined}
+            targetDurationSec={isMidRollBreak && !overBreakBadge ? 15 : 10}
             adBlockedHint={adBlockedByDns}
             allowHouseFallback={Boolean(
-              adBlockedByDns ||
+              !allowFullscreenAdmobPopup ||
+                adBlockedByDns ||
                 adConfig.preRollMediaUrl ||
+                adConfig.bannerImageUrl ||
                 adConfig.preRollLinkUrl ||
-                (overBreakBadge && !nativeAdmobActive) ||
-                (isMidRollBreak && !nativeAdmobActive)
+                overBreakBadge ||
+                isMidRollBreak
             )}
             videoKey={activeAdTriggerKey}
             onComplete={(adDisplayed) => {
@@ -4726,8 +4730,9 @@ export function TheaterPlayer({
                 watchSecondsSinceLastAdRef.current = 0;
                 return;
               }
-              // VAST no-fill: fall back to native AdMob interstitial only if not already tried/failed for this slot
+              // Optional fullscreen AdMob popup fallback ONLY if Admin explicitly enables useFullscreenAdmobFallback
               if (
+                allowFullscreenAdmobPopup &&
                 nativeAdmobActive &&
                 !adBlockedByDns &&
                 nativeAdFailedKey !== activeAdTriggerKey &&

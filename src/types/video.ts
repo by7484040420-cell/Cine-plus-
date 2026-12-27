@@ -157,6 +157,7 @@ export interface AdConfig {
   preRollSkipSec: number;
   cricketOverBreakAdsEnabled?: boolean;
   useGoogleImaSdk?: boolean;
+  useFullscreenAdmobFallback?: boolean;
   adEnvironment?: 'auto' | 'test' | 'live';
   inmobiAppKey?: string;
   inmobiPlacementId?: string;

@@ -170,7 +170,8 @@ export function VastPreRollPlayer({
     !useInMobiProxy &&
     /^https:\/\//i.test(vastUrl) &&
     (isGoogleAdManagerVastUrl(vastUrl) || adEnvironment === 'test');
-  const fallbackDirectMedia = (adConfig.preRollMediaUrl ?? '').trim();
+  const fallbackDirectMedia =
+    (adConfig.preRollMediaUrl ?? '').trim() || (adConfig.bannerImageUrl ?? '').trim();
   const hasOwnerCustomFallback = Boolean(
     allowHouseFallback ||
       fallbackDirectMedia ||
@@ -711,25 +712,32 @@ export function VastPreRollPlayer({
     );
   }
 
-  // Fallback direct MP4 / image / branded house sponsor pre-roll
+  // Fallback direct MP4 / animated banner image / branded house sponsor card (strictly inside 16:9 player like YouTube)
   const sponsorTitle = adConfig.preRollTitle || adConfig.bannerTitle || 'CinePulse Sponsored';
   const sponsorText =
     adConfig.bannerText || 'Free Hindi movies, web series & live cricket streaming on CinePulse.';
   const sponsorLink = adConfig.preRollLinkUrl || adConfig.bannerLinkUrl;
   const sponsorCta = adConfig.bannerCtaText || 'Learn More';
+  const isFallbackVideo = Boolean(
+    fallbackDirectMedia && /\.(mp4|webm|mov)(\?.*)?$/i.test(fallbackDirectMedia)
+  );
+  const progressPctFallback = Math.min(
+    100,
+    Math.max(0, ((fallbackTotalSec - fallbackRemainingSec) / Math.max(1, fallbackTotalSec)) * 100)
+  );
 
   return (
     <div
       role="dialog"
-      aria-label="Sponsored Advertisement"
-      className="absolute inset-0 z-40 flex flex-col justify-between bg-gradient-to-br from-zinc-950 via-rose-950/40 to-zinc-950 p-4 sm:p-6"
+      aria-label="In-player video advertisement"
+      className="absolute inset-0 z-40 flex flex-col justify-between overflow-hidden bg-gradient-to-br from-zinc-950 via-rose-950/40 to-zinc-950 p-3.5 sm:p-5 select-none"
     >
       {fallbackDirectMedia ? (
-        /\.(mp4|webm|mov)(\?.*)?$/i.test(fallbackDirectMedia) ? (
+        isFallbackVideo ? (
           <video
             src={fallbackDirectMedia}
             autoPlay
-            muted
+            muted={muted}
             playsInline
             loop
             className="absolute inset-0 h-full w-full object-contain bg-black"
@@ -739,11 +747,19 @@ export function VastPreRollPlayer({
             src={fallbackDirectMedia}
             alt={sponsorTitle}
             referrerPolicy="no-referrer"
-            className="absolute inset-0 h-full w-full object-contain bg-black"
+            className="absolute inset-0 h-full w-full object-cover bg-black transition-transform duration-1000 ease-linear"
+            style={{
+              transform: `scale(${(1 + progressPctFallback * 0.0008).toFixed(4)})`,
+            }}
           />
         )
       ) : (
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+        <div
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-1000 ease-linear"
+          style={{
+            transform: `scale(${(1 + progressPctFallback * 0.0004).toFixed(4)})`,
+          }}
+        >
           <div className="mb-3 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/15 text-amber-300 shadow-lg">
             <span className="font-display text-xl font-bold">AD</span>
           </div>
@@ -755,15 +771,29 @@ export function VastPreRollPlayer({
           </p>
         </div>
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-black/30" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/55" />
 
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 rounded bg-black/65 px-2 py-0.5 text-[11px] font-bold uppercase text-white backdrop-blur-sm">
+        <span className="inline-flex items-center gap-2 rounded-md bg-black/70 px-2.5 py-1 text-[11px] font-bold uppercase text-white backdrop-blur-sm">
           <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] text-zinc-950">
             {badgeLabel ? podLabel : adTotal > 1 ? (isTestAd ? `Test ${podLabel}` : podLabel) : isTestAd ? 'Test Ad' : 'Ad'}
           </span>
           <span className="font-mono-tabular text-zinc-200">{formatAdTimer(fallbackRemainingSec)}</span>
         </span>
+        {isFallbackVideo && (
+          <button
+            type="button"
+            onClick={() => setMuted((m) => !m)}
+            aria-label={muted ? 'Unmute ad' : 'Mute ad'}
+            className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full border border-white/20 bg-black/70 px-2.5 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/90"
+          >
+            {muted ? (
+              <VolumeX className="h-4 w-4 text-amber-400" aria-hidden="true" />
+            ) : (
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        )}
       </div>
 
       <div className="relative z-10 flex flex-wrap items-end justify-between gap-3">

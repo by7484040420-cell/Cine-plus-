@@ -2190,8 +2190,22 @@ export function AdminPanel({
                     />
                     <span>Live Cricket Over-Break Ads (har completed over par 1 short ad)</span>
                   </label>
+                  <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(adDraft.useFullscreenAdmobFallback)}
+                      onChange={(e) =>
+                        setAdDraft((prev) => ({
+                          ...prev,
+                          useFullscreenAdmobFallback: e.target.checked,
+                        }))
+                      }
+                      className="accent-rose-500 h-4 w-4"
+                    />
+                    <span>Allow fullscreen AdMob popup fallback (off = sirf YouTube-style player ke andar video ads)</span>
+                  </label>
                   <p className="sm:col-span-2 text-[11px] leading-relaxed text-zinc-400">
-                    Agar user ke phone me Private DNS (<code className="text-amber-300">dns.adguard.com</code>) on hai, to Google AdMob/InMobi OS level par block ho jate hain — aisi halat me aapke neeche diye gaye Direct Sponsor image/MP4 ads CinePulse ke server se chalte rahenge.
+                    AdMob Interstitial hamesha fullscreen popup banner banata hai. YouTube jaisa video-box ad ke liye <strong className="text-zinc-200">InMobi VAST</strong> (Pending Review), <strong className="text-zinc-200">Google Ad Manager VAST tag</strong>, ya apna <strong className="text-zinc-200">Direct Sponsor MP4 / Banner image</strong> use karein — ye Private DNS (<code className="text-amber-300">dns.adguard.com</code>) par bhi player ke andar hi smoothly chalta hai.
                   </p>
                   <div className="flex items-center gap-2">
                     <label
