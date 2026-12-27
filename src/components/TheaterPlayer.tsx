@@ -367,9 +367,10 @@ export function TheaterPlayer({
   const [rewardedBusy, setRewardedBusy] = useState(false);
   const [nativeAdShowing, setNativeAdShowing] = useState(false);
   const AD_POD_TOTAL = 2;
-  const MID_ROLL_INTERVAL_SEC = 40 * 60; // Trigger 2-ad pod every 40 minutes of active playback
+  const MID_ROLL_INTERVAL_SEC = 45 * 60; // Trigger 2-ad pod (~30s total) every 45 minutes of continuous watching
   const [midRollRound, setMidRollRound] = useState(0);
   const [adPodIndex, setAdPodIndex] = useState(1);
+  const [isMidRollBreak, setIsMidRollBreak] = useState(false);
   const [adBlockedByDns, setAdBlockedByDns] = useState(false);
   const [dnsBannerDismissed, setDnsBannerDismissed] = useState(false);
   const [dnsChecking, setDnsChecking] = useState(false);
@@ -1008,6 +1009,7 @@ export function TheaterPlayer({
 
     setMidRollRound(0);
     setAdPodIndex(1);
+    setIsMidRollBreak(false);
     setOverBreakBadge(null);
     setNativeAdFailedKey('');
     lastObservedOverRef.current = null;
@@ -1018,7 +1020,7 @@ export function TheaterPlayer({
     setRemuxSeekBaseSec(0);
     adCountdownValRef.current = null;
     setAdCountdownSec(null);
-    // Show 2-ad pre-roll pod on every movie click with a brief 3s guard against accidental double-taps
+    // Show 2-ad pre-roll pod on EVERY movie, web series, OR live cricket click (3s guard against accidental double-taps)
     const PREROLL_COOLDOWN_MS = 3 * 1000;
     const nowTs = Date.now();
     let lastSessionPreRoll = 0;
@@ -1026,7 +1028,7 @@ export function TheaterPlayer({
       lastSessionPreRoll = Number(sessionStorage.getItem('cp_last_preroll_at') || 0);
     } catch {}
     const cooldownReady = !lastSessionPreRoll || nowTs - lastSessionPreRoll >= PREROLL_COOLDOWN_MS;
-    if (initCanShowVastRef.current && !initIsLiveSportsRef.current && cooldownReady) {
+    if (initCanShowVastRef.current && cooldownReady) {
       lastAdAttemptAtRef.current = nowTs;
       lastAdmobTriggerKeyRef.current = '';
       try {
@@ -1144,7 +1146,7 @@ export function TheaterPlayer({
         return;
       }
 
-      // Accumulate active watch time — play a 2-ad pod every 40 minutes
+      // Accumulate active watch time — play a 2-ad (~30s) pod every 45 minutes
       watchSecondsSinceLastAdRef.current += 1;
       const remainingToBreak = MID_ROLL_INTERVAL_SEC - watchSecondsSinceLastAdRef.current;
       if (remainingToBreak > 5) {
@@ -1161,13 +1163,15 @@ export function TheaterPlayer({
         return;
       }
 
-      // 40 minutes reached -> trigger 2-ad pod break!
+      // 45 minutes reached -> trigger 2-ad (~30s total) pod break!
       adCountdownValRef.current = null;
       setAdCountdownSec(null);
       watchSecondsSinceLastAdRef.current = 0;
       lastAdAttemptAtRef.current = Date.now();
       lastAdmobTriggerKeyRef.current = '';
       setNativeAdFailedKey('');
+      setIsMidRollBreak(true);
+      setOverBreakBadge(null);
       setAdPodIndex(1);
       setMidRollRound((r) => r + 1);
       setPreRollDismissed(false);
@@ -1295,6 +1299,7 @@ export function TheaterPlayer({
             lastAdAttemptAtRef.current = now;
             lastAdmobTriggerKeyRef.current = '';
             setNativeAdFailedKey('');
+            setIsMidRollBreak(false);
             setOverBreakBadge(`Over ${currOver} Break · Ad`);
             setAdPodIndex(1);
             setMidRollRound((r) => r + 1);
@@ -1333,14 +1338,13 @@ export function TheaterPlayer({
   const preferNativeAdmobFirst = Boolean(
     nativeAdmobActive &&
       !adBlockedByDns &&
-      (!isLiveSportsMatch || overBreakBadge) &&
       !preRollDismissed &&
       adConfig?.enabled &&
       adConfig?.preRollEnabled &&
       nativeAdFailedKey !== activeAdTriggerKey
   );
 
-  // Android APK-first fast path: trigger preloaded native AdMob immediately (0ms wait on movie click / over break)
+  // Android APK-first fast path: trigger preloaded native AdMob immediately (0ms wait on movie / web series / cricket click & over break)
   // instead of waiting 4-6s for a Pending-Review InMobi VAST no-fill. Falls back to VastPreRollPlayer on fail/DNS block.
   useEffect(() => {
     if (!preferNativeAdmobFirst) return;
@@ -1360,6 +1364,7 @@ export function TheaterPlayer({
           return;
         }
         setOverBreakBadge(null);
+        setIsMidRollBreak(false);
         setPreRollDismissed(true);
         setAdPodIndex(1);
         watchSecondsSinceLastAdRef.current = 0;
@@ -4695,12 +4700,14 @@ export function TheaterPlayer({
             adIndex={adPodIndex}
             adTotal={overBreakBadge ? 1 : AD_POD_TOTAL}
             badgeLabel={overBreakBadge ?? undefined}
+            targetDurationSec={isMidRollBreak && !overBreakBadge ? 15 : undefined}
             adBlockedHint={adBlockedByDns}
             allowHouseFallback={Boolean(
               adBlockedByDns ||
                 adConfig.preRollMediaUrl ||
                 adConfig.preRollLinkUrl ||
-                (overBreakBadge && !nativeAdmobActive)
+                (overBreakBadge && !nativeAdmobActive) ||
+                (isMidRollBreak && !nativeAdmobActive)
             )}
             videoKey={activeAdTriggerKey}
             onComplete={(adDisplayed) => {
@@ -4713,6 +4720,7 @@ export function TheaterPlayer({
                   return;
                 }
                 setOverBreakBadge(null);
+                setIsMidRollBreak(false);
                 setPreRollDismissed(true);
                 setAdPodIndex(1);
                 watchSecondsSinceLastAdRef.current = 0;
@@ -4721,7 +4729,6 @@ export function TheaterPlayer({
               // VAST no-fill: fall back to native AdMob interstitial only if not already tried/failed for this slot
               if (
                 nativeAdmobActive &&
-                (!isLiveSportsMatch || isOverBreak) &&
                 !adBlockedByDns &&
                 nativeAdFailedKey !== activeAdTriggerKey &&
                 lastAdmobTriggerKeyRef.current !== activeAdTriggerKey
@@ -4733,6 +4740,7 @@ export function TheaterPlayer({
                     setAdPodIndex((idx) => idx + 1);
                   } else {
                     setOverBreakBadge(null);
+                    setIsMidRollBreak(false);
                     setPreRollDismissed(true);
                     setAdPodIndex(1);
                     watchSecondsSinceLastAdRef.current = 0;
@@ -4746,6 +4754,7 @@ export function TheaterPlayer({
                 return;
               }
               setOverBreakBadge(null);
+              setIsMidRollBreak(false);
               setPreRollDismissed(true);
               setAdPodIndex(1);
               watchSecondsSinceLastAdRef.current = 0;

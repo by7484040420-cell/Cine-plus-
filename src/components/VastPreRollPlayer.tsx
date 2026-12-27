@@ -23,6 +23,7 @@ interface VastPreRollPlayerProps {
   adIndex?: number;
   adTotal?: number;
   badgeLabel?: string;
+  targetDurationSec?: number;
   adBlockedHint?: boolean;
   allowHouseFallback?: boolean;
   onComplete: (adDisplayed: boolean) => void;
@@ -133,6 +134,7 @@ export function VastPreRollPlayer({
   adIndex = 1,
   adTotal = 1,
   badgeLabel,
+  targetDurationSec,
   adBlockedHint = false,
   allowHouseFallback = false,
   onComplete,
@@ -190,9 +192,14 @@ export function VastPreRollPlayer({
   const [imaReady, setImaReady] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const fallbackTotalSec =
+    targetDurationSec && targetDurationSec > 0
+      ? Math.round(targetDurationSec)
+      : Math.max(2, adConfig.preRollSkipSec ?? 5) + 6;
   const [fallbackSkipLeft, setFallbackSkipLeft] = useState(() =>
-    Math.max(2, adConfig.preRollSkipSec ?? 5)
+    Math.min(Math.max(2, adConfig.preRollSkipSec ?? 5), fallbackTotalSec)
   );
+  const [fallbackRemainingSec, setFallbackRemainingSec] = useState(() => fallbackTotalSec);
 
   const finishAd = (adDisplayed = false) => {
     if (completedRef.current) return;
@@ -220,7 +227,8 @@ export function VastPreRollPlayer({
     setDuration(0);
     setMuted(false);
     setImaReady(false);
-    setFallbackSkipLeft(Math.max(2, adConfig.preRollSkipSec ?? 5));
+    setFallbackSkipLeft(Math.min(Math.max(2, adConfig.preRollSkipSec ?? 5), fallbackTotalSec));
+    setFallbackRemainingSec(fallbackTotalSec);
 
     if (adBlockedHint && !useInMobiProxy) {
       if (adConfig.enabled && adConfig.preRollEnabled && hasOwnerCustomFallback) {
@@ -453,19 +461,17 @@ export function VastPreRollPlayer({
   // Fallback countdown when using direct media or house sponsor card (e.g. InMobi 204 No Fill)
   useEffect(() => {
     if (status !== 'fallback') return;
-    if (fallbackSkipLeft > 0) {
-      const t = window.setTimeout(() => {
-        setFallbackSkipLeft((s) => Math.max(0, s - 1));
-      }, 1000);
-      return () => window.clearTimeout(t);
-    }
-    // Auto-complete shortly after skip unlocks so playback resumes smoothly
-    const autoDone = window.setTimeout(() => {
+    if (fallbackRemainingSec <= 0) {
       finishAd(true);
-    }, 6000);
-    return () => window.clearTimeout(autoDone);
+      return;
+    }
+    const t = window.setTimeout(() => {
+      setFallbackSkipLeft((s) => Math.max(0, s - 1));
+      setFallbackRemainingSec((r) => Math.max(0, r - 1));
+    }, 1000);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, fallbackSkipLeft]);
+  }, [status, fallbackRemainingSec]);
 
   const handleToggleMute = () => {
     if (status === 'ima' && imaManagerRef.current) {
@@ -752,8 +758,11 @@ export function VastPreRollPlayer({
       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-black/30" />
 
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <span className="rounded bg-amber-400 px-2 py-0.5 text-[11px] font-bold uppercase text-zinc-950">
-          {badgeLabel ? podLabel : adTotal > 1 ? (isTestAd ? `Test ${podLabel}` : podLabel) : isTestAd ? 'Test Ad' : 'Ad'}
+        <span className="inline-flex items-center gap-2 rounded bg-black/65 px-2 py-0.5 text-[11px] font-bold uppercase text-white backdrop-blur-sm">
+          <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] text-zinc-950">
+            {badgeLabel ? podLabel : adTotal > 1 ? (isTestAd ? `Test ${podLabel}` : podLabel) : isTestAd ? 'Test Ad' : 'Ad'}
+          </span>
+          <span className="font-mono-tabular text-zinc-200">{formatAdTimer(fallbackRemainingSec)}</span>
         </span>
       </div>
 
@@ -785,10 +794,19 @@ export function VastPreRollPlayer({
             onClick={() => finishAd(true)}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/35 bg-black/85 px-4 text-xs font-bold text-white hover:bg-zinc-900"
           >
-            <span>Skip Ad</span>
+            <span>{adIndex < adTotal ? `Next Ad (${adTotal - adIndex} left)` : 'Skip Ad'}</span>
             <SkipForward className="h-4 w-4 fill-white" aria-hidden="true" />
           </button>
         )}
+      </div>
+
+      <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
+        <div
+          className="h-full bg-amber-400 transition-[width] duration-300 ease-linear"
+          style={{
+            width: `${Math.min(100, Math.max(0, ((fallbackTotalSec - fallbackRemainingSec) / Math.max(1, fallbackTotalSec)) * 100))}%`,
+          }}
+        />
       </div>
     </div>
   );
