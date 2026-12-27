@@ -76,6 +76,8 @@ import {
   fetchDirectHdPlayFallback,
   getNativeLocalStreamBaseUrl,
   hasNativeAdmobEngine,
+  hasNativeInlineBannerEngine,
+  hideNativeInlineBannerAd,
   isCloudBackendHealthy,
   isKnownSandboxBlockingEmbed,
   isNativeCapacitorApp,
@@ -84,6 +86,8 @@ import {
   prewarmStreamForVideo,
   showNativeAdmobInterstitial,
   showNativeAdmobRewardedWithResult,
+  showNativeInlineBannerAd,
+  updateNativeInlineBannerBounds,
   resolveActiveCloudOrigin,
   resolveMediaUrl,
   sanitizeEmbedServers,
@@ -472,6 +476,8 @@ export function TheaterPlayer({
   );
   const [preRollDismissed, setPreRollDismissed] = useState(() => true);
   const lastAdmobTriggerKeyRef = useRef<string>('');
+  const lastInlineBannerTriggerKeyRef = useRef<string>('');
+  const [inlineBannerFailedKey, setInlineBannerFailedKey] = useState<string>('');
   const shouldShowPreRoll = canShowVastOverlay;
   const isAnyAdVisible = nativeAdShowing || (shouldShowPreRoll && !preRollDismissed && Boolean(adConfig));
 
@@ -1345,9 +1351,107 @@ export function TheaterPlayer({
       adConfig?.preRollEnabled &&
       nativeAdFailedKey !== activeAdTriggerKey
   );
+  const preferInlineBannerFirst = Boolean(
+    !allowFullscreenAdmobPopup &&
+      hasNativeInlineBannerEngine() &&
+      !adBlockedByDns &&
+      !preRollDismissed &&
+      adConfig?.enabled &&
+      adConfig?.preRollEnabled &&
+      inlineBannerFailedKey !== activeAdTriggerKey
+  );
 
-  // Android APK-first fast path: trigger preloaded native AdMob immediately (0ms wait on movie / web series / cricket click & over break)
-  // instead of waiting 4-6s for a Pending-Review InMobi VAST no-fill. Falls back to VastPreRollPlayer on fail/DNS block.
+  // Sync native inline banner bounds on resize/scroll without re-invoking loadAd
+  useEffect(() => {
+    if (!preferInlineBannerFirst) return;
+    const syncBounds = () => {
+      const node = stageRef.current;
+      if (!node) return;
+      const r = node.getBoundingClientRect();
+      updateNativeInlineBannerBounds(
+        { left: r.left, top: r.top, width: r.width, height: r.height },
+        r.width >= 20 && r.height >= 20
+      );
+    };
+    window.addEventListener('resize', syncBounds, { passive: true });
+    window.addEventListener('scroll', syncBounds, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener('resize', syncBounds);
+      window.removeEventListener('scroll', syncBounds, true);
+    };
+  }, [preferInlineBannerFirst]);
+
+  // Android APK-first inline 16:9 AdMob Banner overlay (strictly inside stageRef — NEVER full-screen)
+  const overBreakBadgeRef = useRef(overBreakBadge);
+  overBreakBadgeRef.current = overBreakBadge;
+  const isMidRollBreakRef = useRef(isMidRollBreak);
+  isMidRollBreakRef.current = isMidRollBreak;
+  const adPodIndexRef = useRef(adPodIndex);
+  adPodIndexRef.current = adPodIndex;
+  const recordAdShownRef = useRef(recordAdShown);
+  recordAdShownRef.current = recordAdShown;
+
+  useEffect(() => {
+    if (!preferInlineBannerFirst) {
+      lastInlineBannerTriggerKeyRef.current = '';
+      hideNativeInlineBannerAd();
+      return;
+    }
+    if (lastInlineBannerTriggerKeyRef.current === activeAdTriggerKey) return;
+    const el = stageRef.current;
+    if (!el) {
+      setInlineBannerFailedKey(activeAdTriggerKey);
+      return;
+    }
+
+    lastInlineBannerTriggerKeyRef.current = activeAdTriggerKey;
+    const isOverBreak = Boolean(overBreakBadgeRef.current);
+    const podTotal = isOverBreak ? 1 : AD_POD_TOTAL;
+    const durationSec = isMidRollBreakRef.current && !isOverBreak ? 15 : 10;
+    const skipAfterSec = Math.min(5, durationSec);
+    const rect = el.getBoundingClientRect();
+    let cancelled = false;
+
+    void showNativeInlineBannerAd({
+      rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      adIndex: adPodIndexRef.current,
+      adTotal: podTotal,
+      durationSec,
+      skipAfterSec,
+      badgeLabel: overBreakBadgeRef.current ?? undefined,
+    }).then((shown) => {
+      if (cancelled) return;
+      if (shown) {
+        recordAdShownRef.current();
+        if (adPodIndexRef.current < podTotal) {
+          setAdPodIndex((idx) => idx + 1);
+          return;
+        }
+        setOverBreakBadge(null);
+        setIsMidRollBreak(false);
+        setPreRollDismissed(true);
+        setAdPodIndex(1);
+        watchSecondsSinceLastAdRef.current = 0;
+        return;
+      }
+      // Inline banner unavailable (no-fill / missing Release Banner ID / DNS block): show solid opaque VastPreRollPlayer
+      setInlineBannerFailedKey(activeAdTriggerKey);
+    });
+
+    return () => {
+      cancelled = true;
+      hideNativeInlineBannerAd();
+    };
+  }, [preferInlineBannerFirst, activeAdTriggerKey]);
+
+  // Ensure native inline banner overlay is always cleaned up on player unmount
+  useEffect(() => {
+    return () => {
+      hideNativeInlineBannerAd();
+    };
+  }, []);
+
+  // Android APK-first fast path (ONLY when Admin explicitly enables useFullscreenAdmobFallback)
   useEffect(() => {
     if (!preferNativeAdmobFirst) return;
     if (lastAdmobTriggerKeyRef.current === activeAdTriggerKey) return;
@@ -4017,7 +4121,7 @@ export function TheaterPlayer({
               </div>
             )}
 
-            {needsSoundTap && (
+            {needsSoundTap && !isAnyAdVisible && (
               <div className="pointer-events-none absolute top-4 right-4 z-25 flex items-center">
                 <button
                   type="button"
@@ -4696,7 +4800,24 @@ export function TheaterPlayer({
           </div>
         )}
 
-        {shouldShowPreRoll && !preRollDismissed && adConfig && !preferNativeAdmobFirst && (
+        {shouldShowPreRoll && !preRollDismissed && adConfig && preferInlineBannerFirst && (
+          <div
+            role="dialog"
+            aria-label="Advertisement"
+            className="absolute inset-0 z-[50] flex items-center justify-center bg-[#050507]"
+          >
+            <div className="flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/95 px-4 py-2 text-xs font-medium text-zinc-100">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" aria-hidden="true" />
+              <span>
+                {overBreakBadge
+                  ? overBreakBadge
+                  : `Loading Ad ${Math.min(adPodIndex, AD_POD_TOTAL)} of ${AD_POD_TOTAL}...`}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {shouldShowPreRoll && !preRollDismissed && adConfig && !preferNativeAdmobFirst && !preferInlineBannerFirst && (
           <VastPreRollPlayer
             adConfig={adConfig}
             adIndex={adPodIndex}

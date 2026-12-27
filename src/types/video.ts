@@ -165,6 +165,7 @@ export interface AdConfig {
   admobAppOpenId?: string;
   admobInterstitialId?: string;
   admobRewardedId?: string;
+  admobBannerId?: string;
   footerAdEnabled: boolean;
   footerAdText: string;
   footerAdLinkUrl?: string;

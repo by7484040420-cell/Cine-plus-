@@ -512,7 +512,7 @@ export function VastPreRollPlayer({
         ref={imaHostRef}
         role="dialog"
         aria-label={isTestAd ? 'Test Video Advertisement' : 'Video Advertisement'}
-        className="absolute inset-0 z-40 overflow-hidden bg-black select-none"
+        className="absolute inset-0 z-[50] overflow-hidden bg-[#050507] select-none"
       >
         <video
           ref={imaDummyVideoRef}
@@ -558,7 +558,7 @@ export function VastPreRollPlayer({
       <div
         role="dialog"
         aria-label="Loading advertisement"
-        className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-[2px]"
+        className="absolute inset-0 z-[50] flex items-center justify-center bg-[#050507]"
       >
         <div className="flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/90 px-4 py-2 text-xs font-medium text-zinc-200">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" aria-hidden="true" />
@@ -580,7 +580,7 @@ export function VastPreRollPlayer({
       <div
         role="dialog"
         aria-label={isTestAd ? 'Skippable Test Video Advertisement' : 'Skippable Video Advertisement'}
-        className="absolute inset-0 z-40 overflow-hidden bg-black select-none"
+        className="absolute inset-0 z-[50] overflow-hidden bg-[#050507] select-none"
       >
         <video
           ref={videoRef}
@@ -713,11 +713,18 @@ export function VastPreRollPlayer({
   }
 
   // Fallback direct MP4 / animated banner image / branded house sponsor card (strictly inside 16:9 player like YouTube)
-  const sponsorTitle = adConfig.preRollTitle || adConfig.bannerTitle || 'CinePulse Sponsored';
+  const rawSponsorTitle = (adConfig.preRollTitle || adConfig.bannerTitle || 'CinePulse Sponsored').trim();
+  const sponsorTitle = /admin panel|edit title/i.test(rawSponsorTitle)
+    ? 'CinePulse Sponsored'
+    : rawSponsorTitle;
+  const rawSponsorText = (adConfig.bannerText || '').trim();
   const sponsorText =
-    adConfig.bannerText || 'Free Hindi movies, web series & live cricket streaming on CinePulse.';
+    !rawSponsorText || /admin panel|edit title|manage home ad/i.test(rawSponsorText)
+      ? 'Free Hindi movies, web series & live cricket streaming on CinePulse.'
+      : rawSponsorText;
   const sponsorLink = adConfig.preRollLinkUrl || adConfig.bannerLinkUrl;
-  const sponsorCta = adConfig.bannerCtaText || 'Learn More';
+  const rawSponsorCta = (adConfig.bannerCtaText || 'Learn More').trim();
+  const sponsorCta = /manage home ad/i.test(rawSponsorCta) ? 'Watch Now' : rawSponsorCta;
   const isFallbackVideo = Boolean(
     fallbackDirectMedia && /\.(mp4|webm|mov)(\?.*)?$/i.test(fallbackDirectMedia)
   );
@@ -730,7 +737,7 @@ export function VastPreRollPlayer({
     <div
       role="dialog"
       aria-label="In-player video advertisement"
-      className="absolute inset-0 z-40 flex flex-col justify-between overflow-hidden bg-gradient-to-br from-zinc-950 via-rose-950/40 to-zinc-950 p-3.5 sm:p-5 select-none"
+      className="absolute inset-0 z-[50] flex flex-col justify-between overflow-hidden bg-[#050507] p-3.5 sm:p-5 select-none"
     >
       {fallbackDirectMedia ? (
         isFallbackVideo ? (

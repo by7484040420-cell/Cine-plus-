@@ -18462,6 +18462,7 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     admobAppOpenId?: string;
     admobInterstitialId?: string;
     admobRewardedId?: string;
+    admobBannerId?: string;
     footerAdEnabled: boolean;
     footerAdText: string;
     footerAdLinkUrl?: string;
@@ -18608,8 +18609,8 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
     enabled: true,
     bannerEnabled: true,
     bannerTitle: 'CinePulse House Sponsor · 5,000+ Movies & All-Country Cricket',
-    bannerText: 'Official CinePulse Home Ad — edit title, image, CTA link, pre-roll & footer links anytime in Admin Panel → Ads Manager.',
-    bannerCtaText: 'Manage Home Ad',
+    bannerText: 'Stream HD Movies, Web Series & Live Cricket Free on CinePulse.',
+    bannerCtaText: 'Watch Now',
     preRollEnabled: true,
     preRollTitle: 'CinePulse Video Ad',
     preRollVastUrl: DEFAULT_VAST_PREROLL_URL,
@@ -18725,6 +18726,11 @@ Do NOT invent lines that are not spoken. Return strictly JSON matching the schem
         return picked === LEGACY_ADMOB_INTERSTITIAL_ID ? DEFAULT_ADMOB_INTERSTITIAL_ID : picked;
       })(),
       admobRewardedId: pickAdmob(obj.admobRewardedId, DEFAULT_ADMOB_REWARDED_ID),
+      admobBannerId:
+        typeof obj.admobBannerId === 'string' &&
+        /^ca-app-pub-\d{10,20}\/\d{6,16}$/i.test(obj.admobBannerId.trim())
+          ? obj.admobBannerId.trim()
+          : undefined,
       footerAdEnabled: Boolean(obj.footerAdEnabled),
       footerAdText:
         typeof obj.footerAdText === 'string' && obj.footerAdText.trim()

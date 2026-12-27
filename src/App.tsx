@@ -125,6 +125,7 @@ import {
   syncCatalogRevisionCache,
   showNativeAdmobInterstitial,
   syncNativeAdmobAppOpenId,
+  syncNativeAdmobBannerId,
   syncNativeAdmobInterstitialId,
   syncNativeAdmobRewardedId,
   triggerNativeOtaUpdate,
@@ -790,10 +791,12 @@ export default function App() {
     if (adConfig?.enabled && adConfig.admobRewardedId) {
       syncNativeAdmobRewardedId(adConfig.admobRewardedId);
     }
+    syncNativeAdmobBannerId(adConfig?.enabled ? adConfig.admobBannerId : '');
   }, [
     adConfig?.enabled,
     adConfig?.admobInterstitialId,
     adConfig?.admobRewardedId,
+    adConfig?.admobBannerId,
   ]);
 
   // Idle browsing ad rule:

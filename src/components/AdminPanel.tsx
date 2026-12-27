@@ -2363,7 +2363,7 @@ export function AdminPanel({
                   </div>
                   <div className="space-y-1">
                     <label className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
-                      Interstitial Ad Unit ID
+                      Interstitial Ad Unit ID (Full-screen backup only)
                     </label>
                     <input
                       type="text"
@@ -2374,6 +2374,23 @@ export function AdminPanel({
                       placeholder="ca-app-pub-.../1178855189"
                       className="w-full min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-rose-500 focus:outline-none"
                     />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-medium uppercase tracking-wide text-amber-300">
+                      Banner Ad Unit ID (16:9 In-Player Video Style)
+                    </label>
+                    <input
+                      type="text"
+                      value={adDraft.admobBannerId ?? ''}
+                      onChange={(e) =>
+                        setAdDraft((prev) => ({ ...prev, admobBannerId: e.target.value }))
+                      }
+                      placeholder="ca-app-pub-.../XXXXXXXXXX (Test ID in Debug)"
+                      className="w-full min-h-[40px] rounded-xl border border-amber-500/40 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-amber-400 focus:outline-none"
+                    />
+                    <p className="text-[10px] text-zinc-500">
+                      Plays inside the 16:9 video player box (never full-screen). Debug APK uses Google Test Banner automatically.
+                    </p>
                   </div>
                   <div className="space-y-1">
                     <label className="text-[10px] font-medium uppercase tracking-wide text-emerald-400">

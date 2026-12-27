@@ -1528,12 +1528,36 @@ interface OpenFrameNativeBridge {
   setAdmobAppOpenId?: (unitId: string) => void;
   setAdmobInterstitialId?: (unitId: string) => void;
   setAdmobRewardedId?: (unitId: string) => void;
+  setAdmobBannerId?: (unitId: string) => void;
   getAdmobStatus?: () => string;
   isAdmobInterstitialReady?: () => boolean;
   isAdmobRewardedReady?: () => boolean;
   showAdmobInterstitial?: () => boolean;
   showAdmobInterstitialPod?: (ignoreCooldown: boolean) => boolean;
   showAdmobRewarded?: () => boolean;
+  showInlineBannerAd?: (
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    viewportWidth: number,
+    viewportHeight: number,
+    adIndex: number,
+    adTotal: number,
+    durationSec: number,
+    skipAfterSec: number,
+    badgeLabel: string
+  ) => boolean;
+  updateInlineBannerBounds?: (
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    viewportWidth: number,
+    viewportHeight: number,
+    visible: boolean
+  ) => void;
+  hideInlineBannerAd?: () => void;
   supportsOtaBundle?: () => boolean;
   getOtaBuildNumber?: () => number;
   getOtaVersion?: () => string;
@@ -1640,6 +1664,109 @@ export function syncNativeAdmobRewardedId(unitId?: string): void {
   } catch {
     // Ignore outside native APK
   }
+}
+
+export function syncNativeAdmobBannerId(unitId?: string): void {
+  try {
+    getNativeBridge()?.setAdmobBannerId?.((unitId ?? '').trim());
+  } catch {
+    // Ignore outside native APK
+  }
+}
+
+export function hasNativeInlineBannerEngine(): boolean {
+  try {
+    const bridge = getNativeBridge();
+    return Boolean(bridge?.hasAdmobEngine?.() && typeof bridge.showInlineBannerAd === 'function');
+  } catch {
+    return false;
+  }
+}
+
+export function updateNativeInlineBannerBounds(
+  rect: { left: number; top: number; width: number; height: number },
+  visible: boolean
+): void {
+  try {
+    getNativeBridge()?.updateInlineBannerBounds?.(
+      rect.left,
+      rect.top,
+      rect.width,
+      rect.height,
+      window.innerWidth || 1,
+      window.innerHeight || 1,
+      visible
+    );
+  } catch {
+    // Ignore outside native APK
+  }
+}
+
+export function hideNativeInlineBannerAd(): void {
+  try {
+    getNativeBridge()?.hideInlineBannerAd?.();
+  } catch {
+    // Ignore outside native APK
+  }
+}
+
+export function showNativeInlineBannerAd(params: {
+  rect: { left: number; top: number; width: number; height: number };
+  adIndex: number;
+  adTotal: number;
+  durationSec: number;
+  skipAfterSec: number;
+  badgeLabel?: string;
+}): Promise<boolean> {
+  const bridge = getNativeBridge();
+  if (!bridge?.hasAdmobEngine?.() || !bridge.showInlineBannerAd) {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    const win = window as unknown as {
+      __openframeOnInlineBannerClosed?: (shown: boolean) => void;
+    };
+    let settled = false;
+    const finish = (shown: boolean) => {
+      if (settled) return;
+      settled = true;
+      delete win.__openframeOnInlineBannerClosed;
+      resolve(shown);
+    };
+    const timeoutMs = Math.max(20_000, (params.durationSec + 12) * 1000);
+    const timer = window.setTimeout(() => {
+      hideNativeInlineBannerAd();
+      finish(false);
+    }, timeoutMs);
+    win.__openframeOnInlineBannerClosed = (shown: boolean) => {
+      window.clearTimeout(timer);
+      finish(Boolean(shown));
+    };
+    try {
+      const triggered = Boolean(
+        bridge.showInlineBannerAd?.(
+          params.rect.left,
+          params.rect.top,
+          params.rect.width,
+          params.rect.height,
+          window.innerWidth || 1,
+          window.innerHeight || 1,
+          params.adIndex,
+          params.adTotal,
+          params.durationSec,
+          params.skipAfterSec,
+          params.badgeLabel ?? ''
+        )
+      );
+      if (!triggered) {
+        window.clearTimeout(timer);
+        finish(false);
+      }
+    } catch {
+      window.clearTimeout(timer);
+      finish(false);
+    }
+  });
 }
 
 export function showNativeAdmobRewardedWithResult(): Promise<{ shown: boolean; earned: boolean }> {
