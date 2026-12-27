@@ -2225,7 +2225,7 @@ export function AdminPanel({
                       }
                       className="w-full min-h-[34px] rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 text-xs text-zinc-100 focus:border-amber-400 focus:outline-none"
                     >
-                      <option value="auto">Auto (Configured Tag)</option>
+                      <option value="auto">Auto (Real Configured Tag — No Auto Test Ad)</option>
                       <option value="test">Test Mode (Google Sample Ad)</option>
                       <option value="live">Live Production Only</option>
                     </select>
@@ -2388,8 +2388,8 @@ export function AdminPanel({
                       placeholder="ca-app-pub-.../XXXXXXXXXX (Test ID in Debug)"
                       className="w-full min-h-[40px] rounded-xl border border-amber-500/40 bg-zinc-900 px-3 text-xs font-mono text-zinc-100 focus:border-amber-400 focus:outline-none"
                     />
-                    <p className="text-[10px] text-zinc-500">
-                      Plays inside the 16:9 video player box (never full-screen). Debug APK uses Google Test Banner automatically.
+                    <p className="text-[10px] text-amber-200/80">
+                      Paste your real Google AdMob Banner Ad Unit ID here to show Google Ads in the 16:9 player box style (live earnings require a Release APK). Currently empty if blank.
                     </p>
                   </div>
                   <div className="space-y-1">

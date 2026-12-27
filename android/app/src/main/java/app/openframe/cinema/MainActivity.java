@@ -166,9 +166,10 @@ public class MainActivity extends BridgeActivity {
     private volatile String admobRewardedStatusText = "Initializing Rewarded Video...";
     private volatile String admobAppOpenStatusText = "App Open idle";
 
-    // Inline 16:9 In-Player AdMob Banner Overlay (never full-screen)
+    // Inline 16:9 In-Player AdMob Banner Overlay (video-ad style, strictly inside player box — never full-screen)
     private FrameLayout inlineAdOverlayContainer = null;
     private FrameLayout inlineAdSlotContainer = null;
+    private FrameLayout inlineAdCardFrame = null;
     private AdView inlineAdView = null;
     private TextView inlineAdLoadingView = null;
     private TextView inlineAdBadgeView = null;
@@ -177,11 +178,27 @@ public class MainActivity extends BridgeActivity {
     private ProgressBar inlineAdProgressBar = null;
     private boolean inlineAdShowing = false;
     private boolean inlineAdLoaded = false;
+    private long inlineAdStartMs = 0L;
     private int inlineAdElapsedSec = 0;
     private int inlineAdDurationSec = 10;
     private int inlineAdSkipAfterSec = 5;
     private int inlineAdIndex = 1;
     private int inlineAdTotal = 2;
+    private final Runnable inlineAdProgressRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!inlineAdShowing || !inlineAdLoaded) return;
+            long totalMs = Math.max(1_000L, inlineAdDurationSec * 1_000L);
+            long elapsedMs = Math.max(0L, System.currentTimeMillis() - inlineAdStartMs);
+            if (inlineAdProgressBar != null) {
+                int progress = (int) Math.min(1000L, (elapsedMs * 1000L) / totalMs);
+                inlineAdProgressBar.setProgress(progress);
+            }
+            if (elapsedMs < totalMs) {
+                mainHandler.postDelayed(this, 80L);
+            }
+        }
+    };
     private final Runnable inlineAdTickRunnable = new Runnable() {
         @Override
         public void run() {
@@ -1853,55 +1870,118 @@ public class MainActivity extends BridgeActivity {
         if (contentRoot == null) return;
 
         inlineAdOverlayContainer = new FrameLayout(this);
-        inlineAdOverlayContainer.setBackgroundColor(Color.parseColor("#050507"));
+        GradientDrawable stageBg = new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[] {
+                Color.parseColor("#0D0D14"),
+                Color.parseColor("#050507"),
+                Color.parseColor("#0A0A10")
+            }
+        );
+        inlineAdOverlayContainer.setBackground(stageBg);
         inlineAdOverlayContainer.setVisibility(View.GONE);
         inlineAdOverlayContainer.setClickable(true);
         inlineAdOverlayContainer.setFocusable(false);
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setBackgroundColor(Color.parseColor("#050507"));
+        column.setBackgroundColor(Color.TRANSPARENT);
 
-        // Top bar (badge + remaining countdown timer) — strictly above AdView
+        // Top video-style gradient bar (floating pill: amber AD badge + live countdown timer) — zero overlap on AdView
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setBackgroundColor(Color.parseColor("#0B0B0F"));
-        topBar.setPadding(dp(12), dp(4), dp(12), dp(4));
+        GradientDrawable topScrim = new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[] { Color.parseColor("#C2000000"), Color.parseColor("#00000000") }
+        );
+        topBar.setBackground(topScrim);
+        topBar.setPadding(dp(10), dp(4), dp(10), dp(2));
+
+        LinearLayout adPill = new LinearLayout(this);
+        adPill.setOrientation(LinearLayout.HORIZONTAL);
+        adPill.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable adPillBg = new GradientDrawable();
+        adPillBg.setColor(Color.parseColor("#B8000000"));
+        adPillBg.setCornerRadius(dp(8));
+        adPillBg.setStroke(dp(1), Color.parseColor("#33FFFFFF"));
+        adPill.setBackground(adPillBg);
+        adPill.setPadding(dp(4), dp(3), dp(8), dp(3));
 
         inlineAdBadgeView = new TextView(this);
         inlineAdBadgeView.setText("AD 1 OF 2");
-        inlineAdBadgeView.setTextColor(Color.parseColor("#050507"));
-        inlineAdBadgeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
+        inlineAdBadgeView.setTextColor(Color.parseColor("#09090B"));
+        inlineAdBadgeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f);
         inlineAdBadgeView.setTypeface(null, android.graphics.Typeface.BOLD);
-        inlineAdBadgeView.setPadding(dp(8), dp(2), dp(8), dp(2));
+        inlineAdBadgeView.setPadding(dp(6), dp(2), dp(6), dp(2));
         GradientDrawable badgeBg = new GradientDrawable();
-        badgeBg.setColor(Color.parseColor("#F59E0B"));
+        badgeBg.setColor(Color.parseColor("#FACC15"));
         badgeBg.setCornerRadius(dp(4));
         inlineAdBadgeView.setBackground(badgeBg);
-        topBar.addView(inlineAdBadgeView);
-
-        View topSpacer = new View(this);
-        LinearLayout.LayoutParams spacerLp = new LinearLayout.LayoutParams(0, 1, 1f);
-        topBar.addView(topSpacer, spacerLp);
+        adPill.addView(inlineAdBadgeView);
 
         inlineAdTimerView = new TextView(this);
         inlineAdTimerView.setText("0:10");
-        inlineAdTimerView.setTextColor(Color.parseColor("#E4E4E7"));
-        inlineAdTimerView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        inlineAdTimerView.setTextColor(Color.parseColor("#F4F4F5"));
+        inlineAdTimerView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         inlineAdTimerView.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
-        topBar.addView(inlineAdTimerView);
+        LinearLayout.LayoutParams timerLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        timerLp.leftMargin = dp(7);
+        adPill.addView(inlineAdTimerView, timerLp);
 
-        column.addView(topBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)));
+        topBar.addView(adPill);
 
-        // Center AdView slot — ZERO overlapping clickable controls (AdMob policy compliant)
+        View topSpacer = new View(this);
+        topBar.addView(topSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
+        TextView formatTag = new TextView(this);
+        formatTag.setText("Sponsored");
+        formatTag.setTextColor(Color.parseColor("#E4E4E7"));
+        formatTag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f);
+        formatTag.setTypeface(null, android.graphics.Typeface.BOLD);
+        formatTag.setPadding(dp(8), dp(3), dp(8), dp(3));
+        GradientDrawable formatBg = new GradientDrawable();
+        formatBg.setColor(Color.parseColor("#99000000"));
+        formatBg.setCornerRadius(dp(999));
+        formatBg.setStroke(dp(1), Color.parseColor("#2EFFFFFF"));
+        formatTag.setBackground(formatBg);
+        topBar.addView(formatTag);
+
+        column.addView(topBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32)));
+
+        // Center video-style cinema stage for the Google AdView (zero overlapping clickable controls — policy compliant)
         inlineAdSlotContainer = new FrameLayout(this);
-        inlineAdSlotContainer.setBackgroundColor(Color.parseColor("#050507"));
+        inlineAdSlotContainer.setBackgroundColor(Color.TRANSPARENT);
+        inlineAdSlotContainer.setPadding(dp(8), dp(2), dp(8), dp(2));
+
+        inlineAdCardFrame = new FrameLayout(this);
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(Color.parseColor("#0B0B10"));
+        cardBg.setCornerRadius(dp(10));
+        cardBg.setStroke(dp(1), Color.parseColor("#22FFFFFF"));
+        inlineAdCardFrame.setBackground(cardBg);
+        inlineAdCardFrame.setClipToOutline(true);
+        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        cardLp.gravity = Gravity.CENTER;
+        inlineAdSlotContainer.addView(inlineAdCardFrame, cardLp);
 
         inlineAdLoadingView = new TextView(this);
-        inlineAdLoadingView.setText("Loading Ad...");
-        inlineAdLoadingView.setTextColor(Color.parseColor("#A1A1AA"));
-        inlineAdLoadingView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        inlineAdLoadingView.setText("Starting Sponsored Video...");
+        inlineAdLoadingView.setTextColor(Color.parseColor("#E4E4E7"));
+        inlineAdLoadingView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        inlineAdLoadingView.setTypeface(null, android.graphics.Typeface.BOLD);
+        inlineAdLoadingView.setPadding(dp(14), dp(8), dp(14), dp(8));
+        GradientDrawable loadingBg = new GradientDrawable();
+        loadingBg.setColor(Color.parseColor("#CC121218"));
+        loadingBg.setCornerRadius(dp(999));
+        loadingBg.setStroke(dp(1), Color.parseColor("#2EFFFFFF"));
+        inlineAdLoadingView.setBackground(loadingBg);
         FrameLayout.LayoutParams loadLp = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1914,33 +1994,48 @@ public class MainActivity extends BridgeActivity {
             new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         );
 
-        // Bottom bar (Sponsored label + Skip / Next Ad button) — strictly below AdView
+        // Bottom video-style gradient bar (Sponsored pill left + YouTube-style Skip Ad pill right) — zero overlap on AdView
         LinearLayout bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.HORIZONTAL);
         bottomBar.setGravity(Gravity.CENTER_VERTICAL);
-        bottomBar.setBackgroundColor(Color.parseColor("#0B0B0F"));
-        bottomBar.setPadding(dp(12), dp(2), dp(12), dp(2));
+        GradientDrawable bottomScrim = new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[] { Color.parseColor("#00000000"), Color.parseColor("#CC000000") }
+        );
+        bottomBar.setBackground(bottomScrim);
+        bottomBar.setPadding(dp(10), dp(2), dp(10), dp(4));
 
         TextView sponsoredLabel = new TextView(this);
-        sponsoredLabel.setText("CinePulse · Sponsored");
-        sponsoredLabel.setTextColor(Color.parseColor("#A1A1AA"));
-        sponsoredLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        bottomBar.addView(sponsoredLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        sponsoredLabel.setText("Sponsored · Google Ads");
+        sponsoredLabel.setTextColor(Color.parseColor("#F4F4F5"));
+        sponsoredLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        sponsoredLabel.setTypeface(null, android.graphics.Typeface.BOLD);
+        sponsoredLabel.setPadding(dp(10), dp(4), dp(10), dp(4));
+        GradientDrawable spBg = new GradientDrawable();
+        spBg.setColor(Color.parseColor("#2BFFFFFF"));
+        spBg.setCornerRadius(dp(999));
+        spBg.setStroke(dp(1), Color.parseColor("#38FFFFFF"));
+        sponsoredLabel.setBackground(spBg);
+        bottomBar.addView(sponsoredLabel);
+
+        View bottomSpacer = new View(this);
+        bottomBar.addView(bottomSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
 
         inlineAdSkipBtn = new Button(this);
         inlineAdSkipBtn.setAllCaps(false);
         inlineAdSkipBtn.setText("Skip in 5s");
         inlineAdSkipBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        inlineAdSkipBtn.setTextColor(Color.parseColor("#E4E4E7"));
-        inlineAdSkipBtn.setPadding(dp(12), dp(0), dp(12), dp(0));
+        inlineAdSkipBtn.setTypeface(null, android.graphics.Typeface.BOLD);
+        inlineAdSkipBtn.setTextColor(Color.parseColor("#D4D4D8"));
+        inlineAdSkipBtn.setPadding(dp(14), dp(0), dp(14), dp(0));
         inlineAdSkipBtn.setMinimumHeight(0);
         inlineAdSkipBtn.setMinHeight(0);
         inlineAdSkipBtn.setMinimumWidth(0);
         inlineAdSkipBtn.setMinWidth(0);
         GradientDrawable skipBg = new GradientDrawable();
-        skipBg.setColor(Color.parseColor("#18181B"));
+        skipBg.setColor(Color.parseColor("#CC09090B"));
         skipBg.setCornerRadius(dp(999));
-        skipBg.setStroke(dp(1), Color.parseColor("#52525B"));
+        skipBg.setStroke(dp(1), Color.parseColor("#59FFFFFF"));
         inlineAdSkipBtn.setBackground(skipBg);
         inlineAdSkipBtn.setEnabled(false);
         inlineAdSkipBtn.setOnClickListener(v -> {
@@ -1950,20 +2045,20 @@ public class MainActivity extends BridgeActivity {
         });
         bottomBar.addView(
             inlineAdSkipBtn,
-            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28))
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(30))
         );
 
         column.addView(bottomBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)));
 
-        // Bottom amber progress bar
+        // Smooth video-style thin amber progress bar along bottom edge
         inlineAdProgressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         inlineAdProgressBar.setMax(1000);
         inlineAdProgressBar.setProgress(0);
         inlineAdProgressBar.setProgressBackgroundTintList(
-            android.content.res.ColorStateList.valueOf(Color.parseColor("#27272A"))
+            android.content.res.ColorStateList.valueOf(Color.parseColor("#33FFFFFF"))
         );
         inlineAdProgressBar.setProgressTintList(
-            android.content.res.ColorStateList.valueOf(Color.parseColor("#F59E0B"))
+            android.content.res.ColorStateList.valueOf(Color.parseColor("#FACC15"))
         );
         column.addView(inlineAdProgressBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
 
@@ -2026,21 +2121,27 @@ public class MainActivity extends BridgeActivity {
             int rem = Math.max(0, inlineAdDurationSec - inlineAdElapsedSec);
             inlineAdTimerView.setText(String.format(Locale.US, "0:%02d", rem));
         }
-        if (inlineAdProgressBar != null && inlineAdDurationSec > 0) {
-            int progress = Math.min(1000, Math.max(0, (inlineAdElapsedSec * 1000) / inlineAdDurationSec));
-            inlineAdProgressBar.setProgress(progress);
-        }
         if (inlineAdSkipBtn != null) {
             int skipRem = Math.max(0, inlineAdSkipAfterSec - inlineAdElapsedSec);
             if (skipRem > 0) {
                 inlineAdSkipBtn.setEnabled(false);
                 inlineAdSkipBtn.setText("Skip in " + skipRem + "s");
-                inlineAdSkipBtn.setTextColor(Color.parseColor("#A1A1AA"));
+                inlineAdSkipBtn.setTextColor(Color.parseColor("#D4D4D8"));
+                GradientDrawable waitingBg = new GradientDrawable();
+                waitingBg.setColor(Color.parseColor("#B809090B"));
+                waitingBg.setCornerRadius(dp(999));
+                waitingBg.setStroke(dp(1), Color.parseColor("#38FFFFFF"));
+                inlineAdSkipBtn.setBackground(waitingBg);
             } else {
                 inlineAdSkipBtn.setEnabled(true);
                 int leftCount = Math.max(0, inlineAdTotal - inlineAdIndex);
-                inlineAdSkipBtn.setText(leftCount > 0 ? ("Next Ad (" + leftCount + " left)") : "Skip Ad");
+                inlineAdSkipBtn.setText(leftCount > 0 ? ("Next Ad (" + leftCount + " left) \u25B8|") : "Skip Ad \u25B8|");
                 inlineAdSkipBtn.setTextColor(Color.parseColor("#FFFFFF"));
+                GradientDrawable readyBg = new GradientDrawable();
+                readyBg.setColor(Color.parseColor("#E609090B"));
+                readyBg.setCornerRadius(dp(999));
+                readyBg.setStroke(dp(1), Color.parseColor("#80FFFFFF"));
+                inlineAdSkipBtn.setBackground(readyBg);
             }
         }
     }
@@ -2057,15 +2158,27 @@ public class MainActivity extends BridgeActivity {
         inlineAdShowing = false;
         inlineAdLoaded = false;
         mainHandler.removeCallbacks(inlineAdTickRunnable);
+        mainHandler.removeCallbacks(inlineAdProgressRunnable);
         if (inlineAdView != null) {
             try {
-                if (inlineAdSlotContainer != null) {
+                if (inlineAdCardFrame != null) {
+                    inlineAdCardFrame.removeView(inlineAdView);
+                } else if (inlineAdSlotContainer != null) {
                     inlineAdSlotContainer.removeView(inlineAdView);
                 }
                 inlineAdView.destroy();
             } catch (Exception ignored) {
             }
             inlineAdView = null;
+        }
+        if (inlineAdCardFrame != null) {
+            inlineAdCardFrame.animate().cancel();
+            inlineAdCardFrame.setAlpha(0f);
+            inlineAdCardFrame.setScaleX(0.97f);
+            inlineAdCardFrame.setScaleY(0.97f);
+        }
+        if (inlineAdProgressBar != null) {
+            inlineAdProgressBar.setProgress(0);
         }
         if (inlineAdOverlayContainer != null) {
             inlineAdOverlayContainer.setVisibility(View.GONE);
@@ -2369,7 +2482,7 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void setAdmobBannerId(final String unitId) {
-            if (isDebugBuild() || unitId == null) return;
+            if (unitId == null) return;
             final String clean = unitId.trim();
             if (!clean.isEmpty() && !clean.matches("^ca-app-pub-\\d{10,20}/\\d{6,16}$")) return;
             admobBannerUnitId = clean;
@@ -2421,7 +2534,7 @@ public class MainActivity extends BridgeActivity {
                 updateInlineAdHud();
                 positionInlineAdOverlay(cssLeft, cssTop, cssWidth, cssHeight, viewportWidth, viewportHeight, true);
 
-                // Choose best AdSize that fits strictly inside the 16:9 center slot without clipping
+                // Choose best Google AdMob size that fits cleanly inside the 16:9 cinema box
                 float density = getResources().getDisplayMetrics().density;
                 if (density <= 0f) density = 1f;
                 int slotWidthDp = Math.round(cssWidth);
@@ -2430,8 +2543,11 @@ public class MainActivity extends BridgeActivity {
                 final AdSize chosenSize;
                 if (slotHeightDp >= 250 && slotWidthDp >= 300) {
                     chosenSize = AdSize.MEDIUM_RECTANGLE;
-                } else if (slotHeightDp >= 100 && slotWidthDp >= 320) {
-                    chosenSize = AdSize.LARGE_BANNER;
+                } else if (slotWidthDp >= 320) {
+                    chosenSize = AdSize.getCurrentOrientationInlineAdaptiveBannerAdSize(
+                        MainActivity.this,
+                        Math.max(300, Math.min(slotWidthDp - 16, 468))
+                    );
                 } else {
                     chosenSize = AdSize.BANNER;
                 }
@@ -2447,10 +2563,24 @@ public class MainActivity extends BridgeActivity {
                             public void onAdLoaded() {
                                 if (!inlineAdShowing) return;
                                 inlineAdLoaded = true;
+                                inlineAdStartMs = System.currentTimeMillis();
                                 if (inlineAdLoadingView != null) {
                                     inlineAdLoadingView.setVisibility(View.GONE);
                                 }
+                                if (inlineAdCardFrame != null) {
+                                    inlineAdCardFrame.setAlpha(0f);
+                                    inlineAdCardFrame.setScaleX(0.97f);
+                                    inlineAdCardFrame.setScaleY(0.97f);
+                                    inlineAdCardFrame.animate()
+                                        .alpha(1f)
+                                        .scaleX(1f)
+                                        .scaleY(1f)
+                                        .setDuration(240L)
+                                        .start();
+                                }
                                 mainHandler.removeCallbacks(inlineAdTickRunnable);
+                                mainHandler.removeCallbacks(inlineAdProgressRunnable);
+                                mainHandler.post(inlineAdProgressRunnable);
                                 mainHandler.postDelayed(inlineAdTickRunnable, 1_000L);
                             }
 
@@ -2466,7 +2596,11 @@ public class MainActivity extends BridgeActivity {
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         );
                         adLp.gravity = Gravity.CENTER;
-                        inlineAdSlotContainer.addView(adView, adLp);
+                        if (inlineAdCardFrame != null) {
+                            inlineAdCardFrame.addView(adView, adLp);
+                        } else {
+                            inlineAdSlotContainer.addView(adView, adLp);
+                        }
                         adView.loadAd(new AdRequest.Builder().build());
 
                         // Timeout quickly if AdView never responds (e.g. Private DNS block)

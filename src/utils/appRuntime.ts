@@ -1085,29 +1085,42 @@ export function prewarmStreamForVideo(
 ): void {
   if (!servers || servers.length === 0 || typeof window === 'undefined') return;
   if (getSavedDataSaverMode() === 'on') return;
-  const primary = servers.find((s) => s.kind === 'video') ?? servers[0];
-  const target = (primary?.embedUrl || primary?.sourceUrl || '').trim();
-  if (!target) return;
-  if (
-    !target.startsWith('/api/vegamovies/stream') &&
-    !target.startsWith('/api/filmyfly/stream') &&
-    !target.startsWith('/api/hdhub4u/stream') &&
-    !target.startsWith('/api/stream/dm-hls/') &&
-    !target.startsWith('/api/stream/hdplay/') &&
-    !target.startsWith('/api/stream/vidaraa/') &&
-    !/archive\.org|dailymotion\.com|dai\.ly|\.(mp4|m3u8|webm)(\?|$)/i.test(target)
-  ) {
-    return;
+  const isPrewarmable = (target: string) =>
+    Boolean(target) &&
+    (target.startsWith('/api/vegamovies/stream') ||
+      target.startsWith('/api/filmyfly/stream') ||
+      target.startsWith('/api/hdhub4u/stream') ||
+      target.startsWith('/api/stream/dm-hls/') ||
+      target.startsWith('/api/stream/hdplay/') ||
+      target.startsWith('/api/stream/vidaraa/') ||
+      /archive\.org|dailymotion\.com|dai\.ly|\.(mp4|m3u8|webm)(\?|$)/i.test(target));
+
+  const targets: string[] = [];
+  const seen = new Set<string>();
+  const ordered = [
+    ...servers.filter((s) => s.kind === 'video'),
+    ...servers.filter((s) => s.kind !== 'video'),
+  ];
+  for (const srv of ordered) {
+    const target = (srv?.embedUrl || srv?.sourceUrl || '').trim();
+    if (!target || seen.has(target) || !isPrewarmable(target)) continue;
+    seen.add(target);
+    targets.push(target);
+    if (targets.length >= 2) break;
   }
-  if (prewarmedKeys.has(target)) return;
+
+  if (targets.length === 0) return;
   if (prewarmedKeys.size > 240) prewarmedKeys.clear();
-  prewarmedKeys.add(target);
-  try {
-    void fetch(apiUrl(`/api/stream/prewarm?url=${encodeURIComponent(target)}`), {
-      keepalive: true,
-    }).catch(() => {});
-  } catch {
-    // Ignore prewarm network failure
+  for (const target of targets) {
+    if (prewarmedKeys.has(target)) continue;
+    prewarmedKeys.add(target);
+    try {
+      void fetch(apiUrl(`/api/stream/prewarm?url=${encodeURIComponent(target)}`), {
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // Ignore prewarm network failure
+    }
   }
 }
 

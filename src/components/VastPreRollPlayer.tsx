@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Loader2, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import type { AdConfig } from '../types/video.ts';
-import { apiUrl, isNativeDebugAdMode } from '../utils/appRuntime.ts';
+import { apiUrl } from '../utils/appRuntime.ts';
 import {
   DEFAULT_INMOBI_APP_KEY,
   DEFAULT_INMOBI_PLACEMENT_ID,
@@ -155,14 +155,11 @@ export function VastPreRollPlayer({
   const inmobiPlacementId =
     (adConfig.inmobiPlacementId ?? '').replace(/\D/g, '') || DEFAULT_INMOBI_PLACEMENT_ID;
   const adEnvironment = adConfig.adEnvironment ?? 'auto';
-  const isDebugApk = isNativeDebugAdMode();
   const configuredVast = (adConfig.preRollVastUrl ?? '').trim();
 
-  // Serve Google's official skippable YouTube-style sample ad in Test mode OR inside Debug APK builds
-  // (when InMobi is still Pending Review / returns no-fill). Release builds NEVER use test tags.
-  const useGoogleTestInBox =
-    adEnvironment === 'test' ||
-    (isDebugApk && adEnvironment !== 'live' && (!configuredVast || isInMobiVastUrl(configuredVast)));
+  // Only serve Google's official sample test tag when Admin explicitly selects adEnvironment: 'test'.
+  // Never hijack 'auto' or 'live' mode into TEST AD — real configured tags / AdMob always take priority.
+  const useGoogleTestInBox = adEnvironment === 'test';
   const vastUrl = useGoogleTestInBox
     ? GOOGLE_IMA_SAMPLE_VAST_URL
     : configuredVast || buildInMobiVastUrl(inmobiPlacementId, inmobiAppKey) || DEFAULT_VAST_PREROLL_URL;
@@ -300,7 +297,7 @@ export function VastPreRollPlayer({
           finishAd(false);
         }
       }
-    }, 6500);
+    }, 4500);
 
     if (isGoogleImaEligible) {
       setStatus('ima');
@@ -732,16 +729,30 @@ export function VastPreRollPlayer({
   const isFallbackVideo = Boolean(
     fallbackDirectMedia && /\.(mp4|webm|mov)(\?.*)?$/i.test(fallbackDirectMedia)
   );
+  // Smooth sub-second timeline progress for banner/house fallback so it glides like a real video ad
+  const [fallbackTickMs, setFallbackTickMs] = useState(0);
+  useEffect(() => {
+    if (status !== 'fallback') {
+      setFallbackTickMs(0);
+      return;
+    }
+    const startMs = Date.now();
+    const id = window.setInterval(() => {
+      setFallbackTickMs(Date.now() - startMs);
+    }, 80);
+    return () => window.clearInterval(id);
+  }, [status, videoKey]);
+
   const progressPctFallback = Math.min(
     100,
-    Math.max(0, ((fallbackTotalSec - fallbackRemainingSec) / Math.max(1, fallbackTotalSec)) * 100)
+    Math.max(0, (fallbackTickMs / Math.max(1000, fallbackTotalSec * 1000)) * 100)
   );
 
   return (
     <div
       role="dialog"
       aria-label="In-player video advertisement"
-      className="absolute inset-0 z-[50] flex flex-col justify-between overflow-hidden bg-[#050507] p-3.5 sm:p-5 select-none"
+      className="absolute inset-0 z-[50] flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#0d0d14] via-[#050507] to-[#0a0a10] p-3 sm:p-4 select-none"
     >
       {fallbackDirectMedia ? (
         isFallbackVideo ? (
@@ -758,21 +769,21 @@ export function VastPreRollPlayer({
             src={fallbackDirectMedia}
             alt={sponsorTitle}
             referrerPolicy="no-referrer"
-            className="absolute inset-0 h-full w-full object-cover bg-black transition-transform duration-1000 ease-linear"
+            className="absolute inset-0 h-full w-full object-cover bg-black transition-transform duration-100 ease-linear"
             style={{
-              transform: `scale(${(1 + progressPctFallback * 0.0008).toFixed(4)})`,
+              transform: `scale(${(1 + progressPctFallback * 0.0009).toFixed(4)})`,
             }}
           />
         )
       ) : (
         <div
-          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-1000 ease-linear"
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-100 ease-linear"
           style={{
-            transform: `scale(${(1 + progressPctFallback * 0.0004).toFixed(4)})`,
+            transform: `scale(${(1 + progressPctFallback * 0.00045).toFixed(4)})`,
           }}
         >
-          <div className="mb-3 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/15 text-amber-300 shadow-lg">
-            <span className="font-display text-xl font-bold">AD</span>
+          <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/15 text-amber-300 shadow-lg">
+            <span className="font-display text-lg font-bold">AD</span>
           </div>
           <p className="max-w-md font-display text-lg font-bold text-white sm:text-2xl">
             {sponsorTitle}
@@ -782,16 +793,17 @@ export function VastPreRollPlayer({
           </p>
         </div>
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/55" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/80 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/90 to-transparent" />
 
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 rounded-md bg-black/70 px-2.5 py-1 text-[11px] font-bold uppercase text-white backdrop-blur-sm">
+        <span className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-black/70 px-1.5 py-1 text-[11px] font-bold uppercase text-white backdrop-blur-sm">
           <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] text-zinc-950">
             {badgeLabel ? podLabel : adTotal > 1 ? (isTestAd ? `Test ${podLabel}` : podLabel) : isTestAd ? 'Test Ad' : 'Ad'}
           </span>
-          <span className="font-mono-tabular text-zinc-200">{formatAdTimer(fallbackRemainingSec)}</span>
+          <span className="font-mono-tabular pr-1 text-zinc-100">{formatAdTimer(fallbackRemainingSec)}</span>
         </span>
-        {isFallbackVideo && (
+        {isFallbackVideo ? (
           <button
             type="button"
             onClick={() => setMuted((m) => !m)}
@@ -804,20 +816,24 @@ export function VastPreRollPlayer({
               <Volume2 className="h-4 w-4" aria-hidden="true" />
             )}
           </button>
+        ) : (
+          <span className="rounded-full border border-white/20 bg-black/60 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-zinc-200 backdrop-blur-sm">
+            Sponsored
+          </span>
         )}
       </div>
 
       <div className="relative z-10 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm font-bold text-white drop-shadow sm:text-base">
-            {sponsorTitle}
+        <div className="flex flex-col items-start gap-1.5">
+          <p className="text-xs font-semibold text-white/95 drop-shadow sm:text-sm">
+            Sponsored Video
           </p>
           {sponsorLink && /^https?:\/\//i.test(sponsorLink) && (
             <a
               href={sponsorLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-4 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/25"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/25"
             >
               <span>{sponsorCta}</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -826,14 +842,14 @@ export function VastPreRollPlayer({
         </div>
 
         {fallbackSkipLeft > 0 ? (
-          <div className="inline-flex min-h-[40px] items-center rounded-full border border-white/20 bg-black/80 px-4 text-xs font-semibold text-zinc-200 backdrop-blur-md">
+          <div className="inline-flex min-h-[38px] items-center rounded-full border border-white/20 bg-black/80 px-4 text-xs font-semibold text-zinc-200 backdrop-blur-md">
             <span className="font-mono-tabular">Skip in {fallbackSkipLeft}s</span>
           </div>
         ) : (
           <button
             type="button"
             onClick={() => finishAd(true)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/35 bg-black/85 px-4 text-xs font-bold text-white hover:bg-zinc-900"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/35 bg-black/85 px-4 text-xs font-bold text-white shadow-lg backdrop-blur-md transition hover:bg-zinc-900 active:scale-95"
           >
             <span>{adIndex < adTotal ? `Next Ad (${adTotal - adIndex} left)` : 'Skip Ad'}</span>
             <SkipForward className="h-4 w-4 fill-white" aria-hidden="true" />
@@ -843,10 +859,8 @@ export function VastPreRollPlayer({
 
       <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
         <div
-          className="h-full bg-amber-400 transition-[width] duration-300 ease-linear"
-          style={{
-            width: `${Math.min(100, Math.max(0, ((fallbackTotalSec - fallbackRemainingSec) / Math.max(1, fallbackTotalSec)) * 100))}%`,
-          }}
+          className="h-full bg-amber-400 transition-[width] duration-75 ease-linear"
+          style={{ width: `${progressPctFallback}%` }}
         />
       </div>
     </div>

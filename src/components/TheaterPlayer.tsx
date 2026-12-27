@@ -2294,6 +2294,8 @@ export function TheaterPlayer({
   useEffect(() => {
     if (!activeServer) return;
     const isManaged =
+      activeServer.embedUrl.startsWith('/api/stream/hdplay/') ||
+      activeServer.embedUrl.startsWith('/api/stream/vidaraa/') ||
       activeServer.embedUrl.startsWith('/api/vegamovies/stream') ||
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
@@ -3357,7 +3359,7 @@ export function TheaterPlayer({
       window.clearTimeout(loadWatchdogRef.current);
       loadWatchdogRef.current = null;
     }
-    if (!activeServer || activeServer.kind !== 'video' || isAnyAdVisible) return;
+    if (!activeServer || activeServer.kind !== 'video') return;
     const isManagedDirect =
       activeServer.embedUrl.startsWith('/api/stream/hdplay/') ||
       activeServer.embedUrl.startsWith('/api/stream/vidaraa/') ||
@@ -3366,18 +3368,18 @@ export function TheaterPlayer({
       activeServer.embedUrl.startsWith('/api/filmyfly/stream') ||
       activeServer.embedUrl.startsWith('/api/hdhub4u/stream');
     const slow = isSlowNetworkConnection(dataSaver);
-    // Give managed direct Hindi HLS/remux enough warmup time so first click succeeds without needing Retry
-    const watchdogMs = slow ? 9500 : isManagedDirect ? 6500 : 4000;
+    // Run watchdog even while the ad plays so dead servers silently switch in background before Skip Ad!
+    const watchdogMs = slow ? 9000 : isManagedDirect ? 5500 : 3800;
     loadWatchdogRef.current = window.setTimeout(() => {
       const el = videoElRef.current;
-      if (!el || isAnyAdVisible || el.seeking || lastKnownPlaybackSecRef.current > 1) {
+      if (!el || el.seeking || lastKnownPlaybackSecRef.current > 1) {
         return;
       }
       // Never kill a slow-network video that is actively loading or already has buffered data!
       if (el.error === null && (el.readyState >= 1 || (el.networkState === 2 && el.buffered.length > 0))) {
         return;
       }
-      if (el.error !== null || (el.readyState < 2 && el.currentTime === 0)) {
+      if (el.error !== null || (el.readyState === 0 && el.buffered.length === 0 && el.currentTime === 0)) {
         handleVideoElementError();
       }
     }, watchdogMs);
@@ -3387,7 +3389,7 @@ export function TheaterPlayer({
         loadWatchdogRef.current = null;
       }
     };
-  }, [activeServer, activeDirectSrc, dataSaver, isAnyAdVisible, handleVideoElementError]);
+  }, [activeServer, activeDirectSrc, dataSaver, handleVideoElementError]);
 
   // Fetch real total movie length (via ffprobe) when playing live-remuxed fMP4 streams so scrub bar shows full 2h+ runtime instead of buffer length!
   const isActiveRemux = Boolean(proxyFallbackUrl && proxyFallbackUrl.includes('/api/stream/remux'));
@@ -4011,6 +4013,15 @@ export function TheaterPlayer({
                   pendingResumeSecRef.current = null;
                 } else {
                   pendingResumeSecRef.current = null;
+                }
+                if (activeServer && activeServer.kind === 'video') {
+                  recordDiagnostic({
+                    sourceId: activeServer.id,
+                    sourceName: activeServer.label || activeServer.sourceHost || 'Direct Stream',
+                    status: 'available',
+                    format: isActiveDirectHls ? 'HLS (.m3u8)' : 'Direct Video',
+                    bufferSeconds: liveBufferAheadSec ?? undefined,
+                  });
                 }
                 if (isAnyAdVisible) {
                   if (Number.isFinite(el.currentTime) && el.currentTime > 0.5) {
@@ -4904,16 +4915,33 @@ export function TheaterPlayer({
           <div
             role="dialog"
             aria-label="Advertisement"
-            className="absolute inset-0 z-[50] flex items-center justify-center bg-[#050507]"
+            className="absolute inset-0 z-[50] flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#0d0d14] via-[#050507] to-[#0a0a10] p-3 sm:p-4 select-none"
           >
-            <div className="flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/95 px-4 py-2 text-xs font-medium text-zinc-100">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" aria-hidden="true" />
-              <span>
-                {overBreakBadge
-                  ? overBreakBadge
-                  : `Loading Ad ${Math.min(adPodIndex, AD_POD_TOTAL)} of ${AD_POD_TOTAL}...`}
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-black/70 px-1.5 py-1 text-[10px] font-bold uppercase text-white">
+                <span className="rounded bg-amber-400 px-1.5 py-0.5 text-zinc-950">
+                  {overBreakBadge ? overBreakBadge : `Ad ${Math.min(adPodIndex, AD_POD_TOTAL)} of ${AD_POD_TOTAL}`}
+                </span>
+              </span>
+              <span className="rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-zinc-300">
+                Sponsored
               </span>
             </div>
+            <div className="flex items-center justify-center">
+              <div className="flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/95 px-4 py-2 text-xs font-medium text-zinc-100">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" aria-hidden="true" />
+                <span>Starting Sponsored Video...</span>
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-semibold text-zinc-200">
+                Sponsored · Google Ads
+              </span>
+              <span className="rounded-full border border-white/20 bg-black/70 px-3 py-1 text-[10px] font-semibold text-zinc-400">
+                Preparing...
+              </span>
+            </div>
+            <div className="absolute inset-x-0 bottom-0 h-1 bg-white/15" />
           </div>
         )}
 
