@@ -71,7 +71,7 @@ export function TbcplDirectoryHub() {
           </div>
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-white truncate">
-              TBCPL, RedFlix &amp; Net27 · All Streaming Sites
+              CinePulse Streaming Directory
             </h2>
             <p className="text-[11px] text-zinc-400 truncate">
               {data ? `${data.totalSites + (data.extraHubs?.length ?? 0)} auto-synced sites` : 'Syncing live directory...'}

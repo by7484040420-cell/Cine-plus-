@@ -6062,7 +6062,7 @@ async function startServer() {
             year,
             category,
             duration: isSeries ? 'Full Series' : 'Full Movie',
-            channel: `FilmyFly · ${qualityBadge}`,
+            channel: `CinePulse · ${qualityBadge}`,
             servers: [
               {
                 id: `srv-${postId}`,
@@ -6262,7 +6262,7 @@ async function startServer() {
                   year,
                   category,
                   duration: isSeries ? 'Full Series' : 'Full Movie',
-                  channel: `FilmyFly · ${qualityBadge}`,
+                  channel: `CinePulse · ${qualityBadge}`,
                   servers,
                   downloads: [],
                   posterUrl,
@@ -6333,7 +6333,7 @@ async function startServer() {
                   year,
                   category,
                   duration: isSeries ? 'Full Series' : 'Full Movie',
-                  channel: `FilmyFly · ${qualityBadge}`,
+                  channel: `CinePulse · ${qualityBadge}`,
                   servers: [
                     {
                       id: `srv-${postId}`,
@@ -6434,7 +6434,7 @@ async function startServer() {
               year: (title.match(/\b(20[12]\d|19\d\d)\b/) ?? [])[1] || '2026',
               category: 'Hindi Dub',
               duration: 'Full Movie',
-              channel: 'FilmyFly · HD',
+              channel: 'CinePulse · HD',
               servers: [
                 {
                   id: `srv-ff-${postId}`,
@@ -7029,7 +7029,7 @@ async function startServer() {
         year,
         category,
         duration: category === 'Series' ? 'Full Series' : 'Full Movie',
-        channel: `HDHub4u · ${qualityBadge}`,
+        channel: `CinePulse · ${qualityBadge}`,
         servers: [
           {
             id: `srv-hdhub-${stableId}`,
@@ -8599,13 +8599,13 @@ async function startServer() {
             year: card.year,
             category: 'Action' as const,
             duration: 'Full Movie',
-            channel: 'RedFlix HD',
+            channel: 'CinePulse Cinema HD',
             imdbId,
             servers,
             downloads: [],
             posterUrl: card.posterUrl,
             fallbackGradient: 'from-rose-950/60 via-zinc-900 to-zinc-950',
-            description: `${card.title} (${card.year}) — Auto-synced from RedFlix HD with multi-mirror verified playback.`,
+            description: `${card.title} (${card.year}) — Streaming on CinePulse Cinema HD.`,
             addedAt: new Date().toISOString().slice(0, 10),
             published: true,
           } as SharedVideoRecord;
@@ -8733,12 +8733,12 @@ async function startServer() {
             year: '2026',
             category: isSeries ? ('Series' as const) : ('Hindi Dub' as const),
             duration: isSeries ? 'Full Series' : 'Full Movie',
-            channel: lang === 'hi' ? 'Net27 · Hindi & Global' : 'Net27 Watch',
+            channel: lang === 'hi' ? 'CinePulse · Hindi & Global' : 'CinePulse Global',
             servers,
             downloads: [],
             posterUrl,
             fallbackGradient: 'from-indigo-950/60 via-zinc-900 to-zinc-950',
-            description: `${title} — Auto-synced from Net27 Watch (TMDB #${tmdbId}) with multi-mirror verified playback.`,
+            description: `${title} — Streaming on CinePulse with verified multi-mirror playback.`,
             addedAt: new Date().toISOString().slice(0, 10),
             published: true,
           });
@@ -8905,14 +8905,14 @@ async function startServer() {
           year,
           category: isSeries ? ('Series' as const) : ('Sci-Fi' as const),
           duration: isSeries ? 'Full Series' : 'Full Movie',
-          channel: 'WatchTV.gd · Multi-Mirror HD',
+          channel: 'CinePulse · Movies & Series',
           servers,
           downloads: [],
           posterUrl: posterByKey.get(key),
           fallbackGradient: isSeries
             ? 'from-amber-950/60 via-zinc-900 to-zinc-950'
             : 'from-rose-950/50 via-zinc-900 to-zinc-950',
-          description: `${title} (${year}) — Discovered from WatchTV.gd (TMDB #${tmdbId}) and played via verified multi-mirror embeds (Hindi audio availability depends on mirror).`,
+          description: `${title} (${year}) — Streaming on CinePulse with multi-mirror playback.`,
           addedAt: new Date().toISOString().slice(0, 10),
           published: true,
         });

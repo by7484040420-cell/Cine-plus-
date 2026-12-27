@@ -44,7 +44,7 @@ import { FeedManagerModal } from './components/FeedManagerModal.tsx';
 import { FloatingMiniPlayer, type MiniPlayerSession } from './components/FloatingMiniPlayer.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { HeroSpotlight } from './components/HeroSpotlight.tsx';
-import { TbcplDirectoryHub } from './components/TbcplDirectoryHub.tsx';
+import { StreamingInIndiaRow } from './components/StreamingInIndiaRow.tsx';
 import { LiveDubStudio } from './components/LiveDubStudio.tsx';
 import { NetflixIntroSplash } from './components/NetflixIntroSplash.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
@@ -4583,7 +4583,7 @@ export default function App() {
       ...(filmyFlyLatestItems.length > 0
         ? [
             {
-              title: 'Fast HD Movies · FilmyFly',
+              title: 'CinePulse Fast HD Movies',
               hub: 'archive' as const,
               variant: 'poster' as const,
               items: filmyFlyLatestItems,
@@ -4600,7 +4600,7 @@ export default function App() {
       ...(redflixLatestItems.length > 0
         ? [
             {
-              title: 'RedFlix HD · Auto-Synced Movies',
+              title: 'CinePulse Auto-Synced Cinema',
               hub: 'archive' as const,
               variant: 'poster' as const,
               items: redflixLatestItems,
@@ -4617,7 +4617,7 @@ export default function App() {
       ...(net27LatestItems.length > 0
         ? [
             {
-              title: 'Net27 Watch · Hindi & Global HD',
+              title: 'CinePulse Hindi & Global HD',
               hub: 'archive' as const,
               variant: 'poster' as const,
               items: net27LatestItems,
@@ -4634,7 +4634,7 @@ export default function App() {
       ...(watchtvLatestItems.length > 0
         ? [
             {
-              title: 'WatchTV.gd · Movies & Series HD',
+              title: 'CinePulse Movies & Series HD',
               hub: 'archive' as const,
               variant: 'poster' as const,
               items: watchtvLatestItems,
@@ -6114,140 +6114,22 @@ export default function App() {
             {/* Ordered OTT Shelves (Netflix + JioHotstar Hubs & 2016–2027 Year Filter) */}
             {showHotstarShelves ? (
               <div className="space-y-8">
-                {/* Netflix & JioHotstar Hub Switcher + 2016–2027 Release Years Bar */}
-                <div className="rounded-2xl border border-white/[0.08] cp-card-surface p-3 sm:p-4 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {(
-                        [
-                          ['all', 'All OTT Hubs'],
-                          ['netflix', 'Netflix Style'],
-                          ['hotstar', 'JioHotstar & Cricket'],
-                          ['archive_years', '2016–2027 Cloud'],
-                        ] as const
-                      ).map(([hubKey, hubLabel]) => (
-                        <button
-                          key={hubKey}
-                          type="button"
-                          onClick={() => setOttHubFilter(hubKey)}
-                          className={`min-h-[34px] rounded-xl border px-3 text-xs font-bold transition-all whitespace-nowrap ${
-                            ottHubFilter === hubKey
-                              ? hubKey === 'netflix'
-                                ? 'border-rose-500 bg-rose-600 text-white shadow'
-                                : hubKey === 'hotstar'
-                                ? 'border-sky-400 bg-sky-600 text-white shadow'
-                                : 'border-emerald-400 bg-emerald-600 text-white shadow'
-                              : 'border-white/[0.08] bg-zinc-900/90 text-zinc-300 hover:text-white'
-                          }`}
-                        >
-                          {hubLabel}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => setVerifiedOnlyHome((v) => !v)}
-                        title="Hide dead or reported links automatically"
-                        className={`min-h-[34px] rounded-xl border px-3 text-xs font-bold transition-all whitespace-nowrap ${
-                          verifiedOnlyHome
-                            ? 'border-emerald-500/60 bg-emerald-600/20 text-emerald-300'
-                            : 'border-white/[0.08] bg-zinc-900/90 text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        {verifiedOnlyHome ? '✓ Working Only' : 'Show All'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDownloadableOnlyFilter((v) => !v);
-                          if (!downloadableOnlyFilter) setCategoryFilter('Hindi Dub');
-                        }}
-                        title="Show only movies with direct downloadable files"
-                        className={`min-h-[34px] rounded-xl border px-3 text-xs font-bold transition-all whitespace-nowrap ${
-                          downloadableOnlyFilter
-                            ? 'border-sky-500/60 bg-sky-600/20 text-sky-200'
-                            : 'border-white/[0.08] bg-zinc-900/90 text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        {downloadableOnlyFilter ? '✓ Downloadable Only' : 'Downloadable'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openAdminPanel('domain')}
-                        title="Live mirror host health & auto domain-change shield"
-                        className="min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-900/90 px-3 text-[11px] font-semibold text-emerald-300 hover:border-emerald-500/50 transition-all whitespace-nowrap font-mono-tabular"
-                      >
-                        {domainHealthSummary.lastProbeAt > 0
-                          ? `● ${domainHealthSummary.healthy}/${domainHealthSummary.total} Hosts Live`
-                          : '● Domain Shield'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRequestTitle(searchQuery.trim());
-                          setRequestFeedback(null);
-                          setRequestModalOpen(true);
-                          loadMovieRequests();
-                        }}
-                        className="min-h-[34px] rounded-xl border border-rose-500/50 bg-rose-600/15 px-3 text-xs font-bold text-rose-300 hover:bg-rose-600/25 transition-all whitespace-nowrap"
-                      >
-                        + Request Title
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* 2016–2027 Release Year Filter Strip */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
-                    {MOVIE_YEARS.map((yr) => {
-                      const active = movieYear === yr;
-                      return (
-                        <button
-                          key={`home-yr-${yr}`}
-                          type="button"
-                          onClick={() => {
-                            setMovieYear(yr);
-                            if (yr !== 'ALL') {
-                              void loadHindiMovies(movieCategory, movieSearch, 1, false, movieLetter, movieSource, yr);
-                            }
-                          }}
-                          className={`min-h-[30px] rounded-lg border px-2.5 font-mono-tabular text-[11px] font-bold transition-colors shrink-0 ${
-                            active
-                              ? 'border-amber-400 bg-amber-500 text-zinc-950'
-                              : 'border-zinc-800 bg-zinc-950/80 text-zinc-400 hover:text-white'
-                          }`}
-                        >
-                          {yr === 'ALL' ? 'All Years' : yr}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Quick Trending New Movies Filter Strip */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-white/[0.06] pt-2">
-                    <span className="text-[11px] font-bold text-rose-400 shrink-0 pr-1">Trending Filter:</span>
-                    {(
-                      [
-                        ['all', 'All New Movies'],
-                        ['2026_2027', '2026–2027 Fresh'],
-                        ['hollywood', 'Hollywood & Sci-Fi'],
-                        ['bollywood', 'Bollywood'],
-                        ['south', 'South Hindi'],
-                      ] as const
-                    ).map(([gKey, gLabel]) => (
-                      <button
-                        key={`trending-filter-${gKey}`}
-                        type="button"
-                        onClick={() => setTrendingMovieGenre(gKey)}
-                        className={`min-h-[30px] rounded-lg border px-2.5 text-[11px] font-semibold transition-colors shrink-0 ${
-                          trendingMovieGenre === gKey
-                            ? 'border-rose-500 bg-rose-600 text-white'
-                            : 'border-zinc-800 bg-zinc-950/80 text-zinc-300 hover:text-white'
-                        }`}
-                      >
-                        {gLabel}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                {/* Streaming in India OTT Platform Rail (CinePulse A–Z Collections) */}
+                <StreamingInIndiaRow
+                  allItems={deduplicateCinemaItems([
+                    ...slidingShelves.flatMap((s) => s.items),
+                    ...publishedVideos,
+                    ...BUNDLED_CINEMA_MOVIES,
+                  ])}
+                  activeVideoId={activeVideoId}
+                  watchlistSet={watchlistSet}
+                  dataSaver={effectiveDataSaver}
+                  onPlay={handleSelectVideo}
+                  onToggleSave={handleToggleSave}
+                  onWatchParty={handleStartWatchParty}
+                  onDownload={handleQuickDownloadVideo}
+                  onRemove={handleRemoveVideo}
+                />
 
                 {(() => {
                   const trendingIdx = slidingShelves.findIndex((s) => /Trending New Releases/i.test(s.title));
@@ -6339,8 +6221,6 @@ export default function App() {
                     onViewAll={() => setCategoryFilter('Custom')}
                   />
                 )}
-
-                <TbcplDirectoryHub />
               </div>
             ) : focusedExplorerView !== 'none' ? null : filteredVideos.length > 0 ? (
               <div className="space-y-4">
